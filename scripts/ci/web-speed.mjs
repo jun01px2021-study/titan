@@ -11,8 +11,10 @@
 // drawn in software, which no real phone does. Each number is the median of
 // `SPEED_RUNS` fresh loads. Prints a Markdown table and writes it to
 // `GITHUB_STEP_SUMMARY`. `SPEED_WHY=1` adds, per page, what kept it busy
-// (web-speed-why.mjs).
+// (web-speed-why.mjs). The frame rates go with the machine GitHub gives (the
+// same page: 6 fps on one, 54 on another), so its processor is under the table.
 import { appendFileSync } from "node:fs";
+import { cpus } from "node:os";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
 
@@ -302,7 +304,9 @@ for (const device of DEVICES) {
 	}
 }
 await chrome.close();
-lines.push(...reasons);
+const machine = `Machine: ${cpus()[0]?.model ?? "unknown"}, ${cpus().length} threads. Compare frame rates only with runs on the same one.`;
+console.log(machine);
+lines.push("", machine, "", ...reasons);
 if (reasons.length > 0) {
 	console.log(reasons.join("\n"));
 }

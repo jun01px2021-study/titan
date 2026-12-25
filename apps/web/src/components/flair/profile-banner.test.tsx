@@ -16,6 +16,8 @@ import {
 
 const PRELOAD = /<link rel="preload"[^>]*>/g;
 const HREF = /href="([^"]+)"/;
+const HIDDEN_UNDER =
+	/<span[^>]* hidden [^>]*data-flair-under=""[^>]*titan-hq\.webp/;
 const PRELOAD_IMPORT = /import \{[^}]*\bpreload\b[^}]*\} from "react-dom"/;
 
 const asked = (banner: ReactElement) =>
@@ -41,6 +43,17 @@ test("a theme's banner comes instead of the background it covers", () => {
 			existsSync(new URL(`../../../public${first}`, import.meta.url))
 		).toBe(true);
 	}
+});
+
+test("the background a theme's banner covers waits, hidden, under it", () => {
+	for (const theme of DRAWN_THEMES) {
+		const covered = renderToStaticMarkup(
+			<ProfileBanner flair={{ banner: themePieceId(theme.id, "banner") }} />
+		);
+		expect(covered.split(DEFAULT_BANNER)).toHaveLength(2);
+		expect(covered).toMatch(HIDDEN_UNDER);
+	}
+	expect(renderToStaticMarkup(<ProfileBanner />)).not.toMatch(HIDDEN_UNDER);
 });
 
 test("a banner that is not the page's header asks for nothing", () => {

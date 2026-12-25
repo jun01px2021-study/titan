@@ -32,6 +32,8 @@ export function othersOffRule(
 	const other = `html[data-flair-others=off] [data-flair-owner]${self}`;
 	return [
 		`${other} [data-flair-art]{display:none!important}`,
+		// What a piece covered and kept unloaded (profile-banner.tsx).
+		`${other} [data-flair-under]{display:block!important}`,
 		`${other} .flair-name{background:none!important;-webkit-text-fill-color:currentColor!important;text-shadow:none!important;filter:none!important;animation:none!important;font-family:inherit!important;font-weight:inherit!important;letter-spacing:inherit!important}`,
 	].join("\n");
 }

@@ -26,7 +26,8 @@ export const DEFAULT_BANNER = "/art/banners/titan-hq.webp";
  * profile background, else the headquarters scene above. An equipped
  * banner is drawn as a layer over that background (so it wins), and an
  * equipped effect plays over both. The background stays underneath, so it
- * comes back when "Show other players' flair" hides the banner. The banner of
+ * comes back when "Show other players' flair" hides the banner; under a
+ * theme's banner, a solid picture, it is only loaded then. The banner of
  * a profile theme moves while its theme is worn too, unless the player put an
  * effect on top of it. `effectOver` leaves the effect out: the player card
  * plays it over the whole card (player-card.tsx).
@@ -66,6 +67,7 @@ export function ProfileBanner({
 	const first = cover
 		? siteArt(`/themes/${flairSlug(cover.id)}/banner-night.webp`)
 		: src;
+	const picture = { backgroundImage: `url(${JSON.stringify(src)})` };
 	return (
 		<div
 			className={cn(
@@ -75,10 +77,16 @@ export function ProfileBanner({
 			data-flair-context={banner || effect ? "profile" : undefined}
 			data-flair-owner={banner || effect ? ownerAttr(steamId) : undefined}
 			data-slot="profile-banner"
-			style={{
-				backgroundImage: `url(${JSON.stringify(src)})`,
-			}}
+			style={cover ? undefined : picture}
 		>
+			{cover ? (
+				<span
+					aria-hidden="true"
+					className="absolute inset-0 hidden bg-center bg-cover"
+					data-flair-under=""
+					style={picture}
+				/>
+			) : null}
 			{preload ? <EarlyPicture src={first} /> : null}
 			{banner ? <BannerArt id={banner} /> : null}
 			{moving ? <ThemeBannerMotion theme={moving} /> : null}
