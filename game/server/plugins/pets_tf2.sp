@@ -46,6 +46,7 @@
 //   - #2011: a pet that walks had none of what a flying one has: no run pose, so robots stood still as they went, no
 //     hop, height or front of its own. Both have the same now (motion.sp, walk-look.sp). One line per map: "[pets]
 //     walk: 161 of 161 pets move as they go, 72 by the walk of their model and 89 by code".
+//   - #366: a pet that is an item can be shown as a player skin its owner may use (pets_tf2/looks.sp).
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -66,6 +67,7 @@
 #undef REQUIRE_PLUGIN
 #undef REQUIRE_EXTENSIONS
 #include <titan/api> // optional: the player's real Titan+ status (#1444) and Pet slot (#1608)
+#include <titan/events/presentation-gamemodes>
 #include <titan/afk> // optional: no perk while the owner is AFK (#1608)
 #define REQUIRE_PLUGIN
 #define REQUIRE_EXTENSIONS
@@ -318,6 +320,7 @@ public void OnClientConnected(int client)
 	Access_Reset(client);
 	Item_Reset(client);
 	Food_Reset(client);
+	Look_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -359,12 +362,12 @@ int PetType(int client)
 
 /**
  * The pet in the player's Pet slot (#1608), or with an empty slot the saved one when it exists and the player may have
- * it, else 0. An owned pet needs no Titan+; 0 when the server does not have its model.
+ * it, else 0. An owned pet needs no Titan+ and may be shown as a player skin (#366); 0 when the server has no model for it.
  */
 int OwnPet(int client)
 {
 	if (Item_Filled(client))
-		return Item_Species(client);
+		return Item_Shown(client);
 	int type = g_Type[client];
 	return PetExists(type) && PetAllowed(client, type) ? type : 0;
 }
@@ -472,5 +475,6 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/disguise.sp"
 #include "pets_tf2/food.sp"
 #include "pets_tf2/title-menu.sp"
+#include "pets_tf2/looks.sp"
 #include "pets_tf2/cash.sp"
 #include "pets_tf2/menus.sp"

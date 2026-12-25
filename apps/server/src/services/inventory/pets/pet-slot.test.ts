@@ -10,7 +10,12 @@ import {
 	PETS_PUBLIC,
 	type PetCopy,
 } from "@hype/contracts/pets";
-import { InventoryItemModel, LoadoutSlotModel, StoreItemModel } from "@hype/db";
+import {
+	GameCosmeticsModel,
+	InventoryItemModel,
+	LoadoutSlotModel,
+	StoreItemModel,
+} from "@hype/db";
 import { LOADOUT_SLOTS, LoadoutSectionSchema } from "@hype/game-contract";
 
 import { loadLoadoutSection } from "../../game/items/sections";
@@ -28,6 +33,7 @@ import {
 	randomizeSlot,
 	unequipSlot,
 } from "../loadout";
+import { setPetLook } from "./look";
 import { givePet } from "./testing";
 
 setupHistoryDb();
@@ -42,9 +48,9 @@ const wear = (id: string, preset = 0) =>
 	equipItem(player, id, preset, PET_SLOT_ID);
 
 /** The Pet slot of a preset as the game reads it. */
-async function gameSlot(preset = 0) {
+async function gameSlot(preset = 0, plusUntil?: Date) {
 	const section = await loadLoadoutSection({
-		profile: { gameSettings: { loadoutPreset: preset } } as never,
+		profile: { gameSettings: { loadoutPreset: preset }, plusUntil } as never,
 		userId: player.userId,
 	});
 	return LoadoutSectionSchema.parse(section).slots[PET_SLOT_KEY];
@@ -110,6 +116,53 @@ describe("what the game reads", () => {
 		await wear(id);
 		await change(id, { species: 9999 });
 		expect(await gameSlot()).toBeUndefined();
+	});
+});
+
+describe("the look", () => {
+	const SCOUT = 46;
+	const YETI = 55;
+	const later = () => new Date(Date.now() + 60_000);
+
+	test("is the skin its owner picked, for whichever pet is worn", async () => {
+		const rex = await givePet(player, { name: "Rex" });
+		const pip = await givePet(player, { name: "Pip" });
+		await wear(rex.id, 0);
+		await wear(pip.id, 1);
+		await setPetLook(player, undefined, SCOUT);
+		for (const [preset, name] of ["Rex", "Pip"].entries()) {
+			// biome-ignore lint/performance/noAwaitInLoops: two presets, one after the other
+			expect((await gameSlot(preset))?.pet).toMatchObject({
+				look: SCOUT,
+				name,
+				species: 1,
+			});
+		}
+		await setPetLook(player, undefined, null);
+		expect((await gameSlot())?.pet).not.toHaveProperty("look");
+	});
+
+	test("is its own again when Titan+ ends, and the pick waits", async () => {
+		const { id } = await givePet(player);
+		await wear(id);
+		await setPetLook(player, later(), YETI);
+		expect((await gameSlot(0, later()))?.pet?.look).toBe(YETI);
+		const ended = new Date(Date.now() - 1000);
+		expect((await gameSlot(0, ended))?.pet).toBeDefined();
+		expect((await gameSlot(0, ended))?.pet?.look).toBeUndefined();
+		expect((await gameSlot())?.pet?.look).toBeUndefined();
+		expect((await gameSlot(0, later()))?.pet?.look).toBe(YETI);
+	});
+
+	test("is never a skin that a pet cannot have", async () => {
+		const { id } = await givePet(player);
+		await wear(id);
+		await setPetLook(player, undefined, SCOUT);
+		await GameCosmeticsModel.updateOne(
+			{ steamId: player.steamId },
+			{ $set: { petLook: "models/player/civilian/civilian.mdl" } }
+		);
+		expect((await gameSlot())?.pet?.look).toBeUndefined();
 	});
 });
 

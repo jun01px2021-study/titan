@@ -1,6 +1,6 @@
 // /api/pets (#1608): the pets of the signed-in player, hatching, feeding and
-// naming them, giving them titles (#1949), what an egg can give, and one pet for everyone. The services in
-// ../services/inventory/pets decide everything; feeding, naming and
+// naming them, giving them titles (#1949), the look of the pet (#366), what an egg can give, and one pet
+// for everyone. The services in ../services/inventory/pets decide everything; feeding, naming and
 // titles in game use the same ones. Hatching is a random opening: ./index.ts asks for the stored
 // 18+ answer first, as for chests.
 import { BULK_MAX } from "@hype/contracts/bulk-jobs";
@@ -10,11 +10,14 @@ import {
 	feedPetResponseSchema,
 	hatchPetRequestSchema,
 	hatchPetResponseSchema,
+	petLooksResponseSchema,
 	petOddsResponseSchema,
 	petsResponseSchema,
 	publicPetResponseSchema,
 	renamePetRequestSchema,
 	renamePetResponseSchema,
+	setPetLookRequestSchema,
+	setPetLookResponseSchema,
 	setPetTitleRequestSchema,
 	setPetTitleResponseSchema,
 } from "@hype/contracts/pets/api-schemas";
@@ -24,6 +27,7 @@ import { z } from "zod";
 
 import {
 	type AppEnv,
+	currentProfile,
 	notFound,
 	objectId,
 	type ProfileDoc,
@@ -37,6 +41,7 @@ import { startEggsJob } from "../services/bulk-jobs/start";
 import { renamePet } from "../services/inventory/pets/care";
 import { hatchEgg } from "../services/inventory/pets/hatch";
 import { myPets, publicPet } from "../services/inventory/pets/list";
+import { petLooks, setPetLook } from "../services/inventory/pets/look";
 import { petOdds } from "../services/inventory/pets/odds";
 import { feedOnSite } from "../services/inventory/pets/site";
 import { setPetTitle } from "../services/inventory/pets/titles";
@@ -138,6 +143,46 @@ export const petsRoutes = new Hono<AppEnv>()
 			})
 		),
 		async (c) => c.json(await startEggsJob(me(c), c.req.valid("json")))
+	)
+	.get(
+		"/look",
+		describe({
+			description:
+				"The player skin your pet is shown as (null: its own look), and every skin a pet can have, with whether you may pick it.",
+			response: petLooksResponseSchema,
+			summary: "Look of your pet",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		readLimit,
+		async (c) =>
+			c.json(await petLooks(me(c).userId, currentProfile(c).plusUntil))
+	)
+	.put(
+		"/look",
+		describe({
+			description:
+				"Shows the pet you wear, whichever one it is, as a player skin you may use. null gives it its own look back.",
+			errors: [
+				{ code: "INVALID_LOOK", status: 400 },
+				{ code: "PLUS_REQUIRED", status: 403 },
+			],
+			response: setPetLookResponseSchema,
+			summary: "Change the look of your pet",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		itemActionLimit,
+		idempotent(),
+		validate("json", setPetLookRequestSchema),
+		async (c) =>
+			c.json(
+				await setPetLook(
+					me(c),
+					currentProfile(c).plusUntil,
+					c.req.valid("json").look
+				)
+			)
 	)
 	.get(
 		"/:id",

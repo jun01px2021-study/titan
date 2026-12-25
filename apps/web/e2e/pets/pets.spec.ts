@@ -7,7 +7,7 @@
 import { randomUUID } from "node:crypto";
 import type { EggsJobStart } from "@hype/contracts/bulk-jobs";
 import { PETS_PUBLIC } from "@hype/contracts/pets";
-import type { OwnPet } from "@hype/contracts/pets/api";
+import type { OwnPet, PetLooksResponse } from "@hype/contracts/pets/api";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { ROLE_USERS } from "../env";
@@ -241,6 +241,25 @@ test("a pet is put on, named and taken off", async () => {
 	await expect(button(page, "Change name")).toBeVisible();
 	expect((await petOf(api, pet.id)).name).toBe(PET_NAME);
 	await shoot(page, "07-worn-pet", button(page, "Take off"));
+
+	await button(page, "Change look").click();
+	const looks = page.getByRole("dialog", {
+		name: "Change the look of your pet",
+	});
+	const scout = button(looks, "Scout");
+	const look = await clickTwice(page, scout, /\/api\/pets\/look$/);
+	await expect(scout).toHaveAttribute("aria-pressed", "true");
+	await shoot(page, "07b-pet-look");
+	expect((await sendAgain(api, look)).body).toEqual(look.body);
+	const saved = await api.get<PetLooksResponse>("/api/pets/look");
+	expect(saved.body.look).toBe(46);
+	await button(looks, "Its own look").click();
+	await expect(button(looks, "Its own look")).toHaveAttribute(
+		"aria-pressed",
+		"true"
+	);
+	await page.keyboard.press("Escape");
+	await expect(looks).toBeHidden();
 
 	await page.goto("/loadout");
 	const slot = page.getByRole("button", { name: /^Pet: / });

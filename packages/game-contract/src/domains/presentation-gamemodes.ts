@@ -2,8 +2,8 @@
 //
 // HUD, Titan+ customisation, cosmetics and game modes (§12, §13, §16 rows
 // 1–12, 101, 165–182, 211–212, 233, I6–I8, I11):
-// - `cosmetics.set` (skins per class, body colour, respawn effect) and
-//   `plus.set` (tag, tag colour, custom trail, target HUD colour, lost trails
+// - `cosmetics.set` (skins per class, body colour, respawn effect, the
+//   look of the pet) and `plus.set` (tag, tag colour, custom trail, target HUD colour, lost trails
 //   and their presets)
 //   are per-key last-write-wins against `GameCosmetics.updatedAt` /
 //   `Profile.plusUpdatedAt` (the website writes the same stamps, §9.3 item 9);
@@ -69,6 +69,7 @@ export * from "./presentation-gamemodes/mvm-rating";
 export * from "./presentation-gamemodes/mvm-record-rewards";
 export * from "./presentation-gamemodes/mvm-records";
 export * from "./presentation-gamemodes/mvm-star-times";
+export * from "./presentation-gamemodes/pet-looks";
 export * from "./presentation-gamemodes/plus";
 export * from "./presentation-gamemodes/seasonal";
 export * from "./presentation-gamemodes/storms";

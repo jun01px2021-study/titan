@@ -10,12 +10,15 @@ import type {
 	HatchPetRequest,
 	HatchPetResponse,
 	OwnPet,
+	PetLooksResponse,
 	PetOddsResponse,
 	PetsResponse,
 	PetView,
 	PublicPetResponse,
 	RenamePetRequest,
 	RenamePetResponse,
+	SetPetLookRequest,
+	SetPetLookResponse,
 	SetPetTitleRequest,
 	SetPetTitleResponse,
 } from "./api";
@@ -139,6 +142,27 @@ export const setPetTitleRequestSchema = z
 
 export const setPetTitleResponseSchema = z.object({ pet: ownPetSchema });
 
+export const petLooksResponseSchema = z.object({
+	look: z.number().nullable(),
+	options: z.array(
+		z.object({
+			id: z.number(),
+			name: z.string(),
+			owned: z.boolean(),
+			picture: z.string(),
+			plus: z.boolean(),
+		})
+	),
+});
+
+export const setPetLookRequestSchema = z.object({
+	look: z.number().int().min(1).nullable(),
+});
+
+export const setPetLookResponseSchema = z.object({
+	look: z.number().nullable(),
+});
+
 export const publicPetResponseSchema = z.object({
 	owner: z.object({
 		avatar: z.string(),
@@ -179,11 +203,17 @@ export const PET_SCHEMAS_MATCH_TYPES: [
 	Same<z.infer<typeof feedPetResponseSchema>, FeedPetResponse>,
 	Same<z.infer<typeof renamePetRequestSchema>, RenamePetRequest>,
 	Same<z.infer<typeof renamePetResponseSchema>, RenamePetResponse>,
+	Same<z.infer<typeof petLooksResponseSchema>, PetLooksResponse>,
+	Same<z.infer<typeof setPetLookRequestSchema>, SetPetLookRequest>,
+	Same<z.infer<typeof setPetLookResponseSchema>, SetPetLookResponse>,
 	Same<z.infer<typeof setPetTitleRequestSchema>, SetPetTitleRequest>,
 	Same<z.infer<typeof setPetTitleResponseSchema>, SetPetTitleResponse>,
 	Same<z.infer<typeof publicPetResponseSchema>, PublicPetResponse>,
 	Same<z.infer<typeof petOddsResponseSchema>, PetOddsResponse>,
 ] = [
+	true,
+	true,
+	true,
 	true,
 	true,
 	true,

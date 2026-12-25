@@ -11,10 +11,12 @@ import { PET_EGG_ITEM_TYPE, PET_FOOD_ITEM_TYPE } from "@hype/contracts/pets";
 import type {
 	FeedPetResponse,
 	HatchPetResponse,
+	PetLooksResponse,
 	PetOddsResponse,
 	PetsResponse,
 	PublicPetResponse,
 	RenamePetResponse,
+	SetPetLookResponse,
 	SetPetTitleResponse,
 } from "@hype/contracts/pets/api";
 import { petFoodFunction } from "@hype/contracts/pets/care";
@@ -324,6 +326,54 @@ describe("a meal sent twice", () => {
 		const answers = await Promise.all([feed(key), feed(key)]);
 		expect(answers.map(({ status }) => status)).toContain(200);
 		expect(await now()).toEqual({ food: 30, left: 1 });
+	});
+});
+
+describe("the look of the pet", () => {
+	const SCOUT = 46;
+	const YETI = 55;
+	const looks = async (user: User) =>
+		(await get<PetLooksResponse>("/api/pets/look", user)).body;
+	const pick = (user: User, look: unknown) =>
+		send<SetPetLookResponse>("PUT", "/api/pets/look", { look }, { user });
+
+	test("is a free skin for everyone and a Titan+ skin only with Titan+", async () => {
+		expect((await get("/api/pets/look")).status).toBe(401);
+		const user = await makeUser("Pet Stylist");
+		const first = await looks(user);
+		expect(first.look).toBeNull();
+		for (const { owned, plus } of first.options) {
+			expect(owned).toBe(!plus);
+		}
+		expect(first.options.find(({ id }) => id === SCOUT)).toEqual({
+			id: SCOUT,
+			name: "Scout",
+			owned: true,
+			picture: "art/pets/items/scout.webp",
+			plus: false,
+		});
+
+		expect((await pick(user, SCOUT)).body).toEqual({ look: SCOUT });
+		expect((await looks(user)).look).toBe(SCOUT);
+
+		const locked = await pick(user, YETI);
+		expect(locked.status).toBe(403);
+		expect(locked.code).toBe("PLUS_REQUIRED");
+		// A Seal is a pet, not a player skin.
+		expect((await pick(user, 1)).code).toBe("INVALID_LOOK");
+		expect((await looks(user)).look).toBe(SCOUT);
+
+		await ProfileModel.updateOne(
+			{ steamId: user.steamId },
+			{ $set: { plusUntil: new Date(Date.now() + 60_000) } }
+		);
+		expect((await pick(user, YETI)).body).toEqual({ look: YETI });
+		const member = await looks(user);
+		expect(member.look).toBe(YETI);
+		expect(member.options.every(({ owned }) => owned)).toBe(true);
+
+		expect((await pick(user, null)).body).toEqual({ look: null });
+		expect((await looks(user)).look).toBeNull();
 	});
 });
 

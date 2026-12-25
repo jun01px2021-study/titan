@@ -21,6 +21,7 @@ enum struct PetItem
 	bool filled;    // the Pet slot has a pet in it
 	char copy[COPY_LEN];  // its inventory id
 	int species;    // its number in pets.cfg
+	int look;       // the number of the player skin it is shown as (#366, looks.sp), 0 = its own look
 	char name[NAME_LEN];
 	bool dyed;      // it has a colour of its own
 	int colour[3];
@@ -65,6 +66,19 @@ bool Item_Filled(int client)
 int Item_Species(int client)
 {
 	return PetExists(g_Item[client].species) ? g_Item[client].species : 0;
+}
+
+/** The number of the pet it is shown as: its look (#366), or its species without one this server has. */
+int Item_Shown(int client)
+{
+	return PetExists(g_Item[client].look) ? g_Item[client].look : Item_Species(client);
+}
+
+/** The number a player's own pet is called by when `type` is shown: an item keeps its species under any look. */
+int Item_Kind(int client, int type)
+{
+	int species = g_Item[client].species;
+	return Item_Filled(client) && species <= g_PetCount ? species : type;
 }
 
 /** Reads the slot when that did not happen yet (the plugin was loaded late). Shows nothing: a spawn or Timer_Missing does. */
@@ -131,10 +145,14 @@ static void ReadSlot(int client, PetItem item)
 		item.dyed = ReadColour(text, item.colour);
 	item.skin = TitanAPI_GetInt(client, ITEM_PET ... "skin", value) && value >= 0 && value <= 255 ? value : -1;
 
-	bool known = item.species <= g_PetCount;
+	if (TitanAPI_GetInt(client, ITEM_PET ... "look", value) && value > 0)
+		item.look = value;
+
+	int shown = PetExists(item.look) ? item.look : item.species; // the size stays inside the limits of what is seen
+	bool known = shown <= g_PetCount;
 	if (!TitanAPI_GetInt(client, ITEM_PET ... "size", value))
 		value = 100;
-	item.size = Item_Size(value, known ? g_Pet[item.species].sizeMin : SIZE_MIN, known ? g_Pet[item.species].sizeMax : SIZE_MAX);
+	item.size = Item_Size(value, known ? g_Pet[shown].sizeMin : SIZE_MIN, known ? g_Pet[shown].sizeMax : SIZE_MAX);
 
 	if (TitanAPI_GetString(client, ITEM_PET ... "effect", text, sizeof text) && IsEffectName(text))
 		strcopy(item.effect, NAME_LEN, text);
@@ -250,8 +268,8 @@ static void LogItem(int client)
 /** Whether both look the same, so the pet that is out can stay. Its effect and title are SameExtras. */
 bool Item_Same(PetItem a, PetItem b)
 {
-	return a.filled == b.filled && a.species == b.species && a.dyed == b.dyed && a.colour[0] == b.colour[0]
-		&& a.colour[1] == b.colour[1] && a.colour[2] == b.colour[2] && a.skin == b.skin && a.size == b.size
+	return a.filled == b.filled && a.species == b.species && a.look == b.look && a.dyed == b.dyed
+		&& a.colour[0] == b.colour[0] && a.colour[1] == b.colour[1] && a.colour[2] == b.colour[2] && a.skin == b.skin && a.size == b.size
 		&& StrEqual(a.copy, b.copy);
 }
 
@@ -295,12 +313,14 @@ int Pet_Mood(int client)
 	return Copy_Type(client) != 0 ? g_CopyItem[client].mood : g_Item[client].mood;
 }
 
-/** The skin of an item, or the one chosen in !pets. */
+/** The skin of an item, or the one chosen in !pets. A look has its own: the genes count the skins of the species. */
 int Pet_Skin(int client, int type)
 {
-	int skin = Copy_Type(client) != 0 ? g_CopyItem[client].skin : g_Item[client].skin;
+	bool copied = Copy_Type(client) != 0;
+	int skin = copied ? g_CopyItem[client].skin : g_Item[client].skin;
+	int species = copied ? g_CopyItem[client].species : g_Item[client].species;
 	if (Pet_IsItem(client))
-		return skin >= 0 ? skin : g_Pet[type].skin;
+		return skin >= 0 && type == species ? skin : g_Pet[type].skin;
 	skin = Copy_Skin(client);
 	return skin > 0 ? skin : g_Pet[type].skin;
 }

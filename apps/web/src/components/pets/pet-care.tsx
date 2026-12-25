@@ -16,7 +16,7 @@ import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { PenLineIcon, ShirtIcon, TagIcon } from "lucide-react";
+import { PenLineIcon, ShirtIcon, SparklesIcon, TagIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -26,6 +26,7 @@ import { QueryError } from "@/components/site/query-state";
 import { toast } from "@/lib/toast";
 
 import { useFeedPet, useOwnPets } from "./pet-api";
+import { PetLookDialog } from "./pet-look-dialog";
 import { PetNameDialog } from "./pet-name-dialog";
 import { PetTitleDialog, PetTitleWords } from "./pet-title-dialog";
 
@@ -176,7 +177,7 @@ const ownOf = (pets: PetsResponse, id: string): OwnPet | null =>
 	pets.pets.find((pet) => pet.id === id) ??
 	(pets.worn?.id === id ? pets.worn : null);
 
-/** What an owner does with a pet (#1608): wear, name, title and feed it. */
+/** What an owner does with a pet (#1608): wear, name, title and feed it, and change its look (#366). */
 export function PetCare({
 	item,
 	pet,
@@ -185,6 +186,7 @@ export function PetCare({
 	pet: PetCopyView;
 }) {
 	const pets = useOwnPets();
+	const [looking, setLooking] = useState(false);
 	const [naming, setNaming] = useState(false);
 	const [titling, setTitling] = useState(false);
 	if (pets.error && !pets.data) {
@@ -214,6 +216,10 @@ export function PetCare({
 					<TagIcon />
 					{title ? "Change title" : "Give a title"}
 				</Button>
+				<Button onClick={() => setLooking(true)} size="sm" variant="outline">
+					<SparklesIcon />
+					Change look
+				</Button>
 			</div>
 			{title ? (
 				<p className="flex flex-wrap items-center gap-2 text-sm">
@@ -226,6 +232,7 @@ export function PetCare({
 				</p>
 			) : null}
 			<PetFood foods={pets.data.foods} own={own} petId={item.id} />
+			{looking ? <PetLookDialog onOpenChange={setLooking} open /> : null}
 			{naming ? (
 				<PetNameDialog
 					name={pet.name}

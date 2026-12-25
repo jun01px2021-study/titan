@@ -138,6 +138,13 @@ export function register(): void {
 		keyOf: steamIdOf,
 		sections: ["cosmetics", "plus"],
 	});
+	// The look of the pet is on the Pet slot (#366); a pick on the website too.
+	registerRevWatch({
+		collection: "game_cosmetics",
+		fields: ["petLook"],
+		keyOf: steamIdOf,
+		sections: ["loadout"],
+	});
 	registerRevWatch({
 		collection: "profiles",
 		fields: [

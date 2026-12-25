@@ -37,6 +37,11 @@ export const CosmeticsSetPayload = z.discriminatedUnion("kind", [
 		/** Particle name, `Random` (Titan+) or "" (off). */
 		value: z.string().max(64),
 	}),
+	z.object({
+		kind: z.literal("petLook"),
+		/** Model path of a skin a pet can be shown as (PET_LOOKS), or "" (its own look). */
+		value: z.string().max(128),
+	}),
 ]);
 export type CosmeticsSetPayload = z.infer<typeof CosmeticsSetPayload>;
 
@@ -50,9 +55,9 @@ export type LwwResult = z.infer<typeof LwwResult>;
 export const cosmeticsSet = defineEvent({
 	class: "settings",
 	description:
-		"Set one cosmetic: a skin for a class, the body colour or the respawn effect. Values are allow-listed; Titan+ values need an active Titan+. Per-key last-write-wins against `GameCosmetics.updatedAt`.",
+		"Set one cosmetic: a skin for a class, the body colour, the respawn effect or the player skin the pet is shown as (`petLook`, sent by pets_tf2; the answer is the `look` of the Pet slot in `loadout`). Values are allow-listed; Titan+ values need an active Titan+. Per-key last-write-wins against `GameCosmetics.updatedAt`.",
 	domain: "presentation-gamemodes",
-	emitters: ["titan-cosmetics"],
+	emitters: ["pets_tf2", "titan-cosmetics"],
 	limits: { perPlayerPerMinute: 30 },
 	payload: CosmeticsSetPayload,
 	result: LwwResult,

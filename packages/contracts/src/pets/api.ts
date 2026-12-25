@@ -188,6 +188,36 @@ export interface SetPetTitleResponse {
 	pet: OwnPet;
 }
 
+/** One player skin a pet can be shown as (#366). */
+export interface PetLookOption {
+	/** Its number in pets.cfg. */
+	id: number;
+	name: string;
+	/** The player may pick it now: it is free, or they have Titan+. */
+	owned: boolean;
+	/** A path on the website, like the `image` of an item. */
+	picture: string;
+	/** Part of Titan+. */
+	plus: boolean;
+}
+
+/** `GET /api/pets/look`: the look of the player's pet, whichever one they wear. */
+export interface PetLooksResponse {
+	/** The `id` they picked; null for the pet's own look. */
+	look: number | null;
+	/** Every look, the free ones first. */
+	options: PetLookOption[];
+}
+
+/** Body of `PUT /api/pets/look`; null for the pet's own look. */
+export interface SetPetLookRequest {
+	look: number | null;
+}
+
+export interface SetPetLookResponse {
+	look: number | null;
+}
+
 /** `GET /api/pets/:id`: one pet, for everyone. */
 export interface PublicPetResponse {
 	owner: { avatar: string; name: string; steamId: string };

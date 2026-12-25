@@ -77,6 +77,18 @@ bool PetAllowed(int client, int type)
 	return (g_Flags[client] & (g_Pet[type].flags | ADMFLAG_ROOT)) != 0;
 }
 
+/** Whether the player has Titan+, by the status last read. */
+bool Access_Plus(int client)
+{
+	return g_Plus[client];
+}
+
+/** Whether that is the real status, not a guess while the account loads. */
+bool Access_Known(int client)
+{
+	return g_Known[client];
+}
+
 /** The saved pet when the player may not have it now, else 0. A pet in the Pet slot is always theirs (#1608). */
 int LockedPet(int client)
 {

@@ -11,6 +11,7 @@ import { GameCosmeticsModel, ProfileModel } from "@hype/db";
 import {
 	CosmeticsSectionSchema,
 	type LwwResult,
+	PET_LOOKS,
 	RESPAWN_EFFECTS_FREE,
 	RESPAWN_EFFECTS_PLUS,
 	SKIN_MODELS_FREE,
@@ -143,6 +144,37 @@ describe("cosmetics.set", () => {
 		);
 		expect(body.skins.spy).toBe(SKIN_MODELS_PLUS[0]);
 		expect(body.respawnEffect).toBe(RESPAWN_EFFECTS_PLUS[5]);
+	});
+
+	test("petLook: the look of the pet, a skin its owner may use", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A]);
+		const pick = (value: string) =>
+			run(sim, "cosmetics.set", A, { kind: "petLook", value });
+		const stored = async () =>
+			(await GameCosmeticsModel.findOne({ steamId: A }).lean())?.petLook;
+		const free = PET_LOOKS.find((look) => !look.plus)?.model ?? "";
+		const plus = PET_LOOKS.find((look) => look.plus)?.model ?? "";
+
+		expect(ok<LwwResult>(await pick(free))).toEqual({
+			applied: true,
+			key: "petLook",
+		});
+		expect(await stored()).toBe(free);
+		rejected(await pick(plus), "PLUS_REQUIRED");
+		rejected(await pick("Random"), "INVALID_VALUE");
+		// A player skin without the size and moves of a pet.
+		rejected(
+			await pick("models/player/civilian/civilian.mdl"),
+			"INVALID_VALUE"
+		);
+		expect(await stored()).toBe(free);
+
+		await givePlus(A);
+		ok(await pick(plus));
+		expect(await stored()).toBe(plus);
+		ok(await pick(""));
+		expect(await stored()).toBe("");
 	});
 
 	test("last-write-wins: a newer website edit is not overwritten by a replayed game event", async () => {

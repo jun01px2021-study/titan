@@ -2,7 +2,7 @@
 // (docs/game/ARCHITECTURE.md §15.2). Wiring in ./index.ts is pre-done.
 //
 // - `GameCosmetics`: the cosmetics that are not on `Profile` (§11.3): skins per
-//   class, body colour, respawn effect and lost trails with their saved presets (legacy `user`
+//   class, body colour, respawn effect, the look of the pet and lost trails with their saved presets (legacy `user`
 //   columns skin_*, body_r/g/b, respawn, lost_*). `updatedAt` is the per-key
 //   last-write map (`skins.scout`, `bodyColor`, `respawnEffect`,
 //   `lostTrails.lFoot`, …) used for last-write-wins between the game and the
@@ -73,10 +73,12 @@ const gameCosmeticsSchema = new Schema(
 		bodyColor: { default: () => ({}), type: bodyColorSchema },
 		lostPresets: { default: [], type: [lostPresetSchema] },
 		lostTrails: { default: () => ({}), type: lostTrailsSchema },
+		/** Player skin the worn pet is shown as (#366): its model, "" for the pet's own look. */
+		petLook: { default: "", type: String },
 		respawnEffect: { default: "", type: String },
 		skins: { default: () => ({}), type: skinsSchema },
 		steamId: { required: true, type: String, unique: true },
-		/** Last write per key (`skins.<class>`, `bodyColor`, `respawnEffect`, `lostTrails.<point>`). */
+		/** Last write per key (`skins.<class>`, `bodyColor`, `petLook`, `respawnEffect`, `lostTrails.<point>`). */
 		updatedAt: { default: () => new Map(), of: Date, type: Map },
 		userId: { ref: "User", required: true, type: ObjectId, unique: true },
 	},

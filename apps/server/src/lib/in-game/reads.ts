@@ -280,6 +280,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/page-background",
 	"GET /api/pets",
 	"GET /api/pets/:id",
+	"GET /api/pets/look",
 	"GET /api/pets/odds",
 	"GET /api/play/live",
 	"GET /api/play/live/me",

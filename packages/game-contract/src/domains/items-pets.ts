@@ -93,6 +93,11 @@ export const PetSlotSchema = z.object({
 	effect: z.string(),
 	hunger: z.enum(PET_HUNGER_KEYS),
 	level: PetLevel,
+	/**
+	 * The player skin it is shown as (#366), a number in `configs/pets.cfg`; left
+	 * out: its own look. Never one its owner may not use now.
+	 */
+	look: PetSpeciesNumber.optional(),
 	mood: z.enum(PET_MOOD_KEYS),
 	/** The name its owner gave it; empty: none. */
 	name: z.string(),

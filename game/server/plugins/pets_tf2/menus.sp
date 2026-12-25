@@ -72,6 +72,8 @@ void ShowMain(int client)
 			... COLOR_BLUE ... "/petname <name> " ... COLOR_WHITE ... "in chat to give your pet a name.");
 	if (!own && g_FoodLive)
 		menu.AddItem("5", "Pet Title");
+	if (!own)
+		menu.AddItem("6", "Change Look");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -91,6 +93,7 @@ public int Main_Handler(Menu menu, MenuAction action, int client, int item)
 			case 3: ShowBreed(client, 0);
 			case 4: ShowFeed(client);
 			case 5: ShowTitles(client);
+			case 6: ShowLooks(client);
 		}
 	}
 	return 0;
@@ -111,7 +114,7 @@ static void AdoptTitle(int client, Menu menu, const char[] title)
 	int type = OwnPet(client);
 	int locked = LockedPet(client);
 	if (type > 0)
-		menu.SetTitle("Animal Shelter - %s\nAdopted Pet: %s\n \n", title, g_Pet[type].name);
+		menu.SetTitle("Animal Shelter - %s\nAdopted Pet: %s\n \n", title, g_Pet[Item_Kind(client, type)].name);
 	else if (locked > 0 && g_Pet[locked].group == GROUP_PLUS)
 		menu.SetTitle("Animal Shelter - %s\nSaved Pet: %s (needs Titan+)\n \n", title, g_Pet[locked].name);
 	else
@@ -388,10 +391,15 @@ public Action Command_Status(int client, int args)
 	char line[2 * NAME_LEN + PERKS_LEN], name[NAME_LEN];
 	Pet_Name(client, name, sizeof name);
 	Panel panel = new Panel();
-	FormatEx(line, sizeof line, "%s the %s", name, g_Pet[type].name);
+	FormatEx(line, sizeof line, "%s the %s", name, g_Pet[Item_Kind(client, type)].name);
 	panel.SetTitle(line);
 	if (Item_Filled(client))
 	{
+		if (type != Item_Kind(client, type))
+		{
+			FormatEx(line, sizeof line, "Looks like: %s", g_Pet[type].name);
+			panel.DrawText(line);
+		}
 		FormatEx(line, sizeof line, "%s, level %d", g_Item[client].rarity[0] == '\0' ? "Pet" : g_Item[client].rarity, g_Item[client].level);
 		panel.DrawText(line);
 		if (g_Item[client].title[0] != '\0')

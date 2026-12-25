@@ -18,6 +18,10 @@ const REFUSALS = {
 		ITEM_WRAPPED: "Unwrap the egg before you hatch it.",
 		NOT_AN_EGG: "This item is not a pet egg.",
 	},
+	look: {
+		INVALID_LOOK: "A pet cannot look like that. Pick another look.",
+		PLUS_REQUIRED: "This look comes with Titan+.",
+	},
 	name: {
 		INVALID_NAME: `Use up to ${PET_NAME_MAX} characters, without quotes, braces, backslashes or invisible characters.`,
 		ITEM_NOT_FOUND:

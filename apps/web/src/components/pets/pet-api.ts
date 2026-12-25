@@ -6,14 +6,17 @@
 import type {
 	FeedPetRequest,
 	FeedPetResponse,
+	PetLooksResponse,
 	PetOddsResponse,
 	PetsResponse,
 	RenamePetRequest,
 	RenamePetResponse,
+	SetPetLookRequest,
+	SetPetLookResponse,
 	SetPetTitleRequest,
 	SetPetTitleResponse,
 } from "@hype/contracts/pets/api";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
 	INVENTORY_KEY,
@@ -34,6 +37,16 @@ export const useOwnPets = (enabled = true) =>
 		enabled,
 		queryFn: () => api.get<PetsResponse>("/api/pets", { page: 1 }),
 		queryKey: PETS_KEY,
+	});
+
+const LOOKS_KEY = [...PETS_KEY, "look"] as const;
+
+/** The player skins a pet can be shown as (#366), read when they are shown. */
+export const usePetLooks = (enabled: boolean) =>
+	useQuery({
+		enabled,
+		queryFn: () => api.get<PetLooksResponse>("/api/pets/look"),
+		queryKey: LOOKS_KEY,
 	});
 
 /** The published odds, read when they are about to be shown. */
@@ -84,6 +97,25 @@ export function useFeedPet(petId: string) {
 					: `Your ${pet.speciesName} has eaten`
 			);
 			refresh();
+		}
+	);
+}
+
+/** The answer goes straight into the open window. */
+export function useSetPetLook() {
+	const client = useQueryClient();
+	return usePetWrite<SetPetLookRequest, SetPetLookResponse>(
+		"look",
+		(body, options) =>
+			api.put<SetPetLookResponse>("/api/pets/look", body, options),
+		({ look }) => {
+			toast.success(
+				look === null ? "Your pet has its own look" : "Your pet has a new look"
+			);
+			client.setQueryData<PetLooksResponse>(
+				LOOKS_KEY,
+				(before) => before && { ...before, look }
+			);
 		}
 	);
 }

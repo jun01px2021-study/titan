@@ -1,4 +1,5 @@
-// `cosmetics.set` (skins per class, body colour, respawn effect; legacy
+// `cosmetics.set` (skins per class, body colour, respawn effect, the look
+// of the pet; legacy
 // titan/misc/{skin,body,respawn}.sp, §16 rows 1–12) and the public
 // `cosmetics` snapshot section. Values are allow-listed against the legacy
 // menus; Titan+ values (and `Random`) need an active Titan+. Per-key
@@ -10,6 +11,7 @@ import {
 	CosmeticsSectionSchema,
 	type CosmeticsSetPayload,
 	type LwwResult,
+	PET_LOOKS,
 	RESPAWN_EFFECTS_FREE,
 	RESPAWN_EFFECTS_PLUS,
 	SKIN_GOLDEN,
@@ -40,6 +42,10 @@ const SKIN_PLUS = new Set<string>([
 ]);
 const RESPAWN_FREE = new Set<string>(RESPAWN_EFFECTS_FREE);
 const RESPAWN_PLUS = new Set<string>(RESPAWN_EFFECTS_PLUS);
+const petLookModels = (plus: boolean) =>
+	new Set(PET_LOOKS.filter((l) => l.plus === plus).map((l) => l.model));
+const PET_LOOK_FREE = petLookModels(false);
+const PET_LOOK_PLUS = petLookModels(true);
 
 /** "" / free value → ok; Titan+ value or `Random` → needs Titan+; else invalid. */
 async function checkValue(
@@ -78,6 +84,15 @@ export async function applyCosmeticsSet(
 			key = "respawnEffect";
 			$set = { respawnEffect: p.value };
 			break;
+		case "petLook":
+			// A skin may be picked at random on every spawn, a pet keeps its look.
+			if (p.value === COSMETIC_RANDOM) {
+				ctx.reject("INVALID_VALUE", "A pet has one look");
+			}
+			await checkValue(ctx, player, p.value, PET_LOOK_FREE, PET_LOOK_PLUS);
+			key = "petLook";
+			$set = { petLook: p.value };
+			break;
 		default:
 			key = "bodyColor";
 			$set = { bodyColor: { b: p.b, g: p.g, r: p.r } };
@@ -92,7 +107,8 @@ export async function applyCosmeticsSet(
 		{ $set: { ...$set, [`updatedAt.${key}`]: ctx.occurredAt } },
 		{ session: ctx.session }
 	);
-	ctx.touch(player.steamId, "cosmetics");
+	// The game reads the look on the Pet slot (items/pet-slot.ts).
+	ctx.touch(player.steamId, p.kind === "petLook" ? "loadout" : "cosmetics");
 	return { applied: true, key };
 }
 

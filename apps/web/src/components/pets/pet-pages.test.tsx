@@ -7,6 +7,7 @@ import { PETS_PUBLIC } from "@hype/contracts/pets";
 import type {
 	OwnPet,
 	PetFoodStock,
+	PetLookOption,
 	PetOddsResponse,
 	PetTitleStock,
 } from "@hype/contracts/pets/api";
@@ -28,6 +29,7 @@ import { EggsResult } from "./eggs-result";
 import { PetBriefs } from "./pet-brief";
 import { PetFood } from "./pet-care";
 import { PetFacts } from "./pet-facts";
+import { PetLookList } from "./pet-look-dialog";
 import { PetOdds } from "./pet-odds";
 import { PetActions, PetPanel } from "./pet-panel";
 import { PetTitleChoices } from "./pet-title-dialog";
@@ -222,6 +224,61 @@ describe("the titles for a pet (#1949)", () => {
 	});
 });
 
+describe("the look of a pet", () => {
+	const options = (member: boolean): PetLookOption[] => [
+		{
+			id: 46,
+			name: "Scout",
+			owned: true,
+			picture: "art/pets/items/scout.webp",
+			plus: false,
+		},
+		{
+			id: 55,
+			name: "Yeti",
+			owned: member,
+			picture: "art/pets/items/yeti.webp",
+			plus: true,
+		},
+	];
+	const list = (member: boolean, look: number | null) =>
+		render(
+			<PetLookList
+				busy={false}
+				look={look}
+				onPick={nothing}
+				options={options(member)}
+			/>
+		);
+	/** The opening tag of the button with this name. */
+	const button = (html: string, name: string) =>
+		html
+			.split("<button")
+			.find((part) => part.split("</button>")[0]?.includes(name))
+			?.split(">")[0] ?? "";
+
+	test("only a skin the player owns can be picked", () => {
+		const html = list(false, 46);
+		expect(button(html, "Scout")).toContain('aria-pressed="true"');
+		expect(button(html, "Scout")).not.toContain("disabled=");
+		expect(button(html, "Its own look")).toContain('aria-pressed="false"');
+		expect(button(html, "Yeti")).toContain('disabled=""');
+		expect(html).toContain('href="/plus"');
+	});
+
+	test("Titan+ has every skin", () => {
+		const html = list(true, null);
+		expect(html).not.toContain('disabled=""');
+		expect(html).not.toContain('href="/plus"');
+		expect(button(html, "Its own look")).toContain('aria-pressed="true"');
+	});
+
+	test("a pick that waits for Titan+ says so", () => {
+		expect(list(false, 55)).toContain("You picked Yeti.");
+		expect(list(true, 55)).not.toContain("You picked");
+	});
+});
+
 test("the odds name every rarity and what else is rolled", () => {
 	const odds: PetOddsResponse = {
 		colourPct: 50,
@@ -398,6 +455,9 @@ describe("a refusal", () => {
 			"Your pet is full. No food was used."
 		);
 		expect(petRefusal("name", refused("INVALID_NAME"))).toBe(PET_NAME_RULE);
+		expect(petRefusal("look", refused("PLUS_REQUIRED"))).toBe(
+			"This look comes with Titan+."
+		);
 		expect(petRefusal("hatch", refused("ITEM_GONE"))).toBe(
 			"This egg was already hatched."
 		);

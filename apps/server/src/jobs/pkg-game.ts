@@ -6,6 +6,7 @@ import { compactEvents } from "../services/game/core/audit";
 import { bumpBirthdayFlips } from "../services/game/core/birthday-revs";
 import { replayHeldEvents } from "../services/game/core/budget-hold";
 import { clearOldSpendLimitOnce } from "../services/game/core/old-spend-limit";
+import { bumpPlusEnds } from "../services/game/core/plus-end-revs";
 import { sweepPresence } from "../services/game/core/presence";
 import { refreshListedPresence } from "../services/game/core/presence-live";
 import { economyGameJobs } from "../services/game/economy/jobs";
@@ -58,6 +59,17 @@ const birthdayRevs = defineJob({
 	timeoutMs: 5 * 60_000,
 });
 
+/** Players in game whose Titan+ ended: refetch `loadout` (the look of the pet). */
+const plusEndRevs = defineJob({
+	name: "game-plus-end-revs",
+	run: async (ctx) => {
+		const bumped = await bumpPlusEnds(new Date());
+		ctx.log("bumped loadout revs of ended Titan+", { bumped });
+	},
+	schedule: "*/5 * * * *",
+	timeoutMs: 4 * 60_000,
+});
+
 /**
  * Apply value-flow events held over their server's budget once it has room
  * (#1134, budget-hold.ts). Every 5 min: an hourly budget frees up at the top
@@ -98,6 +110,7 @@ export const gameJobs: Job[] = [
 	presenceSweep,
 	eventCompact,
 	birthdayRevs,
+	plusEndRevs,
 	budgetReplay,
 	oldSpendLimit,
 	...economyGameJobs,
