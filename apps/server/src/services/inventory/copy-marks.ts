@@ -3,7 +3,7 @@
 // for a Gift Wrap present (#1351), who wrapped it; and the serial that links
 // it to its history page (#1402); the paint of a painted name tag or title
 // (#1357); the size of a resized title (#1676); the effect of an Unusual title
-// (#1449); the wear of a kept MvM weapon (#1599); whose head a Bounty Head is
+// or pet (#1449, #1949); the wear of a kept MvM weapon (#1599); whose head a Bounty Head is
 // (#52, ../bounty-heads/view.ts); its styles (#1678, ./style-view.ts); and the
 // name and the line its owner wrote on it (#1358, ./item-tags.ts), and the
 // kills of a Strange copy (#316, ./strange.ts), what pet it is (#1608) and
@@ -341,7 +341,7 @@ export async function copyMarks(
 			level: shownLevel(row.level, styled?.items[i]?.type),
 			paint: paintView(row.paint),
 			// A row that stands for several copies is no one pet.
-			pet: styled ? petCopyView(row.pet) : null,
+			pet: styled ? petCopyView(row.pet, Boolean(row.unusual)) : null,
 			serial: row.serial ?? null,
 			...shinyMark(row.shiny),
 			strange: strangeView(row.strange),

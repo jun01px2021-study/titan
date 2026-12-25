@@ -116,6 +116,7 @@ describe("what is shown of a pet", () => {
 			"Name",
 			"Parents",
 			"Skin",
+			"Title",
 		]) {
 			expect(plain).not.toHaveProperty(label);
 		}
@@ -127,6 +128,13 @@ describe("what is shown of a pet", () => {
 			Perks: "+2.7% XP, +1.8% credits",
 		});
 		expect(facts(viewOf({ food: 0 })).Hunger).toBe("Starving, no perks");
+	});
+
+	test("tells of an earned title it wears, and only of one it has", () => {
+		const top = viewOf({ title: "level-10" });
+		expect(facts(top)).toMatchObject({ Title: "Top Of The Class" });
+		expect(petBrief(top)).toStartWith("Titled ");
+		expect(viewOf({ title: "level-10", xp: 0 }).title).toBe("");
 	});
 
 	test("fits in a sentence for a listing", () => {

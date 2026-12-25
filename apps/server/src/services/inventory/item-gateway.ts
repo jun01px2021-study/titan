@@ -310,6 +310,8 @@ export async function handOver(
 				unseen: true,
 				userId: to.userId,
 			},
+			// A pet title comes off the pet of its old owner (#1949).
+			$unset: { onPet: 1 },
 		},
 		{ returnDocument: "before", session }
 	).lean<InventoryRowLean>();

@@ -7,8 +7,10 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import { petOddsResponseSchema } from "@hype/contracts/pets/api-schemas";
 import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
-import { petRarity } from "@hype/contracts/pets/genes";
+import { petEffect, petRarity } from "@hype/contracts/pets/genes";
 import { EGG_SPECIES } from "@hype/contracts/pets/species";
+import { UNUSUAL_PET_CHANCE_PCT } from "@hype/contracts/pets/unusual";
+import { UNUSUAL_PET_EFFECTS } from "@hype/contracts/pets/unusual-list";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
 
 import { buyListing, createListing } from "../../market/listings";
@@ -163,6 +165,41 @@ describe("hatching", () => {
 	});
 });
 
+describe("an Unusual pet (#1949)", () => {
+	const BURNING = { id: 13, name: "Burning Flames" };
+
+	test("keeps its effect on the copy and has no small one", async () => {
+		const { id } = await egg();
+		const { pet } = await hatchEgg(player, id, () => BURNING.id);
+		expect(pet).toMatchObject({ effect: "", unusual: BURNING });
+		const [row] = await rows();
+		expect(row?.unusual).toBe(BURNING.id);
+		expect(row?.pet && petEffect(row.pet.genes)).toBe("");
+		// Its rarity and its item are those of its genes, like any other pet's.
+		expect(row?.pet && petRarity(row.pet.genes)).toBe(pet.rarity);
+	});
+
+	test("most pets are none, and have nothing stored", async () => {
+		const { id } = await egg();
+		const { pet } = await hatchEgg(player, id, () => undefined);
+		expect(pet.unusual).toBeNull();
+		const [row] = await rows();
+		expect(row?.unusual).toBeUndefined();
+	});
+
+	test("is rolled once for an egg that is asked for four times at once", async () => {
+		const { id } = await egg();
+		const effects = [13, 14, 15, 16];
+		await Promise.allSettled(
+			effects.map((effect) => hatchEgg(player, id, () => effect))
+		);
+		const pets = await rows();
+		expect(pets).toHaveLength(1);
+		expect(effects).toContain(pets[0]?.unusual as number);
+		expect(await petCount()).toBe(1);
+	});
+});
+
 describe("the published odds", () => {
 	test("are those of the roll, and add up", () => {
 		const odds = petOdds();
@@ -177,6 +214,11 @@ describe("the published odds", () => {
 		]);
 		expect(odds.species.map((s) => s.id)).toEqual(EGG_SPECIES.map((s) => s.id));
 		expect(new Set(odds.species.map((s) => s.chancePct)).size).toBe(1);
+		// Unusual pets are rolled apart from the rarity, from this list (#1949).
+		expect(odds.unusual).toEqual({
+			chancePct: UNUSUAL_PET_CHANCE_PCT,
+			effects: UNUSUAL_PET_EFFECTS.length,
+		});
 		// Weapon wear waits for #1599: no egg gives it, and none is promised.
 		expect(odds.perks).not.toContain("wear");
 	});

@@ -199,6 +199,11 @@ const inventoryItemSchema = new Schema(
 		/** XP inside the level, earned while equipped (#300, @hype/contracts/item-xp). */
 		levelXp: { min: 0, type: Number },
 		loadoutSlot: { default: null, type: Number }, // loadoutid (slot where equipped)
+		/**
+		 * The pet of the same owner a Pet Title is on (#1949); absent on none. Like
+		 * `unseen` not in ITEM_COPY_FIELDS: a title that changes hands comes off.
+		 */
+		onPet: { ref: "InventoryItem", type: ObjectId },
 		/** Gift, giveaway prize or staff grant (itemOriginSchema); absent otherwise. */
 		origin: { default: undefined, type: itemOriginSchema },
 		/** Credits (cents) paid per unit when bought from the shop; caps the 60% buy-back. Absent for drops/legacy rows. */
@@ -232,7 +237,7 @@ const inventoryItemSchema = new Schema(
 		 * it is not in ITEM_COPY_FIELDS: the item gateway sets it on arrival.
 		 */
 		unseen: { type: Boolean },
-		/** TF2 Unusual effect id of a title (contracts/unusual-effects.ts, #1449); absent on a normal copy. Carried like the serial. */
+		/** TF2 Unusual effect id of a title or a pet (contracts/unusual-effects.ts, #1449, #1949); absent on a normal copy. Carried like the serial. */
 		unusual: { min: 1, type: Number },
 		userId: { ref: "User", required: true, type: ObjectId }, // owner (prefix of {userId,…} indexes)
 		/** A kept MvM weapon (keptWeaponSchema, #1348); absent otherwise. Carried like the serial. */
@@ -336,6 +341,11 @@ inventoryItemSchema.index(
 inventoryItemSchema.index(
 	{ userId: 1, unusual: 1, _id: 1 },
 	{ partialFilterExpression: { unusual: { $gt: 0 } } }
+);
+// A pet wears one title (#1949), also when two are put on it at once.
+inventoryItemSchema.index(
+	{ userId: 1, onPet: 1 },
+	{ partialFilterExpression: { onPet: { $type: "objectId" } }, unique: true }
 );
 // Their Shiny copies (#313), which have stacks of their own as well.
 inventoryItemSchema.index(

@@ -56,22 +56,19 @@ void SpawnPet(int client, bool quiet = false)
 	if (strlen(g_Name[client]) < 2)
 		strcopy(g_Name[client], sizeof g_Name[], UNNAMED);
 
+	g_PetHidden[client] = false; // the new entities are drawn
 	if (Copy_Type(client) == 0)
 		Mood(client, pet, quiet);
 
-	g_PetHidden[client] = false; // the new entities are drawn
 	PetHide(client, pet, hidden);
 	delete g_SoundTimer[client];
 	g_SoundTimer[client] = CreateTimer(10.0, Timer_Sound, GetClientUserId(client));
 }
 
-/** What a pet that is an item shows: its effect, and unless `quiet` what it says to its owner. */
-static void ItemMood(int client, int pet, bool quiet)
+/** What a pet that is an item shows: its effect and title (title.sp), and unless `quiet` what it says to its owner. */
+static void ItemMood(int client, bool quiet)
 {
-	// Its effect is the first thing to go without when the server is short: it needs more room than a pet or a part.
-	if (g_Item[client].effect[0] != '\0' && g_ParticleRef[client] == INVALID_ENT_REFERENCE
-		&& FreeEdicts() > (g_MvM ? PET_RESERVE_MVM : PET_RESERVE) + 2 * ACT_ROOM)
-		MakeParticle(client, pet, g_Item[client].effect);
+	Title_Keep(client);
 	if (quiet)
 		return;
 	char name[NAME_LEN], says[96];
@@ -90,7 +87,7 @@ static void Mood(int client, int pet, bool quiet)
 {
 	if (Item_Filled(client))
 	{
-		ItemMood(client, pet, quiet);
+		ItemMood(client, quiet);
 		return;
 	}
 	int mood = g_Happiness[client];
@@ -125,6 +122,12 @@ void PetHideNow(int client)
 		PetHide(client, pet, true);
 }
 
+/** The pet that is out waits unseen. */
+bool PetIsHidden(int client)
+{
+	return g_PetHidden[client];
+}
+
 /** Stops or starts drawing the pet and its mood particle, only when that changes. */
 static void PetHide(int client, int pet, bool hide)
 {
@@ -136,6 +139,8 @@ static void PetHide(int client, int pet, bool hide)
 	int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
 	if (particle > MaxClients)
 		AcceptEntityInput(particle, hide ? "Stop" : "Start");
+	if (hide)
+		Title_Unsee(client);
 	Acts_Hide(client, hide);
 }
 
@@ -260,17 +265,19 @@ void FeetTo(int client, int type, const float ang[3], float pos[3])
 		pos[i] -= (ahead[i] * g_Pet[type].feet[0] - right[i] * g_Pet[type].feet[1] + up[i] * g_Pet[type].feet[2]) * scale;
 }
 
-/** The mood particle follows the pet. */
+/** The mood particle, or the effect of an item, follows the pet, and so does its title (title.sp). */
 void MoveParticle(int client, const float pos[3], const float ang[3])
 {
 	int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
 	if (particle > MaxClients)
 	{
-		float above[3];
+		float above[3], turned[3];
 		above = pos;
-		above[2] += 4.0;
-		TeleportEntity(particle, above, ang, NULL_VECTOR);
+		turned = ang;
+		Title_EffectAt(client, above, turned);
+		TeleportEntity(particle, above, turned, NULL_VECTOR);
 	}
+	Title_Move(client, pos);
 }
 
 /** What the pet does now: a walking pet's animation (a flying one's is in anim.sp) and the jump sound. */
@@ -350,7 +357,7 @@ void SetPetParticle(int client, int pet, const char[] effect)
 	MakeParticle(client, pet, effect);
 }
 
-static void MakeParticle(int client, int pet, const char[] effect)
+void MakeParticle(int client, int pet, const char[] effect)
 {
 	int particle = CreateEntityByName("info_particle_system");
 	if (particle <= MaxClients)
@@ -371,18 +378,23 @@ static void MakeParticle(int client, int pet, const char[] effect)
 	g_ParticleRef[client] = EntIndexToEntRef(particle);
 }
 
-/** Takes the effects of pets that are items away: they go before the parts and the pets when edicts are low (#909). */
+/** Takes the effects and titles of pets that are items away: they go before the parts and the pets when edicts are low (#909). */
 void DropEffects()
 {
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!Item_Filled(i) || g_ParticleRef[i] == INVALID_ENT_REFERENCE)
-			continue;
-		int particle = EntRefToEntIndex(g_ParticleRef[i]);
-		if (particle > MaxClients)
-			AcceptEntityInput(particle, "Kill");
-		g_ParticleRef[i] = INVALID_ENT_REFERENCE;
+		if (Item_Filled(i))
+			DropEffect(i);
 	}
+}
+
+void DropEffect(int client)
+{
+	int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
+	if (particle > MaxClients)
+		AcceptEntityInput(particle, "Kill");
+	g_ParticleRef[client] = INVALID_ENT_REFERENCE;
+	Title_Remove(client);
 }
 
 /** A one-off particle effect at `pos` for everyone who sees the pet of `client` (0 = for everyone). */
@@ -424,9 +436,7 @@ void KillPet(int client, bool effect, bool ending = false)
 		if (!ending || !Npc_Owns(pet))
 			AcceptEntityInput(pet, "Kill");
 	}
-	int particle = g_ParticleRef[client] == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(g_ParticleRef[client]);
-	if (particle > MaxClients)
-		AcceptEntityInput(particle, "Kill");
+	DropEffect(client);
 	ForgetPet(client);
 }
 
@@ -436,6 +446,7 @@ void ForgetPet(int client)
 	g_ParticleRef[client] = INVALID_ENT_REFERENCE;
 	g_State[client] = STATE_NONE;
 	g_PetHidden[client] = false;
+	Title_Forget(client);
 	Npc_Forget(client);
 	Acts_Forget(client);
 }

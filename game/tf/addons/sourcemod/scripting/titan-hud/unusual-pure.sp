@@ -1,6 +1,7 @@
 // titan-hud: the pure rules of Unusual title effects (#1449, unusual.sp):
 // reading the effect the server sends, where it goes (unusual_data.sp), and
-// which effects one player sees. Tested by tests/hud-unusual.sp.
+// which effects one player sees. Tested by tests/hud-unusual.sp. pets_tf2 reads
+// this file too, for Unusual pets (#1949).
 
 #define UNUSUAL_NONE   0
 #define UNUSUAL_HAT    1
@@ -89,17 +90,17 @@ float Unusual_Height(float offset, float height, float size)
  * The slots of the gravestones' effects start at `first`, two a stone: the one
  * at the stone, then the one around its message.
  */
-int Unusual_StoneSlot(int first, int stone, bool message)
+stock int Unusual_StoneSlot(int first, int stone, bool message)
 {
 	return first + stone * 2 + (message ? 1 : 0);
 }
 
-int Unusual_StoneOf(int first, int slot)
+stock int Unusual_StoneOf(int first, int slot)
 {
 	return (slot - first) / 2;
 }
 
-bool Unusual_IsMessage(int first, int slot)
+stock bool Unusual_IsMessage(int first, int slot)
 {
 	return (slot - first) % 2 == 1;
 }

@@ -11,6 +11,10 @@ import {
 	PET_FULL_MINUTES,
 } from "@hype/contracts/pets/care";
 import {
+	PET_EARNED_TITLE_KEYS,
+	PET_EARNED_TITLES,
+} from "@hype/contracts/pets/earned-titles";
+import {
 	PET_MOODS,
 	PET_RARITIES,
 	PET_RARITY_ODDS,
@@ -27,9 +31,16 @@ import {
 	petPerks,
 } from "@hype/contracts/pets/perks";
 import { EGG_SPECIES, PET_SIZE_LIMITS } from "@hype/contracts/pets/species";
+import {
+	LEFT_OUT_PET_EFFECTS,
+	UNUSUAL_PET_CHANCE_PCT,
+} from "@hype/contracts/pets/unusual";
+import { UNUSUAL_PET_EFFECTS } from "@hype/contracts/pets/unusual-list";
 import { PET_PERK_NAMES, petPercent } from "@hype/contracts/pets/words";
+import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 
 import { PET_ITEMS } from "./services/inventory/pet-items";
+import { PET_TITLE_ITEMS } from "./services/inventory/pet-title-items";
 
 const page = readFileSync(
 	join(import.meta.dir, "../../fumadocs/content/docs/economy/pets.mdx"),
@@ -109,6 +120,34 @@ describe("the pets docs quote the rules", () => {
 		for (const { fill, name } of Object.values(PET_FOODS)) {
 			expect(page).toContain(row(name, `${fill}%`));
 			expect(page).toContain(row(name, `${fill}%`, priceOf(name)));
+		}
+	});
+
+	test("Unusual pets", () => {
+		expect(page).toContain(
+			`has a **${UNUSUAL_PET_CHANCE_PCT}%** chance to hatch **Unusual**`
+		);
+		expect(page).toContain(`**${UNUSUAL_PET_EFFECTS.length} effects**`);
+		for (const { name, why } of LEFT_OUT_PET_EFFECTS) {
+			expect(page).toContain(
+				row(name, `${why.charAt(0).toUpperCase()}${why.slice(1)}`)
+			);
+		}
+	});
+
+	test("pet titles", () => {
+		expect(page).toContain(`There are **${PET_TITLE_ITEMS.length}** in the`);
+		for (const { price, quality } of PET_TITLE_ITEMS) {
+			expect(page).toContain(
+				row(quality, `$${(price / 100).toFixed(2)} credits`)
+			);
+		}
+		expect(page).toContain(
+			`from a chest has a **${UNUSUAL_TITLE_CHANCE_PCT}%** chance`
+		);
+		for (const key of PET_EARNED_TITLE_KEYS) {
+			const { how, text } = PET_EARNED_TITLES[key];
+			expect(page).toContain(row(text, how));
 		}
 	});
 

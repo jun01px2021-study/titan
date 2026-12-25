@@ -49,6 +49,8 @@ export const petsShownTo = (staff: boolean): boolean => PETS_PUBLIC || staff;
 /** What an inventory copy of type Pet stores (`InventoryItem.pet`). */
 export interface PetCopy {
 	born: Date;
+	/** Titles it earned that nothing else on it tells (./pets/earned-titles). */
+	earned?: string[] | null;
 	/** How full it is, 0 to 100 (./pets/care). */
 	food: number;
 	/** 1 for a pet from an egg nobody bred, one more than its older parent else. */
@@ -60,6 +62,8 @@ export interface PetCopy {
 	parents: number[];
 	/** Its number in pets.cfg (./pets/species); never changes. */
 	species: number;
+	/** Key of the earned title it wears (./pets/earned-titles); absent for none. */
+	title?: string | null;
 	/** What it learnt; its level follows from it (./pets/perks). */
 	xp: number;
 }

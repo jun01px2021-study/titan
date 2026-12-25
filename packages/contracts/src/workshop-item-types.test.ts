@@ -116,6 +116,7 @@ describe("the Workshop's decision for each item type", () => {
 			"Passive",
 			"Pet Egg",
 			"Pet Food",
+			"Pet Title",
 			"Round Music",
 			"Round Start Music",
 			"Say Sound",

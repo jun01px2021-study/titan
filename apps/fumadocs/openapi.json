@@ -6058,9 +6058,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -6194,9 +6195,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -6330,9 +6332,10 @@
 																								"size": {"type":"number"},
 																								"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																								"speciesName": {"type":"string"}
+																								"speciesName": {"type":"string"},
+																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -6481,9 +6484,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -6599,9 +6603,10 @@
 																								"size": {"type":"number"},
 																								"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																								"speciesName": {"type":"string"}
+																								"speciesName": {"type":"string"},
+																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -6734,9 +6739,10 @@
 																								"size": {"type":"number"},
 																								"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																								"speciesName": {"type":"string"}
+																								"speciesName": {"type":"string"},
+																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -7178,9 +7184,10 @@
 																									"size": {"type":"number"},
 																									"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																									"speciesName": {"type":"string"}
+																									"speciesName": {"type":"string"},
+																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -7749,9 +7756,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -7862,9 +7870,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -8731,9 +8740,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -9089,9 +9099,10 @@
 																		"size": {"type":"number"},
 																		"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																		"speciesName": {"type":"string"}
+																		"speciesName": {"type":"string"},
+																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -13636,6 +13647,7 @@
 								"Voice Line Message",
 								"Player Title",
 								"Building Title",
+								"Pet Title",
 								"Death Ragdoll",
 								"AFK Sprite",
 								"Backbling",
@@ -23879,9 +23891,14 @@
 									"type": "object",
 									"properties": {
 										"foods": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":9007199254740991},"key":{"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},"name":{"type":"string"}},"required":["count","key","name"],"additionalProperties":false}},
-										"pets": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"copy":{"type":"string","pattern":"^[a-f0-9]{24}$"},"equipped":{"type":"boolean"},"hunger":{"type":"string","enum":["fed","hungry","starving"]},"level":{"type":"integer","minimum":1,"maximum":10},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"species":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["copy","equipped","hunger","level","name","rarity","species"],"additionalProperties":false}}
+										"pets": {
+											"maxItems": 100,
+											"type": "array",
+											"items": {"type":"object","properties":{"copy":{"type":"string","pattern":"^[a-f0-9]{24}$"},"earned":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["level-10","hours-100","first-mythic"]},"text":{"type":"string"}},"required":["key","text"],"additionalProperties":false}},"equipped":{"type":"boolean"},"hunger":{"type":"string","enum":["fed","hungry","starving"]},"level":{"type":"integer","minimum":1,"maximum":10},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"species":{"type":"integer","minimum":1,"maximum":9007199254740991},"title":{"type":"string"}},"required":["copy","earned","equipped","hunger","level","name","rarity","species","title"],"additionalProperties":false}
+										},
+										"titles": {"maxItems":50,"type":"array","items":{"type":"object","properties":{"copy":{"type":"string","pattern":"^[a-f0-9]{24}$"},"onPet":{"type":"string"},"text":{"type":"string"}},"required":["copy","onPet","text"],"additionalProperties":false}}
 									},
-									"required": ["foods","pets"],
+									"required": ["foods","pets","titles"],
 									"additionalProperties": false
 								}
 							}
@@ -24927,9 +24944,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -27713,9 +27731,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -27809,9 +27828,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -28106,9 +28126,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -28330,9 +28351,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -28508,9 +28530,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -29417,9 +29440,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -29908,9 +29932,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -30044,9 +30069,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -30266,9 +30292,10 @@
 																"size": {"type":"number"},
 																"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																"speciesName": {"type":"string"}
+																"speciesName": {"type":"string"},
+																"title": {"type":"string"}
 															},
-															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -31506,9 +31533,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -31646,9 +31674,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -31756,9 +31785,10 @@
 																"size": {"type":"number"},
 																"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																"speciesName": {"type":"string"}
+																"speciesName": {"type":"string"},
+																"title": {"type":"string"}
 															},
-															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -31879,9 +31909,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -31970,9 +32001,10 @@
 																						"size": {"type":"number"},
 																						"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																						"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																						"speciesName": {"type":"string"}
+																						"speciesName": {"type":"string"},
+																						"title": {"type":"string"}
 																					},
-																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																					"additionalProperties": false
 																				},
 																				{"type":"null"}
@@ -32097,9 +32129,10 @@
 																						"size": {"type":"number"},
 																						"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																						"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																						"speciesName": {"type":"string"}
+																						"speciesName": {"type":"string"},
+																						"title": {"type":"string"}
 																					},
-																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																					"additionalProperties": false
 																				},
 																				{"type":"null"}
@@ -32253,9 +32286,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -32361,9 +32395,10 @@
 																"size": {"type":"number"},
 																"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																"speciesName": {"type":"string"}
+																"speciesName": {"type":"string"},
+																"title": {"type":"string"}
 															},
-															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -32470,9 +32505,10 @@
 																		"size": {"type":"number"},
 																		"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																		"speciesName": {"type":"string"}
+																		"speciesName": {"type":"string"},
+																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -32580,9 +32616,10 @@
 																		"size": {"type":"number"},
 																		"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																		"speciesName": {"type":"string"}
+																		"speciesName": {"type":"string"},
+																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -32699,9 +32736,10 @@
 																				"size": {"type":"number"},
 																				"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																				"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																				"speciesName": {"type":"string"}
+																				"speciesName": {"type":"string"},
+																				"title": {"type":"string"}
 																			},
-																			"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																			"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																			"additionalProperties": false
 																		},
 																		{"type":"null"}
@@ -32770,9 +32808,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -32883,9 +32922,10 @@
 																		"size": {"type":"number"},
 																		"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																		"speciesName": {"type":"string"}
+																		"speciesName": {"type":"string"},
+																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -32993,9 +33033,10 @@
 																"size": {"type":"number"},
 																"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																"speciesName": {"type":"string"}
+																"speciesName": {"type":"string"},
+																"title": {"type":"string"}
 															},
-															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -33082,9 +33123,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -33173,9 +33215,10 @@
 																						"size": {"type":"number"},
 																						"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																						"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																						"speciesName": {"type":"string"}
+																						"speciesName": {"type":"string"},
+																						"title": {"type":"string"}
 																					},
-																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																					"additionalProperties": false
 																				},
 																				{"type":"null"}
@@ -33299,9 +33342,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -33390,9 +33434,10 @@
 																						"size": {"type":"number"},
 																						"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																						"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																						"speciesName": {"type":"string"}
+																						"speciesName": {"type":"string"},
+																						"title": {"type":"string"}
 																					},
-																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																					"additionalProperties": false
 																				},
 																				{"type":"null"}
@@ -33525,9 +33570,10 @@
 																								"size": {"type":"number"},
 																								"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																								"speciesName": {"type":"string"}
+																								"speciesName": {"type":"string"},
+																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -33679,9 +33725,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -33778,9 +33825,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -33902,9 +33950,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -34034,9 +34083,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -34151,9 +34201,10 @@
 																		"size": {"type":"number"},
 																		"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																		"speciesName": {"type":"string"}
+																		"speciesName": {"type":"string"},
+																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -34273,9 +34324,10 @@
 																		"size": {"type":"number"},
 																		"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																		"speciesName": {"type":"string"}
+																		"speciesName": {"type":"string"},
+																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -34399,9 +34451,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -34520,9 +34573,10 @@
 																		"size": {"type":"number"},
 																		"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																		"speciesName": {"type":"string"}
+																		"speciesName": {"type":"string"},
+																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -34660,9 +34714,10 @@
 																										"size": {"type":"number"},
 																										"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																										"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																										"speciesName": {"type":"string"}
+																										"speciesName": {"type":"string"},
+																										"title": {"type":"string"}
 																									},
-																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																									"additionalProperties": false
 																								},
 																								{"type":"null"}
@@ -34765,9 +34820,10 @@
 																								"size": {"type":"number"},
 																								"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																								"speciesName": {"type":"string"}
+																								"speciesName": {"type":"string"},
+																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -34914,9 +34970,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -35019,9 +35076,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -35175,9 +35233,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -35280,9 +35339,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -35436,9 +35496,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -35541,9 +35602,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -35680,9 +35742,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -35785,9 +35848,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -35922,9 +35986,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -36027,9 +36092,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -36151,9 +36217,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -36307,9 +36374,10 @@
 																									"size": {"type":"number"},
 																									"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																									"speciesName": {"type":"string"}
+																									"speciesName": {"type":"string"},
+																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -36412,9 +36480,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -36551,9 +36620,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -36656,9 +36726,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -36773,9 +36844,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -36904,9 +36976,10 @@
 																										"size": {"type":"number"},
 																										"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																										"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																										"speciesName": {"type":"string"}
+																										"speciesName": {"type":"string"},
+																										"title": {"type":"string"}
 																									},
-																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																									"additionalProperties": false
 																								},
 																								{"type":"null"}
@@ -37009,9 +37082,10 @@
 																								"size": {"type":"number"},
 																								"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																								"speciesName": {"type":"string"}
+																								"speciesName": {"type":"string"},
+																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -37148,9 +37222,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -37236,9 +37311,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -37328,9 +37404,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -37417,9 +37494,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -37577,9 +37655,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -37703,9 +37782,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -37840,9 +37920,10 @@
 																										"size": {"type":"number"},
 																										"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																										"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																										"speciesName": {"type":"string"}
+																										"speciesName": {"type":"string"},
+																										"title": {"type":"string"}
 																									},
-																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																									"additionalProperties": false
 																								},
 																								{"type":"null"}
@@ -37946,9 +38027,10 @@
 																										"size": {"type":"number"},
 																										"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																										"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																										"speciesName": {"type":"string"}
+																										"speciesName": {"type":"string"},
+																										"title": {"type":"string"}
 																									},
-																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																									"additionalProperties": false
 																								},
 																								{"type":"null"}
@@ -38127,9 +38209,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -38233,9 +38316,10 @@
 																							"size": {"type":"number"},
 																							"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																							"speciesName": {"type":"string"}
+																							"speciesName": {"type":"string"},
+																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -38428,9 +38512,10 @@
 																			"size": {"type":"number"},
 																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																			"speciesName": {"type":"string"}
+																			"speciesName": {"type":"string"},
+																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -38555,9 +38640,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -38675,9 +38761,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -38754,9 +38841,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -38858,9 +38946,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -38937,9 +39026,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -39982,14 +40072,33 @@
 													"skin": {"type":"number"},
 													"species": {"type":"number"},
 													"speciesName": {"type":"string"},
+													"title": {"anyOf":[{"type":"object","properties":{"colour":{"type":"string"},"earned":{"anyOf":[{"type":"string","enum":["level-10","hours-100","first-mythic"]},{"type":"null"}]},"id":{"type":["string","null"]},"text":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","earned","id","text","unusual"],"additionalProperties":false},{"type":"null"}]},
+													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
 													"xp": {"type":"number"},
+													"earnedTitles": {"type":"array","items":{"type":"string","enum":["level-10","hours-100","first-mythic"]}},
 													"equipped": {"type":"boolean"},
 													"favourite": {"type":"boolean"},
 													"food": {"type":"number"},
 													"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 													"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 												},
-												"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","xp","equipped","favourite","food","hunger","perksNow"],
+												"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
+												"additionalProperties": false
+											}
+										},
+										"titles": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"colour": {"type":"string"},
+													"id": {"type":"string"},
+													"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
+													"onPet": {"type":["string","null"]},
+													"text": {"type":"string"},
+													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}
+												},
+												"required": ["colour","id","item","onPet","text","unusual"],
 												"additionalProperties": false
 											}
 										},
@@ -40018,21 +40127,24 @@
 														"skin": {"type":"number"},
 														"species": {"type":"number"},
 														"speciesName": {"type":"string"},
+														"title": {"anyOf":[{"type":"object","properties":{"colour":{"type":"string"},"earned":{"anyOf":[{"type":"string","enum":["level-10","hours-100","first-mythic"]},{"type":"null"}]},"id":{"type":["string","null"]},"text":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","earned","id","text","unusual"],"additionalProperties":false},{"type":"null"}]},
+														"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
 														"xp": {"type":"number"},
+														"earnedTitles": {"type":"array","items":{"type":"string","enum":["level-10","hours-100","first-mythic"]}},
 														"equipped": {"type":"boolean"},
 														"favourite": {"type":"boolean"},
 														"food": {"type":"number"},
 														"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 														"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 													},
-													"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","xp","equipped","favourite","food","hunger","perksNow"],
+													"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 													"additionalProperties": false
 												},
 												{"type":"null"}
 											]
 										}
 									},
-									"required": ["eggs","foods","page","pages","pets","total","worn"],
+									"required": ["eggs","foods","page","pages","pets","titles","total","worn"],
 									"additionalProperties": false
 								}
 							}
@@ -40043,7 +40155,7 @@
 				},
 				"tags": ["inventory"],
 				"summary": "Your pets",
-				"description": "Your pets, the highest level first, 100 a page, with the one you wear and the foods and eggs you have. Wrapped presents are left out.",
+				"description": "Your pets, the highest level first, 100 a page, with the one you wear and the foods, eggs and pet titles you have. Wrapped presents are left out.",
 				"parameters": [{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":1000}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -40082,9 +40194,11 @@
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
 												"speciesName": {"type":"string"},
+												"title": {"anyOf":[{"type":"object","properties":{"colour":{"type":"string"},"earned":{"anyOf":[{"type":"string","enum":["level-10","hours-100","first-mythic"]},{"type":"null"}]},"id":{"type":["string","null"]},"text":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","earned","id","text","unusual"],"additionalProperties":false},{"type":"null"}]},
+												"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
 												"xp": {"type":"number"}
 											},
-											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","xp"],
+											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp"],
 											"additionalProperties": false
 										}
 									},
@@ -40139,14 +40253,17 @@
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
 												"speciesName": {"type":"string"},
+												"title": {"anyOf":[{"type":"object","properties":{"colour":{"type":"string"},"earned":{"anyOf":[{"type":"string","enum":["level-10","hours-100","first-mythic"]},{"type":"null"}]},"id":{"type":["string","null"]},"text":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","earned","id","text","unusual"],"additionalProperties":false},{"type":"null"}]},
+												"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
 												"xp": {"type":"number"},
+												"earnedTitles": {"type":"array","items":{"type":"string","enum":["level-10","hours-100","first-mythic"]}},
 												"equipped": {"type":"boolean"},
 												"favourite": {"type":"boolean"},
 												"food": {"type":"number"},
 												"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 												"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 											},
-											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","xp","equipped","favourite","food","hunger","perksNow"],
+											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 											"additionalProperties": false
 										}
 									},
@@ -40202,14 +40319,17 @@
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
 												"speciesName": {"type":"string"},
+												"title": {"anyOf":[{"type":"object","properties":{"colour":{"type":"string"},"earned":{"anyOf":[{"type":"string","enum":["level-10","hours-100","first-mythic"]},{"type":"null"}]},"id":{"type":["string","null"]},"text":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","earned","id","text","unusual"],"additionalProperties":false},{"type":"null"}]},
+												"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
 												"xp": {"type":"number"},
+												"earnedTitles": {"type":"array","items":{"type":"string","enum":["level-10","hours-100","first-mythic"]}},
 												"equipped": {"type":"boolean"},
 												"favourite": {"type":"boolean"},
 												"food": {"type":"number"},
 												"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 												"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 											},
-											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","xp","equipped","favourite","food","hunger","perksNow"],
+											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 											"additionalProperties": false
 										}
 									},
@@ -40229,6 +40349,73 @@
 				"description": "Names one of your pets. An empty name takes it off.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","maxLength":200}},"required":["name"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/pets/{id}/title": {
+			"put": {
+				"operationId": "put_api_pets_id_title",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"pet": {
+											"type": "object",
+											"properties": {
+												"born": {"type":"string"},
+												"colour": {"type":"string"},
+												"effect": {"type":"string"},
+												"favouriteFood": {"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},
+												"generation": {"type":"number"},
+												"id": {"type":"string"},
+												"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
+												"level": {"type":"number"},
+												"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
+												"name": {"type":"string"},
+												"nextLevelXp": {"type":["number","null"]},
+												"parents": {"type":"array","items":{"type":"number"}},
+												"perks": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}},
+												"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
+												"serial": {"type":["number","null"]},
+												"size": {"type":"number"},
+												"skin": {"type":"number"},
+												"species": {"type":"number"},
+												"speciesName": {"type":"string"},
+												"title": {"anyOf":[{"type":"object","properties":{"colour":{"type":"string"},"earned":{"anyOf":[{"type":"string","enum":["level-10","hours-100","first-mythic"]},{"type":"null"}]},"id":{"type":["string","null"]},"text":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","earned","id","text","unusual"],"additionalProperties":false},{"type":"null"}]},
+												"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+												"xp": {"type":"number"},
+												"earnedTitles": {"type":"array","items":{"type":"string","enum":["level-10","hours-100","first-mythic"]}},
+												"equipped": {"type":"boolean"},
+												"favourite": {"type":"boolean"},
+												"food": {"type":"number"},
+												"hunger": {"type":"string","enum":["fed","hungry","starving"]},
+												"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
+											},
+											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["pet"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_A_PET_TITLE`","x-error-codes":["NOT_A_PET_TITLE"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TITLE_NOT_EARNED`; `ITEM_WRAPPED`","x-error-codes":["TITLE_NOT_EARNED","ITEM_WRAPPED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Give a pet a title",
+				"description": "Gives one of your pets a title: one of your pet titles (`id`), which leaves the pet it was on, or one the pet earned (`earned`). With both null it takes the title off.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"earned":{"anyOf":[{"type":"string","enum":["level-10","hours-100","first-mythic"]},{"type":"null"}]},"id":{"anyOf":[{"type":"string","pattern":"^[0-9a-f]{24}$"},{"type":"null"}]}},"required":["earned","id"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -40266,14 +40453,17 @@
 												"skin": {"type":"number"},
 												"species": {"type":"number"},
 												"speciesName": {"type":"string"},
+												"title": {"anyOf":[{"type":"object","properties":{"colour":{"type":"string"},"earned":{"anyOf":[{"type":"string","enum":["level-10","hours-100","first-mythic"]},{"type":"null"}]},"id":{"type":["string","null"]},"text":{"type":"string"},"unusual":{"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]}},"required":["colour","earned","id","text","unusual"],"additionalProperties":false},{"type":"null"}]},
+												"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
 												"xp": {"type":"number"},
+												"earnedTitles": {"type":"array","items":{"type":"string","enum":["level-10","hours-100","first-mythic"]}},
 												"equipped": {"type":"boolean"},
 												"favourite": {"type":"boolean"},
 												"food": {"type":"number"},
 												"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 												"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 											},
-											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","xp","equipped","favourite","food","hunger","perksNow"],
+											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 											"additionalProperties": false
 										}
 									},
@@ -40307,8 +40497,15 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"colourPct":{"type":"number"},"perks":{"type":"array","items":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]}},"rarities":{"type":"array","items":{"type":"object","properties":{"chancePct":{"type":"number"},"effectPct":{"type":"number"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"secondPerkPct":{"type":"number"}},"required":["chancePct","effectPct","rarity","secondPerkPct"],"additionalProperties":false}},"skinPct":{"type":"number"},"species":{"type":"array","items":{"type":"object","properties":{"chancePct":{"type":"number"},"id":{"type":"number"},"name":{"type":"string"}},"required":["chancePct","id","name"],"additionalProperties":false}}},
-									"required": ["colourPct","perks","rarities","skinPct","species"],
+									"properties": {
+										"colourPct": {"type":"number"},
+										"perks": {"type":"array","items":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]}},
+										"rarities": {"type":"array","items":{"type":"object","properties":{"chancePct":{"type":"number"},"effectPct":{"type":"number"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"secondPerkPct":{"type":"number"}},"required":["chancePct","effectPct","rarity","secondPerkPct"],"additionalProperties":false}},
+										"skinPct": {"type":"number"},
+										"species": {"type":"array","items":{"type":"object","properties":{"chancePct":{"type":"number"},"id":{"type":"number"},"name":{"type":"string"}},"required":["chancePct","id","name"],"additionalProperties":false}},
+										"unusual": {"type":"object","properties":{"chancePct":{"type":"number"},"effects":{"type":"number"}},"required":["chancePct","effects"],"additionalProperties":false}
+									},
+									"required": ["colourPct","perks","rarities","skinPct","species","unusual"],
 									"additionalProperties": false
 								}
 							}
@@ -44738,9 +44935,10 @@
 																											"size": {"type":"number"},
 																											"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																											"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																											"speciesName": {"type":"string"}
+																											"speciesName": {"type":"string"},
+																											"title": {"type":"string"}
 																										},
-																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																										"additionalProperties": false
 																									},
 																									{"type":"null"}
@@ -44838,9 +45036,10 @@
 																									"size": {"type":"number"},
 																									"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																									"speciesName": {"type":"string"}
+																									"speciesName": {"type":"string"},
+																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -44983,9 +45182,10 @@
 																											"size": {"type":"number"},
 																											"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																											"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																											"speciesName": {"type":"string"}
+																											"speciesName": {"type":"string"},
+																											"title": {"type":"string"}
 																										},
-																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																										"additionalProperties": false
 																									},
 																									{"type":"null"}
@@ -45083,9 +45283,10 @@
 																									"size": {"type":"number"},
 																									"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																									"speciesName": {"type":"string"}
+																									"speciesName": {"type":"string"},
+																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -45213,9 +45414,10 @@
 																	"size": {"type":"number"},
 																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																	"speciesName": {"type":"string"}
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -45338,9 +45540,10 @@
 																											"size": {"type":"number"},
 																											"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																											"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																											"speciesName": {"type":"string"}
+																											"speciesName": {"type":"string"},
+																											"title": {"type":"string"}
 																										},
-																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																										"additionalProperties": false
 																									},
 																									{"type":"null"}
@@ -45438,9 +45641,10 @@
 																									"size": {"type":"number"},
 																									"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																									"speciesName": {"type":"string"}
+																									"speciesName": {"type":"string"},
+																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -45585,9 +45789,10 @@
 																											"size": {"type":"number"},
 																											"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																											"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																											"speciesName": {"type":"string"}
+																											"speciesName": {"type":"string"},
+																											"title": {"type":"string"}
 																										},
-																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																										"additionalProperties": false
 																									},
 																									{"type":"null"}
@@ -45685,9 +45890,10 @@
 																									"size": {"type":"number"},
 																									"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																									"speciesName": {"type":"string"}
+																									"speciesName": {"type":"string"},
+																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -51625,9 +51831,10 @@
 																				"size": {"type":"number"},
 																				"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																				"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																				"speciesName": {"type":"string"}
+																				"speciesName": {"type":"string"},
+																				"title": {"type":"string"}
 																			},
-																			"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																			"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																			"additionalProperties": false
 																		},
 																		{"type":"null"}
@@ -52558,9 +52765,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -52649,9 +52857,10 @@
 																						"size": {"type":"number"},
 																						"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																						"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																						"speciesName": {"type":"string"}
+																						"speciesName": {"type":"string"},
+																						"title": {"type":"string"}
 																					},
-																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																					"additionalProperties": false
 																				},
 																				{"type":"null"}
@@ -52748,9 +52957,10 @@
 																					"size": {"type":"number"},
 																					"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-																					"speciesName": {"type":"string"}
+																					"speciesName": {"type":"string"},
+																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName"],
+																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}

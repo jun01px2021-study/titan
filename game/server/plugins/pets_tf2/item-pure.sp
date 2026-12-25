@@ -1,6 +1,7 @@
-// pets_tf2: the numbers of a pet that is an item (titantf/titan#1608): its size, its personality and its hop. Only
-// numbers in here, no game calls: scripts/game/pets-items.test.ts runs this file as it is. Calm is how every pet
-// always was, so a pet that is no item keeps every distance and every pause it had.
+// pets_tf2: the numbers of a pet that is an item (titantf/titan#1608): its size, its personality, its hop, and where
+// its title and its Unusual effect go (#1949). Only numbers in here, no game calls: scripts/game/pets-items.test.ts
+// runs this file as it is. Calm is how every pet always was, so a pet that is no item keeps every distance and every
+// pause it had.
 
 #define SIZE_MIN 80  // percent, for a species without "size_min" and "size_max"
 #define SIZE_MAX 125
@@ -15,6 +16,12 @@
 #define ITEM_HOPS 3.0     // little hops of a pet that eats without an animation for it
 #define ITEM_HOP_TIME 0.4 // seconds of one
 #define ITEM_HOP_HIGH 8.0 // units
+
+#define TITLE_TEXT 6.0     // text size of the title over the smallest pet
+#define TITLE_TEXT_MAX 14.0
+#define TITLE_GAP 5.0      // units between a pet and its title
+#define TITLE_LIGHT 0.18   // a darker title cannot be read on a dark wall
+#define EFFECT_LOW 4.0     // units above the floor at which an effect stays, however far down its own shape puts it
 
 /** The size of an item, 1.0 = as its species is; `least` and `most` are the limits of the species in percent. */
 stock float Item_Size(int percent, int least, int most)
@@ -90,4 +97,36 @@ stock float Item_Hop(float seconds)
 	if (seconds <= 0.0 || seconds >= ITEM_HOPS * ITEM_HOP_TIME)
 		return 0.0;
 	return ITEM_HOP_HIGH * FloatAbs(Sine(3.1416 * seconds / ITEM_HOP_TIME));
+}
+
+/** The text size of a title over a pet that is `top` units high before its own size; `size` is that size (Item_Size). */
+stock float Title_Text(float top, float size)
+{
+	float text = TITLE_TEXT + top * 0.04;
+	return (text > TITLE_TEXT_MAX ? TITLE_TEXT_MAX : text) * size;
+}
+
+/** Units from the origin of the pet to the line of its title. */
+stock float Title_High(float top, float size)
+{
+	return top * size + TITLE_GAP;
+}
+
+/** Where the point of an Unusual effect goes that would be at `height`: never under the floor, which is at `ground`. */
+stock float Effect_High(float height, float ground)
+{
+	float least = ground + EFFECT_LOW;
+	return height > least ? height : least;
+}
+
+/** How light a colour looks, 0.0 to 1.0. */
+stock float Title_Light(int red, int green, int blue)
+{
+	return (0.2126 * float(red * red) + 0.7152 * float(green * green) + 0.0722 * float(blue * blue)) / 65025.0;
+}
+
+/** One of the three numbers of a colour, a step nearer to white. */
+stock int Title_Lighter(int part)
+{
+	return part + RoundToFloor(float(255 - part) / 5.0 + 0.8);
 }

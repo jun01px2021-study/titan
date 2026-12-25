@@ -16,6 +16,7 @@ import { useState } from "react";
 
 import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { ItemTile } from "@/components/items/item-tile";
+import { UnusualEffectLine } from "@/components/items/unusual-look";
 import { qualityTextColor } from "@/lib/name-color";
 
 import { EggOdds } from "./egg-odds";
@@ -31,7 +32,7 @@ function Hatched({ onClose, pet }: { onClose: () => void; pet: OwnPet }) {
 		<>
 			<DialogHeader>
 				<DialogTitle className="outline-none" ref={focusTitle} tabIndex={-1}>
-					You hatched a{" "}
+					You hatched {pet.unusual ? "an Unusual" : "a"}{" "}
 					<span style={{ color: qualityTextColor(pet.rarity) }}>
 						{pet.rarity} {pet.speciesName}
 					</span>
@@ -39,8 +40,11 @@ function Hatched({ onClose, pet }: { onClose: () => void; pet: OwnPet }) {
 				<DialogDescription>It is in your inventory.</DialogDescription>
 			</DialogHeader>
 			<div className="flex flex-wrap items-start gap-4">
-				<ItemTile item={pet.item} size="lg" />
-				<PetFacts className="min-w-0 flex-1" pet={pet} />
+				<ItemTile item={{ ...pet.item, unusual: pet.unusual }} size="lg" />
+				<div className="min-w-0 flex-1 space-y-2">
+					<UnusualEffectLine unusual={pet.unusual} />
+					<PetFacts pet={{ ...pet, title: pet.title?.text ?? "" }} />
+				</div>
 			</div>
 			<DialogFooter>
 				<Button onClick={onClose}>Done</Button>

@@ -16,6 +16,7 @@ import {
 import { STARTER_BUBBLES, starterFunction } from "./chat-bubbles";
 import { makeItem, setupInventoryDatabase } from "./inventory.fixtures";
 import { MUSIC_ITEMS } from "./music-items";
+import { ensurePetTitleItems, PET_TITLE_ITEMS } from "./pet-title-items";
 import { ensureReleasedItems } from "./released-items";
 import {
 	BUBBLE_FIRST_ID,
@@ -34,7 +35,11 @@ import { ensureShopTitleItems, SHOP_TITLE_ITEMS } from "./title-shop-items";
 setupInventoryDatabase();
 
 const TEXT = [...TEXT_STOCK_ITEMS, ...BUBBLE_STOCK_ITEMS];
-const TITLES = [...BUILDING_TITLE_ITEMS, ...SHOP_TITLE_ITEMS];
+const TITLES = [
+	...BUILDING_TITLE_ITEMS,
+	...PET_TITLE_ITEMS,
+	...SHOP_TITLE_ITEMS,
+];
 const ALL = [...TEXT, ...TITLES, ...MUSIC_ITEMS];
 
 const CATEGORIES = [
@@ -52,6 +57,7 @@ const CATEGORIES = [
 	"Spawn Music",
 	"Player Title",
 	"Building Title",
+	"Pet Title",
 ];
 
 /** Why a text item's function is refused, or null. */
@@ -111,6 +117,7 @@ describe("the ensure steps", () => {
 			(await ensureTextItemStock()) +
 			(await ensureShopTitleItems()) +
 			(await ensureBuildingTitleItems()) +
+			(await ensurePetTitleItems()) +
 			(await ensureReleasedItems(MUSIC_ITEMS));
 		expect(await run()).toBe(ALL.length);
 		expect(await run()).toBe(0);

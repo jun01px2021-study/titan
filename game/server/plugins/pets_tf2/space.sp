@@ -8,12 +8,21 @@
 #define SPACE_SEQ_BOX   32     // where in it the box around the model starts
 #define SPACE_SEQ_MOST  1024
 
+#define SPACE_TOP       30.0   // how high a pet is whose model could not be read
+
 static float g_Reach[MAX_PETS + 1];
+static float g_Top[MAX_PETS + 1];
 
 /** How far the pet reaches from its middle, at its own scale; 0 when its model could not be read. */
 float Space_PetReach(int type)
 {
 	return g_Reach[type];
+}
+
+/** How high the pet reaches above its origin, at its species' size: its title goes there (#1949). */
+float Space_PetTop(int type)
+{
+	return g_Top[type] > 0.0 ? g_Top[type] : SPACE_TOP;
 }
 
 /** The nearest this pet may be to this owner now, by the size both have. */
@@ -34,6 +43,7 @@ void Space_MeasureAll()
 	for (int type = 1; type <= g_PetCount; type++)
 	{
 		g_Reach[type] = 0.0;
+		g_Top[type] = 0.0;
 		if (g_Pet[type].missing)
 			continue;
 		if (!Measure(type))
@@ -81,9 +91,10 @@ static bool Measure(int type)
 	if (ok)
 	{
 		g_Reach[type] = Reach(type, box);
+		g_Top[type] = Top(type, box);
 		if (g_Reach[type] > SPACE_FITS && count > 0 && count <= SPACE_SEQ_MOST)
 		{
-			float own = 0.0;
+			float own = 0.0, top = 0.0;
 			char name[NAME_LEN];
 			bool idle = false, walk = false;
 			for (int i = 0; i < count && !(idle && walk); i++)
@@ -100,9 +111,13 @@ static bool Measure(int type)
 				float reach = Reach(type, box);
 				if (reach > own)
 					own = reach;
+				if (Top(type, box) > top)
+					top = Top(type, box);
 			}
 			if (own > 0.0)
 				g_Reach[type] = own;
+			if (top > 0.0)
+				g_Top[type] = top;
 		}
 	}
 	delete file;
@@ -131,6 +146,13 @@ static float Reach(int type, const float box[6])
 	float scale = g_Pet[type].modelScale > 0.0 ? g_Pet[type].modelScale : 1.0;
 	float x = g_Pet[type].hasFeet ? g_Pet[type].feet[0] : 0.0, y = g_Pet[type].hasFeet ? g_Pet[type].feet[1] : 0.0;
 	return scale * Space_Reach(box[0] - x, box[1] - y, box[3] - x, box[4] - y);
+}
+
+/** Above the pet's origin, or above its feet for a model with "feet", as its place is where those are. */
+static float Top(int type, const float box[6])
+{
+	float scale = g_Pet[type].modelScale > 0.0 ? g_Pet[type].modelScale : 1.0;
+	return scale * (box[5] - (g_Pet[type].hasFeet ? g_Pet[type].feet[2] : 0.0));
 }
 
 /**

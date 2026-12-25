@@ -16,7 +16,7 @@ import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { PenLineIcon, ShirtIcon } from "lucide-react";
+import { PenLineIcon, ShirtIcon, TagIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -27,6 +27,7 @@ import { toast } from "@/lib/toast";
 
 import { useFeedPet, useOwnPets } from "./pet-api";
 import { PetNameDialog } from "./pet-name-dialog";
+import { PetTitleDialog, PetTitleWords } from "./pet-title-dialog";
 
 /** How much one meal fills this pet. */
 const mealFill = (food: PetFoodStock, favourite: boolean): number =>
@@ -175,7 +176,7 @@ const ownOf = (pets: PetsResponse, id: string): OwnPet | null =>
 	pets.pets.find((pet) => pet.id === id) ??
 	(pets.worn?.id === id ? pets.worn : null);
 
-/** What an owner does with a pet (#1608): wear it, name it, feed it. */
+/** What an owner does with a pet (#1608): wear, name, title and feed it. */
 export function PetCare({
 	item,
 	pet,
@@ -185,6 +186,7 @@ export function PetCare({
 }) {
 	const pets = useOwnPets();
 	const [naming, setNaming] = useState(false);
+	const [titling, setTitling] = useState(false);
 	if (pets.error && !pets.data) {
 		return (
 			<QueryError
@@ -197,6 +199,9 @@ export function PetCare({
 	if (!pets.data) {
 		return <Skeleton className="h-32 w-full" />;
 	}
+	const own = ownOf(pets.data, item.id);
+	const { titles } = pets.data;
+	const title = own?.title ?? titles.find(({ onPet }) => onPet === item.id);
 	return (
 		<div className="grid gap-3 rounded-lg bg-tint p-3">
 			<div className="flex flex-wrap gap-2">
@@ -205,12 +210,22 @@ export function PetCare({
 					<PenLineIcon />
 					{pet.name ? "Change name" : "Give a name"}
 				</Button>
+				<Button onClick={() => setTitling(true)} size="sm" variant="outline">
+					<TagIcon />
+					{title ? "Change title" : "Give a title"}
+				</Button>
 			</div>
-			<PetFood
-				foods={pets.data.foods}
-				own={ownOf(pets.data, item.id)}
-				petId={item.id}
-			/>
+			{title ? (
+				<p className="flex flex-wrap items-center gap-2 text-sm">
+					<PetTitleWords colour={title.colour} text={title.text} />
+					{title.unusual ? (
+						<span className="text-muted-foreground text-xs">
+							Unusual: {title.unusual.name}
+						</span>
+					) : null}
+				</p>
+			) : null}
+			<PetFood foods={pets.data.foods} own={own} petId={item.id} />
 			{naming ? (
 				<PetNameDialog
 					name={pet.name}
@@ -218,6 +233,16 @@ export function PetCare({
 					open
 					petId={item.id}
 					speciesName={pet.speciesName}
+				/>
+			) : null}
+			{titling ? (
+				<PetTitleDialog
+					onOpenChange={setTitling}
+					open
+					own={own}
+					petId={item.id}
+					speciesName={pet.speciesName}
+					titles={titles}
 				/>
 			) : null}
 		</div>

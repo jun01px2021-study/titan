@@ -1,5 +1,5 @@
-// pets_tf2: the Animal Shelter menu (!pets, `!pets feed` for a pet that is an item), adoption (a list for each pet
-// group, #1444), dye, breed, !petname, !petstatus and !reloadpets.
+// pets_tf2: the Animal Shelter menu (!pets, `!pets feed` and `!pets title` for a pet that is an item), adoption (a list
+// for each pet group, #1444), dye, breed, !petname, !petstatus and !reloadpets.
 
 #define NO_PET "-1" // the "No Pet" item of the group menu
 
@@ -11,6 +11,8 @@ public Action Command_Menu(int client, int args)
 	GetCmdArg(1, word, sizeof word);
 	if (StrEqual(word, "feed", false))
 		ShowFeed(client); // the menu for everyone without a pet in their Pet slot
+	else if (StrEqual(word, "title", false) || StrEqual(word, "titles", false))
+		ShowTitles(client);
 	else
 		ShowMain(client);
 	return Plugin_Handled;
@@ -68,6 +70,8 @@ void ShowMain(int client)
 	else if (own && StrEqual(g_Name[client], UNNAMED))
 		PrintToChat(client, "\x01" ... COLOR_GREY ... "Tip | " ... COLOR_WHITE ... "You do not have a name for your pet yet. Type "
 			... COLOR_BLUE ... "/petname <name> " ... COLOR_WHITE ... "in chat to give your pet a name.");
+	if (!own && g_FoodLive)
+		menu.AddItem("5", "Pet Title");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -86,6 +90,7 @@ public int Main_Handler(Menu menu, MenuAction action, int client, int item)
 			case 2: ShowDye(client, 0);
 			case 3: ShowBreed(client, 0);
 			case 4: ShowFeed(client);
+			case 5: ShowTitles(client);
 		}
 	}
 	return 0;
@@ -389,6 +394,11 @@ public Action Command_Status(int client, int args)
 	{
 		FormatEx(line, sizeof line, "%s, level %d", g_Item[client].rarity[0] == '\0' ? "Pet" : g_Item[client].rarity, g_Item[client].level);
 		panel.DrawText(line);
+		if (g_Item[client].title[0] != '\0')
+		{
+			FormatEx(line, sizeof line, "Title: %s", g_Item[client].title);
+			panel.DrawText(line);
+		}
 		FormatEx(line, sizeof line, "Hunger: %s", g_HungerWord[g_Item[client].hunger]);
 		panel.DrawText(line);
 		FormatEx(line, sizeof line, "Personality: %s", g_MoodWord[g_Item[client].mood]);

@@ -45,7 +45,7 @@ describe("rollUnusual", () => {
 
 	test("each type at the shown chance, from its own effects", () => {
 		const rolls = 20_000;
-		expect(UNUSUAL_ITEM_TYPES).toHaveLength(6);
+		expect(UNUSUAL_ITEM_TYPES).toHaveLength(7);
 		for (const { type } of UNUSUAL_ITEM_TYPES) {
 			const effects = new Set(unusualRollEffects(type).map(({ id }) => id));
 			let hits = 0;

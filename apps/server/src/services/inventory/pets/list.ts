@@ -8,13 +8,23 @@ import {
 	type PetView,
 } from "@hype/contracts/pets/api";
 import { petHunger } from "@hype/contracts/pets/care";
+import {
+	earnedPetTitles,
+	PET_EARNED_TITLES,
+	wornEarnedTitle,
+} from "@hype/contracts/pets/earned-titles";
 import { petRarity } from "@hype/contracts/pets/genes";
 import { petLevel } from "@hype/contracts/pets/perks";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
-import { PETS_LIST_MAX, type PlayerPets } from "@hype/game-contract";
+import {
+	PET_TITLES_MAX,
+	PETS_LIST_MAX,
+	type PlayerPets,
+} from "@hype/game-contract";
 
 import type { ClientSession, Id, StoreItemDoc } from "../items";
 import { petStock } from "./stock";
+import { petTitleStock, wornPetTitles } from "./title-views";
 import { ownPetView, PET_ROW_FIELDS, type PetRow, petView } from "./views";
 import { activePet, livePets, pickedPet } from "./worn";
 
@@ -39,25 +49,33 @@ const itemsOf = async (rows: readonly PetRow[]) =>
 		).map((item) => [String(item._id), item])
 	);
 
-/** Rows with their catalogue items, as their owner sees them. */
+/** Rows of `userId` with their catalogue items, as their owner sees them. */
 async function ownViews(
+	userId: Id,
 	rows: readonly PetRow[],
 	worn: string
 ): Promise<OwnPet[]> {
-	const items = await itemsOf(rows);
+	const [items, titles] = await Promise.all([
+		itemsOf(rows),
+		wornPetTitles(userId, rows),
+	]);
 	return rows.flatMap((row) => {
+		const id = String(row._id);
 		const item = items.get(String(row.itemId));
-		return (item && ownPetView(row, item, String(row._id) === worn)) || [];
+		return (
+			(item && ownPetView(row, item, titles.get(id) ?? null, id === worn)) || []
+		);
 	});
 }
 
-/** One page of a player's own pets, the worn one, and what they can feed and hatch. */
+/** One page of a player's own pets, the worn one, and what they can feed, hatch and put on. */
 export async function myPets(userId: Id, page: number): Promise<PetsResponse> {
 	const filter = livePets({ userId });
-	const [wornId, total, stock] = await Promise.all([
+	const [wornId, total, stock, titles] = await Promise.all([
 		activePet(userId),
 		InventoryItemModel.countDocuments(filter),
 		petStock(userId),
+		petTitleStock(userId),
 	]);
 	const [rows, wornOne] = await Promise.all([
 		InventoryItemModel.find(filter, PET_ROW_FIELDS)
@@ -69,14 +87,15 @@ export async function myPets(userId: Id, page: number): Promise<PetsResponse> {
 	]);
 	const worn = String(wornId ?? "");
 	const [pets, wornViews] = await Promise.all([
-		ownViews(rows, worn),
-		ownViews(wornOne ? [wornOne] : [], worn),
+		ownViews(userId, rows, worn),
+		ownViews(userId, wornOne ? [wornOne] : [], worn),
 	]);
 	return {
 		...stock,
 		page,
 		pages: Math.max(1, Math.ceil(total / PETS_PER_PAGE)),
 		pets,
+		titles,
 		total,
 		worn: wornViews[0] ?? null,
 	};
@@ -87,9 +106,10 @@ export async function gamePets(
 	userId: Id,
 	preset: number
 ): Promise<PlayerPets> {
-	const [wornId, { foods }] = await Promise.all([
+	const [wornId, { foods }, titles] = await Promise.all([
 		pickedPet(userId, preset),
 		petStock(userId),
+		petTitleStock(userId, PET_TITLES_MAX),
 	]);
 	const [worn, rest] = await Promise.all([
 		wornRow(userId, wornId),
@@ -106,12 +126,22 @@ export async function gamePets(
 		foods: foods.map(({ count, key, name }) => ({ count, key, name })),
 		pets: rows.slice(0, PETS_LIST_MAX).map(({ _id, pet }) => ({
 			copy: String(_id),
+			earned: earnedPetTitles(pet).map((key) => ({
+				key,
+				text: PET_EARNED_TITLES[key].text,
+			})),
 			equipped: String(_id) === String(wornId),
 			hunger: petHunger(pet.food),
 			level: petLevel(pet.xp),
 			name: pet.name,
 			rarity: petRarity(pet.genes),
 			species: pet.species,
+			title: wornEarnedTitle(pet)?.key ?? "",
+		})),
+		titles: titles.map(({ id, onPet, text }) => ({
+			copy: id,
+			onPet: onPet ?? "",
+			text,
 		})),
 	};
 }
@@ -127,8 +157,12 @@ export async function publicPet(
 	if (!row) {
 		return null;
 	}
-	const item = (await itemsOf([row])).get(String(row.itemId));
-	const pet = item && petView(row, item);
+	const [items, titles] = await Promise.all([
+		itemsOf([row]),
+		wornPetTitles(row.userId, [row]),
+	]);
+	const item = items.get(String(row.itemId));
+	const pet = item && petView(row, item, titles.get(String(row._id)) ?? null);
 	return pet ? { pet, userId: row.userId } : null;
 }
 
@@ -150,5 +184,7 @@ export async function ownPet(
 		session,
 	}).lean<StoreItemDoc>();
 	const worn = await activePet(userId, session);
-	return item && ownPetView(row, item, String(worn) === String(row._id));
+	const key = String(row._id);
+	const title = (await wornPetTitles(userId, [row], session)).get(key) ?? null;
+	return item && ownPetView(row, item, title, String(worn) === key);
 }

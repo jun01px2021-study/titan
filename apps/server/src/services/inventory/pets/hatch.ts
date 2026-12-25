@@ -6,6 +6,10 @@ import type { HatchPetResponse } from "@hype/contracts/pets/api";
 import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
 import { petRarity, rollPetGenes } from "@hype/contracts/pets/genes";
 import { EGG_SPECIES, type PetSpecies } from "@hype/contracts/pets/species";
+import {
+	rollUnusualPet,
+	withoutSmallEffect,
+} from "@hype/contracts/pets/unusual-list";
 import { pick, randomFloat } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -20,23 +24,38 @@ import {
 	type Owner,
 } from "../items";
 import { assertNotWrapped } from "../wrapped";
+import { earnedAtHatch } from "./first-mythic";
 import { ownPet } from "./list";
 import { ensurePetDef } from "./pet-def";
 
 /** A pet nobody bred, just out of its egg: full, level 1 and without a name. */
-const newPet = (species: PetSpecies): PetCopy => ({
-	born: new Date(),
-	food: PET_FOOD_MAX,
-	generation: 1,
-	genes: rollPetGenes(randomFloat, species),
-	name: "",
-	parents: [],
-	species: species.id,
-	xp: 0,
-});
+const newPet = (species: PetSpecies, unusual: boolean): PetCopy => {
+	const genes = rollPetGenes(randomFloat, species);
+	return {
+		born: new Date(),
+		food: PET_FOOD_MAX,
+		generation: 1,
+		genes: unusual ? withoutSmallEffect(genes) : genes,
+		name: "",
+		parents: [],
+		species: species.id,
+		xp: 0,
+	};
+};
 
-/** Use up one egg of `owner` for one pet. The odds are those of ./odds. */
-export function hatchEgg(owner: Owner, eggId: Id): Promise<HatchPetResponse> {
+/** The effect of an Unusual pet (#1949), rolled apart from the genes. */
+const rollEffect = () => rollUnusualPet(randomFloat);
+
+/**
+ * Use up one egg of `owner` for one pet. The odds are those of ./odds.
+ * `effectOf` is there for the tests: the real roll gives one pet in a hundred
+ * an effect.
+ */
+export function hatchEgg(
+	owner: Owner,
+	eggId: Id,
+	effectOf: () => number | undefined = rollEffect
+): Promise<HatchPetResponse> {
 	return withTransaction(async (session) => {
 		const { item, row } = await loadOwned(owner, eggId, session);
 		if (item.type !== PET_EGG_ITEM_TYPE) {
@@ -52,8 +71,15 @@ export function hatchEgg(owner: Owner, eggId: Id): Promise<HatchPetResponse> {
 			via: "opened",
 		});
 		const species = pick(EGG_SPECIES);
-		const pet = newPet(species);
-		const def = await ensurePetDef(species, petRarity(pet.genes), session);
+		// After the egg is used up, so a second request never gets to a roll.
+		const unusual = effectOf();
+		const born = newPet(species, unusual !== undefined);
+		const rarity = petRarity(born.genes);
+		const pet = {
+			...born,
+			...(await earnedAtHatch(owner.userId, rarity, session)),
+		};
+		const def = await ensurePetDef(species, rarity, session);
 		const ids = await grantItems(owner, def._id, 1, session, {
 			cause: {
 				origin: "chest",
@@ -62,6 +88,7 @@ export function hatchEgg(owner: Owner, eggId: Id): Promise<HatchPetResponse> {
 			},
 			heldUntil: latestHold([used]),
 			pet,
+			unusual,
 		});
 		await recordUnboxed(owner, itemRefs(ids, def._id), "web", session);
 		const [id] = ids;

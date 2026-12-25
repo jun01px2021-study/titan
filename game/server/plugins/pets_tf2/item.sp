@@ -2,13 +2,15 @@
 // titan-api) wins over the one saved in !pets; with an empty slot everything is as it was. The values are read when the
 // account loads and when its loadout changes, and kept here: getters are too slow for every tick.
 // A field that is missing does no harm: the pet looks and behaves as its species does.
-// One log line at every equip and hunger change: "[pets] pet item: ..., Crow (Rare) level 3, fed, perks xp +4.5%".
+// One log line at every equip and hunger change: "[pets] pet item: ..., Crow (Rare) level 3, fed, perks xp +4.5%",
+// with its title and its Unusual effect when it has them (#1949, title.sp).
 
 #define ITEM_SLOT "loadout.slots.pet"
 #define ITEM_PET  "loadout.slots.pet.pet."
 #define COPY_LEN   40
 #define RARITY_LEN 16
 #define PERKS_LEN  128
+#define TITLE_LEN  64
 
 enum { HUNGER_FED, HUNGER_HUNGRY, HUNGER_STARVING };
 char g_HungerWord[][] = { "fed", "hungry", "starving" };
@@ -31,6 +33,11 @@ enum struct PetItem
 	char rarity[RARITY_LEN];
 	char perks[PERKS_LEN]; // for the log line and the menu
 	float cash;     // percent of the cash perk (cash.sp)
+	char title[TITLE_LEN];  // the words over it, "" = none (#1949)
+	int titleColour[3];
+	int unusual;    // UNUSUAL_*: the kind of its Unusual effect, which is there instead of `effect`
+	char system[UNUSUAL_SYSTEM_LEN];
+	bool onTitle;   // that effect is the one of its title, so it plays around the letters
 }
 
 PetItem g_Item[MAXPLAYERS + 1];
@@ -86,10 +93,17 @@ void Item_Read(int client, bool show = true)
 	ReadSlot(client, now);
 	old = g_Item[client];
 	g_Item[client] = now;
-	if (now.filled && (!old.filled || now.hunger != old.hunger || !StrEqual(now.copy, old.copy)))
+	bool sameExtras = SameExtras(now, old);
+	if (now.filled && (!old.filled || now.hunger != old.hunger || !StrEqual(now.copy, old.copy) || !sameExtras))
 		LogItem(client);
-	if (!show || Item_Same(now, old) || Copy_Type(client) != 0 || !IsClientInGame(client)) // a copied pet is not theirs
+	if (!show || Copy_Type(client) != 0 || !IsClientInGame(client)) // a copied pet is not theirs
 		return;
+	if (Item_Same(now, old))
+	{
+		if (!sameExtras) // the pet stays where it is, with another title or effect
+			Title_Redo(client);
+		return;
+	}
 	KillPet(client, false);
 	if (IsPlayerAlive(client) && GetClientTeam(client) >= 2 && PetType(client) > 0)
 		SpawnPet(client);
@@ -126,6 +140,31 @@ static void ReadSlot(int client, PetItem item)
 		item.hunger = WordIndex(text, g_HungerWord, sizeof g_HungerWord);
 	item.level = TitanAPI_GetInt(client, ITEM_PET ... "level", value) && value > 0 ? value : 1;
 	ReadPerks(client, item);
+	ReadExtras(client, item);
+}
+
+/** Its title, and the one Unusual effect of the pet: its own, or else its title's (#1949). */
+static void ReadExtras(int client, PetItem item)
+{
+	if (TitanAPI_GetString(client, ITEM_PET ... "title", item.title, TITLE_LEN))
+		ItemText(item.title, TITLE_LEN);
+	char text[UNUSUAL_SYSTEM_LEN + 8];
+	if (!TitanAPI_GetString(client, ITEM_PET ... "titleColour", text, sizeof text) || !ReadColour(text, item.titleColour))
+	{
+		for (int i = 0; i < 3; i++)
+			item.titleColour[i] = 255;
+	}
+	for (int step = 0; step < 8 && Title_Light(item.titleColour[0], item.titleColour[1], item.titleColour[2]) < TITLE_LIGHT; step++)
+	{
+		for (int i = 0; i < 3; i++)
+			item.titleColour[i] = Title_Lighter(item.titleColour[i]);
+	}
+	if (TitanAPI_GetString(client, ITEM_SLOT ... ".unusual", text, sizeof text))
+		item.unusual = Unusual_Parse(text, item.system, UNUSUAL_SYSTEM_LEN);
+	if (item.unusual != UNUSUAL_NONE || !TitanAPI_GetString(client, ITEM_PET ... "titleEffect", text, sizeof text))
+		return;
+	item.unusual = Unusual_Parse(text, item.system, UNUSUAL_SYSTEM_LEN);
+	item.onTitle = item.unusual != UNUSUAL_NONE;
 }
 
 /** The place of `text` in `words`, 0 for a word this version does not know. */
@@ -194,17 +233,29 @@ static void LogItem(int client)
 		strcopy(perks, sizeof perks, "no perks");
 	else
 		FormatEx(perks, sizeof perks, "perks %s", g_Item[client].perks);
-	LogMessage("[pets] pet item: %N, %s (%s) level %d, %s, %s%s", client, type <= g_PetCount ? g_Pet[type].name : "unknown",
-		g_Item[client].rarity, g_Item[client].level, g_HungerWord[g_Item[client].hunger], perks,
+	char extras[TITLE_LEN + UNUSUAL_SYSTEM_LEN + 32];
+	if (g_Item[client].title[0] != '\0')
+		FormatEx(extras, sizeof extras, ", title \"%s\"", g_Item[client].title);
+	if (g_Item[client].unusual != UNUSUAL_NONE)
+		Format(extras, sizeof extras, "%s, Unusual%s %s", extras, g_Item[client].onTitle ? " title" : "", g_Item[client].system);
+	LogMessage("[pets] pet item: %N, %s (%s) level %d, %s, %s%s%s", client, type <= g_PetCount ? g_Pet[type].name : "unknown",
+		g_Item[client].rarity, g_Item[client].level, g_HungerWord[g_Item[client].hunger], perks, extras,
 		PetExists(type) ? "" : " (not on this server)");
 }
 
-/** Whether both look the same, so the pet that is out can stay. */
+/** Whether both look the same, so the pet that is out can stay. Its effect and title are SameExtras. */
 bool Item_Same(PetItem a, PetItem b)
 {
 	return a.filled == b.filled && a.species == b.species && a.dyed == b.dyed && a.colour[0] == b.colour[0]
 		&& a.colour[1] == b.colour[1] && a.colour[2] == b.colour[2] && a.skin == b.skin && a.size == b.size
-		&& StrEqual(a.copy, b.copy) && StrEqual(a.effect, b.effect);
+		&& StrEqual(a.copy, b.copy);
+}
+
+static bool SameExtras(PetItem a, PetItem b)
+{
+	return StrEqual(a.effect, b.effect) && StrEqual(a.title, b.title) && a.titleColour[0] == b.titleColour[0]
+		&& a.titleColour[1] == b.titleColour[1] && a.titleColour[2] == b.titleColour[2] && a.unusual == b.unusual
+		&& StrEqual(a.system, b.system) && a.onTitle == b.onTitle;
 }
 
 // What the pet beside the player is like: their own, or on a disguise the one it copies.

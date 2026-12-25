@@ -4,9 +4,11 @@
 // like a name tag's, or a gradient spec ("sweep 7 RRGGBB RRGGBB ...",
 // ./title-gradient, #1343). The game shows it lifted to read on black
 // (./title-colour liftForGame). A "Building Title" (#1346, ./building-titles)
-// takes one colour only and shows above the owner's Engineer buildings.
+// takes one colour only and shows above the owner's Engineer buildings, and so
+// does a "Pet Title" (#1949, ./pets/title-item) above one of their pets.
 
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
+import { PET_TITLE_ITEM_TYPE } from "./pets/title-item";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import type { ItemKindDef } from "./staff-item-kinds";
 
@@ -32,4 +34,12 @@ export const BUILDING_TITLE_ITEM_KIND: ItemKindDef = {
 	input: "color",
 	label: "Building title",
 	types: [BUILDING_TITLE_ITEM_TYPE],
+};
+
+export const PET_TITLE_ITEM_KIND: ItemKindDef = {
+	group: "cosmetic",
+	id: "petTitle",
+	input: "color",
+	label: "Pet title",
+	types: [PET_TITLE_ITEM_TYPE],
 };

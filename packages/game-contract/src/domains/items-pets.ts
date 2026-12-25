@@ -1,9 +1,9 @@
 // Game contract — items domain: pets as items (#1608). The worn pet is the
 // `pet` object on the Pet slot of the `loadout` section (./items.ts); a player
-// feeds and names a pet with the events `items.pet.feed` and
-// `items.pet.rename`, and their pets and foods come from the read `pets` of a
-// player. pets_tf2 only shows what the server sends: levels, hunger and perks
-// are never counted in the game.
+// feeds, names and titles a pet with the events `items.pet.feed`,
+// `items.pet.rename` and `items.pet.title`, and their pets, foods and pet
+// titles come from the read `pets` of a player. pets_tf2 only shows what the
+// server sends: levels, hunger and perks are never counted in the game.
 //
 // Moods, perks and foods are pinned to @hype/contracts/pets by a server test;
 // this package does not depend on contracts.
@@ -45,6 +45,13 @@ export const PET_FOOD_ITEM_KEYS = [
 	"steak",
 ] as const;
 
+/** The titles a pet earns by itself (#1949). */
+export const PET_EARNED_TITLE_ITEM_KEYS = [
+	"level-10",
+	"hours-100",
+	"first-mythic",
+] as const;
+
 /** A perk in tenths of a percent with hunger applied: 45 is 4.5 %. */
 const PerkTenths = z.number().int().min(1).max(100).optional();
 
@@ -78,7 +85,11 @@ export const PetSlotSchema = z.object({
 	colour: z.string(),
 	/** The copy that is worn (`inventoryId`). */
 	copy: ObjectIdString,
-	/** Particle system on it; empty: none. */
+	/**
+	 * Small particle system on it; empty: none. A pet has one effect (#1949): an
+	 * Unusual pet has `unusual` of the slot and one with an Unusual title has
+	 * `titleEffect`, and this is empty for both.
+	 */
 	effect: z.string(),
 	hunger: z.enum(PET_HUNGER_KEYS),
 	level: PetLevel,
@@ -92,6 +103,12 @@ export const PetSlotSchema = z.object({
 	skin: z.number().int().min(0),
 	/** Its number in `configs/pets.cfg`. */
 	species: PetSpeciesNumber,
+	/** The words of the title over it (#1949); empty: none. */
+	title: z.string(),
+	/** Colour of the title, "RRGGBB"; empty: none. */
+	titleColour: z.string(),
+	/** Effect of an Unusual title, "<kind> <system>" as `unusual` of a slot; empty: none. */
+	titleEffect: z.string(),
 });
 export type PetSlot = z.infer<typeof PetSlotSchema>;
 
@@ -145,12 +162,39 @@ export const itemsPetRename = defineEvent({
 	type: "items.pet.rename",
 });
 
+export const itemsPetTitle = defineEvent({
+	class: "settings",
+	description:
+		"Give one owned pet a title, or take it off with both fields empty: one of the player's pet titles, which leaves the pet it was on (`NOT_A_PET_TITLE` for another item), or a title the pet earned (`TITLE_NOT_EARNED`).",
+	domain: "items",
+	emitters: ["pets_tf2"],
+	limits: { perPlayerPerMinute: 10 },
+	payload: z
+		.object({
+			/** The pet (`inventoryId`). */
+			copy: ObjectIdString,
+			/** Key of a title this pet earned; empty: none. */
+			earned: z.union([z.literal(""), z.enum(PET_EARNED_TITLE_ITEM_KEYS)]),
+			/** The pet title (`inventoryId`); empty: none. Not together with `earned`. */
+			title: z.union([z.literal(""), ObjectIdString]),
+		})
+		.strict(),
+	result: z.object({
+		/** The words over the pet now; empty: none. */
+		text: z.string(),
+	}),
+	type: "items.pet.title",
+});
+
 /* ---------------------------------- read ----------------------------------- */
 
 /** Most pets one answer lists. */
 export const PETS_LIST_MAX = 100;
 
-/** Answer of the read `pets` of a player: the pets and foods they own. */
+/** Most pet titles one answer lists; those on a pet come first. */
+export const PET_TITLES_MAX = 50;
+
+/** Answer of the read `pets` of a player: the pets, foods and pet titles they own. */
 export const PlayerPetsResponse = z.object({
 	/** Foods they have at least one of; wrapped presents are left out. */
 	foods: z.array(
@@ -167,6 +211,13 @@ export const PlayerPetsResponse = z.object({
 			z.object({
 				/** The copy (`inventoryId`). */
 				copy: ObjectIdString,
+				/** The titles it earned (#1949). */
+				earned: z.array(
+					z.object({
+						key: z.enum(PET_EARNED_TITLE_ITEM_KEYS),
+						text: z.string(),
+					})
+				),
 				/** Worn in the active preset. */
 				equipped: z.boolean(),
 				hunger: z.enum(PET_HUNGER_KEYS),
@@ -176,8 +227,23 @@ export const PlayerPetsResponse = z.object({
 				rarity: z.enum(PET_RARITY_KEYS),
 				/** Its number in `configs/pets.cfg`. */
 				species: PetSpeciesNumber,
+				/** Key of the earned title it wears; empty: none. */
+				title: z.string(),
 			})
 		)
 		.max(PETS_LIST_MAX),
+	/** Their pet titles (#1949); wrapped presents are left out. */
+	titles: z
+		.array(
+			z.object({
+				/** The copy (`inventoryId`). */
+				copy: ObjectIdString,
+				/** The pet it is on (`inventoryId`); empty: none. */
+				onPet: z.string(),
+				/** Its words. */
+				text: z.string(),
+			})
+		)
+		.max(PET_TITLES_MAX),
 });
 export type PlayerPets = z.infer<typeof PlayerPetsResponse>;

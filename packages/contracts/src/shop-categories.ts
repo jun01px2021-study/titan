@@ -10,6 +10,7 @@
 // #234) pick it up on their own. Its backpack commands, if any, are in
 // ./item-type-menu.
 import { PET_ITEM_TYPES, PETS_PUBLIC } from "./pets";
+import { PET_TITLE_ITEM_TYPE } from "./pets/title-item";
 
 export const SHOP_CATEGORIES = [
 	"Any",
@@ -69,6 +70,8 @@ export const SHOP_CATEGORIES = [
 	"Player Title",
 	// Shown above the owner's Engineer buildings (./building-titles, #1346).
 	"Building Title",
+	// Shown above a pet of the owner (./pets/title-item, #1949).
+	"Pet Title",
 	// How a dead body looks in game (./death-ragdolls, #1485).
 	"Death Ragdoll",
 	// Shown over the owner's head while they are AFK (./afk-sprites, #1435).
@@ -135,6 +138,7 @@ export const SHOP_CATEGORY_GROUPS: readonly ShopCategoryGroup[] = [
 			"Player Title",
 			"Hud Title",
 			"Building Title",
+			"Pet Title",
 			"Prefix Divider",
 			"Chat Bubble",
 			"Dead Tag",
@@ -184,9 +188,15 @@ export const SHOP_CATEGORY_GROUPS: readonly ShopCategoryGroup[] = [
 	},
 ];
 
+/** The types that come out with the pets. */
+const RELEASED_WITH_PETS: readonly string[] = [
+	...PET_ITEM_TYPES,
+	PET_TITLE_ITEM_TYPE,
+];
+
 /** Whether players see this item type: the pet types wait for their release. */
 export const isShownItemType = (type: string): boolean =>
-	PETS_PUBLIC || !(PET_ITEM_TYPES as readonly string[]).includes(type);
+	PETS_PUBLIC || !RELEASED_WITH_PETS.includes(type);
 
 /** The categories players can pick, on the site and in the game's menus. */
 export const SHOWN_SHOP_CATEGORIES: readonly ShopCategory[] =

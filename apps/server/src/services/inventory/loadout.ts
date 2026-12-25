@@ -40,6 +40,7 @@ import { assertEquippableEffect } from "./item-text";
 import type { Owner } from "./items";
 import { randomSlotDetails } from "./loadout-random";
 import { assertRealPet, takeOffLostPets, wornInSlot } from "./pets/pet-slot";
+import { takeOffLostPetTitles } from "./pets/title-slot";
 import type { WornCandidate } from "./worn-copy";
 import { NOT_WRAPPED, refuseIfWrapped } from "./wrapped";
 
@@ -54,7 +55,8 @@ type Id = string | ObjectId;
  * checked; without, every equipped slot of the user is re-validated.
  * Returns the number of slots cleared. A look worn on the website whose last
  * copy left comes off as well (../flair/lost-look.ts, ../wardrobe/equip.ts),
- * and so does every pet whose own copy left (./pets/pet-slot.ts).
+ * and so does every pet whose own copy left (./pets/pet-slot.ts). A pet title
+ * comes off a pet that left (./pets/title-slot.ts).
  */
 export async function pruneLoadout(
 	userId: Id,
@@ -63,6 +65,7 @@ export async function pruneLoadout(
 	await takeOffLostLook(userId, session);
 	await takeOffLostWardrobe(userId, session);
 	const pets = await takeOffLostPets(userId, session);
+	await takeOffLostPetTitles(userId, session);
 	const candidates = itemIds
 		? [...new Set(itemIds.map(String))]
 		: (

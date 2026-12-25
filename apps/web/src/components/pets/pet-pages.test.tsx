@@ -7,6 +7,7 @@ import type {
 	OwnPet,
 	PetFoodStock,
 	PetOddsResponse,
+	PetTitleStock,
 } from "@hype/contracts/pets/api";
 import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { Dialog } from "@hype/ui/components/dialog";
@@ -27,6 +28,7 @@ import { PetFood } from "./pet-care";
 import { PetFacts } from "./pet-facts";
 import { PetOdds } from "./pet-odds";
 import { PetActions, PetPanel } from "./pet-panel";
+import { PetTitleChoices } from "./pet-title-dialog";
 import { PET_NAME_RULE, petRefusal } from "./pet-words";
 
 const REX: PetCopyView = {
@@ -47,6 +49,7 @@ const REX: PetCopyView = {
 	skin: 0,
 	species: 1,
 	speciesName: "Seal",
+	title: "",
 };
 
 const PET: InventoryRow = {
@@ -170,6 +173,51 @@ describe("feeding", () => {
 	});
 });
 
+describe("the titles for a pet (#1949)", () => {
+	const TITLES: PetTitleStock[] = [
+		{ colour: "FFFFFF", id: "a", onPet: PET.id, text: "Loud Lunchbox" },
+		{
+			colour: "4BDEFF",
+			id: "b",
+			onPet: "another",
+			text: "Tiny Terror",
+			unusual: { id: 13, name: "Burning Flames" },
+		},
+	] as never;
+	const choices = (own: OwnPet | null, titles = TITLES) =>
+		render(
+			<PetTitleChoices
+				disabled={false}
+				onPick={nothing}
+				own={own}
+				petId={PET.id}
+				titles={titles}
+			/>
+		);
+
+	test("are your items and what it earned, with the one it has on", () => {
+		const html = choices({
+			...REX,
+			earnedTitles: ["level-10"],
+			title: null,
+		} as unknown as OwnPet);
+		for (const text of [
+			"Top Of The Class",
+			"Reach level 10",
+			"Loud Lunchbox",
+			"color:#4BDEFF",
+			"Unusual: Burning Flames. On another pet, moves here",
+		]) {
+			expect(html).toContain(text);
+		}
+		expect(html.split('aria-pressed="true"').length - 1).toBe(1);
+	});
+
+	test("lead to the shop when there are none", () => {
+		expect(choices(null, [])).toContain('href="/shop?category=Pet+Title"');
+	});
+});
+
 test("the odds name every rarity and what else is rolled", () => {
 	const odds: PetOddsResponse = {
 		colourPct: 50,
@@ -183,9 +231,18 @@ test("the odds name every rarity and what else is rolled", () => {
 			{ chancePct: 50, id: 1, name: "Seal" },
 			{ chancePct: 50, id: 5, name: "Baby Seal" },
 		],
+		unusual: { chancePct: 1, effects: 240 },
 	} as never;
 	const html = render(<PetOdds odds={odds} />);
-	for (const text of ["Common", "Mythic", "0.6%", "2 species", "XP, credits"]) {
+	for (const text of [
+		"Common",
+		"Mythic",
+		"0.6%",
+		"2 species",
+		"XP, credits",
+		"Unusual",
+		"one of 240 TF2 effects",
+	]) {
 		expect(html).toContain(text);
 	}
 });
@@ -232,6 +289,13 @@ describe("the owner's card", () => {
 		expect(render(<PetActions {...props} item={food} />)).toContain(
 			'href="/inventory/me?category=Pet"'
 		);
+	});
+
+	test("of a pet title says where to put it on", () => {
+		const title = { ...EGG, function: "E7B53B", type: "Pet Title" };
+		const html = render(<PetActions {...props} item={title} />);
+		expect(html).toContain("to put this title over its head");
+		expect(html).toContain('href="/inventory/me?category=Pet"');
 	});
 
 	test("waits for the release, and is never someone else's", () => {

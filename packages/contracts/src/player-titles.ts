@@ -9,6 +9,7 @@
 // Pure data and functions: web, native and the server import this file.
 
 import { isBuildingTitleItemType } from "./building-titles";
+import { isPetTitleItemType } from "./pets/title-item";
 
 /** The stored item type of a title. Never "Title": "Hud Title" contains it. */
 export const TITLE_ITEM_TYPE = "Player Title";
@@ -38,15 +39,22 @@ const TITLE_HEX = /^#?([0-9a-f]{6})$/i;
 /**
  * A title item's own colour, "RRGGBB" (#517), for the item views the server
  * sends (`effect`), so every picture and preview card draws the tag in it.
- * A building title (./building-titles.ts, #1346) has one the same way. Null
- * for other items and for a title without its own colour (it shows its
- * rarity's colour, which the picture already knows).
+ * A building title (./building-titles.ts, #1346) and a pet title
+ * (./pets/title-item.ts, #1949) have one the same way. Null for other items and
+ * for a title without its own colour (it shows its rarity's colour, which the
+ * picture already knows).
  */
 export function titleColourCode(item: {
 	function?: string | null;
 	type?: string | null;
 }): string | null {
-	if (!(isTitleItemType(item.type) || isBuildingTitleItemType(item.type))) {
+	if (
+		!(
+			isTitleItemType(item.type) ||
+			isBuildingTitleItemType(item.type) ||
+			isPetTitleItemType(item.type)
+		)
+	) {
 		return null;
 	}
 	const own = TITLE_HEX.exec((item.function ?? "").trim())?.[1];

@@ -7,6 +7,7 @@
 // Pure data and functions, no zod: web and native import this file.
 import type { PetCopy } from "../pets";
 import { type PetHunger, petHunger } from "./care";
+import { wornEarnedTitle } from "./earned-titles";
 import {
 	type PetMood,
 	type PetPerk,
@@ -30,7 +31,7 @@ export interface PetPerkAmount {
 export interface PetCopyView {
 	/** Tint "RRGGBB"; "" for none. */
 	colour: string;
-	/** Particle system on it; "" for none. */
+	/** Particle system on it; "" for none, and for an Unusual pet. */
 	effect: string;
 	/** 1 for a pet nobody bred. */
 	generation: number;
@@ -51,11 +52,20 @@ export interface PetCopyView {
 	/** Its number in pets.cfg. */
 	species: number;
 	speciesName: string;
+	/**
+	 * The words of the earned title it wears (./earned-titles); "" for none. Not
+	 * those of a pet title: that is an item of its own and stays with its owner.
+	 */
+	title: string;
 }
 
-/** What shows of a stored pet; null for none and for a species that is no more. */
+/**
+ * What shows of a stored pet; null for none and for a species that is no more.
+ * An Unusual effect (#1949) takes the place of the small one.
+ */
 export function petCopyView(
-	pet: PetCopy | null | undefined
+	pet: PetCopy | null | undefined,
+	unusual = false
 ): PetCopyView | null {
 	const species = pet ? petSpecies(pet.species) : null;
 	if (!(pet && species)) {
@@ -69,7 +79,7 @@ export function petCopyView(
 	][];
 	return {
 		colour: petColour(genes, species),
-		effect: petEffect(genes),
+		effect: unusual ? "" : petEffect(genes),
 		generation: pet.generation ?? 1,
 		hunger: petHunger(pet.food),
 		level,
@@ -82,5 +92,6 @@ export function petCopyView(
 		skin: petSkin(genes, species),
 		species: species.id,
 		speciesName: species.name,
+		title: wornEarnedTitle({ ...pet, xp: pet.xp ?? 0 })?.text ?? "",
 	};
 }

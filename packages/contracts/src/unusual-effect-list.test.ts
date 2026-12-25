@@ -79,6 +79,7 @@ describe("the chest roll (#1725)", () => {
 		for (const type of [
 			"Player Title",
 			"Building Title",
+			"Pet Title",
 			"Limited Gravestone Message",
 		]) {
 			expect(unusualRollEffects(type)).toBe(UNUSUAL_ROLL_EFFECTS);
@@ -136,22 +137,25 @@ describe("unusualByName", () => {
 });
 
 describe("Unusual items", () => {
-	test("the six types only (#1727)", () => {
+	test("the seven types only (#1727, #1949)", () => {
 		expect(canBeUnusual("Player Title")).toBe(true);
 		expect(canBeUnusual("Building Title")).toBe(true);
+		expect(canBeUnusual("Pet Title")).toBe(true);
 		expect(canBeUnusual("Gravestone Message")).toBe(true);
 		expect(canBeUnusual("Limited Building Title")).toBe(true);
 		expect(canBeUnusual("Emote")).toBe(true);
 		expect(canBeUnusual("Limited AFK Sprite")).toBe(true);
 		expect(canBeUnusual("Taunt")).toBe(true);
 		expect(unusualTypeWords()).toBe(
-			"title, building title, gravestone, emote, AFK sprite or custom taunt"
+			"title, building title, pet title, gravestone, emote, AFK sprite or custom taunt"
 		);
 		for (const type of [
 			"Hud Title",
 			"Taunt Reaction",
 			"Emoticon",
 			"Name Tag",
+			// A hatched pet has a chance of its own (./pets/unusual).
+			"Pet",
 			"Death Card",
 			"",
 			null,

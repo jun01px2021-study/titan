@@ -125,6 +125,7 @@ export interface PetFact {
 export function petFacts(pet: PetCopyView): PetFact[] {
 	const facts: PetFact[] = [
 		{ label: "Name", text: pet.name ? quoted(pet.name) : "" },
+		{ label: "Title", text: pet.title },
 		{ label: "Species", text: pet.speciesName },
 		{ label: "Rarity", text: pet.rarity },
 		{ label: "Level", text: String(pet.level) },
@@ -158,6 +159,7 @@ export function petLines(pet: PetCopyView): string[] {
 	const skin = otherSkin(pet);
 	return [
 		pet.name ? `Named ${quoted(pet.name)}` : "",
+		pet.title ? `Titled ${quoted(pet.title)}` : "",
 		`Level ${pet.level}, ${PET_MOOD_NAMES[pet.mood]}`,
 		petHungerWords(pet.hunger),
 		pet.perks.length > 0 ? petPerksText(pet.perks) : "",

@@ -55,6 +55,11 @@
 #define TITAN_EV_ITEMS_PET_RENAME_CLASS "settings"
 #define TITAN_EV_ITEMS_PET_RENAME_FLAGS TitanEmit_Default
 
+// items.pet.title [settings], v1
+#define TITAN_EV_ITEMS_PET_TITLE "items.pet.title"
+#define TITAN_EV_ITEMS_PET_TITLE_CLASS "settings"
+#define TITAN_EV_ITEMS_PET_TITLE_FLAGS TitanEmit_Default
+
 // items.preset.set [settings], v1
 #define TITAN_EV_ITEMS_PRESET_SET "items.preset.set"
 #define TITAN_EV_ITEMS_PRESET_SET_CLASS "settings"

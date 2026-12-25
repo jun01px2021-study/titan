@@ -1,11 +1,12 @@
 // A pet that changes hands (#1608): by every way an item can leave, its new
-// owner gets the very same pet, with all it is made of, and the slot it was
-// worn in is empty. What the other side sees before is checked in
+// owner gets the very same pet, with all it is made of, the slot it was worn in
+// is empty, and the title that was on it stays with the player who had it. What the other side sees before is checked in
 // ./pet-shown.test.ts.
 //
 // Run: bun test src/services/inventory/pets/pet-moves.test.ts
 import { beforeEach, describe, expect, test } from "bun:test";
 import { PET_SLOT_ID } from "@hype/contracts/pets";
+import { PET_TITLE_ITEM_TYPE } from "@hype/contracts/pets/title-item";
 import {
 	BirthdayGiftModel,
 	InventoryItemModel,
@@ -30,6 +31,7 @@ import {
 	actor,
 	giveCopy,
 	makePlayer,
+	makeStoreItem,
 	type Player,
 	rowIdOf,
 	sendTrade,
@@ -39,6 +41,7 @@ import {
 import { awardHeldItems, holdItems, releaseHeldItems } from "../holds";
 import { equipItem, unequipSlot } from "../loadout";
 import { givePet, testPet } from "./testing";
+import { setPetTitle } from "./titles";
 
 setupHistoryDb();
 
@@ -50,6 +53,8 @@ const REX = {
 	parents: [11, 12],
 	xp: 777,
 };
+/** It is Unusual too (#1949): Burning Flames. */
+const REX_EFFECT = 13;
 
 interface Move {
 	from: Player;
@@ -195,13 +200,21 @@ const wornBy = (player: Player) =>
 
 describe("a pet after", () => {
 	let move: Move;
+	let title: string;
 
 	beforeEach(async () => {
 		await ensureGiftWrapItem();
 		const from = await makePlayer("ann", { credits: 100_000 });
 		const to = await makePlayer("bob", { credits: 100_000 });
-		const { id } = await givePet(from, REX);
+		const { id } = await givePet(from, REX, REX_EFFECT);
 		move = { from, id, serial: await serialOfRow(id), to };
+		const words = await makeStoreItem({
+			function: "FF4040",
+			name: "Pet Title: Bites Spies",
+			type: PET_TITLE_ITEM_TYPE,
+		});
+		title = (await giveCopy(from, words._id)).id;
+		await setPetTitle(from, id, { earned: null, id: title });
 		// Worn in two presets, so it leaves both.
 		await equipItem(from, id, 0, PET_SLOT_ID);
 		await equipItem(from, id, 1, PET_SLOT_ID);
@@ -216,9 +229,13 @@ describe("a pet after", () => {
 			}).lean();
 			expect(String(copy?.userId)).toBe(String(move[whose].userId));
 			expect(copy?.pet as unknown).toEqual(testPet(REX));
+			expect(copy?.unusual).toBe(REX_EFFECT);
 			expect(copy?.wrap ?? null).toBeNull();
 			expect(await wornBy(move.from)).toBe(0);
 			expect(await wornBy(move.to)).toBe(0);
+			const left = await InventoryItemModel.findById(title).lean();
+			expect(String(left?.userId)).toBe(String(move.from.userId));
+			expect(left?.onPet ?? null).toBeNull();
 		}
 	);
 });

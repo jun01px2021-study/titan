@@ -1,5 +1,5 @@
-// The !pet menu of the game (#1608): `items.pet.feed` and `items.pet.rename`,
-// their refusals, what is sent twice, when the loadout is read again, and the
+// The !pet menu of the game (#1608): `items.pet.feed`, `items.pet.rename` and
+// `items.pet.title` (#1949), their refusals, what is sent twice, when the loadout is read again, and the
 // list `GET players/:id/pets`.
 //
 // Run: bun test src/services/game/items/pets.test.ts
@@ -10,8 +10,9 @@ import {
 	type PetFoodKey,
 	petFoodFunction,
 } from "@hype/contracts/pets/care";
+import { PET_TITLE_ITEM_TYPE } from "@hype/contracts/pets/title-item";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
-import { PlayerPetsResponse } from "@hype/game-contract";
+import { LoadoutSectionSchema, PlayerPetsResponse } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { grantItems } from "../../inventory/items";
@@ -154,6 +155,123 @@ describe("items.pet.rename", () => {
 	});
 });
 
+/** Give A one "Pet Title: `words`", with an effect when `unusual` is one. */
+async function giveTitle(words: string, unusual?: number) {
+	const item = await StoreItemModel.create({
+		function: "7A1515",
+		name: `Pet Title: ${words}`,
+		price: 0,
+		quality: "Common",
+		type: PET_TITLE_ITEM_TYPE,
+	});
+	const [id] = await grantItems(await playerOf(A), item._id, 1, undefined, {
+		cause: TEST_CAUSE,
+		unusual,
+	});
+	return String(id);
+}
+
+const setTitle = (
+	copy: string,
+	fields: { earned?: string; title?: string },
+	steamId = A
+) =>
+	run("items.pet.title", steamId, { copy, earned: "", title: "", ...fields });
+
+describe("items.pet.title", () => {
+	test("puts a title on the worn pet and takes it off", async () => {
+		const pet = await wearPet(A);
+		const title = await giveTitle("Bites Spies");
+		const before = await loadoutRev();
+		expect(await setTitle(pet.id, { title })).toMatchObject({
+			result: { text: "Bites Spies" },
+			status: "applied",
+		});
+		expect(await loadoutRev()).not.toBe(before);
+		expect((await petSlot())?.pet).toMatchObject({
+			title: "Bites Spies",
+			titleColour: "7A1515",
+			titleEffect: "",
+		});
+		expect(await setTitle(pet.id, {})).toMatchObject({
+			result: { text: "" },
+			status: "applied",
+		});
+		expect((await petSlot())?.pet).toMatchObject({
+			title: "",
+			titleColour: "",
+		});
+	});
+
+	test("an earned title needs a pet that earned it", async () => {
+		const old = await wearPet(A);
+		const young = await givePet(await playerOf(A), { xp: 0 });
+		const earned = "level-10";
+		expect(await setTitle(old.id, { earned })).toMatchObject({
+			result: { text: "Top Of The Class" },
+			status: "applied",
+		});
+		expect((await setTitle(young.id, { earned }))?.code).toBe(
+			"TITLE_NOT_EARNED"
+		);
+	});
+
+	test("a refusal says why", async () => {
+		const pet = await wearPet(A);
+		const title = await giveTitle("Bites Spies");
+		expect((await setTitle(pet.id, { title: pet.id }))?.code).toBe(
+			"NOT_A_PET_TITLE"
+		);
+		expect((await setTitle(pet.id, { title }, B))?.code).toBe("ITEM_NOT_FOUND");
+		expect((await petSlot())?.pet?.title).toBe("");
+	});
+});
+
+/** The Pet slot as the plugin gets it. */
+async function petSlot() {
+	const snap = await sim.snapshot(A, { sections: ["loadout"] });
+	const sections = snap.body?.sections as Record<string, unknown>;
+	return LoadoutSectionSchema.parse(sections.loadout).slots.pet;
+}
+
+describe("the Pet slot of the loadout", () => {
+	test("an Unusual pet has its effect on the slot and no small one (#1949)", async () => {
+		await wearPet(A, {}, 13);
+		const slot = await petSlot();
+		expect(slot?.unusualName).toBe("Burning Flames");
+		expect(slot?.unusual).toBe("hat superrare_burning1");
+		expect(slot?.pet?.effect).toBe("");
+	});
+
+	test("the effect of an Unusual title replaces the small one (#1949)", async () => {
+		const pet = await wearPet(A);
+		await setTitle(pet.id, { title: await giveTitle("Bites Spies", 13) });
+		const slot = await petSlot();
+		expect(slot?.unusual).toBeUndefined();
+		expect(slot?.pet?.titleEffect).toBe("hat superrare_burning1");
+		expect(slot?.pet?.effect).toBe("");
+	});
+
+	test("an Unusual pet keeps its own effect under an Unusual title", async () => {
+		const pet = await wearPet(A, {}, 13);
+		await setTitle(pet.id, { title: await giveTitle("Bites Spies", 13) });
+		const slot = await petSlot();
+		expect(slot?.unusual).toBe("hat superrare_burning1");
+		expect(slot?.pet).toMatchObject({
+			effect: "",
+			title: "Bites Spies",
+			titleEffect: "",
+		});
+	});
+
+	test("any other pet keeps the small effect of its genes", async () => {
+		await wearPet(A);
+		const slot = await petSlot();
+		expect(slot?.unusual).toBeUndefined();
+		expect(slot?.pet?.effect).not.toBe("");
+	});
+});
+
 describe("GET players/:id/pets", () => {
 	async function list(steamId: string) {
 		const res = await sim.request("GET", `/players/${steamId}/pets`);
@@ -170,23 +288,33 @@ describe("GET players/:id/pets", () => {
 		const young = await givePet(player, { food: 0, xp: 60 });
 		const worn = await wearPet(A, { food: 20, name: "Rex", xp: 0 });
 		await giveFood("bread", 2);
-		const { foods, pets } = await list(A);
+		const title = await giveTitle("Bites Spies");
+		await setTitle(worn.id, { title });
+		const { foods, pets, titles } = await list(A);
 		expect(foods).toEqual([{ count: 2, key: "bread", name: "Bread" }]);
 		expect(pets.map((pet) => pet.copy)).toEqual([worn.id, old.id, young.id]);
 		expect(pets[0]).toEqual({
 			copy: worn.id,
+			earned: [],
 			equipped: true,
 			hunger: "hungry",
 			level: 1,
 			name: "Rex",
 			rarity: "Rare",
 			species: 1,
+			title: "",
 		});
+		expect(titles).toEqual([
+			{ copy: title, onPet: worn.id, text: "Bites Spies" },
+		]);
+		expect(pets[1]?.earned).toEqual([
+			{ key: "level-10", text: "Top Of The Class" },
+		]);
 		expect(pets[2]).toMatchObject({ equipped: false, hunger: "starving" });
 	});
 
 	test("is empty for a player without pets", async () => {
 		await wearPet(A);
-		expect(await list(B)).toEqual({ foods: [], pets: [] });
+		expect(await list(B)).toEqual({ foods: [], pets: [], titles: [] });
 	});
 });

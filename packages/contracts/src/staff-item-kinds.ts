@@ -3,8 +3,8 @@
 // Pure data and functions, no zod: the web imports this file directly.
 //
 // Where the formats come from (checked against the code, 1 Dec 2026):
-// - name tag, chat dye, title, building title: 6 hex digits, no "#"; name dye:
-//   "RED,BLU", two of them (titan-chat/cache.sp, ./staff-item-kind-title);
+// - name tag, chat dye, title, building title, pet title: 6 hex digits, no
+//   "#"; name dye: "RED,BLU", two of them (titan-chat/cache.sp, ./staff-item-kind-title);
 // - sounds: a file name (titan-effects/voice.sp), Content/Items/<folder>/<name>;
 // - looping music: "<sound>,<loop seconds>" (titan-effects/cache.sp);
 // - trail: a material path that ends in ".vmt" (titan-effects/trail.sp);
@@ -16,6 +16,7 @@ import { AFK_SPRITE_FUNCTION_FORMAT } from "./afk-sprites";
 import { BACKBLING_FUNCTION_FORMAT } from "./backblings";
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { DEATH_RAGDOLL_FUNCTION_FORMAT } from "./death-ragdolls";
+import { PET_TITLE_ITEM_TYPE } from "./pets/title-item";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { AFK_SPRITE_ITEM_KIND } from "./staff-item-kind-afk";
 import { BACKBLING_ITEM_KIND } from "./staff-item-kind-backbling";
@@ -34,6 +35,7 @@ import { SOUND_ITEM_KINDS } from "./staff-item-kind-sound";
 import { TAUNT_ITEM_KIND } from "./staff-item-kind-taunt";
 import {
 	BUILDING_TITLE_ITEM_KIND,
+	PET_TITLE_ITEM_KIND,
 	TITLE_ITEM_KIND,
 } from "./staff-item-kind-title";
 
@@ -62,6 +64,7 @@ export const ITEM_KIND_IDS = [
 	"chatDye",
 	"title",
 	"buildingTitle",
+	"petTitle",
 	"deathRagdoll",
 	"afkSprite",
 	"backbling",
@@ -152,6 +155,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	TITLE_ITEM_KIND,
 	BUILDING_TITLE_ITEM_KIND,
+	PET_TITLE_ITEM_KIND,
 	DEATH_RAGDOLL_ITEM_KIND,
 	AFK_SPRITE_ITEM_KIND,
 	BACKBLING_ITEM_KIND,
@@ -302,6 +306,7 @@ const COSMETIC_TYPES: readonly string[] = [
 	"Badge",
 	TITLE_ITEM_TYPE,
 	BUILDING_TITLE_ITEM_TYPE,
+	PET_TITLE_ITEM_TYPE,
 	...DEATH_RAGDOLL_ITEM_KIND.types,
 	...AFK_SPRITE_ITEM_KIND.types,
 	...BACKBLING_ITEM_KIND.types,

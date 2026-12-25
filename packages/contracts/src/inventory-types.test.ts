@@ -11,6 +11,7 @@ import { itemFilterType, itemTypeName } from "./item-type-names";
 import { SHOP_ITEM_TYPES } from "./item-types";
 import { MEDAL_ITEM_TYPE } from "./medal-items";
 import { PET_ITEM_TYPES, PETS_PUBLIC } from "./pets";
+import { PET_TITLE_ITEM_TYPE } from "./pets/title-item";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import {
 	SHOP_CATEGORIES,
@@ -109,6 +110,7 @@ describe("every item type has an inventory filter (#1547)", () => {
 				DEATH_RAGDOLL_ITEM_TYPE,
 				MEDAL_ITEM_TYPE,
 				...PET_ITEM_TYPES,
+				PET_TITLE_ITEM_TYPE,
 				SITE_ITEM_TYPE,
 				SITE_THEME_TYPE,
 				TITLE_ITEM_TYPE,
@@ -148,7 +150,9 @@ describe("every item type has an inventory filter (#1547)", () => {
 		const hidden = SHOP_CATEGORIES.filter(
 			(type) => !SHOWN_SHOP_CATEGORIES.includes(type)
 		);
-		expect(hidden).toEqual(PETS_PUBLIC ? [] : ["Pet Egg", "Pet Food"]);
+		expect([...hidden].sort()).toEqual(
+			PETS_PUBLIC ? [] : ["Pet Egg", "Pet Food", "Pet Title"]
+		);
 		expect(SHOWN_SHOP_ITEM_CATEGORIES).toEqual(SHOWN_SHOP_CATEGORIES.slice(1));
 	});
 });

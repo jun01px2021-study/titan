@@ -1,6 +1,6 @@
 // pets_tf2: food and the name of a pet that is an item (titantf/titan#1608): "Feed Pet" in !pets, `!pets feed`, and
-// !petname. The website counts the food and the hunger; this plugin asks, and shows the answer. A meal names the food,
-// not one copy of it, and titan-api sends a repeat with the same event id, so one press never costs two.
+// !petname; its title is in title-menu.sp and is sent from here (#1949). The website counts the food and the hunger;
+// this plugin asks, and shows the answer. A meal names the food, not one copy of it, and titan-api sends a repeat with the same event id, so one press never costs two.
 // Only a player with a pet in their Pet slot sees any of it.
 
 // The event names of packages/contracts, for a titan/api that does not have them yet.
@@ -9,6 +9,9 @@
 #endif
 #if !defined TITAN_EV_ITEMS_PET_RENAME
  #define TITAN_EV_ITEMS_PET_RENAME "items.pet.rename"
+#endif
+#if !defined TITAN_EV_ITEMS_PET_TITLE
+ #define TITAN_EV_ITEMS_PET_TITLE "items.pet.title"
 #endif
 
 /** titan-api answers for pets. False switches it off here: nothing is asked or sent, and "Feed Pet" is not in the menu. */
@@ -112,8 +115,8 @@ public int Food_Handler(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-/** One request at a time for each player: a second press waits for the first answer. */
-static void Food_Send(int client, const char[] type, const char[] key, const char[] value)
+/** One request at a time for each player: a second press waits for the first answer. `key2` "" = only one field. */
+void Food_Send(int client, const char[] type, const char[] key, const char[] value, const char[] key2 = "", const char[] value2 = "")
 {
 	if (!Item_Filled(client)) // the slot was emptied while the menu was open
 		return;
@@ -131,6 +134,8 @@ static void Food_Send(int client, const char[] type, const char[] key, const cha
 	JSONObject payload = new JSONObject();
 	payload.SetString("copy", g_Item[client].copy);
 	payload.SetString(key, value);
+	if (key2[0] != '\0')
+		payload.SetString(key2, value2);
 	bool sent = g_Api && TitanAPI_EmitEx(client, type, payload, TitanEmit_Immediate | TitanEmit_FailIfOffline, eventId, sizeof eventId);
 	delete payload;
 	if (!sent)
@@ -163,8 +168,8 @@ void Food_Rename(int client, char[] name)
 public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, const char[] steamId64,
 	TitanEventStatus status, const char[] code, JSONObject result)
 {
-	bool fed = StrEqual(type, TITAN_EV_ITEMS_PET_FEED);
-	if (status == TitanEvent_Retry || (!fed && !StrEqual(type, TITAN_EV_ITEMS_PET_RENAME)))
+	bool fed = StrEqual(type, TITAN_EV_ITEMS_PET_FEED), titled = StrEqual(type, TITAN_EV_ITEMS_PET_TITLE);
+	if (status == TitanEvent_Retry || (!fed && !titled && !StrEqual(type, TITAN_EV_ITEMS_PET_RENAME)))
 		return;
 	int client = TitanAPI_FindClientBySteamId64(steamId64);
 	if (client == 0 || !IsClientInGame(client))
@@ -177,18 +182,24 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		else if (StrEqual(code, "NOT_OWNED"))
 			PrintToChat(client, TITAN_TAG ... "You have none of that food left.");
 		else if (StrEqual(code, "ITEM_NOT_FOUND"))
-			PrintToChat(client, TITAN_TAG ... "You no longer have that pet.");
+			PrintToChat(client, TITAN_TAG ... "You no longer have that %s.", titled ? "pet or title" : "pet");
 		else if (StrEqual(code, "INVALID_NAME") || StrEqual(code, "NAME_NOT_ALLOWED"))
 			PrintToChat(client, TITAN_TAG ... "Your pet can't have that name. Please try another one.");
+		else if (StrEqual(code, "TITLE_NOT_EARNED"))
+			PrintToChat(client, TITAN_TAG ... "Your pet has not earned that title.");
+		else if (StrEqual(code, "NOT_A_PET_TITLE") || StrEqual(code, "ITEM_WRAPPED"))
+			PrintToChat(client, TITAN_TAG ... "Your pet can't have that title.");
 		else
 			Food_TryAgain(client);
 		return;
 	}
 	if (fed)
 		Food_OnFed(client, result);
+	else if (titled)
+		Titles_OnSet(client, result);
 	else
 		Food_OnNamed(client, result);
-	TitanAPI_RefreshPlayer(client, "loadout"); // hunger and perks come with the slot
+	TitanAPI_RefreshPlayer(client, "loadout"); // hunger, perks and the title come with the slot
 }
 
 static void Food_OnFed(int client, JSONObject result)

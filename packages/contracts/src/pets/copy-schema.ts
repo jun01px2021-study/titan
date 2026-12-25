@@ -32,4 +32,6 @@ export const petCopySchema = z.object({
 	/** Its number in pets.cfg. */
 	species: z.number().int(),
 	speciesName: z.string(),
+	/** The words of the earned title it wears; "" for none. */
+	title: z.string(),
 }) satisfies z.ZodType<PetCopyView>;

@@ -125,6 +125,9 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	Passive: closed("What it does while worn is built into the game."),
 	"Pet Egg": closed("What hatches from it is built into the site."),
 	"Pet Food": closed("How it feeds a pet is built into the site."),
+	"Pet Title": closed(
+		"Staff write the words. Make a Title or a Building Title instead."
+	),
 	"Player Title": DESIGNER,
 	"Prefix Divider": DESIGNER,
 	"Profile Theme": {

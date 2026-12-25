@@ -35,6 +35,7 @@ import { setMusicCovers } from "../services/inventory/music-covers";
 import { ensureMusicItems } from "../services/inventory/music-items";
 import { ensurePaintCanItems } from "../services/inventory/paint-items";
 import { releasePetItems } from "../services/inventory/pet-items";
+import { ensurePetTitleItems } from "../services/inventory/pet-title-items";
 import { fixPinataText } from "../services/inventory/pinata-text";
 import { ensureRagdollItems } from "../services/inventory/ragdoll-items";
 import { ensureRedPacketItem } from "../services/inventory/red-packet";
@@ -129,8 +130,8 @@ export const ensureCardSeriesJob = defineJob({
  * and the music items (#305) are added once their files are on FastDL. The
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
  * given during the festival. The building titles (#1346), the Gravestone
- * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the Say
- * Sounds (#1697), the Entrance Themes and Spray Sounds (#303, #306), the
+ * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the
+ * Say Sounds (#1697), the Entrance Themes and Spray Sounds (#303, #306), the
  * Round Start Music and Round Music (#305), the Backblings (#332), the custom
  * Taunts (#1696), the Title Resizer (#1676), the Naming and Description Tags
  * (#1358) and the AFK Sprites (#1435, two of them with a Supply Store offer)
@@ -138,9 +139,9 @@ export const ensureCardSeriesJob = defineJob({
  * and so are the website looks (#933), the text items, the shop titles (#932)
  * and the Weapon Repair and Reinforcement Kits (#1658, #1844). So are the
  * Titan+ only and limited items (#1811) and the Buffering emote (#297). The
- * Pet Egg and the pet foods (#1608) go on sale once, with the pets. Every music item gets
- * its song's cover once (#1736), and the Gift Stuffed Stocking opens like a chest;
- * what nothing uses says so (#1766). The second "Name Tag: Chief" is retired once (#235).
+ * Pet Egg and the pet foods (#1608) go on sale once, with the pets, and the
+ * pet titles (#1949) come with them. Every music item gets its song's cover
+ * once (#1736), and the Gift Stuffed Stocking opens like a chest; what nothing uses says so (#1766). The second "Name Tag: Chief" is retired once (#235).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -152,6 +153,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureRedPacketItem()) +
 			(await ensureBountyHeadItem()) +
 			(await ensureBuildingTitleItems()) +
+			(await ensurePetTitleItems()) +
 			(await ensureGravestoneItems()) +
 			(await ensureRagdollItems()) +
 			(await ensurePaintCanItems()) +

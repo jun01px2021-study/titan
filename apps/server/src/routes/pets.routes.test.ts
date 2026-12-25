@@ -1,6 +1,6 @@
 // /api/pets through the real app (#1608): hatching asks for the 18+ answer and
-// gives one pet per Idempotency-Key, the odds are public, feeding and naming
-// work for the owner only, and the public view keeps what is the owner's.
+// gives one pet per Idempotency-Key, the odds are public, feeding, naming
+// and titles work for the owner only, and the public view keeps what is the owner's.
 //
 // Run: bun test src/routes/pets.routes.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -13,8 +13,10 @@ import type {
 	PetsResponse,
 	PublicPetResponse,
 	RenamePetResponse,
+	SetPetTitleResponse,
 } from "@hype/contracts/pets/api";
 import { petFoodFunction } from "@hype/contracts/pets/care";
+import { PET_TITLE_ITEM_TYPE } from "@hype/contracts/pets/title-item";
 
 import { setAgeChecksForTests } from "../lib/age-checks";
 import {
@@ -196,6 +198,55 @@ describe("a player's pets", () => {
 		expect(bad.code).toBe("NAME_NOT_ALLOWED");
 		const foreign = await send("PUT", path, { name: "Me" }, { user: other });
 		expect(foreign.code).toBe("ITEM_NOT_FOUND");
+	});
+});
+
+describe("PUT /api/pets/:id/title", () => {
+	test("puts a title on, takes it off, and refuses what is not theirs", async () => {
+		const pet = await givePet(asPlayer(owner), { xp: 0 });
+		const id = await giveItem(
+			owner,
+			PET_TITLE_ITEM_TYPE,
+			"Pet Title: Bites Spies",
+			"FF4040"
+		);
+		const path = `/api/pets/${pet.id}/title`;
+		const none = { earned: null, id: null };
+		expect((await send("PUT", path, { ...none, id })).status).toBe(401);
+		const theirs = await send("PUT", path, { ...none, id }, { user: other });
+		expect(theirs.code).toBe("ITEM_NOT_FOUND");
+
+		const on = await send<SetPetTitleResponse>(
+			"PUT",
+			path,
+			{ ...none, id },
+			{ user: owner }
+		);
+		expect(on.body.pet.title).toEqual({
+			colour: "FF4040",
+			earned: null,
+			id,
+			text: "Bites Spies",
+			unusual: null,
+		});
+		const shown = await get<PublicPetResponse>(`/api/pets/${pet.id}`);
+		expect(shown.body.pet.title?.text).toBe("Bites Spies");
+		const list = await get<PetsResponse>("/api/pets", owner);
+		expect(list.body.titles).toMatchObject([{ id, onPet: pet.id }]);
+
+		const young = await send(
+			"PUT",
+			path,
+			{ ...none, earned: "level-10" },
+			{ user: owner }
+		);
+		expect(young.code).toBe("TITLE_NOT_EARNED");
+		const both = { earned: "level-10", id };
+		expect((await send("PUT", path, both, { user: owner })).status).toBe(400);
+		const off = await send<SetPetTitleResponse>("PUT", path, none, {
+			user: owner,
+		});
+		expect(off.body.pet.title).toBeNull();
 	});
 });
 

@@ -230,6 +230,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"DELETE /api/page-background",
 	"PUT /api/page-background",
 	"PUT /api/pets/:id/name",
+	"PUT /api/pets/:id/title",
 	"POST /api/pets/:id/feed",
 	"POST /api/pets/hatch",
 	"POST /api/progression/dailies/:task/claim",

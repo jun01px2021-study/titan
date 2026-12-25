@@ -85,6 +85,7 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 		example: "PetFood_sandvich",
 		source: "services/inventory/pets/care.ts",
 	},
+	petTitle: { example: "E7B53B", source: "pets_tf2/title.sp" },
 	rem: { example: "2101", source: "titan-effects/rem.sp" },
 	roundMusic: { example: "more_gun", source: "titan-effects/stocksounds.sp" },
 	roundStartMusic: {

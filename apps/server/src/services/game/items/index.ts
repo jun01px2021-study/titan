@@ -9,7 +9,8 @@
 //   `items.weapon.wear` (./weapon-wear, #1599),
 //   `items.weapon.find` (./weapon-finds, #1838),
 //   `items.loadout.count` (./loadout-counts, #1911),
-//   `items.pet.feed`, `items.pet.rename` (./pets, #1608);
+//   `items.pet.feed`, `items.pet.rename` (./pets, #1608),
+//   `items.pet.title` (./pets, #1949);
 // - snapshot sections `inventory` (private) and `loadout` (public)
 //   (./sections) plus rev watches so website changes reach the game;
 // - the active TF2 loadouts (./tf2-loadouts, #1726), told through `loadout`;

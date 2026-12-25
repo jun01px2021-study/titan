@@ -1,5 +1,5 @@
 // The published odds of a pet egg (#1608), made from the very numbers the roll
-// uses (@hype/contracts/pets/genes and the species list), so they can't differ.
+// uses (@hype/contracts/pets/genes, the species list and the effects), so they can't differ.
 import type { PetOddsResponse } from "@hype/contracts/pets/api";
 import {
 	PET_RARITIES,
@@ -8,6 +8,8 @@ import {
 	PET_ROLLED_PERKS,
 } from "@hype/contracts/pets/genes";
 import { EGG_SPECIES } from "@hype/contracts/pets/species";
+import { UNUSUAL_PET_CHANCE_PCT } from "@hype/contracts/pets/unusual";
+import { UNUSUAL_PET_EFFECTS } from "@hype/contracts/pets/unusual-list";
 
 /** Percent with at most two digits after the point. */
 const percent = (part: number, whole: number): number =>
@@ -30,5 +32,9 @@ export function petOdds(): PetOddsResponse {
 			id,
 			name,
 		})),
+		unusual: {
+			chancePct: UNUSUAL_PET_CHANCE_PCT,
+			effects: UNUSUAL_PET_EFFECTS.length,
+		},
 	};
 }

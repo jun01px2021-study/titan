@@ -6,13 +6,35 @@
 
 static bool s_Low[MAXPLAYERS + 1];
 static int s_LowCount;
+static bool s_NoEffects[MAXPLAYERS + 1]; // the setting hideEffects, for the Unusual effects and titles (title.sp, #1949)
 
 void LowPerf_Read(int client)
 {
-	LowPerf_Set(client, g_Api && !IsFakeClient(client) && Titan_IsLowPerformance(client));
+	bool known = g_Api && !IsFakeClient(client);
+	int hides;
+	s_NoEffects[client] = known && TitanAPI_GetSetting(client, "hideEffects", hides) && hides != 0;
+	LowPerf_Set(client, known && Titan_IsLowPerformance(client));
 }
 
-void LowPerf_Set(int client, bool low)
+/** The player left. */
+void LowPerf_Forget(int client)
+{
+	s_NoEffects[client] = false;
+	LowPerf_Set(client, false);
+}
+
+bool LowPerf_Is(int client)
+{
+	return s_Low[client];
+}
+
+/** The player wants to see no particle effects. */
+bool LowPerf_NoEffects(int client)
+{
+	return s_NoEffects[client];
+}
+
+static void LowPerf_Set(int client, bool low)
 {
 	if (s_Low[client] == low)
 		return;

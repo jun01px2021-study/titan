@@ -9,6 +9,7 @@ import {
 	petsShownTo,
 } from "@hype/contracts/pets";
 import { petFoodOf } from "@hype/contracts/pets/care";
+import { isPetTitleItemType } from "@hype/contracts/pets/title-item";
 import { EggIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -58,16 +59,9 @@ function EggCard({ item, onDone }: PetPanelProps) {
 	);
 }
 
-/** What the owner of a pet, an egg or a food can do with it. */
-export function PetActions(props: PetPanelProps) {
-	const { item } = props;
-	if (item.pet) {
-		return <PetCare item={item} pet={item.pet} />;
-	}
-	if (item.type === PET_EGG_ITEM_TYPE) {
-		return <EggCard {...props} />;
-	}
-	return item.type === PET_FOOD_ITEM_TYPE && petFoodOf(item.function) ? (
+/** An item that is used from the window of a pet. */
+function OnAPet({ what }: { what: string }) {
+	return (
 		<p className="text-muted-foreground text-sm">
 			Open one of{" "}
 			<Link
@@ -76,8 +70,25 @@ export function PetActions(props: PetPanelProps) {
 			>
 				your pets
 			</Link>{" "}
-			to feed it. No pet yet? Hatch one from a Pet Egg.
+			{what}. No pet yet? Hatch one from a Pet Egg.
 		</p>
+	);
+}
+
+/** What the owner of a pet, an egg, a food or a pet title can do with it. */
+export function PetActions(props: PetPanelProps) {
+	const { item } = props;
+	if (item.pet) {
+		return <PetCare item={item} pet={item.pet} />;
+	}
+	if (item.type === PET_EGG_ITEM_TYPE) {
+		return <EggCard {...props} />;
+	}
+	if (item.type === PET_FOOD_ITEM_TYPE && petFoodOf(item.function)) {
+		return <OnAPet what="to feed it" />;
+	}
+	return isPetTitleItemType(item.type) ? (
+		<OnAPet what="to put this title over its head" />
 	) : null;
 }
 

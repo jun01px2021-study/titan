@@ -1,6 +1,6 @@
 ---
 title: Pets
-description: Hatch a pet from an egg, feed it, wear it for its perks and trade it. The odds, foods, levels and perks.
+description: Hatch a pet from an egg, feed it, wear it for its perks, give it a title and trade it. The odds, Unusual effects, titles, foods, levels and perks.
 ---
 
 A pet is an item in your <SiteLink href="/inventory">inventory</SiteLink>. It follows you
@@ -15,7 +15,7 @@ hatch it. The egg is used up. You must be 18 or older to hatch eggs.
 
 All **161 species** are equally likely. The rarity is rolled apart from the species:
 
-| Rarity | Chance | Chance of an effect | Chance of a second perk |
+| Rarity | Chance | Chance of a small effect | Chance of a second perk |
 | --- | --- | --- | --- |
 | Common | 50% | 2% | 0% |
 | Uncommon | 27% | 4% | 15% |
@@ -32,7 +32,63 @@ Also rolled with each pet:
 - **A colour** in 50% of the hatches, if the species can be coloured.
 - **Another skin** in 35% of the hatches, if the species has more than one.
 
-None of this changes later. Only the name, level and hunger do.
+None of this changes later. Only the name, title, level and hunger do.
+
+## Unusual pets
+
+A pet of any rarity has a **1%** chance to hatch **Unusual**, with one random TF2 Unusual
+effect. There are **363 effects**, and each one is equally likely. The effect takes the place of
+the small effect, so a pet never shows two.
+
+An Unusual pet has **Unusual** in front of its name, its effect below the name and the purple
+border. The effect is only for looks: it changes no perk. It belongs to that one pet and stays on
+it when the pet changes hands. Pets hatched before Unusual pets existed keep all they had.
+
+Pets get the effects of TF2 hats. Taunt effects play at a player's feet and would hide the pet,
+and weapon effects only fit the model of their weapon. These hat effects are left out too:
+
+| Effect | Why |
+| --- | --- |
+| Massed Flies | It would look like a pet nobody cares for |
+| Map Stamps | TF2 only gives it to players who supported a map |
+| Genteel Smoke | It is the smoke at the end of a pipe |
+
+In game you see the effects of at most the four nearest pets. An effect and a title hide together
+with the pet, for example when its owner is cloaked. Type `!effects` to hide all particle effects
+for yourself. On a very full server the effects and titles of pets are the first to go, and they
+come back when there is room.
+
+## Pet titles
+
+A **Pet Title** is an item with a line of text that floats over your pet in game and stands under
+its name on the website. There are **19** in the <SiteLink href="/shop">shop</SiteLink>, and
+[chests](/docs/economy/chests) can give them too. You can trade and list them like other items.
+
+| Rarity | Price |
+| --- | --- |
+| Common | $29.99 credits |
+| Uncommon | $49.99 credits |
+| Rare | $99.99 credits |
+| Epic | $149.99 credits |
+| Legendary | $499.99 credits |
+
+Put a title on from the page of your pet, or type `!pets title` in game while you wear the pet. A
+pet shows one title at a time, and one copy of a title is on one pet. You can move it to another
+pet or take it off as often as you like, for free. The title stays in your inventory all the time.
+
+A pet title from a chest has a **5%** chance to come out
+[Unusual](/docs/economy/chests#unusual-items). Its effect then plays around the title. If the pet
+is Unusual too, only the effect of the pet plays.
+
+### Titles a pet earns
+
+These are free. They belong to the pet and go with it when it changes hands:
+
+| Title | How |
+| --- | --- |
+| Top Of The Class | Reach level 10 |
+| Friends Since Respawn | 100 hours of play together |
+| One In A Merasmillion | The first Mythic pet its owner hatched |
 
 ## Wearing a pet
 
@@ -123,9 +179,12 @@ inventory, or with `!petname` in game while you wear it. A name has at most
 
 You can [trade](/docs/economy/trading), [list](/docs/economy/market), gift, wrap and stake a
 pet. The other side sees the exact pet: species, rarity, name, level, hunger, personality,
-colour, skin, size, effect and perks, and its parents if it was bred. The pet keeps all of it when it changes hands. If you were
-wearing it, your Pet slot is empty afterwards. A wrapped pet stays a surprise until it is
-unwrapped.
+colour, skin, size, effect and perks, and its parents if it was bred. The pet keeps all of it when it changes hands, also its
+Unusual effect and the titles it earned. If you were wearing it, your Pet slot is empty
+afterwards. A wrapped pet stays a surprise until it is unwrapped.
+
+A **Pet Title** item does not go along: when the pet leaves you, the title is off the pet and
+free in your inventory. When you trade the title away, the pet loses it.
 
 A pet can't be:
 

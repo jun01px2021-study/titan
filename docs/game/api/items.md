@@ -591,6 +591,78 @@ Result:
 }
 ```
 
+### `items.pet.title`
+
+Give one owned pet a title, or take it off with both fields empty: one of the player's pet titles, which leaves the pet it was on (`NOT_A_PET_TITLE` for another item), or a title the pet earned (`TITLE_NOT_EARNED`).
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `settings` | no | – | player | 1 | 10/min per player | 30 d, payload 24 h | pets_tf2 |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "copy": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{24}$"
+    },
+    "earned": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": ""
+        },
+        {
+          "type": "string",
+          "enum": [
+            "level-10",
+            "hours-100",
+            "first-mythic"
+          ]
+        }
+      ]
+    },
+    "title": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": ""
+        },
+        {
+          "type": "string",
+          "pattern": "^[a-f0-9]{24}$"
+        }
+      ]
+    }
+  },
+  "required": [
+    "copy",
+    "earned",
+    "title"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "text"
+  ]
+}
+```
+
 ### `items.preset.set`
 
 Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). On a server the player tied to a preset (`Profile.serverPresets`) only the preset of that server changes. Random slots of the new preset without a valid roll are rolled.
@@ -1530,6 +1602,15 @@ Hot paths: none
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 9007199254740991
+              },
+              "title": {
+                "type": "string"
+              },
+              "titleColour": {
+                "type": "string"
+              },
+              "titleEffect": {
+                "type": "string"
               }
             },
             "required": [
@@ -1543,7 +1624,10 @@ Hot paths: none
               "perks",
               "size",
               "skin",
-              "species"
+              "species",
+              "title",
+              "titleColour",
+              "titleEffect"
             ]
           },
           "random": {

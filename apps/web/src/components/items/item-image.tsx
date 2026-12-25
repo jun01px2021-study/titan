@@ -3,6 +3,7 @@
 import { isBuildingTitleItemType } from "@hype/contracts/building-titles";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { isTintedItemType, parsePaintSpec } from "@hype/contracts/item-paint";
+import { isPetTitleItemType } from "@hype/contracts/pets/title-item";
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
@@ -261,9 +262,12 @@ function useItemArt({
 }): ReactElement {
 	// A title is drawn as a tag with its words in its colour (#1171), also
 	// before the server has given an old title item its name tag picture; a
-	// building title (#1346) too. A dye's function is its colour.
+	// building title (#1346) and a pet title (#1949) too. A dye's function is
+	// its colour.
 	const drawn =
-		isTitleItemType(effect?.type) || isBuildingTitleItemType(effect?.type)
+		isTitleItemType(effect?.type) ||
+		isBuildingTitleItemType(effect?.type) ||
+		isPetTitleItemType(effect?.type)
 			? "tag"
 			: generatedArtKind(image);
 	const kind = alt ? drawn : null;

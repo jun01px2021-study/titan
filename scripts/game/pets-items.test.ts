@@ -20,8 +20,12 @@ const FOOD = pets("food");
 const ITEM = pets("item");
 const MENUS = pets("menus");
 const MOVE = pets("move");
+const PET = pets("pet");
+const TITLE = pets("title");
+const TITLE_MENU = pets("title-menu");
 
 interface Pure {
+	Effect_High: (height: number, ground: number) => number;
 	Item_Hop: (seconds: number) => number;
 	Item_Size: (percent: number, least: number, most: number) => number;
 	Mood_Back: (mood: number, grow: number) => number;
@@ -31,6 +35,10 @@ interface Pure {
 	Space_Start: (grow: number) => number;
 	Space_StartFar: (grow: number) => number;
 	Space_Stop: (grow: number) => number;
+	Title_High: (top: number, size: number) => number;
+	Title_Light: (red: number, green: number, blue: number) => number;
+	Title_Lighter: (part: number) => number;
+	Title_Text: (top: number, size: number) => number;
 }
 
 const COMMENT = /\/\*[\s\S]*?\*\/|\/\/.*$/gm;
@@ -41,7 +49,7 @@ const ARRAY = /\bfloat (\w+)\[(\d)\];/g;
 const LOCAL = /\b(?:float|int|bool) (?=\w+ =)/g;
 const QUOTED = /"\w+"/g;
 const MATH = `const SquareRoot = Math.sqrt, FloatAbs = Math.abs, Cosine = Math.cos,
-	Sine = Math.sin, ArcTangent2 = Math.atan2, float = (x) => x;`;
+	Sine = Math.sin, RoundToFloor = Math.floor, ArcTangent2 = Math.atan2, float = (x) => x;`;
 
 /** The SourcePawn files as JavaScript: only their declarations are written another way (pets-space.test.ts). */
 function load(): Pure {
@@ -217,6 +225,7 @@ describe("food and names", () => {
 	test("are asked for with the names of the contract, and titan-items leaves the answers alone", () => {
 		expect(FOOD).toContain('TITAN_EV_ITEMS_PET_FEED "items.pet.feed"');
 		expect(FOOD).toContain('TITAN_EV_ITEMS_PET_RENAME "items.pet.rename"');
+		expect(FOOD).toContain('TITAN_EV_ITEMS_PET_TITLE "items.pet.title"');
 		expect(
 			read("game/tf/addons/sourcemod/scripting/titan-items/actions_results.sp")
 		).toContain('if (StrContains(type, "items.pet.") == 0)');
@@ -231,7 +240,7 @@ describe("food and names", () => {
 		);
 		const send = body(
 			FOOD,
-			"static void Food_Send(int client, const char[] type, const char[] key, const char[] value)"
+			'void Food_Send(int client, const char[] type, const char[] key, const char[] value, const char[] key2 = "", const char[] value2 = "")'
 		);
 		expect(send.indexOf("if (!g_FoodLive)")).toBeGreaterThan(-1);
 		expect(send.indexOf("if (!g_FoodLive)")).toBeLessThan(
@@ -247,6 +256,9 @@ describe("food and names", () => {
 			"ITEM_NOT_FOUND",
 			"INVALID_NAME",
 			"NAME_NOT_ALLOWED",
+			"TITLE_NOT_EARNED",
+			"NOT_A_PET_TITLE",
+			"ITEM_WRAPPED",
 		]) {
 			expect(FOOD).toContain(`StrEqual(code, "${code}")`);
 		}
@@ -270,6 +282,73 @@ describe("food and names", () => {
 
 	test("a request is not kept for later: a meal that did not go out costs nothing", () => {
 		expect(FOOD).toContain("TitanEmit_Immediate | TitanEmit_FailIfOffline");
+	});
+});
+
+describe("a title and an Unusual effect (#1949)", () => {
+	test("the letters and their place grow with the pet", () => {
+		expect(pure.Title_Text(40, 1.25)).toBeCloseTo(
+			pure.Title_Text(40, 1) * 1.25
+		);
+		expect(pure.Title_Text(40, 1)).toBeGreaterThan(pure.Title_Text(10, 1));
+		expect(pure.Title_Text(5000, 1)).toBe(14);
+		for (const top of [8, 40, 200]) {
+			for (const size of [0.8, 1, 1.25]) {
+				expect(pure.Title_High(top, size)).toBeGreaterThan(top * size);
+			}
+		}
+	});
+
+	test("an effect is never under the floor", () => {
+		expect(pure.Effect_High(30, 0)).toBe(30);
+		expect(pure.Effect_High(-20, 0)).toBe(4);
+		expect(pure.Effect_High(-20, -50)).toBe(-20);
+	});
+
+	test("a dark title gets lighter until it can be read, and stops at white", () => {
+		expect(pure.Title_Light(0, 0, 0)).toBe(0);
+		expect(pure.Title_Light(255, 255, 255)).toBeCloseTo(1);
+		expect(pure.Title_Lighter(255)).toBe(255);
+		let part = 0;
+		for (let step = 0; step < 8; step += 1) {
+			part = pure.Title_Lighter(part);
+		}
+		expect(part).toBeLessThanOrEqual(255);
+		expect(pure.Title_Light(part, part, part)).toBeGreaterThanOrEqual(0.18);
+	});
+
+	test("both files are part of the plugin", () => {
+		expect(PLUGIN).toContain('#include "pets_tf2/title.sp"');
+		expect(PLUGIN).toContain('#include "pets_tf2/title-menu.sp"');
+	});
+
+	test("are for a player with a pet item", () => {
+		expect(body(TITLE_MENU, "void ShowTitles(int client)")).toContain(
+			"if (!Item_Filled(client))"
+		);
+		expect(body(TITLE, "void Title_Keep(int client)")).toContain(
+			"!Item_Filled(client)"
+		);
+	});
+
+	test("need more room than a pet or a part, and go before them (#909)", () => {
+		const keep = body(TITLE, "void Title_Keep(int client)");
+		const room = keep.indexOf("2 * ACT_ROOM");
+		expect(room).toBeGreaterThan(-1);
+		expect(room).toBeLessThan(keep.indexOf("MakeEffect(client, pet);"));
+		expect(room).toBeLessThan(keep.indexOf("MakeTitle(client, pet);"));
+		expect(PET).toContain("\tTitle_Remove(client);");
+	});
+
+	test("a player sees only the nearest, and none with the settings that hide them", () => {
+		const seen = body(TITLE, "public Action Timer_Titles(Handle timer)");
+		expect(seen).toContain("!LowPerf_Is(viewer)");
+		expect(seen).toContain("!LowPerf_NoEffects(viewer)");
+		expect(seen).toContain("PetIsHidden(owner)");
+		expect(seen).toContain("Unusual_Nearest(far, sees, count, TITLES_NEAR);");
+		expect(seen).toContain(
+			"Unusual_Nearest(glow, seesGlow, count, EFFECTS_NEAR);"
+		);
 	});
 });
 

@@ -1,7 +1,7 @@
 // /api/pets (#1608): the pets of the signed-in player, hatching, feeding and
-// naming them, what an egg can give, and one pet for everyone. The services in
-// ../services/inventory/pets decide everything; feeding and naming in game use
-// the same ones. Hatching is a random opening: ./index.ts asks for the stored
+// naming them, giving them titles (#1949), what an egg can give, and one pet for everyone. The services in
+// ../services/inventory/pets decide everything; feeding, naming and
+// titles in game use the same ones. Hatching is a random opening: ./index.ts asks for the stored
 // 18+ answer first, as for chests.
 import {
 	feedPetRequestSchema,
@@ -13,6 +13,8 @@ import {
 	publicPetResponseSchema,
 	renamePetRequestSchema,
 	renamePetResponseSchema,
+	setPetTitleRequestSchema,
+	setPetTitleResponseSchema,
 } from "@hype/contracts/pets/api-schemas";
 import { ProfileModel } from "@hype/db";
 import { Hono } from "hono";
@@ -33,6 +35,7 @@ import { hatchEgg } from "../services/inventory/pets/hatch";
 import { myPets, publicPet } from "../services/inventory/pets/list";
 import { petOdds } from "../services/inventory/pets/odds";
 import { feedOnSite } from "../services/inventory/pets/site";
+import { setPetTitle } from "../services/inventory/pets/titles";
 import {
 	idParam,
 	itemActionLimit,
@@ -65,7 +68,7 @@ export const petsRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"Your pets, the highest level first, 100 a page, with the one you wear and the foods and eggs you have. Wrapped presents are left out.",
+				"Your pets, the highest level first, 100 a page, with the one you wear and the foods, eggs and pet titles you have. Wrapped presents are left out.",
 			response: petsResponseSchema,
 			summary: "Your pets",
 			tags: ["inventory"],
@@ -188,6 +191,35 @@ export const petsRoutes = new Hono<AppEnv>()
 					me(c),
 					c.req.valid("param").id,
 					c.req.valid("json").name
+				),
+			})
+	)
+	.put(
+		"/:id/title",
+		describe({
+			description:
+				"Gives one of your pets a title: one of your pet titles (`id`), which leaves the pet it was on, or one the pet earned (`earned`). With both null it takes the title off.",
+			errors: [
+				ITEM_NOT_FOUND,
+				{ code: "NOT_A_PET_TITLE", status: 400 },
+				{ code: "TITLE_NOT_EARNED", status: 409 },
+				{ code: "ITEM_WRAPPED", status: 409 },
+			],
+			response: setPetTitleResponseSchema,
+			summary: "Give a pet a title",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		itemActionLimit,
+		idempotent(),
+		validate("param", idParam),
+		validate("json", setPetTitleRequestSchema),
+		async (c) =>
+			c.json({
+				pet: await setPetTitle(
+					me(c),
+					c.req.valid("param").id,
+					c.req.valid("json")
 				),
 			})
 	);

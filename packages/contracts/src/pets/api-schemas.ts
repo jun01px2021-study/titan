@@ -16,14 +16,23 @@ import type {
 	PublicPetResponse,
 	RenamePetRequest,
 	RenamePetResponse,
+	SetPetTitleRequest,
+	SetPetTitleResponse,
 } from "./api";
 import { PET_FOOD_KEYS, PET_HUNGER, type PetFoodKey } from "./care";
+import { PET_EARNED_TITLE_KEYS } from "./earned-titles";
 import { PET_MOODS, PET_PERKS, PET_RARITIES } from "./genes";
 
 /** Longer than any name a pet can have; the name check gives the real answer. */
 const NAME_BODY_MAX = 200;
 
 const foodKey = z.enum(PET_FOOD_KEYS as [PetFoodKey, ...PetFoodKey[]]);
+
+const inventoryId = z.string().regex(/^[0-9a-f]{24}$/i);
+
+const earnedKey = z.enum(PET_EARNED_TITLE_KEYS);
+
+const unusualSchema = z.object({ id: z.number(), name: z.string() }).nullable();
 
 const perkSchema = z.object({ key: z.enum(PET_PERKS), tenths: z.number() });
 
@@ -47,10 +56,21 @@ export const petViewSchema = z.object({
 	skin: z.number(),
 	species: z.number(),
 	speciesName: z.string(),
+	title: z
+		.object({
+			colour: z.string(),
+			earned: earnedKey.nullable(),
+			id: z.string().nullable(),
+			text: z.string(),
+			unusual: unusualSchema,
+		})
+		.nullable(),
+	unusual: unusualSchema,
 	xp: z.number(),
 });
 
 export const ownPetSchema = petViewSchema.extend({
+	earnedTitles: z.array(earnedKey),
 	equipped: z.boolean(),
 	favourite: z.boolean(),
 	food: z.number(),
@@ -74,12 +94,22 @@ export const petsResponseSchema = z.object({
 	page: z.number(),
 	pages: z.number(),
 	pets: z.array(ownPetSchema),
+	titles: z.array(
+		z.object({
+			colour: z.string(),
+			id: z.string(),
+			item: itemDefSchema,
+			onPet: z.string().nullable(),
+			text: z.string(),
+			unusual: unusualSchema,
+		})
+	),
 	total: z.number(),
 	worn: ownPetSchema.nullable(),
 });
 
 export const hatchPetRequestSchema = z.object({
-	eggId: z.string().regex(/^[0-9a-f]{24}$/i),
+	eggId: inventoryId,
 });
 
 export const hatchPetResponseSchema = z.object({
@@ -100,6 +130,14 @@ export const renamePetRequestSchema = z.object({
 });
 
 export const renamePetResponseSchema = z.object({ pet: ownPetSchema });
+
+export const setPetTitleRequestSchema = z
+	.object({ earned: earnedKey.nullable(), id: inventoryId.nullable() })
+	.refine(({ earned, id }) => !(earned && id), {
+		message: "A pet wears one title: send earned or id, not both",
+	});
+
+export const setPetTitleResponseSchema = z.object({ pet: ownPetSchema });
 
 export const publicPetResponseSchema = z.object({
 	owner: z.object({
@@ -125,6 +163,7 @@ export const petOddsResponseSchema = z.object({
 	species: z.array(
 		z.object({ chancePct: z.number(), id: z.number(), name: z.string() })
 	),
+	unusual: z.object({ chancePct: z.number(), effects: z.number() }),
 });
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
@@ -140,6 +179,22 @@ export const PET_SCHEMAS_MATCH_TYPES: [
 	Same<z.infer<typeof feedPetResponseSchema>, FeedPetResponse>,
 	Same<z.infer<typeof renamePetRequestSchema>, RenamePetRequest>,
 	Same<z.infer<typeof renamePetResponseSchema>, RenamePetResponse>,
+	Same<z.infer<typeof setPetTitleRequestSchema>, SetPetTitleRequest>,
+	Same<z.infer<typeof setPetTitleResponseSchema>, SetPetTitleResponse>,
 	Same<z.infer<typeof publicPetResponseSchema>, PublicPetResponse>,
 	Same<z.infer<typeof petOddsResponseSchema>, PetOddsResponse>,
-] = [true, true, true, true, true, true, true, true, true, true, true];
+] = [
+	true,
+	true,
+	true,
+	true,
+	true,
+	true,
+	true,
+	true,
+	true,
+	true,
+	true,
+	true,
+	true,
+];

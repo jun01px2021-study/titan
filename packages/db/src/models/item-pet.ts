@@ -3,14 +3,16 @@ import { Schema } from "mongoose";
 
 /**
  * What makes a pet copy this one pet (#1608, `PetCopy` in @hype/contracts/pets):
- * its species, genes, name, XP and food. Species, genes, generation, parents
- * and birth never change; the rest does. Carried like the serial
+ * its species, genes, name, XP, food and earned titles. Species, genes,
+ * generation, parents and birth never change; the rest does. Carried like the serial
  * (ITEM_COPY_FIELDS, BANK_COPY_FIELDS, parcels), so a pet that changes hands
  * is the same pet. Absent on every other copy.
  */
 export const itemPetSchema = new Schema(
 	{
 		born: { required: true, type: Date },
+		/** Titles it earned that its XP does not tell (contracts/pets/earned-titles.ts, #1949). */
+		earned: { default: undefined, type: [String] },
 		food: { max: 100, min: 0, required: true, type: Number },
 		/** 1 for a pet nobody bred. */
 		generation: { default: 1, min: 1, type: Number },
@@ -25,6 +27,8 @@ export const itemPetSchema = new Schema(
 		parents: { default: [], type: [Number] },
 		/** Its number in pets.cfg. */
 		species: { min: 1, required: true, type: Number },
+		/** Key of the earned title it wears; absent for none. */
+		title: { type: String },
 		xp: { default: 0, min: 0, type: Number },
 	},
 	{ _id: false }

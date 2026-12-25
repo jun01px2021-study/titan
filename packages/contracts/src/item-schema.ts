@@ -87,6 +87,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Hatch it on the website to get one random pet. You see the odds before you hatch it, and hatching uses it up.",
 	"Pet Food":
 		"Feed it to a pet you own on the website. A full pet lasts 8 hours of play, and each meal uses up one copy.",
+	"Pet Title":
+		"Put it on one of your pets to show its words in its colour above the pet in game. You can move it to another pet or take it off, and it stays yours when the pet leaves you.",
 	"Prefix Divider":
 		"Equip it to put its symbols between your name and your message in game chat.",
 	"Profile Theme":

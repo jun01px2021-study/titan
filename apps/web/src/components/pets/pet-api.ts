@@ -12,6 +12,8 @@ import type {
 	PetsResponse,
 	RenamePetRequest,
 	RenamePetResponse,
+	SetPetTitleRequest,
+	SetPetTitleResponse,
 } from "@hype/contracts/pets/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
@@ -114,6 +116,21 @@ export function useRenamePet(petId: string, onRenamed: () => void) {
 		({ pet }) => {
 			toast.success(pet.name ? "Your pet has a new name" : "Name taken off");
 			onRenamed();
+			refresh();
+		}
+	);
+}
+
+/** Put a title on this pet, move it here from another, or take it off (#1949). */
+export function useSetPetTitle(petId: string, onSet: () => void) {
+	const refresh = useInvalidateInventory();
+	return usePetWrite<SetPetTitleRequest, SetPetTitleResponse>(
+		"title",
+		(body, options) =>
+			api.put<SetPetTitleResponse>(`/api/pets/${petId}/title`, body, options),
+		({ pet }) => {
+			toast.success(pet.title ? "Your pet has a new title" : "Title taken off");
+			onSet();
 			refresh();
 		}
 	);

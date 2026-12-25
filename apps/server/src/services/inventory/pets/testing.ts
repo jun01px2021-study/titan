@@ -46,10 +46,11 @@ export interface TestPet {
 	itemId: mongoose.Types.ObjectId;
 }
 
-/** Give `player` one pet, the way an egg does. */
+/** Give `player` one pet, the way an egg does; `unusual` is an effect id (#1949). */
 export async function givePet(
 	player: Player,
-	fields: Partial<PetCopy> = {}
+	fields: Partial<PetCopy> = {},
+	unusual?: number
 ): Promise<TestPet> {
 	const pet = testPet(fields);
 	const species = petSpecies(pet.species);
@@ -61,6 +62,7 @@ export async function givePet(
 		const [id] = await grantItems(player, def._id, 1, session, {
 			cause: TEST_CAUSE,
 			pet,
+			unusual,
 		});
 		if (!id) {
 			throw new Error("no pet granted");

@@ -70,6 +70,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `items.loadout.reroll` | [items](./api/items.md) | `settings` | no |
 | `items.pet.feed` | [items](./api/items.md) | `value` | no |
 | `items.pet.rename` | [items](./api/items.md) | `settings` | no |
+| `items.pet.title` | [items](./api/items.md) | `settings` | no |
 | `items.preset.set` | [items](./api/items.md) | `settings` | no |
 | `items.sell` | [items](./api/items.md) | `value` | yes |
 | `items.tradeLink` | [items](./api/items.md) | `sso` | yes |

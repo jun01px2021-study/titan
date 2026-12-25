@@ -2,6 +2,7 @@
 // `pet`, what makes this copy the pet it is, with its hunger already in the
 // perks. The plugin only shows what is here.
 import { PET_SLOT_ID, PET_SLOT_KEY, type PetCopy } from "@hype/contracts/pets";
+import type { PetTitleView } from "@hype/contracts/pets/api";
 import { petHunger } from "@hype/contracts/pets/care";
 import {
 	petColour,
@@ -12,29 +13,48 @@ import {
 } from "@hype/contracts/pets/genes";
 import { petLevel, petPerks } from "@hype/contracts/pets/perks";
 import { petSpecies } from "@hype/contracts/pets/species";
+import {
+	unusualGameSpec,
+	unusualView,
+} from "@hype/contracts/unusual-effect-list";
 import { InventoryItemModel } from "@hype/db";
 import type { LoadoutSlotView, PetSlot } from "@hype/game-contract";
 
+import { wornPetTitles } from "../../inventory/pets/title-views";
 import { NOT_WRAPPED } from "../../inventory/wrapped";
 import type { ObjectId } from "../core/types";
 
 interface PetRow {
 	_id: ObjectId;
 	pet: PetCopy;
+	/** Effect id of an Unusual pet (#1949). */
+	unusual?: number | null;
 }
 
-/** What the game shows of a pet copy; null for a species that is no more. */
-export function petSlotView({ _id, pet }: PetRow): PetSlot | null {
+/**
+ * What the game shows of a pet copy; null for a species that is no more. An
+ * Unusual pet has no small effect: the slot itself carries the effect it has.
+ * A pet has one effect, so its own goes before that of an Unusual title, and
+ * that one before the small effect of its genes (#1949).
+ */
+export function petSlotView(
+	{ _id, pet, unusual }: PetRow,
+	title?: PetTitleView
+): PetSlot | null {
 	const species = petSpecies(pet.species);
 	if (!species) {
 		return null;
 	}
 	const level = petLevel(pet.xp);
 	const hunger = petHunger(pet.food);
+	const isUnusual = unusualView(unusual) !== null;
+	const titleEffect = isUnusual
+		? ""
+		: (unusualGameSpec(title?.unusual?.id) ?? "");
 	return {
 		colour: petColour(pet.genes, species),
 		copy: String(_id),
-		effect: petEffect(pet.genes),
+		effect: isUnusual || titleEffect ? "" : petEffect(pet.genes),
 		hunger,
 		level,
 		mood: petMood(pet.genes),
@@ -43,7 +63,19 @@ export function petSlotView({ _id, pet }: PetRow): PetSlot | null {
 		size: petSize(pet.genes, species),
 		skin: petSkin(pet.genes, species),
 		species: species.id,
+		title: title?.text ?? "",
+		titleColour: title?.colour ?? "",
+		titleEffect,
 	};
+}
+
+/** The Unusual effect of a pet, in the fields every slot has for one (#1449). */
+function unusualFields({
+	unusual,
+}: PetRow): Pick<LoadoutSlotView, "unusual" | "unusualName"> {
+	const spec = unusualGameSpec(unusual);
+	const name = unusualView(unusual)?.name;
+	return spec && name ? { unusual: spec, unusualName: name } : {};
 }
 
 /**
@@ -66,10 +98,14 @@ export async function addWornPet(
 	}
 	const copy = await InventoryItemModel.findOne(
 		{ _id: picked, pet: { $ne: null }, userId, ...NOT_WRAPPED },
-		{ pet: 1 }
+		{ pet: 1, unusual: 1 }
 	).lean<PetRow>();
-	const pet = copy && petSlotView(copy);
+	if (!copy) {
+		return;
+	}
+	const titles = await wornPetTitles(userId, [copy]);
+	const pet = petSlotView(copy, titles.get(String(copy._id)));
 	if (pet) {
-		bySlot.set(PET_SLOT_KEY, { ...view, pet });
+		bySlot.set(PET_SLOT_KEY, { ...view, ...unusualFields(copy), pet });
 	}
 }

@@ -40,6 +40,18 @@ export function PetOdds({ odds }: { odds: PetOddsResponse }) {
 						<Rarity key={rarity.rarity} rarity={rarity} />
 					))}
 				</ul>
+				<p className="flex items-center gap-2 px-3 py-1.5 text-sm">
+					<span className="min-w-0 flex-1">
+						<span className="text-[#8650AC] dark:text-[#C9A7E0]">Unusual</span>
+						<span className="block text-muted-foreground text-xs">
+							Of any rarity, with one of {odds.unusual.effects} TF2 effects,
+							each as likely as the others
+						</span>
+					</span>
+					<span className="shrink-0 text-right text-muted-foreground text-xs tabular-nums">
+						{formatChance(odds.unusual.chancePct)}
+					</span>
+				</p>
 				<details className="px-3 py-1.5 text-sm">
 					<summary className="cursor-pointer">
 						{odds.species.length} species

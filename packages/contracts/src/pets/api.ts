@@ -1,15 +1,34 @@
-// Requests and answers of /api/pets/* (#1608): hatching, feeding and naming a
-// pet, a player's own pets and the public view of one. The server documents
+// Requests and answers of /api/pets/* (#1608): hatching, feeding, naming and
+// titling a pet, a player's own pets and the public view of one. The server documents
 // its routes with the schemas in ./api-schemas, which are checked against
 // these types. Hidden genes are never sent: no field here holds one.
 //
 // Pure types and data, no zod: web and native import this file.
 import type { ItemDef } from "../inventory";
+import type { UnusualEffectView } from "../unusual-effects";
 import type { PetFoodKey, PetHunger } from "./care";
+import type { PetEarnedTitleKey } from "./earned-titles";
 import type { PetMood, PetPerk, PetRarity } from "./genes";
 
 /** Most pets one page of `GET /api/pets` lists. */
 export const PETS_PER_PAGE = 100;
+
+/** Most pet titles `GET /api/pets` lists; those on a pet come first. */
+export const PET_TITLES_LISTED = 200;
+
+/** The title over a pet (#1949): a pet title item, or one the pet earned. */
+export interface PetTitleView {
+	/** "RRGGBB". */
+	colour: string;
+	/** Which earned title it is (./earned-titles); null for an item. */
+	earned: PetEarnedTitleKey | null;
+	/** Inventory id of the pet title; null for an earned one. */
+	id: string | null;
+	/** The words over the pet. */
+	text: string;
+	/** The effect of an Unusual pet title; null for most. */
+	unusual: UnusualEffectView | null;
+}
 
 /** A perk in tenths of a percent: 45 is 4.5 %. */
 export interface PetPerkView {
@@ -23,7 +42,7 @@ export interface PetView {
 	born: string;
 	/** Tint "RRGGBB"; "" for none. */
 	colour: string;
-	/** Particle system on it; "" for none. */
+	/** Particle system on it; "" for none, and for an Unusual pet. */
 	effect: string;
 	/** The food its species likes best. */
 	favouriteFood: PetFoodKey;
@@ -53,12 +72,18 @@ export interface PetView {
 	/** Its number in pets.cfg. */
 	species: number;
 	speciesName: string;
+	/** The title over its head; null for none. */
+	title: PetTitleView | null;
+	/** Its TF2 Unusual effect (#1949); null for most pets. */
+	unusual: UnusualEffectView | null;
 	/** One point is one minute it was worn in play. */
 	xp: number;
 }
 
 /** A pet as its owner sees it. */
 export interface OwnPet extends PetView {
+	/** The titles it has earned, worn or not. */
+	earnedTitles: PetEarnedTitleKey[];
 	/** Worn in the active loadout preset. */
 	equipped: boolean;
 	/** The heart on the item, not a food. */
@@ -88,6 +113,19 @@ export interface PetEggStock {
 	item: ItemDef;
 }
 
+/** One pet title a player has (#1949). */
+export interface PetTitleStock {
+	/** "RRGGBB". */
+	colour: string;
+	/** The copy: `id` of `PUT /api/pets/:id/title`. */
+	id: string;
+	item: ItemDef;
+	/** The pet it is on; null when it is on none. */
+	onPet: string | null;
+	text: string;
+	unusual: UnusualEffectView | null;
+}
+
 /** `GET /api/pets?page=1`. Wrapped presents are left out everywhere. */
 export interface PetsResponse {
 	eggs: PetEggStock[];
@@ -96,6 +134,8 @@ export interface PetsResponse {
 	pages: number;
 	/** The highest level first; the worn pet is among them. */
 	pets: OwnPet[];
+	/** The player's pet titles, the same on every page. */
+	titles: PetTitleStock[];
 	total: number;
 	/** The pet worn in the active preset, on every page. */
 	worn: OwnPet | null;
@@ -136,6 +176,18 @@ export interface RenamePetResponse {
 	pet: OwnPet;
 }
 
+/** Body of `PUT /api/pets/:id/title`: one of the two, or neither to take it off. */
+export interface SetPetTitleRequest {
+	/** A title this pet has earned. */
+	earned: PetEarnedTitleKey | null;
+	/** Inventory id of a pet title; it leaves the pet it was on. */
+	id: string | null;
+}
+
+export interface SetPetTitleResponse {
+	pet: OwnPet;
+}
+
 /** `GET /api/pets/:id`: one pet, for everyone. */
 export interface PublicPetResponse {
 	owner: { avatar: string; name: string; steamId: string };
@@ -161,4 +213,6 @@ export interface PetOddsResponse {
 	skinPct: number;
 	/** Every species is as likely as the others. */
 	species: { chancePct: number; id: number; name: string }[];
+	/** Unusual pets (#1949), of every rarity; each effect is as likely as the others. */
+	unusual: { chancePct: number; effects: number };
 }

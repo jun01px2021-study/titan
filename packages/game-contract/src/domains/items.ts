@@ -277,7 +277,7 @@ export const LoadoutSlotSchema = z.object({
 	/** Pet slot only (#1608): the pet that is worn; `quality` is its rarity. */
 	pet: PetSlotSchema.optional(),
 	random: z.boolean(),
-	/** Effect of an Unusual copy (#1449, #1727): "<hat|taunt|weapon> <particle system>". */
+	/** Effect of an Unusual copy (#1449, #1727, a pet: #1949): "<hat|taunt|weapon> <particle system>". */
 	unusual: z.string().optional(),
 	/** Name of that effect, for the loadout menu (#1724): "Burning Flames". */
 	unusualName: z.string().optional(),

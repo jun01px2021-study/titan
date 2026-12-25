@@ -24,6 +24,13 @@ const REFUSALS = {
 			"This pet is no longer in your inventory, or it is wrapped.",
 		NAME_NOT_ALLOWED: "This name is not allowed. Pick another one.",
 	},
+	title: {
+		ITEM_NOT_FOUND:
+			"This pet or this title is no longer in your inventory, or it is wrapped.",
+		ITEM_WRAPPED: "Unwrap this title before you use it.",
+		NOT_A_PET_TITLE: "This item is not a pet title.",
+		TITLE_NOT_EARNED: "Your pet has not earned this title yet.",
+	},
 } as const satisfies Record<string, Record<string, string>>;
 
 export type PetAction = keyof typeof REFUSALS;

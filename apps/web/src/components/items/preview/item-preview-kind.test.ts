@@ -74,6 +74,7 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Paint Can", "titan-teal", "Paint Can: Titan Teal", "none"],
 	["Death Ragdoll", "Burning", "Death Ragdoll: Burning", "none"],
 	["Pet Egg", "", "Pet Egg", "none"],
+	["Pet Title", "E7B53B", "Pet Title: Loud Lunchbox", "none"],
 	["Pet Food", "PetFood_bread", "Bread", "none"],
 	// Never a preview.
 	["Consumable", "Item_Ammo", "Ammo Pack", "none"],
@@ -206,6 +207,7 @@ describe("an Unusual copy (#1727)", () => {
 	test("always has a preview, with its effect", () => {
 		for (const [type, fn] of [
 			["Building Title", "E7B53B"],
+			["Pet Title", "E7B53B"],
 			["Backbling", "lantern"],
 			["Emote", "smile"],
 		] as const) {

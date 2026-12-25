@@ -38,6 +38,9 @@
 //     colour, skin, size, effect, personality, name and hunger (pets_tf2/item.sp, item-pure.sp), food (food.sp) and
 //     the cash perk (cash.sp). One line at every equip and hunger change: "[pets] pet item: ...". A player without
 //     such a pet sees nothing new.
+//   - #1949: such a pet can have a title over it and one Unusual effect, its own or its title's (pets_tf2/title.sp,
+//     title-menu.sp). They hide with the pet, a player who hides effects sees none, and nobody sees more than the
+//     nearest few. Both are in the line "[pets] pet item: ...".
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -51,6 +54,8 @@
 #include <titan/version>
 #include <titan/common/tag>
 #include <titan/common/entity>
+#include <titan/common/particle>
+#include <titan/common/worldtext>
 #include <titan/common/utf8>
 #include <titan/rolemenu>
 #undef REQUIRE_PLUGIN
@@ -187,8 +192,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 
 public void OnPluginStart()
 {
-	RegConsoleCmd("sm_pet", Command_Menu, "Adopt a pet or change yours, or feed it: !pets feed");
-	RegConsoleCmd("sm_pets", Command_Menu, "Adopt a pet or change yours, or feed it: !pets feed");
+	RegConsoleCmd("sm_pet", Command_Menu, "Adopt a pet or change yours, feed it (!pets feed) or give it a title (!pets title)");
+	RegConsoleCmd("sm_pets", Command_Menu, "Adopt a pet or change yours, feed it (!pets feed) or give it a title (!pets title)");
 	RegConsoleCmd("sm_petname", Command_Name, "Name your pet: !petname <name>");
 	RegConsoleCmd("sm_petsname", Command_Name, "Name your pet: !petname <name>");
 	RegConsoleCmd("sm_petstatus", Command_Status, "Show how your pet is doing");
@@ -215,6 +220,7 @@ public void OnPluginStart()
 	LoadConfig();
 	Copy_Init();
 	Cash_Init();
+	Title_Init();
 
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -307,7 +313,7 @@ public void OnClientDisconnect(int client)
 {
 	Titan_DisguiseReset(client);
 	KillPet(client, false);
-	LowPerf_Set(client, false);
+	LowPerf_Forget(client);
 	delete g_SoundTimer[client];
 }
 
@@ -402,6 +408,8 @@ public Action Timer_Missing(Handle timer)
 		Access_Check(i);
 		if (IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
 			SpawnPet(i);
+		else
+			Title_Keep(i); // it could not have its effect or title before
 	}
 	return Plugin_Continue;
 }
@@ -419,6 +427,10 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
+// How Unusual effects are read and where they play is titan-hud's (#1449); from the include folder, as the tests of
+// .github/workflows build this plugin in another place.
+#include <../titan-hud/unusual_data.sp>
+#include <../titan-hud/unusual-pure.sp>
 #include "pets_tf2/space-pure.sp"
 #include "pets_tf2/item-pure.sp"
 #include "pets_tf2/access.sp"
@@ -434,6 +446,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/acts.sp"
 #include "pets_tf2/space.sp"
 #include "pets_tf2/lowperf.sp"
+#include "pets_tf2/title.sp"
 #include "pets_tf2/parts.sp"
 #include "pets_tf2/stages.sp"
 #include "pets_tf2/near.sp"
@@ -441,5 +454,6 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/pet.sp"
 #include "pets_tf2/disguise.sp"
 #include "pets_tf2/food.sp"
+#include "pets_tf2/title-menu.sp"
 #include "pets_tf2/cash.sp"
 #include "pets_tf2/menus.sp"

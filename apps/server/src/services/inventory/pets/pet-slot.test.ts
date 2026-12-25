@@ -85,6 +85,9 @@ describe("what the game reads", () => {
 			size: 110,
 			skin: 1,
 			species: 1,
+			title: "",
+			titleColour: "",
+			titleEffect: "",
 		});
 	});
 

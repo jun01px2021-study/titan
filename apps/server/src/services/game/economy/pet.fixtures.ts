@@ -47,13 +47,14 @@ export async function playerOf(steamId: string): Promise<Player> {
 	};
 }
 
-/** Give `steamId` a pet and put it on. */
+/** Give `steamId` a pet and put it on; `unusual` is an effect id (#1949). */
 export async function wearPet(
 	steamId: string,
-	fields: Partial<PetCopy> = {}
+	fields: Partial<PetCopy> = {},
+	unusual?: number
 ): Promise<TestPet> {
 	const player = await playerOf(steamId);
-	const pet = await givePet(player, fields);
+	const pet = await givePet(player, fields, unusual);
 	await equipItem(player, pet.id, 0, PET_SLOT_ID);
 	return pet;
 }

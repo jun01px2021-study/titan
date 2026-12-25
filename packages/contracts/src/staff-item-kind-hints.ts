@@ -3,6 +3,7 @@
 // page with an item card loads that file, and only staff read these.
 
 import { BUILDING_TITLE_NAME_PREFIX } from "./building-titles";
+import { PET_TITLE_NAME_PREFIX } from "./pets/title-item";
 import { TITLE_NAME_PREFIX } from "./player-titles";
 import type { ItemKindId } from "./staff-item-kinds";
 
@@ -36,6 +37,7 @@ export const ITEM_KIND_HINT: Readonly<Record<ItemKindId, string>> = {
 		"The paint in the can: a known paint, or a colour or gradient of its own. Used up on one name tag, title, trail or backbling.",
 	petFood:
 		"What a pet eats. How much each food fills is set in the site's code.",
+	petTitle: `The colour of the title above the owner's pet. The text is the item name after "${PET_TITLE_NAME_PREFIX}".`,
 	rem: "Music played at the end of a round.",
 	roundMusic:
 		"Music looped for the player while they fight outside their spawn room. Only the music in the titan-effects plugin plays in game.",

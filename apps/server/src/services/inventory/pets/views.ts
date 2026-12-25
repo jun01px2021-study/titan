@@ -2,8 +2,14 @@
 // detail are made here, and neither holds a hidden gene: a buyer or a visitor
 // must never learn more than the owner's own page shows.
 import type { PetCopy } from "@hype/contracts/pets";
-import type { OwnPet, PetPerkView, PetView } from "@hype/contracts/pets/api";
+import type {
+	OwnPet,
+	PetPerkView,
+	PetTitleView,
+	PetView,
+} from "@hype/contracts/pets/api";
 import { petHunger, shownPetFood } from "@hype/contracts/pets/care";
+import { earnedPetTitles } from "@hype/contracts/pets/earned-titles";
 import {
 	PET_PERKS,
 	petColour,
@@ -20,6 +26,7 @@ import {
 	petPerks,
 } from "@hype/contracts/pets/perks";
 import { petSpecies } from "@hype/contracts/pets/species";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
 import type { mongoose } from "@hype/db";
 
 import { type StoreItemLike, toItemDefView } from "../catalog";
@@ -31,6 +38,8 @@ export interface PetRow {
 	itemId: mongoose.Types.ObjectId;
 	pet: PetCopy;
 	serial?: number | null;
+	/** Effect id of an Unusual pet (#1949). */
+	unusual?: number | null;
 }
 
 /** The fields of `PetRow`, as a projection. */
@@ -39,6 +48,7 @@ export const PET_ROW_FIELDS = {
 	itemId: 1,
 	pet: 1,
 	serial: 1,
+	unusual: 1,
 } as const;
 
 const perkViews = (perks: PetPerks): PetPerkView[] =>
@@ -47,18 +57,26 @@ const perkViews = (perks: PetPerks): PetPerkView[] =>
 		return tenths > 0 ? [{ key, tenths }] : [];
 	});
 
-/** What everyone may see of a pet; null for a species that is no more. */
-export function petView(row: PetRow, item: StoreItemLike): PetView | null {
+/**
+ * What everyone may see of a pet; null for a species that is no more. `title`
+ * is the one it wears (./title-views.ts).
+ */
+export function petView(
+	row: PetRow,
+	item: StoreItemLike,
+	title: PetTitleView | null
+): PetView | null {
 	const { pet } = row;
 	const species = petSpecies(pet.species);
 	if (!species) {
 		return null;
 	}
 	const level = petLevel(pet.xp);
+	const unusual = unusualView(row.unusual);
 	return {
 		born: new Date(pet.born).toISOString(),
 		colour: petColour(pet.genes, species),
-		effect: petEffect(pet.genes),
+		effect: unusual ? "" : petEffect(pet.genes),
 		favouriteFood: species.favourite,
 		generation: pet.generation,
 		id: String(row._id),
@@ -75,6 +93,8 @@ export function petView(row: PetRow, item: StoreItemLike): PetView | null {
 		skin: petSkin(pet.genes, species),
 		species: species.id,
 		speciesName: species.name,
+		title,
+		unusual,
 		xp: pet.xp,
 	};
 }
@@ -83,9 +103,10 @@ export function petView(row: PetRow, item: StoreItemLike): PetView | null {
 export function ownPetView(
 	row: PetRow,
 	item: StoreItemLike,
+	title: PetTitleView | null,
 	equipped: boolean
 ): OwnPet | null {
-	const view = petView(row, item);
+	const view = petView(row, item, title);
 	if (!view) {
 		return null;
 	}
@@ -93,6 +114,7 @@ export function ownPetView(
 	const hunger = petHunger(food);
 	return {
 		...view,
+		earnedTitles: earnedPetTitles(row.pet),
 		equipped,
 		favourite: Boolean(row.favourite),
 		food: shownPetFood(food),

@@ -134,8 +134,8 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 	},
 	"services/inventory/item-gateway-pet.ts": {
 		reason:
-			"the gateway for the pet on a copy: its food, its name and its XP, in place (#1608); no owner change, create or delete",
-		writes: ["InventoryItemModel.updateOne"],
+			"the gateway for the pet on a copy: its food, its name and its XP (#1608), and which pet a pet title is on (#1949), in place; no owner change, create or delete",
+		writes: ["InventoryItemModel.updateOne", "InventoryItemModel.updateMany"],
 	},
 	"services/inventory/item-gateway-steam.ts": {
 		reason:
