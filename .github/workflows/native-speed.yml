@@ -1,0 +1,88 @@
+# Speed numbers of the phone app (apps/native, #1459) on an Android emulator:
+# cold start, time until the market list shows, memory, and slow frames while
+# Servers, Market and Forum scroll. Builds a release APK, opens the live site
+# signed out and writes a table to the run's summary (scripts/ci/native-speed.mjs).
+#
+# With `patch` it builds main without and with an unpushed change, and measures
+# both in turns on the same emulator. The patch is made as in try.yml:
+#   git diff --binary <base> <commit> | xz -9 | base64 -w0 > patch.b64
+#   gh api repos/titantf/titan/git/blobs -f encoding=base64 -F content=@patch.b64 --jq .sha
+#   gh workflow run native-speed.yml -f patch=<base commit>:<blob>
+# A patch may also change scripts/ci/native-speed.*: both sides use its copy.
+#
+# Started by hand, public site only: no secrets, a read-only token.
+name: Native speed
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: "<base commit>:<blob> of an unpushed change; empty measures main alone"
+        required: false
+        default: ""
+      runs:
+        description: "Starts of each kind per turn (1 to 8); every build gets two turns"
+        required: false
+        default: "4"
+
+permissions:
+  contents: read
+
+jobs:
+  speed:
+    # Takes turns with web-speed and theme-art: main's checks go first (list in
+    # ci.yml, #966).
+    concurrency:
+      group: side-2
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Keep the measuring scripts
+        run: |
+          SPEED_DIR="$RUNNER_TEMP/native-speed"
+          mkdir -p "$SPEED_DIR"
+          cp scripts/ci/native-speed.* "$SPEED_DIR/"
+          echo "SPEED_DIR=$SPEED_DIR" >> "$GITHUB_ENV"
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: |
+          bash scripts/ci/apply-patch.sh "$PATCH"
+          git diff --cached --binary > "$SPEED_DIR/change.patch"
+          # The base commit may be older than the scripts.
+          cp scripts/ci/native-speed.* "$SPEED_DIR/" 2> /dev/null || true
+          git reset -q --hard
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      # One folder for both builds, so the second only builds what changed.
+      - name: Build the app
+        run: bash "$SPEED_DIR/native-speed.sh" build
+      - name: Start the emulator
+        run: bash "$SPEED_DIR/native-speed.sh" emulator
+      - name: Measure
+        env:
+          SPEED_RUNS: ${{ inputs.runs }}
+        run: node "$SPEED_DIR/native-speed.mjs"
+      # What the emulator showed when a list counted as shown, the raw numbers
+      # and, after a failure, the app's log.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: native-speed
+          path: ${{ runner.temp }}/native-speed/out
+          if-no-files-found: ignore
+          retention-days: 30

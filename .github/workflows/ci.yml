@@ -18,7 +18,7 @@ name: CI
 # the other regular heavy work takes turns in ten lines shared by all workflows,
 # one job each, so about half of the 20 machines are left for the jobs of a push:
 #   side-1                         web-shots alone, so a proof picture never waits for art
-#   side-2                         web-speed, theme-art
+#   side-2                         web-speed, native-speed, theme-art
 #   side-3 to side-8               tests: hand-started runs of this file, try, e2e-one
 #   game-server-tests-1, -2        the tests on a real game server
 # A new heavy workflow joins one of these lines (`concurrency` with `queue: max`).
