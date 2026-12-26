@@ -187,8 +187,8 @@ int Scale_OwnLimit(int value, int normal)
 
 /**
  * Most robots alive at once (tf_mvm_max_invaders): `base` times the cut, rounded up, never under
- * `least` (one more than the mission's biggest SpawnCount, so every group still fits and the
- * wave cannot stall), never over `base`.
+ * `least` (one more than the mission's biggest SpawnCount, plus the support and mission robots alive,
+ * so every group still fits and the wave cannot stall, #2084), never over `base`.
  */
 int Scale_AliveCap(int base, int defenders, float percent, int least)
 {
@@ -227,6 +227,12 @@ bool Scale_CanCut(int flags)
 {
 	int keep = MVM_CLASS_FLAG_SUPPORT | MVM_CLASS_FLAG_MISSION | MVM_CLASS_FLAG_MINIBOSS | MVM_CLASS_FLAG_SUPPORT_LIMITED;
 	return (flags & MVM_CLASS_FLAG_NORMAL) != 0 && (flags & keep) == 0;
+}
+
+/** Does TF2 replace robots of a wave bar entry with these flags when they die? Killing them frees no place for a group (#2084). */
+bool Scale_ComesBack(int flags)
+{
+	return (flags & (MVM_CLASS_FLAG_SUPPORT | MVM_CLASS_FLAG_MISSION | MVM_CLASS_FLAG_SUPPORT_LIMITED)) != 0;
 }
 
 /** The number of a popfile "SpawnCount" line (quotes and a // comment allowed), 0 for any other line. */

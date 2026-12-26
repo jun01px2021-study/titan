@@ -14,6 +14,7 @@ const read = (rel: string) =>
 const main = read("titan-mvm.sp");
 const scale = read("titan-mvm/scale.sp");
 const wave = read("titan-mvm/scale-wave.sp");
+const support = read("titan-mvm/scale-support.sp");
 const pure = read("titan-mvm/scale-pure.sp");
 const x1000 = read("titan-mvm/scale-x1000.sp");
 const big = read("titan-mvm/scale-big.sp");
@@ -131,8 +132,8 @@ describe("MvM scale-down below 6 defenders (#1073)", () => {
 	});
 
 	test("fewer alive at once, never under the mission's biggest group, put back at a map end and unload", () => {
-		expect(body(scale, "static int Scale_AliveFor(int defenders)")).toContain(
-			"Scale_AliveCap(g_iScaleAliveBase, defenders, g_cvScaleAlive.FloatValue, Scale_PopLeast())"
+		expect(body(scale, "int Scale_AliveFor(int defenders)")).toContain(
+			"Scale_AliveCap(g_iScaleAliveBase, defenders, g_cvScaleAlive.FloatValue, Scale_PopLeast() + g_iScaleSupport)"
 		);
 		expect(body(scale, "static int Scale_PopLeast()")).toContain(
 			"g_iScalePopLeast = most + 1;"
@@ -145,6 +146,21 @@ describe("MvM scale-down below 6 defenders (#1073)", () => {
 		expect(body(main, "public void OnClientDisconnect(int client)")).toContain(
 			"Scale_OnDisconnect(client);"
 		);
+	});
+
+	test("the limit leaves room for the support robots of the wave, which come back when they die (#2084)", () => {
+		expect(wave).toContain('#include "scale-support.sp"');
+		expect(body(scale, "void Scale_Init()")).toContain("ScaleSupport_Init();");
+		const look = body(support, "public void Frame_ScaleSupport(any unused)");
+		expect(look).toContain("g_iScaleSupport = support;");
+		expect(look).toContain(
+			"Scale_SetAlive(Scale_AliveFor(g_iScaleDefenders));"
+		);
+		// Every wave starts again without them, and so does every map.
+		expect(body(scale, "void Scale_Announce()")).toContain(
+			"g_iScaleSupport = 0;\n\tScale_Update();"
+		);
+		expect(body(scale, "void Scale_Reset()")).toContain("g_iScaleSupport = 0;");
 	});
 
 	test("the wave size follows defenders who join during the wave, only up", () => {

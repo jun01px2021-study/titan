@@ -30,13 +30,15 @@ on:
       - game/tests/missions/waves.py
       - game/tf/addons/sourcemod/scripting/titan-mvm/scale.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/scale-pure.sp
+      - game/tf/addons/sourcemod/scripting/titan-mvm/scale-support.sp
       - game/tf/addons/sourcemod/scripting/titan-mvm/scale-wave.sp
 
 permissions:
   contents: read
 
 concurrency:
-  group: mission-waves-${{ inputs.plays || 'push' }}
+  # Not the list of missions: GitHub takes no long name here.
+  group: mission-waves-${{ github.event_name == 'push' && 'push' || github.run_id }}
 
 jobs:
   play:
@@ -58,7 +60,7 @@ jobs:
       - name: Play the waves
         env:
           # Skullcove's 112 to 179 got stuck in a real run. The other waves have many support robots next to big groups.
-          PLAYS: ${{ inputs.plays || 'mvm_skullcove:mvm_skullcove_int_ultimate:22,129,157,176,112,119,168,172,173,178,179 mvm_teien_rc6:mvm_teien_rc6_adv_onsen_onslaught:4 mvm_estate_rc3:mvm_estate_rc3_int_purple_flurp:6 mvm_dockyard_rc7b:mvm_dockyard_rc7b_exp_pier_pressure:4' }}
+          PLAYS: ${{ inputs.plays || 'mvm_skullcove:mvm_skullcove_int_ultimate:22,129,157,176,112,119,168,172,173,178,179 mvm_teien_rc6:mvm_teien_rc6_adv_onsen_onslaught:4 mvm_dockyard_rc7b:mvm_dockyard_rc7b_exp_pier_pressure:4 mvm_barren_final2:mvm_barren_final2_adv_clanker_carnage:5 mvm_underground_rc3:mvm_underground_rc3_adv_rustbelt:4 mvm_isolation_rc3:mvm_isolation_rc3_int_frostbite:6 mvm_downpour_rc3a:mvm_downpour_rc3a_exp_monsoon_mayhem:7' }}
           DEFENDERS: ${{ inputs.defenders || '2,6,10' }}
         run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY,PLAYS,DEFENDERS bash game/tests/missions/mission-waves.sh "$RUNNER_TEMP/mission-waves"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

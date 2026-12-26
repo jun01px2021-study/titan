@@ -30,6 +30,7 @@ public void OnPluginStart()
 	Tests_Run("Scale_KindStay", Test_KindStay);
 	Tests_Run("Scale_AliveCap", Test_AliveCap);
 	Tests_Run("Scale_OwnLimit (#2084)", Test_OwnLimit);
+	Tests_Run("Scale_ComesBack (#2084)", Test_ComesBack);
 	Tests_Run("Scale_CanCut", Test_CanCut);
 	Tests_Run("Scale_SpawnCountOf", Test_SpawnCountOf);
 	Tests_Run("Scale_ProgressRuns (#139, #1640)", Test_ProgressRuns);
@@ -193,6 +194,20 @@ void Test_OwnLimit()
 	AssertEq("a mission with a higher limit", Scale_OwnLimit(24, 22), 24);
 	AssertEq("no limit set", Scale_OwnLimit(0, 22), 0);
 	AssertEq("a group of 16 fits again with 2 defenders", Scale_AliveCap(Scale_OwnLimit(15, 22), 2, 10.0, 17), 17);
+}
+
+void Test_ComesBack()
+{
+	AssertTrue("support", Scale_ComesBack(MVM_CLASS_FLAG_SUPPORT));
+	AssertTrue("limited support", Scale_ComesBack(MVM_CLASS_FLAG_NORMAL | MVM_CLASS_FLAG_SUPPORT_LIMITED));
+	AssertTrue("mission (sentry buster, sniper, spy, engineer)", Scale_ComesBack(MVM_CLASS_FLAG_MISSION));
+	AssertTrue("plain and support of one icon", Scale_ComesBack(MVM_CLASS_FLAG_NORMAL | MVM_CLASS_FLAG_SUPPORT));
+	AssertFalse("plain robot", Scale_ComesBack(MVM_CLASS_FLAG_NORMAL));
+	AssertFalse("giant", Scale_ComesBack(MVM_CLASS_FLAG_NORMAL | MVM_CLASS_FLAG_MINIBOSS));
+	// Onsen Onslaught wave 4: a group of 10 next to 6 support robots and 3 spies.
+	AssertTrue("2 defenders: it did not fit", 9 + 10 > Scale_AliveCap(22, 2, 10.0, 10 + 1));
+	AssertEq("2 defenders: it fits", Scale_AliveCap(22, 2, 10.0, 10 + 1 + 9), 20);
+	AssertEq("never over the server's limit", Scale_AliveCap(22, 2, 10.0, 10 + 1 + 14), 22);
 }
 
 void Test_CanCut()

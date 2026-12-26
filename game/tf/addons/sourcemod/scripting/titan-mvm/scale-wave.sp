@@ -13,6 +13,7 @@
 /** Wave bar entries: 12 in each of the two arrays of tf_objective_resource. */
 #define SCALE_SLOTS 24
 #define SCALE_ICON_LEN 64
+#include "scale-support.sp"
 
 // The running wave.
 static bool g_bScaleRunning;        // a scaled wave runs (counts and logs)
@@ -96,7 +97,7 @@ public void Frame_ScaleStartWave(any unused)
 }
 
 /** The wave bar entry `slot` (0 .. 23) of an int array property ("...Counts", "...Flags"). */
-static int Scale_SlotGet(int resource, const char[] prop, int slot)
+int Scale_SlotGet(int resource, const char[] prop, int slot)
 {
 	char name[64];
 	FormatEx(name, sizeof(name), "%s%s", prop, slot < 12 ? "" : "2");
@@ -110,7 +111,7 @@ static void Scale_SlotSet(int resource, const char[] prop, int slot, int value)
 	SetEntProp(resource, Prop_Send, name, value, 4, slot % 12);
 }
 
-static void Scale_SlotIcon(int resource, int slot, char[] icon, int maxlen)
+void Scale_SlotIcon(int resource, int slot, char[] icon, int maxlen)
 {
 	GetEntPropString(resource, Prop_Data, slot < 12 ? "m_iszMannVsMachineWaveClassNames" : "m_iszMannVsMachineWaveClassNames2", icon, maxlen, slot % 12);
 }

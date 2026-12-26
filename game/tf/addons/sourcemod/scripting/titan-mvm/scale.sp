@@ -9,8 +9,8 @@
 //
 // Smaller waves (#1073): scale-wave.sp. Fewer alive at once: tf_mvm_max_invaders (TF2's limit of
 // live robots, 22) drops by titan_mvm_scale_alive percent per missing defender, never under one
-// more than the mission's biggest SpawnCount (a group that never fits would stall the wave), and is
-// put back at 6 defenders, at a map end and when the plugin unloads. Machine Attacks maps keep all
+// more than the mission's biggest SpawnCount (a group that never fits would stall the wave) plus the
+// support robots alive (scale-support.sp, #2084), and is put back at 6 defenders, at a map end and when the plugin unloads. Machine Attacks maps keep all
 // their robots and the server's limit (#1345, Scale_CountOn in ma-vanilla.sp).
 //
 // x1000 (titantf/titan#915): while TF2x1000 runs (tf2x1000_enabled 1) the defenders have x1000
@@ -40,6 +40,7 @@ bool g_bScaleX1000;
 int g_iScaleTier;               // TitanTier_* of the mission while TF2x1000 is on, else Normal
 int g_iScaleAliveBase = -1;  // the server's own tf_mvm_max_invaders
 static int g_iScaleAliveCap = -1;   // the value set here, -1 none
+int g_iScaleSupport;                // most support and mission robots alive at once in this wave (scale-support.sp)
 static bool g_bScaleSelf;           // tf_mvm_max_invaders is being set here
 static char g_sScalePop[PLATFORM_MAX_PATH];
 static int g_iScalePopLeast;
@@ -66,6 +67,7 @@ void Scale_Init()
 	ScaleX1000_Init();
 	ScaleBig_Init();
 	ScaleResult_Init();
+	ScaleSupport_Init();
 	g_cvScale.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleHealth.AddChangeHook(Scale_OnCvarChanged);
 	g_cvScaleDamage.AddChangeHook(Scale_OnCvarChanged);
@@ -189,7 +191,7 @@ float Scale_Damage(int defenders)
 }
 
 /** The most robots alive at once for `defenders` humans, -1 without tf_mvm_max_invaders. */
-static int Scale_AliveFor(int defenders)
+int Scale_AliveFor(int defenders)
 {
 	if (g_cvMaxInvaders == null || g_iScaleAliveBase <= 0)
 	{
@@ -199,7 +201,7 @@ static int Scale_AliveFor(int defenders)
 	{
 		return g_iScaleAliveBase;
 	}
-	return Scale_AliveCap(g_iScaleAliveBase, defenders, g_cvScaleAlive.FloatValue, Scale_PopLeast());
+	return Scale_AliveCap(g_iScaleAliveBase, defenders, g_cvScaleAlive.FloatValue, Scale_PopLeast() + g_iScaleSupport);
 }
 
 /** tf_mvm_max_invaders now (22 in TF2), 0 without it. */
@@ -208,7 +210,7 @@ int Scale_AliveNow()
 	return g_cvMaxInvaders == null ? 0 : g_cvMaxInvaders.IntValue;
 }
 
-static void Scale_SetAlive(int cap)
+void Scale_SetAlive(int cap)
 {
 	if (g_cvMaxInvaders == null || cap <= 0)
 	{
@@ -303,6 +305,7 @@ void Scale_Update()
 void Scale_Reset()
 {
 	g_iScaleDefenders = -1;
+	g_iScaleSupport = 0;
 	g_fScaleProgress = 1.0;
 	Scale_ProgressForget();
 	ScaleX1000_Reset();
@@ -338,6 +341,7 @@ void Scale_Announce()
 	{
 		g_iScaleSpentWave[client] = g_iScaleSpent[client];
 	}
+	g_iScaleSupport = 0;
 	Scale_Update();
 	Scale_StartWave(false);
 	Scale_ProgressWave();
