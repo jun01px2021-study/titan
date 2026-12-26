@@ -162,6 +162,21 @@ function rosterLine(hunt: LegendsHunt | null): string {
 	return `${beaten} of ${LEGEND_COUNT} beaten. Beat all seven and the crest flies.`;
 }
 
+/** The chapter's title: the story, the open fight, or the won one. */
+function ChapterTitle({ hunt }: { hunt: LegendsHunt | null }) {
+	if (hunt?.allBeaten) {
+		return "Seven legends came back. You beat them all.";
+	}
+	if (hunt) {
+		return "Seven legends are back. Knock them down.";
+	}
+	return (
+		<>
+			Seven <mark className="rotl-tag">legends</mark> are back
+		</>
+	);
+}
+
 /**
  * Chapter I of the update page. `hunt` turns the roster live while Defeat
  * the 7 Legends is open, and `children` (the boss fight) go between the
@@ -201,13 +216,7 @@ export function LegendsSeven({
 						<span className="rotl-numeral">I</span> The seven legends
 					</p>
 					<h2 className="rotl-band-title" id="rotl-seven-title">
-						{hunting ? (
-							"Seven legends are back. Knock them down."
-						) : (
-							<>
-								Seven <mark className="rotl-tag">legends</mark> are back
-							</>
-						)}
+						<ChapterTitle hunt={hunt} />
 					</h2>
 					{hunting ? null : (
 						<p className="rotl-seven-lede">

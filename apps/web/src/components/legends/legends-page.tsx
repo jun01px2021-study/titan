@@ -106,7 +106,7 @@ export function LegendsPage({
 							</Link>
 						</OpenSection>
 						<a className="rotl-button rotl-button--ghost" href="#legends">
-							{hunt ? "See the fight" : "Meet the seven"}
+							{hunt && !hunt.allBeaten ? "See the fight" : "Meet the seven"}
 							<ArrowDownIcon aria-hidden="true" className="size-4" />
 						</a>
 					</div>

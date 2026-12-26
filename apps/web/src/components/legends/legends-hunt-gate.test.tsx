@@ -211,5 +211,12 @@ describe("/return-of-the-legends chapter I", () => {
 		expect(html).toContain("Every legend is home.");
 		expect(html).toContain("7 of 7 beaten.");
 		expect(html).not.toContain("Fight now");
+		// A won fight is told as won (#2264).
+		expect(html).toContain("Seven legends came back. You beat them all.");
+		expect(html).toContain("The last legend fell");
+		expect(html).toContain("30 Dec 2026, 12:00 UTC");
+		expect(html).not.toContain("Knock them down");
+		expect(html).not.toContain("The hunt ends");
+		expect(html).not.toContain("See the fight");
 	});
 });
