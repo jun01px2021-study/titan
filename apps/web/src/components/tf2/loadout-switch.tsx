@@ -1,9 +1,8 @@
-// The Loadout's three parts (#1944): Game, what you wear on the Titan servers
-// (presets A to H); Website, how you look on the site (flair, Titan+ look,
-// wallet, page background: #933); and Builder, the TF2 loadouts you make and
-// share. Bigger than a tab row and shaped differently on purpose, so it never
-// reads as one more row next to the A to H presets under it. Each part is its
-// name alone: nothing under it explains the page.
+// The Loadout's two parts (#1944): Game, what you wear on the Titan servers
+// (presets A to H), and Website, how you look on the site (flair, Titan+ look,
+// wallet, page background: #933). Bigger than a tab row and shaped differently
+// on purpose, so it never reads as one more row next to the A to H presets
+// under it. Each part is its name alone: nothing under it explains the page.
 
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
@@ -11,7 +10,7 @@ import Link from "next/link";
 
 import { LOADOUT_PAGES } from "@/config/loadout-pages";
 
-export type LoadoutHalf = "titan" | "site" | "tf2";
+export type LoadoutHalf = "titan" | "site";
 
 const HALVES: readonly {
 	href: Route;
@@ -28,11 +27,6 @@ const HALVES: readonly {
 		id: "site",
 		name: "Website",
 	},
-	{
-		href: LOADOUT_PAGES.tf2.path,
-		id: "tf2",
-		name: "Builder",
-	},
 ];
 
 export function LoadoutSwitch({
@@ -46,7 +40,7 @@ export function LoadoutSwitch({
 		<nav
 			aria-label="Loadout"
 			className={cn(
-				"grid grid-cols-3 gap-1 rounded-2xl bg-muted p-1 sm:inline-grid sm:min-w-[27rem] lg:min-w-[33rem]",
+				"grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 sm:inline-grid sm:min-w-[18rem] lg:min-w-[22rem]",
 				className
 			)}
 		>

@@ -1,6 +1,6 @@
 // Who can see a saved loadout: only its maker, anyone holding the link, or
-// everyone (it is listed in Browse). The builder's Save and each card of My
-// loadouts offer the same three.
+// everyone (it is listed in Browse). Save and each card of My loadouts offer
+// the same three.
 
 import {
 	VISIBILITIES,

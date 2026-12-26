@@ -91,7 +91,7 @@ function Paste({ onWear }: { onWear: (link: LoadoutLink) => void }) {
 						setText(event.target.value);
 						setWrong(false);
 					}}
-					placeholder="titan.tf/loadout/builder?c=soldier..."
+					placeholder="titan.tf/loadout/shared?c=soldier..."
 					value={text}
 				/>
 				<Button disabled={!text.trim()} type="submit">
@@ -113,7 +113,7 @@ export function SfmWardrobe({
 	onWear,
 	worn,
 }: {
-	/** The TF2 builder, opened on what the merc wears. */
+	/** The page of what the merc wears, or the loadout page on his class. */
 	builder: Route;
 	cls: TfClass;
 	/** Dresses the merc in a loadout, or in its class's stock kit. */

@@ -8,7 +8,6 @@ import type {
 	WornItems,
 } from "@hype/contracts/tf2-creations/active";
 import {
-	type ActiveLoadouts,
 	type BrowseSort,
 	type Loadout,
 	loadoutContract,
@@ -113,21 +112,6 @@ export function setLoadoutSaved(
 }
 
 const ACTIVE_PATH = `${LOADOUTS_API_PATH}/active`;
-
-/** The loadouts I wear on Titan's servers, one a class at most. */
-export function activeLoadouts(): Promise<ActiveLoadouts> {
-	return api.get<ActiveLoadouts>(ACTIVE_PATH);
-}
-
-/** Wears one of my own loadouts; it takes the place of its class's last one. */
-export function wearLoadout(slug: string): Promise<ActiveLoadouts> {
-	return api.put<ActiveLoadouts>(ACTIVE_PATH, { slug });
-}
-
-/** Back to my own Steam items on this class. */
-export function stopWearing(cls: TfClass): Promise<ActiveLoadouts> {
-	return api.delete<ActiveLoadouts>(`${ACTIVE_PATH}/${cls}`);
-}
 
 const presetPath = (preset: number) => `${ACTIVE_PATH}/presets/${preset}`;
 

@@ -1,8 +1,8 @@
 "use client";
 
 // One of the viewer's own loadouts: the dressed merc, its name (which can be
-// changed in place), whether they wear it in game, who can see it, and what
-// can be done with it: share its link, film it in Easy SFM, delete it.
+// changed in place), the button that wears it, who can see it, and what can be
+// done with it: share its link, film it in Easy SFM, delete it.
 
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -26,12 +26,10 @@ import {
 	type LoadoutSummary,
 	useChangeLoadout,
 	useDeleteLoadout,
-	useWearLoadout,
 } from "./loadout-queries";
 import { SaveCount } from "./save-toggle";
 import { giveLink } from "./share-link";
 import { VisibilitySelect } from "./visibility-select";
-import { WearToggle } from "./wear-toggle";
 
 /** Copies the link. A loadout only its maker can open asks first, because the
  * link would open for nobody else. */
@@ -137,28 +135,13 @@ function RenameForm({
 	);
 }
 
-/** "Use in game", for the preset the player uses. */
-function UseInGame({ row }: { row: LoadoutSummary }) {
-	const { name, slug } = row;
-	const cls = row.payload.class;
-	const wear = useWearLoadout();
-	return (
-		<WearToggle
-			cls={cls}
-			name={name}
-			onWear={() => wear.mutate({ class: cls, name, slug })}
-			slug={slug}
-		/>
-	);
-}
-
 export function MyLoadoutCard({
 	row,
-	wear = <UseInGame row={row} />,
+	wear,
 }: {
 	row: LoadoutSummary;
-	/** The button that puts it on, where the page has a class to dress. */
-	wear?: ReactNode;
+	/** The button that puts it on. */
+	wear: ReactNode;
 }) {
 	const change = useChangeLoadout(row.slug);
 	const remove = useDeleteLoadout(row.slug);

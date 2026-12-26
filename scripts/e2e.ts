@@ -146,6 +146,11 @@ const env: Record<string, string> = {
 				USESEND_URL: "http://127.0.0.1:3199",
 			}
 		: {}),
+	// Saving TF2 items needs the game's item list (#2031), which this site does
+	// not have: the live site's, the same one the walks give the page.
+	...(process.env.E2E_DESIGN_PROOF === "1"
+		? { TF2_CATALOG_URL: "https://titan.tf/assets/tf" }
+		: {}),
 	// Settings > Connections offers both accounts, as on the live site. Nothing
 	// signs in with these.
 	DISCORD_CLIENT_ID: "e2e-discord",

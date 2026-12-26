@@ -1,22 +1,27 @@
 "use client";
 
-// The TF2 builder: pick a class, dress it from every TF2 item or fetch what
-// the player has equipped in TF2, give each item its skin, wear, killstreak,
-// spells and any unusual effect, paint the cosmetics, pick eight taunts, save
-// it to the account, wear it on Titan's servers and share the link. Works
-// signed out: the loadout lives in the address, and only saving needs an
-// account. The merc stays in view on wide screens while the backpack scrolls
-// beside it, in RED or BLU: the team paints leave their own colour on each
-// side. He plays a taunt while its slot is open, else the first one.
+// /loadout for signed-out visitors: pick a class, dress it from every TF2 item,
+// from what a Steam account has equipped or from a loadout in Browse, give each
+// item its skin, wear, killstreak, spells and any unusual effect, paint the
+// cosmetics, pick eight taunts and share the link. The loadout lives in the
+// address; Steam sign-in comes back to it, where it can be saved and worn. The
+// merc stays in view on wide screens while the backpack scrolls beside it, in
+// RED or BLU: the team paints leave their own colour on each side. He plays a
+// taunt while its slot is open, else the first one.
 
+import { WEAPON_CLASSES } from "@hype/contracts/weapon-loadout";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
-import { LinkIcon, RotateCcwIcon } from "lucide-react";
+import { BookmarkIcon, GlobeIcon, LinkIcon, RotateCcwIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useRef, useState } from "react";
+import { useState } from "react";
+
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { useSheetView } from "@/components/inventory/saved-loadouts/use-sheet-view";
+import { WearButton } from "@/components/inventory/saved-loadouts/wear-button";
 import { SkeletonOf } from "@/components/site/skullet";
 import { LOADOUT_PAGES } from "@/config/loadout-pages";
-import { useMe } from "@/hooks/use-me";
+import { toast } from "@/lib/toast";
 
 import { Backpack } from "./backpack";
 import { SAMPLE_CATALOG } from "./backpack-sample";
@@ -36,10 +41,9 @@ import {
 import { MAX_LOADOUT_NAME } from "./loadout-link";
 import { LoadoutPoster } from "./loadout-poster";
 import { LoadoutSlots } from "./loadout-slots";
-import { loadoutHref } from "./loadouts/loadout-payload";
-import { OpenedBy, SaveLoadout } from "./loadouts/save-loadout";
+import { loadoutHref, payloadLoadout } from "./loadouts/loadout-payload";
+import { SaveLoadout } from "./loadouts/save-loadout";
 import { giveLink } from "./loadouts/share-link";
-import { useOpenedLoadout } from "./loadouts/use-opened-loadout";
 import { PickDetails } from "./pick-details";
 import { LoadoutRandomizer } from "./randomize/loadout-randomizer";
 import { rememberLoadout } from "./recent-loadouts";
@@ -51,28 +55,27 @@ import { MissingTaunts } from "./titan-taunt-note";
 import { useKitCatalog } from "./use-kit-catalog";
 import { useTf2Loadout } from "./use-tf2-loadout";
 
-/* Signed in only, and they bring the item picker: a chunk of their own. */
-const KeptWeapons = dynamic(
-	() => import("./kept-weapons").then((m) => m.KeptWeapons),
+/* A chunk of its own, loaded when first opened. */
+const LoadoutSheet = dynamic(
+	() =>
+		import("@/components/inventory/saved-loadouts/loadout-sheet").then(
+			(m) => m.LoadoutSheet
+		),
 	{ ssr: false }
 );
-
-const NAME_ERROR_ID = "tf2-loadout-name-error";
 
 export function Tf2Builder() {
 	const { loadout, open, reset, setClass, setHeld, setName, setSlot, setTeam } =
 		useTf2Loadout();
-	const { data: me } = useMe();
 	const team = loadout.team ?? "red";
-	const opened = useOpenedLoadout(open);
 	const steam = useSteamLoadout({ loadout, open, setClass });
 	const { catalog, state, taunts } = useKitCatalog(loadout.cls);
 	const [opening, setAt] = useState<SlotId>("primary");
 	// He plays a taunt of the loadout, once it has one.
 	const [taunting, setTaunting] = useState(false);
-	const nameField = useRef<HTMLInputElement>(null);
-	// Save was pressed with no name: the field says so until one is typed.
-	const [nameMissing, setNameMissing] = useState(false);
+	const [view, setView] = useSheetView();
+	const sheetMounted = useOpenedOnce(view !== null);
+	const sheetClass = WEAPON_CLASSES.find(({ id }) => id === loadout.cls);
 	// What the class wears now: its own picks, or what it walked in with.
 	const kit = loadout.kit ?? (catalog ? starterKit(catalog, loadout.cls) : {});
 	// No taunt slots while no list of taunts is out, unless the link has one.
@@ -110,37 +113,32 @@ export function Tf2Builder() {
 					/>
 					<div className="flex flex-wrap items-center gap-2">
 						<Input
-							aria-describedby={nameMissing ? NAME_ERROR_ID : undefined}
-							aria-invalid={nameMissing}
 							aria-label="Loadout name"
 							className="min-w-0 flex-1 basis-full sm:basis-56"
 							maxLength={MAX_LOADOUT_NAME}
-							onChange={(event) => {
-								setNameMissing(false);
-								setName(event.target.value);
-							}}
+							onChange={(event) => setName(event.target.value)}
 							placeholder="Name this loadout"
-							ref={nameField}
 							value={loadout.name}
 						/>
-						{nameMissing ? (
-							<p
-								className="order-last basis-full font-medium text-destructive text-sm"
-								id={NAME_ERROR_ID}
-								role="alert"
-							>
-								Name it first.
-							</p>
-						) : null}
-						<SaveLoadout
-							catalog={catalog}
-							loadout={loadout}
-							onNameMissing={() => {
-								setNameMissing(true);
-								nameField.current?.focus();
-							}}
-							opened={opened}
-						/>
+						<SaveLoadout loadout={loadout} />
+						<Button
+							aria-haspopup="dialog"
+							className="flex-1 sm:flex-none"
+							onClick={() => setView("mine")}
+							variant="secondary"
+						>
+							<BookmarkIcon aria-hidden />
+							My loadouts
+						</Button>
+						<Button
+							aria-haspopup="dialog"
+							className="flex-1 sm:flex-none"
+							onClick={() => setView("browse")}
+							variant="secondary"
+						>
+							<GlobeIcon aria-hidden />
+							Browse
+						</Button>
 						<LoadoutRandomizer
 							backTo={LOADOUT_PAGES.titan.path}
 							catalog={catalog}
@@ -154,7 +152,7 @@ export function Tf2Builder() {
 							onClick={() => {
 								rememberLoadout(loadout);
 								giveLink({
-									path: loadoutHref(loadout, opened.detail?.slug),
+									path: loadoutHref(loadout),
 									title: loadout.name || `${classTitle(loadout.cls)} loadout`,
 								});
 							}}
@@ -177,7 +175,6 @@ export function Tf2Builder() {
 							Start over
 						</Button>
 					</div>
-					<OpenedBy loadout={loadout} opened={opened} />
 					<LoadoutSlots
 						at={at}
 						catalog={catalog}
@@ -234,18 +231,33 @@ export function Tf2Builder() {
 										slot={at}
 									/>
 								) : null}
-								{me && isWeaponSlot(at) && !isSample ? (
-									<KeptWeapons
-										cls={loadout.cls}
-										key={`${loadout.cls}-${at}-kept`}
-										slot={at}
-									/>
-								) : null}
 							</div>
 						)}
 					</SkeletonOf>
 				</div>
 			</div>
+			{sheetMounted && sheetClass ? (
+				<LoadoutSheet
+					cls={sheetClass}
+					onView={setView}
+					view={view}
+					wearFor={(row) => (
+						<WearButton
+							name={row.name}
+							on={false}
+							onWear={() => {
+								setTaunting(false);
+								steam.forget();
+								open(payloadLoadout(row.payload, row.name));
+								toast.success(`${row.name} is on.`, {
+									action: { label: "Undo", onClick: () => open(loadout) },
+								});
+							}}
+							verb="Try on"
+						/>
+					)}
+				/>
+			) : null}
 		</div>
 	);
 }

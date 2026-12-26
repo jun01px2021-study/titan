@@ -40,7 +40,7 @@ function render(
 	return renderToStaticMarkup(
 		<QueryClientProvider client={client}>
 			<FetchLoadout
-				backTo="/loadout/builder?c=spy"
+				backTo="/loadout?c=spy"
 				cls="spy"
 				steam={{
 					equipped: null,
@@ -69,7 +69,7 @@ describe("fetch my loadout", () => {
 	test("signed out, it leads to Steam sign-in and back to this loadout", () => {
 		const html = render({}, false);
 		expect(html).toContain("Sign in to fetch my loadout");
-		expect(html).toContain(encodeURIComponent("/loadout/builder?c=spy"));
+		expect(html).toContain(encodeURIComponent("/loadout?c=spy"));
 	});
 
 	test("a private backpack says how to open it, with Retry", () => {

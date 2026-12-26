@@ -1,8 +1,7 @@
 "use client";
 
 // Under the slots of a class (#2031): Randomize, Film it and Fetch my loadout,
-// the Builder's own, on what the class wears in this preset. A chunk of its
-// own.
+// on what the class wears in this preset. A chunk of its own.
 
 import type { WeaponClass } from "@hype/contracts/weapon-loadout";
 

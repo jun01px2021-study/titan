@@ -124,9 +124,6 @@ export const NOINDEX_SECTIONS: ReadonlySet<string> = new Set([
 	// It only sends a visitor on: its boards are listed themselves.
 	"/leaderboards",
 	"/loadout",
-	"/loadout/builder",
-	"/loadout/builder/browse",
-	"/loadout/builder/mine",
 	"/loadout/website",
 	"/market/orders",
 	"/mileage",

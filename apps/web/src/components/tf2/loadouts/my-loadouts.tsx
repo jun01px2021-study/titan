@@ -1,10 +1,9 @@
 "use client";
 
-// My loadouts: the ones the viewer made, then the ones they saved from other
-// players. A list with nothing in it is not drawn; with both empty the page
-// is one line and the way to the builder. While either list loads, Skullet
-// draws the viewer's own cards unseen and shows their skeleton. The sheet of
-// the loadout page shows those of one class, with its own Wear on each card.
+// My loadouts of one class: the ones the viewer made, then the ones they saved
+// from other players. A list with nothing in it is not drawn. While either
+// list loads, Skullet draws the viewer's own cards unseen and shows their
+// skeleton.
 
 import type { TfClass } from "@hype/tf-stage";
 import type { ReactNode } from "react";
@@ -16,16 +15,13 @@ import {
 	LoadoutGrid,
 	type LoadoutListQuery,
 	LoadoutWall,
-	NoLoadouts,
 } from "./loadout-grid";
 import {
 	type LoadoutSummary,
 	pageItems,
-	useActiveLoadouts,
 	useMyLoadouts,
 	useSavedLoadouts,
 } from "./loadout-queries";
-import { MINE_HREF } from "./loadout-views";
 import { MyLoadoutCard } from "./my-loadout-card";
 
 const MADE_TITLE = "Made by you";
@@ -68,31 +64,19 @@ function Shelf({
 	);
 }
 
-/** What "Use in game" does, or that it does nothing right now. */
-function WearNote() {
-	const { data } = useActiveLoadouts();
-	return (
-		<p className="text-pretty text-muted-foreground text-sm">
-			{data?.enabled === false
-				? "Loadouts are off on our servers right now. What you picked is kept."
-				: "Use one per class on Titan servers. They are looks, never Titan items. Empty slots keep your own items."}
-		</p>
-	);
-}
-
 export function MyLoadouts({
-	backTo = MINE_HREF,
-	cls = null,
-	empty = <NoLoadouts title="No loadouts yet" />,
+	backTo,
+	cls,
+	empty,
 	wearFor,
 }: {
 	/** Where Steam sign-in returns to. */
-	backTo?: string;
-	/** Null shows every class. */
-	cls?: TfClass | null;
-	empty?: ReactNode;
-	/** The button that puts a loadout on, where the page has a class to dress. */
-	wearFor?: (row: LoadoutSummary) => ReactNode;
+	backTo: string;
+	cls: TfClass;
+	/** Shown when both lists have nothing. */
+	empty: ReactNode;
+	/** The button that puts a loadout on. */
+	wearFor: (row: LoadoutSummary) => ReactNode;
 }) {
 	const { data: me } = useMe();
 	const mine = useMyLoadouts(cls);
@@ -103,7 +87,7 @@ export function MyLoadouts({
 	if (mine.isPending || saved.isPending) {
 		return (
 			<LoadoutWall
-				card={(row) => <MyLoadoutCard row={row} wear={wearFor?.(row)} />}
+				card={(row) => <MyLoadoutCard row={row} wear={wearFor(row)} />}
 				count={4}
 				heading={<ShelfTitle>{MADE_TITLE}</ShelfTitle>}
 				query={null}
@@ -117,9 +101,8 @@ export function MyLoadouts({
 	}
 	return (
 		<div className="space-y-8">
-			{made.length > 0 && !wearFor ? <WearNote /> : null}
 			<Shelf
-				card={(row) => <MyLoadoutCard row={row} wear={wearFor?.(row)} />}
+				card={(row) => <MyLoadoutCard row={row} wear={wearFor(row)} />}
 				errorTitle="Couldn't load your loadouts"
 				query={mine}
 				rows={made}
@@ -132,7 +115,7 @@ export function MyLoadouts({
 						row={row}
 						saved
 						viewerId={me?.user.id}
-						wear={wearFor?.(row)}
+						wear={wearFor(row)}
 					/>
 				)}
 				errorTitle="Couldn't load your saved loadouts"

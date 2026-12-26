@@ -133,7 +133,7 @@ async function enterStill(browser: Browser) {
 /** The Soldier with this Rocket Launcher in his hands. */
 async function wear(page: Page, weapon: string, team = "red") {
 	await page.goto(
-		`/loadout/builder?c=soldier&primary=${weapon}&held=primary&team=${team}`
+		`/loadout/shared?c=soldier&primary=${weapon}&held=primary&team=${team}`
 	);
 	return lookOf(page);
 }

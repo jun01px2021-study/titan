@@ -6,7 +6,6 @@
 // to sign in; an account with nothing saved gets the ways to save one.
 
 import { Button } from "@hype/ui/components/button";
-import type { Route } from "next";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
@@ -24,7 +23,6 @@ import {
 	useMyLoadouts,
 	useSavedLoadouts,
 } from "../loadouts/loadout-queries";
-import { BROWSE_HREF, BUILD_HREF } from "../loadouts/loadout-views";
 import { sameLoadout } from "../recent-loadouts";
 import { itemCount, LoadoutChoice } from "./sfm-loadout-choice";
 import { SAMPLE_SAVED, type SavedLists } from "./sfm-saved-sample";
@@ -65,14 +63,14 @@ function NothingSaved() {
 			<div className="flex flex-wrap gap-1.5">
 				<Button
 					nativeButton={false}
-					render={<Link href={BUILD_HREF as Route} prefetch={false} />}
+					render={<Link href="/loadout" prefetch={false} />}
 					size="sm"
 				>
 					Make one
 				</Button>
 				<Button
 					nativeButton={false}
-					render={<Link href={BROWSE_HREF as Route} prefetch={false} />}
+					render={<Link href="/loadout?loadouts=browse" prefetch={false} />}
 					size="sm"
 					variant="secondary"
 				>

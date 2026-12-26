@@ -6,8 +6,6 @@
 // and says which ones a change makes stale.
 
 import type {
-	ActiveLoadout,
-	ActiveLoadouts,
 	BrowseSort,
 	Loadout,
 	SaveState,
@@ -18,7 +16,6 @@ import {
 	type InfiniteData,
 	useInfiniteQuery,
 	useMutation,
-	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -26,31 +23,26 @@ import { useEffect } from "react";
 import {
 	changeLists,
 	changeRows,
-	instantView,
 	instantViews,
 	useInstantSave,
 } from "@/lib/instant-save";
 import {
-	activeLoadouts,
 	browseLoadouts,
 	deleteLoadout,
 	myLoadouts,
 	savedLoadouts,
 	setLoadoutSaved,
-	stopWearing,
 	updateLoadout,
-	wearLoadout,
 } from "@/lib/tf2/loadouts";
 import { toast } from "@/lib/toast";
 
 import { loadoutErrorText } from "./loadout-errors";
-import { LOADOUTS_KEY, PRESET_LOADOUTS_KEY } from "./loadout-keys";
+import { LOADOUTS_KEY } from "./loadout-keys";
 
 export type LoadoutSummary = Loadout["Summary"];
 export type LoadoutDetail = Loadout["Detail"];
 type LoadoutPage = Loadout["Page"];
 
-export const ACTIVE_KEY = [...LOADOUTS_KEY, "active"] as const;
 const BROWSE_KEY = [...LOADOUTS_KEY, "browse"] as const;
 const MINE_KEY = [...LOADOUTS_KEY, "mine"] as const;
 const SAVED_KEY = [...LOADOUTS_KEY, "saved"] as const;
@@ -69,8 +61,7 @@ export function pageItems(
 }
 
 export interface BrowseFilters {
-	/** Null shows every class. */
-	cls: TfClass | null;
+	cls: TfClass;
 	sort: BrowseSort;
 }
 
@@ -81,7 +72,7 @@ export function useBrowseLoadouts({ cls, sort }: BrowseFilters) {
 		initialPageParam: FIRST_PAGE,
 		queryFn: ({ pageParam }) =>
 			browseLoadouts({
-				class: cls ?? undefined,
+				class: cls,
 				cursor: pageParam ?? undefined,
 				sort,
 			}),
@@ -135,69 +126,6 @@ export function useSavedSlugs(signedIn: boolean): ReadonlySet<string> {
 	}, [fetchNextPage, hasNextPage, isFetchingNextPage, pages]);
 	return new Set(pageItems(saved.data).map((row) => row.slug));
 }
-
-/** The loadouts the viewer wears in game, one a class at most. */
-export function useActiveLoadouts() {
-	return useQuery({
-		queryFn: activeLoadouts,
-		queryKey: ACTIVE_KEY,
-		staleTime: 30_000,
-	});
-}
-
-/**
- * A change to what is worn in game: on screen at once, then what the server
- * answers is worn now.
- */
-function useWornChange<T>(
-	change: (value: T) => Promise<ActiveLoadouts>,
-	show: (active: ActiveLoadout[], value: T) => ActiveLoadout[],
-	done: (now: ActiveLoadouts) => string
-) {
-	const queryClient = useQueryClient();
-	return useInstantSave<T, ActiveLoadouts>({
-		failed: () => "What you wear in game was not changed",
-		onSaved: (now) => {
-			toast.success(done(now));
-		},
-		reason: loadoutErrorText,
-		refresh: () => {
-			queryClient.invalidateQueries({ queryKey: ACTIVE_KEY });
-			queryClient.invalidateQueries({ queryKey: PRESET_LOADOUTS_KEY });
-		},
-		save: change,
-		scope: ACTIVE_KEY,
-		views: [
-			instantView<ActiveLoadouts, T, ActiveLoadouts>({
-				queryKey: ACTIVE_KEY,
-				saved: (_data, _value, now) => now,
-				show: (data, value) => ({ ...data, active: show(data.active, value) }),
-			}),
-		],
-	});
-}
-
-/** Wears one of the viewer's own loadouts. */
-export const useWearLoadout = () =>
-	useWornChange<ActiveLoadout>(
-		({ slug }) => wearLoadout(slug),
-		(active, worn) => [
-			...active.filter((row) => row.class !== worn.class),
-			worn,
-		],
-		({ enabled }) =>
-			enabled
-				? "In use. You wear it from your next spawn on Titan servers."
-				: "Picked. Loadouts are off on our servers right now."
-	);
-
-/** Back to the viewer's own Steam items on a class. */
-export const useStopWearing = () =>
-	useWornChange<TfClass>(
-		stopWearing,
-		(active, cls) => active.filter((row) => row.class !== cls),
-		() => "Stopped. You wear your own items from your next spawn."
-	);
 
 /**
  * Every list is stale after a loadout is made, changed or deleted. Nothing

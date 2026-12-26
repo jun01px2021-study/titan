@@ -1,6 +1,6 @@
 // Every dropdown that picks an Unusual effect shows a picture of each effect
 // left of its name, in the list and on the button (#2008): the Outpost's
-// search and wanted item, the loadout page and the loadout builder, a robot's
+// search and wanted item, the loadout page, a robot's
 // hat in the Mission Maker, and the lost trails and respawn effects of /plus.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
@@ -176,14 +176,6 @@ for (const [width, size] of [
 		await taunts.getByRole("searchbox").fill("Conga");
 		await taunts.getByRole("button", { name: /Conga/ }).first().click();
 		await pick(effectField(taunts), "loadout", "Showstopper");
-
-		await page.goto("/loadout/builder?c=heavy&cosmetic1=378-u34");
-		const hat = page.getByRole("button", { name: /^Cosmetic 1: .*Captain/ });
-		await clickUntil(
-			hat,
-			page.getByRole("region", { name: "Cosmetic 1 items" })
-		);
-		await pick(effectField(page), "builder", "Burning Flames");
 
 		await page.goto("/studio/missions");
 		const paste = page.getByLabel("Paste a .pop file");

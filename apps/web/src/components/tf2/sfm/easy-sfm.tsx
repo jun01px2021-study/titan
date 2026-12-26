@@ -16,8 +16,8 @@ import { useReducedMotion } from "@/components/core/step-player/use-carousel";
 import { SfmStep } from "@/components/tf2/sfm/sfm-step";
 import { classTitle } from "../classes";
 import { starterKit } from "../loadout-kit";
-import { type LoadoutLink, readLoadout, writeLoadout } from "../loadout-link";
-import { BUILD_HREF } from "../loadouts/loadout-views";
+import { type LoadoutLink, readLoadout } from "../loadout-link";
+import { loadoutHref } from "../loadouts/loadout-payload";
 import { FilmRandomizer } from "../randomize/film-randomizer";
 import type { FilmChoices } from "../randomize/roll-film";
 import { rememberLoadout } from "../recent-loadouts";
@@ -254,8 +254,7 @@ export function EasySfm() {
 		}
 	}
 
-	const builder =
-		`${BUILD_HREF}?${worn ? writeLoadout(worn) : `c=${cls}`}` as Route;
+	const builder = (worn ? loadoutHref(worn) : `/loadout?c=${cls}`) as Route;
 	const trouble = stageTrouble(
 		state,
 		Boolean(stage),

@@ -63,10 +63,23 @@ export function useTf2Loadout(): Tf2LoadoutState {
 	);
 
 	useEffect(() => {
-		const query = writeLoadout(loadout, window.location.search);
-		if (`?${query}` !== window.location.search) {
-			window.history.replaceState(null, "", `?${query}`);
-		}
+		const { pathname } = window.location;
+		const write = () => {
+			const query = writeLoadout(loadout, window.location.search);
+			if (`?${query}` !== window.location.search) {
+				window.history.replaceState(null, "", `?${query}`);
+			}
+		};
+		write();
+		// Back closes the sheet of loadouts, onto the address from before it
+		// opened: what was put on since goes in there too.
+		const onBack = () => {
+			if (window.location.pathname === pathname) {
+				write();
+			}
+		};
+		window.addEventListener("popstate", onBack);
+		return () => window.removeEventListener("popstate", onBack);
 	}, [loadout]);
 
 	const setClass = useCallback((cls: TfClass) => {

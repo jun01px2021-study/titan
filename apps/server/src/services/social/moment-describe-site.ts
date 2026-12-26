@@ -172,7 +172,7 @@ export const DESCRIBE_SITE_MOMENT = {
 	loadout_shared: things({
 		href: (id) => `/loadout/shared/${id}`,
 		icon: "list",
-		list: "/loadout/builder",
+		list: "/loadout?loadouts=browse",
 		many: (times) => `shared ${times} loadouts`,
 		one: "shared a loadout",
 	}),

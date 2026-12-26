@@ -1,6 +1,6 @@
 "use client";
 
-// The weapons a player kept in MvM, in the builder's weapon slots (#1726): in
+// The weapons a player kept in MvM, in the Loadout's weapon slots (#1726): in
 // game a kept weapon and the loadout's weapon share one slot, and the kept one
 // goes first. Picking one here is the same choice as on the Weapons card.
 
@@ -11,7 +11,6 @@ import {
 import type { TfClass } from "@hype/tf-stage";
 
 import { positionOf } from "@/components/inventory/own-tf2-weapons";
-import { useLoadout } from "@/components/inventory/use-loadout";
 import {
 	pickedIn,
 	useSetWeapon,
@@ -29,24 +28,23 @@ export function KeptWeapons({
 	slot,
 }: {
 	cls: TfClass;
-	/** The loadout preset to change; the one in use when left out. */
-	preset?: number;
+	/** The loadout preset to change. */
+	preset: number;
 	slot: WeaponSlot;
 }) {
 	const { data: weapons } = useWeaponLoadout();
-	const { data: loadout } = useLoadout();
 	const save = useSetWeapon();
 	const classType = WEAPON_CLASSES.find(({ id }) => id === cls)?.classType;
 	// The Spy's revolver is TF2's "secondary" and the first weapon slot here.
 	const place = LOADOUT_WEAPON_SLOTS.find(
 		(entry) => positionOf(cls, entry.slot) === slot
 	);
-	if (!(weapons && loadout && classType && place)) {
+	if (!(weapons && classType && place)) {
 		return null;
 	}
 	const at = {
 		classType,
-		preset: preset ?? loadout.activePreset,
+		preset,
 		slot: place.slot,
 	};
 	const copies = weapons.copies.filter(

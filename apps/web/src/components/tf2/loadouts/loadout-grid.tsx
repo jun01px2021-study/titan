@@ -4,11 +4,8 @@
 // viewer's own loadouts and the ones they saved, with its loading, failed
 // and nothing-here states and "Load more" under it. While it loads, Skullet
 // draws the wall's own cards unseen and shows their skeleton. Its columns
-// follow its own width: a page, or the sheet of the loadout page.
+// follow its own width.
 
-import { buttonVariants } from "@hype/ui/components/button";
-import type { Route } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { LoadMore } from "@/components/market/use-cursor-list";
@@ -17,27 +14,8 @@ import { SkeletonOf } from "@/components/site/skullet";
 
 import type { LoadoutSummary } from "./loadout-queries";
 import { sampleLoadouts } from "./loadout-sample";
-import { BUILD_HREF } from "./loadout-views";
 
 const GRID = "grid grid-cols-2 gap-3 @xl:grid-cols-3 @4xl:grid-cols-4";
-
-/** Nothing to hang: one line and the way to the builder. */
-export function NoLoadouts({ title }: { title: string }) {
-	return (
-		<div className="flex flex-col items-start gap-3 rounded-2xl bg-card p-5">
-			<h2 className="font-display font-extrabold text-xl uppercase leading-none">
-				{title}
-			</h2>
-			<Link
-				className={buttonVariants()}
-				href={BUILD_HREF as Route}
-				prefetch={false}
-			>
-				Build one
-			</Link>
-		</div>
-	);
-}
 
 /** What a list needs of its query (a TanStack infinite query has it all). */
 export interface LoadoutListQuery {

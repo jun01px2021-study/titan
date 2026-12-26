@@ -80,34 +80,24 @@ export function ClassPicker({
 	at,
 	className,
 	filled = [],
-	onAll,
 	onPick,
 }: {
-	/** The picked class, or null for all of them. */
-	at: TfClass | null;
+	at: TfClass;
 	className?: string;
 	/** Classes that have something picked: a small dot marks them. */
 	filled?: readonly TfClass[];
-	/** Puts "All" before the nine. */
-	onAll?: () => void;
 	onPick: (cls: TfClass) => void;
 }) {
 	const row = useClassKeys(onPick);
 
 	const onArrow = (event: KeyPress<HTMLButtonElement>) => {
-		const step = stepClass(at, event.key, onAll !== undefined);
-		if (step === undefined) {
+		const step = stepClass(at, event.key);
+		if (!step) {
 			return;
 		}
 		event.preventDefault();
-		if (step === null) {
-			onAll?.();
-		} else {
-			onPick(step);
-		}
-		row.current
-			?.querySelector<HTMLElement>(`[data-class="${step ?? "all"}"]`)
-			?.focus();
+		onPick(step);
+		row.current?.querySelector<HTMLElement>(`[data-class="${step}"]`)?.focus();
 	};
 
 	return (
@@ -117,25 +107,9 @@ export function ClassPicker({
 			ref={row}
 		>
 			<p className="font-display font-extrabold text-xl uppercase leading-none">
-				{at ? classTitle(at) : "All classes"}
+				{classTitle(at)}
 			</p>
-			<div
-				className={cn(
-					"grid gap-0.5 sm:gap-1",
-					onAll ? COLUMNS.all : COLUMNS.nine
-				)}
-			>
-				{onAll ? (
-					<Choice
-						className={ALL}
-						data-class="all"
-						on={at === null}
-						onClick={onAll}
-						onKeyDown={onArrow}
-					>
-						All
-					</Choice>
-				) : null}
+			<div className={cn("grid gap-0.5 sm:gap-1", COLUMNS.nine)}>
 				{CLASSES.map(({ id, name }, index) => {
 					const dot = filled.includes(id);
 					return (

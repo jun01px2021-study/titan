@@ -1,7 +1,7 @@
 "use client";
 
-// The public loadouts as cards: the Browse page has them, and so does the
-// sheet of the loadout page. The order is theirs to keep.
+// The public loadouts as cards, for Browse in the sheet of the loadout page.
+// The order is the sheet's to keep.
 
 import type { BrowseSort } from "@hype/contracts/tf2-creations/index";
 import type { TfClass } from "@hype/tf-stage";
@@ -59,12 +59,11 @@ export function BrowseWall({
 }: {
 	/** Where Steam sign-in returns to. */
 	backTo: string;
-	/** Null shows every class. */
-	cls: TfClass | null;
+	cls: TfClass;
 	empty: ReactNode;
 	sort: BrowseSort;
-	/** The button that puts a loadout on, where the page has a class to dress. */
-	wearFor?: (row: LoadoutSummary) => ReactNode;
+	/** The button that puts a loadout on. */
+	wearFor: (row: LoadoutSummary) => ReactNode;
 }) {
 	const { data: me } = useMe();
 	const query = useBrowseLoadouts({ cls, sort });
@@ -77,7 +76,7 @@ export function BrowseWall({
 					row={row}
 					saved={savedSlugs.has(row.slug)}
 					viewerId={me?.user.id}
-					wear={wearFor?.(row)}
+					wear={wearFor(row)}
 				/>
 			)}
 			empty={empty}

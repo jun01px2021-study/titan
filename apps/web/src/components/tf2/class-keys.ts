@@ -28,17 +28,13 @@ const STEPS: Readonly<Record<string, number>> = {
 	ArrowUp: -1,
 };
 
-/** Where an arrow key goes from a class, round the ends: null is "All", when
- * the row has it, and undefined any other key. */
-export function stepClass(
-	at: TfClass | null,
-	key: string,
-	withAll = false
-): TfClass | null | undefined {
+/** Where an arrow key goes from a class, round the ends; undefined for any
+ * other key. */
+export function stepClass(at: TfClass, key: string): TfClass | undefined {
 	const by = STEPS[key];
 	if (by === undefined) {
 		return;
 	}
-	const row = [...(withAll ? [null] : []), ...CLASSES.map(({ id }) => id)];
-	return row[(row.indexOf(at) + by + row.length) % row.length];
+	const index = CLASSES.findIndex(({ id }) => id === at);
+	return CLASSES[(index + by + CLASSES.length) % CLASSES.length]?.id;
 }

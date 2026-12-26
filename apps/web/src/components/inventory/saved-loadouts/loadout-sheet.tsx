@@ -2,7 +2,8 @@
 
 // My loadouts and Browse next to the slots (#2031): a sheet from the right, a
 // drawer on phones, with the loadouts of the class on the page. Wear leaves it
-// open, so the next one can be tried right after.
+// open, so the next one can be tried right after. Signed-out visitors have it
+// too: Browse to try on, and My loadouts asks them to sign in.
 
 import type { WeaponClass } from "@hype/contracts/weapon-loadout";
 import {
@@ -20,6 +21,7 @@ import {
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { type ReactNode, useRef, useState } from "react";
 
+import { SignInRequired } from "@/components/site/sign-in-required";
 import {
 	BrowseWall,
 	SortChoices,
@@ -28,6 +30,7 @@ import {
 import type { LoadoutSummary } from "@/components/tf2/loadouts/loadout-queries";
 import { MyLoadouts } from "@/components/tf2/loadouts/my-loadouts";
 import { LOADOUT_PAGES } from "@/config/loadout-pages";
+import { useMe } from "@/hooks/use-me";
 import { useStoredValue } from "@/hooks/use-stored-value";
 
 import { SHEET_VIEWS, type SheetView } from "./use-sheet-view";
@@ -55,6 +58,7 @@ export function LoadoutSheet({
 	view: SheetView | null;
 	wearFor: (row: LoadoutSummary) => ReactNode;
 }) {
+	const { data: me } = useMe();
 	const phone = useIsMobile();
 	const popupRef = useRef<HTMLDivElement>(null);
 	const [sort, setSort] = useStoredValue(SORT_KEY);
@@ -101,17 +105,26 @@ export function LoadoutSheet({
 						</TabsList>
 					</SheetHeader>
 					<TabsContent className={list} value="mine">
-						<MyLoadouts
-							backTo={BACK_TO}
-							cls={id}
-							empty={
-								<Nothing>
-									No saved {name} loadouts yet. Press Save next to the slots to
-									keep what the {name} wears.
-								</Nothing>
-							}
-							wearFor={wearFor}
-						/>
+						{me ? (
+							<MyLoadouts
+								backTo={BACK_TO}
+								cls={id}
+								empty={
+									<Nothing>
+										No saved {name} loadouts yet. Press Save next to the slots
+										to keep what the {name} wears.
+									</Nothing>
+								}
+								wearFor={wearFor}
+							/>
+						) : (
+							<SignInRequired
+								action="see them"
+								callbackURL={`${BACK_TO}?loadouts=mine`}
+								description="The loadouts you save are kept on your account."
+								title="Your loadouts"
+							/>
+						)}
 					</TabsContent>
 					<TabsContent className={`${list} space-y-3`} value="browse">
 						<SortChoices onSort={setSort} sort={sortOf(sort)} />

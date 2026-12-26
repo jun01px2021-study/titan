@@ -30,27 +30,30 @@ export function WearButton({
 	name,
 	on,
 	onWear,
+	verb = "Wear",
 	...button
 }: Pick<
 	ComponentProps<typeof Button>,
 	"className" | "disabled" | "size" | "variant"
 > & {
-	/** In place of "Wear". */
+	/** In place of the verb. */
 	label?: string;
 	name: string;
 	on: boolean;
 	onWear: () => void;
+	/** "Try on" where there is no account to wear it on. */
+	verb?: string;
 }) {
 	return (
 		<Button
 			variant="secondary"
 			{...button}
-			aria-label={on ? `Wearing ${name}` : `Wear ${name}`}
+			aria-label={on ? `Wearing ${name}` : `${verb} ${name}`}
 			disabled={on || button.disabled}
 			onClick={onWear}
 		>
 			{on ? <CheckIcon aria-hidden /> : <ShirtIcon aria-hidden />}
-			{on ? "Wearing" : (label ?? "Wear")}
+			{on ? "Wearing" : (label ?? verb)}
 		</Button>
 	);
 }
