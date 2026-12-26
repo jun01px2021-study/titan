@@ -156,6 +156,54 @@ describe("loadout payload", () => {
 		expect(payloadLoadout(payload, "Pan man")).toEqual(loadout);
 	});
 
+	test("keeps the random slots with their selection (#2285)", () => {
+		const loadout: LoadoutLink = {
+			...SOLDIER,
+			random: {
+				cosmetic3: {
+					from: "own",
+					items: [{ defindex: 378, unusual: 13 }, { defindex: 502 }],
+				},
+				primary: { from: "all", items: [] },
+				taunt2: { from: "all", items: [{ defindex: 1118 }] },
+			},
+		};
+		const payload = loadoutPayload(loadout, NO_CATALOG);
+		expect(payload.random).toEqual([
+			{ from: "all", items: [], slot: "primary" },
+			{
+				from: "own",
+				items: [
+					{ defindex: 378, slot: "cosmetic", unusual: 13 },
+					{ defindex: 502, slot: "cosmetic" },
+				],
+				place: 3,
+				slot: "cosmetic",
+			},
+			{
+				from: "all",
+				items: [{ defindex: 1118, slot: "taunt" }],
+				place: 2,
+				slot: "taunt",
+			},
+		]);
+		expect(payload.items).toHaveLength(4);
+		expect(payloadProblem(payload)).toBeNull();
+		expect(payloadLoadout(payload, "Pan man")).toEqual(loadout);
+		expect(samePayload(payload, loadoutPayload(SOLDIER, NO_CATALOG))).toBe(
+			false
+		);
+	});
+
+	test("a random hat is numbered after the hats that are on", () => {
+		const kit = { cosmetic3: { defindex: 502 } };
+		const random = { cosmetic2: { from: "all", items: [] } } as const;
+		expect(kitPayload("scout", "primary", kit, random)).toMatchObject({
+			items: [{ defindex: 502, slot: "cosmetic" }],
+			random: [{ place: 2, slot: "cosmetic" }],
+		});
+	});
+
 	test("a saved name longer than the builder takes is cut", () => {
 		const payload = loadoutPayload(SOLDIER, NO_CATALOG);
 		expect(payloadLoadout(payload, "x".repeat(80)).name).toHaveLength(60);

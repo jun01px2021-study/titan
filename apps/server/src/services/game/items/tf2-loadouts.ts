@@ -1,7 +1,8 @@
 // The TF2 loadouts a player wears in game (#1726), as the game server reads
 // them: every item with every field, looks only. A slot with a kept MvM
 // weapon in the active preset is marked, because that weapon wins. The taunts
-// come last, by their slot (#2014).
+// come last, by their slot (#2014). What a random slot picks from is in
+// ./tf2-random (#2285).
 
 import {
 	isKillCounter,
@@ -45,6 +46,7 @@ import {
 	titanTauntSlug,
 	withoutLostTaunts,
 } from "../../tf2/creations/titan-taunts";
+import { randomSlots } from "./tf2-random";
 
 type Id = string | mongoose.Types.ObjectId;
 type Item = Loadout["Payload"]["items"][number];
@@ -178,26 +180,57 @@ export async function gameTf2Loadouts(
 		if (!(classType && payload.success)) {
 			return [];
 		}
-		const { items } = payload.data as Loadout["Payload"];
+		const { items, random = [] } = payload.data as Loadout["Payload"];
 		const kept = new Set(
 			weapons
 				.filter((weapon) => weapon.classType === classType)
 				.map(({ slot }) => keptWeaponSlot(tfClass, slot))
 		);
-		return [{ classType, items, kept, name: record.name, slug: record.slug }];
+		return [
+			{
+				classType,
+				items: items.toSorted((a, b) => placeOf(a) - placeOf(b)),
+				kept,
+				name: record.name,
+				random,
+				slug: record.slug,
+				tfClass,
+			},
+		];
 	});
-	const picked = await withoutLostTaunts(userId, read);
+	const picked = await Promise.all(
+		(await withoutLostTaunts(userId, read)).map(async (loadout) => ({
+			...loadout,
+			...(await randomSlots(userId, loadout)),
+		}))
+	);
 	const counted = await loadoutCounts(
 		userId,
-		picked.flatMap(({ items }) => items)
+		picked.flatMap(({ items, slots }) => [
+			...items,
+			...slots.flatMap((one) => one.items),
+		])
 	);
-	const loadouts = picked.map(({ classType, items, kept, ...loadout }) => ({
-		...loadout,
-		classType,
-		items: items
-			.toSorted((a, b) => placeOf(a) - placeOf(b))
-			.map((item) => gameItem(item, kept.has(item.slot), counted)),
-	}));
+	const loadouts = picked.map(
+		({ classType, items, kept, name, pools, slots, slug }) => ({
+			classType,
+			items: items.map((item) => gameItem(item, kept.has(item.slot), counted)),
+			name,
+			pools,
+			random: slots.map((one) => {
+				const keptWeapon = kept.has(one.slot);
+				return {
+					...one,
+					items: one.items.map((item) => ({
+						...gameItem(item, keptWeapon, counted),
+						pick: item.defindex,
+					})),
+					keptWeapon,
+				};
+			}),
+			slug,
+		})
+	);
 	return { enabled: true, loadouts };
 }
 

@@ -179,6 +179,8 @@ describe("the TF2 loadout in game", () => {
 						},
 					],
 					name: "Fancy",
+					pools: [],
+					random: [],
 					slug,
 				},
 			],

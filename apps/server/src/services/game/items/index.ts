@@ -10,6 +10,7 @@
 //   `items.weapon.wear` (./weapon-wear, #1599),
 //   `items.weapon.find` (./weapon-finds, #1838),
 //   `items.loadout.count` (./loadout-counts, #1911),
+//   `items.loadout.worn` (./random-worn, #2285),
 //   `items.pet.feed`, `items.pet.rename` (./pets, #1608),
 //   `items.pet.title` (./pets, #1949);
 // - snapshot sections `inventory` (private) (./sections) and `loadout`
@@ -39,6 +40,7 @@ import { registerLoadoutCountEvent } from "./loadout-counts";
 import { registerLoadoutMomentEvent } from "./loadout-moment";
 import { loadLoadoutSection } from "./loadout-section";
 import { registerPetEvents } from "./pets";
+import { registerLoadoutWornEvent } from "./random-worn";
 import { loadInventorySection } from "./sections";
 import { registerTradeEvents } from "./trade";
 import { registerWeaponFindEvent } from "./weapon-finds";
@@ -65,6 +67,7 @@ export function register(): void {
 	registerLoadoutEvents();
 	registerLoadoutCountEvent();
 	registerLoadoutMomentEvent();
+	registerLoadoutWornEvent();
 	registerTradeEvents();
 	registerFoundEvents();
 	registerWeaponEvents();

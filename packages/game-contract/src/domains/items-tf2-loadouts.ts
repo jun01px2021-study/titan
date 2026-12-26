@@ -81,6 +81,44 @@ export const Tf2LoadoutItem = z.object({
 });
 export type Tf2LoadoutItem = z.infer<typeof Tf2LoadoutItem>;
 
+/** The slots a player can set to random (#2285). */
+const RandomSlotName = z.enum([
+	"primary",
+	"secondary",
+	"melee",
+	"pda2",
+	"cosmetic",
+	"taunt",
+]);
+/** The number of a random cosmetic (1 to 3) or taunt (1 to 8); 0 for the rest. */
+const RandomPlace = z.number().int().min(0).max(8);
+/** An item's number in the site's item picker. `defindex` of a gold weapon or a
+ * Titan taunt is another one. */
+const RandomPick = z.number().int().min(0).max(1_000_000);
+
+/**
+ * A slot that gets another item at every spawn (#2285). The game picks: one of
+ * `items`, or with `everything` also one of the class's `pools` for this slot.
+ */
+export const Tf2RandomSlot = z.object({
+	/** How many different items it picks from. */
+	count: z.number().int(),
+	/** The numbers in `pools` count too. An item of `items` that is not gold goes
+	 * before the plain one with its number. */
+	everything: z.boolean(),
+	/** With their look: the player's selection, and of everything what is more
+	 * than a plain item. */
+	items: z.array(Tf2LoadoutItem.extend({ pick: RandomPick })),
+	/** A kept MvM weapon is picked for this slot: it wins. */
+	keptWeapon: z.boolean(),
+	/** The item to give when nothing can be picked, as its place in the loadout's
+	 * `items`; -1: the player's own. */
+	normal: z.number().int().min(-1),
+	place: RandomPlace,
+	slot: RandomSlotName,
+});
+export type Tf2RandomSlot = z.infer<typeof Tf2RandomSlot>;
+
 /** `GET /players/:id/tf2-loadouts` and `POST /tf2-loadout` answer. */
 export const Tf2LoadoutsResponse = z.object({
 	/** False: loadouts are off on every server, give nothing. */
@@ -89,8 +127,18 @@ export const Tf2LoadoutsResponse = z.object({
 	loadouts: z.array(
 		z.object({
 			classType: LoadoutClassType,
+			/** With the normal item of a random slot. */
 			items: z.array(Tf2LoadoutItem),
 			name: z.string(),
+			/** Everything the class can wear in a slot, by item number: one list for
+			 * all slots of a kind, only for those with `everything`. */
+			pools: z.array(
+				z.object({
+					defindexes: z.array(z.number().int()),
+					slot: RandomSlotName,
+				})
+			),
+			random: z.array(Tf2RandomSlot),
 			slug: LoadoutSlug,
 		})
 	),
@@ -143,4 +191,36 @@ export const itemsLoadoutCount = defineEvent({
 		.strict(),
 	result: z.object({ counted: z.number().int() }),
 	type: "items.loadout.count",
+});
+
+/** One entry per slot that can be random: four weapons, three cosmetics, eight taunts. */
+const RANDOM_WORN_MAX = 15;
+
+export const itemsLoadoutWorn = defineEvent({
+	class: "progress",
+	description:
+		"What the random slots of a player's TF2 loadout gave them at their last spawn, for the loadout page. Sent after a spawn, at most about every 10 seconds, and only for a loadout with random slots. `pick` is the item's number in the site's item picker. The last one per class is kept.",
+	domain: "items",
+	emitters: ["titan-tf2loadout"],
+	limits: { perPlayerPerMinute: 10 },
+	payload: z
+		.object({
+			classType: LoadoutClassType,
+			items: z
+				.array(
+					z
+						.object({
+							australium: z.boolean(),
+							pick: RandomPick,
+							place: RandomPlace,
+							slot: RandomSlotName,
+						})
+						.strict()
+				)
+				.max(RANDOM_WORN_MAX),
+			slug: LoadoutSlug,
+		})
+		.strict(),
+	result: z.object({ saved: z.boolean() }),
+	type: "items.loadout.worn",
 });

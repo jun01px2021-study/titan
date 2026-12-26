@@ -8,6 +8,7 @@ import { z } from "zod";
 import { tfClassSchema } from "./common";
 import { type CreationTypes, defineCreationContract } from "./creation";
 import { loadoutItemsSchema } from "./loadout-item";
+import { randomSlotsSchema } from "./random";
 
 /** The weapon slots a merc can hold up in the builder. */
 export const HELD_SLOTS = ["primary", "secondary", "melee"] as const;
@@ -18,13 +19,15 @@ export const loadoutContract = defineCreationContract({
 	body: {},
 	filters: { class: tfClassSchema.optional() },
 	kind: "loadout",
-	limits: { maxPerOwner: 200, maxRequestBytes: 16 * 1024 },
+	limits: { maxPerOwner: 200, maxRequestBytes: 48 * 1024 },
 	path: "loadouts",
 	preview: {
 		class: tfClassSchema,
 		/** The weapon slot in the merc's hands. */
 		held: heldSlotSchema,
 		items: loadoutItemsSchema,
+		/** The slots that get another item at every spawn (./random). */
+		random: randomSlotsSchema.optional(),
 		schemaVersion: z.literal(1),
 	},
 });
@@ -46,17 +49,29 @@ function plain(value: unknown): unknown {
 		.toSorted(([a], [b]) => String(a).localeCompare(String(b)));
 }
 
-/** The same class with the same items and the same weapon in its hands, in
- * whatever order the items were picked. */
+/** The items with the order they were picked in left out. */
+const inAnyOrder = (items: readonly unknown[]): string[] =>
+	items.map((item) => JSON.stringify(plain(item))).toSorted();
+
+/** The same class with the same items, the same random slots and the same
+ * weapon in its hands, in whatever order they were picked. */
 export function sameLoadout(
 	a: Loadout["Payload"],
 	b: Loadout["Payload"]
 ): boolean {
-	const text = ({ class: tfClass, held, items }: Loadout["Payload"]) =>
+	const text = ({
+		class: tfClass,
+		held,
+		items,
+		random = [],
+	}: Loadout["Payload"]) =>
 		JSON.stringify([
 			tfClass,
 			held,
-			items.map((item) => JSON.stringify(plain(item))).toSorted(),
+			inAnyOrder(items),
+			inAnyOrder(
+				random.map((one) => ({ ...one, items: inAnyOrder(one.items) }))
+			),
 		]);
 	return text(a) === text(b);
 }

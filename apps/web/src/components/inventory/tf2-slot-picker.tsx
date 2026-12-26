@@ -2,9 +2,10 @@
 
 // The picker of a TF2 slot on the loadout page (#1726): the backpack of the
 // TF2 builder with everything TF2 has, and for a weapon slot the weapons the
-// player kept in MvM. A pick is saved at once; the picker stays open for its
-// quality, skin, effect, paint and the rest. A chunk of its own, loaded on the
-// first press of a slot; on a phone it is a drawer.
+// player kept in MvM. Any slot can be Random instead (#2285). A pick is saved
+// at once; the picker stays open for its quality, skin, effect, paint and the
+// rest. A chunk of its own, loaded on the first press of a slot; on a phone it
+// is a drawer.
 
 import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { WeaponClass, WeaponCopy } from "@hype/contracts/weapon-loadout";
@@ -23,11 +24,13 @@ import {
 	Tabs,
 	TabsContent,
 	TabsList,
+	TabsScroller,
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
+import { ShuffleIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { SKULLET_BLOCK, SkeletonOf } from "@/components/site/skullet";
 import { Backpack } from "@/components/tf2/backpack";
@@ -42,13 +45,18 @@ import {
 	SLOTS,
 	type SlotId,
 	slotKind,
-	type WeaponSlot,
 } from "@/components/tf2/loadout-kit";
 import { PickDetails } from "@/components/tf2/pick-details";
+import type {
+	RandomSlots,
+	RandomViews,
+	SlotRandom,
+} from "@/components/tf2/random-slots";
 import { TauntPlace } from "@/components/tf2/taunt-place";
 import { isTauntSlot, type TauntSlot } from "@/components/tf2/taunt-slots";
 import type { TauntsState } from "@/components/tf2/use-kit-catalog";
 
+import { type LeftSelection, RandomPanel } from "./random-panel";
 import { SpreadPanel } from "./spread/spread-panel";
 import { SpreadRow } from "./spread/spread-row";
 
@@ -89,8 +97,14 @@ interface PickerProps {
 	onMove: (catalog: ClassCatalog, from: TauntSlot, to: TauntSlot) => void;
 	/** Undefined empties the slot. */
 	onPick: (catalog: ClassCatalog, pick: KitItem | undefined) => void;
+	/** Makes the slot random; undefined puts its normal item back. */
+	onRandom: (catalog: ClassCatalog, picks: SlotRandom | undefined) => void;
 	preset: number;
+	/** The slots of the class set to Random. */
+	random: RandomSlots;
 	slot: SlotId;
+	/** How the random slots show. */
+	views: RandomViews;
 }
 
 interface ListProps extends PickerProps {
@@ -121,7 +135,7 @@ export function Tf2SlotPicker({
 		ticked: TfClass[];
 	} | null>(null);
 	const name = SLOTS.find(({ id }) => id === slot)?.name ?? slot;
-	const item = kit[slot];
+	const item = picker.random[slot] ? undefined : kit[slot];
 	// The choice of classes is of the item in the slot it was opened from.
 	const choosing = item && spread?.slot === slot ? { item, ...spread } : null;
 	const about = choosing
@@ -155,11 +169,7 @@ export function Tf2SlotPicker({
 					className="-mx-1 min-w-0 px-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain"
 					hidden={choosing !== null}
 				>
-					{isWeaponSlot(slot) ? (
-						<WeaponLists {...lists} slot={slot} />
-					) : (
-						<ItemList {...lists} />
-					)}
+					<SlotLists {...lists} />
 				</div>
 				{choosing ? (
 					<SpreadPanel
@@ -180,69 +190,177 @@ export function Tf2SlotPicker({
 	);
 }
 
-/** A weapon slot has two lists: all of TF2, and the Titan inventory. */
-function WeaponLists(picker: ListProps & { slot: WeaponSlot }) {
-	const { cls, keptCount, keptInUse, preset, slot } = picker;
+type ListName = "all" | "kept" | "random";
+
+/** The list with what the slot holds now. */
+function firstList({ keptInUse, random, slot }: ListProps): ListName {
+	if (random[slot]) {
+		return "random";
+	}
+	return keptInUse ? "kept" : "all";
+}
+
+/** One item for the slot, for a weapon from all of TF2 or from the Titan
+ * inventory, or a random one at every spawn. */
+function SlotLists(picker: ListProps) {
+	const { cls, keptCount, preset, slot } = picker;
+	// A selection comes back in the slot it was made for, until the picker closes.
+	const [left, setLeft] = useState<Readonly<Record<string, LeftSelection>>>({});
+	const place = `${cls.id}-${preset}-${slot}`;
+	const weapon = isWeaponSlot(slot);
 	return (
 		<Tabs
 			className="gap-4"
-			defaultValue={keptInUse ? "kept" : "all"}
-			key={slot}
+			defaultValue={firstList(picker)}
+			key={weapon ? slot : slotKind(slot)}
 		>
-			<TabsList aria-label="Weapons to pick from">
-				<TabsTrigger value="all">All of TF2</TabsTrigger>
-				<TabsTrigger value="kept">Titan inventory ({keptCount})</TabsTrigger>
-			</TabsList>
+			<TabsScroller>
+				<TabsList aria-label="Items to pick from">
+					<TabsTrigger value="all">
+						{weapon ? "All of TF2" : "One item"}
+					</TabsTrigger>
+					{weapon ? (
+						<TabsTrigger value="kept">
+							Titan inventory ({keptCount})
+						</TabsTrigger>
+					) : null}
+					<TabsTrigger value="random">
+						<ShuffleIcon aria-hidden data-icon="inline-start" />
+						Random
+					</TabsTrigger>
+				</TabsList>
+			</TabsScroller>
 			<TabsContent value="all">
 				<ItemList {...picker} />
 			</TabsContent>
-			<TabsContent value="kept">
-				{keptCount > 0 ? (
-					<KeptWeapons cls={cls.id} preset={preset} slot={slot} />
-				) : (
-					<WhereToFind className={cls.name} />
-				)}
+			{weapon ? (
+				<TabsContent value="kept">
+					{keptCount > 0 ? (
+						<KeptWeapons cls={cls.id} preset={preset} slot={slot} />
+					) : (
+						<WhereToFind className={cls.name} />
+					)}
+				</TabsContent>
+			) : null}
+			<TabsContent value="random">
+				<RandomList
+					{...picker}
+					left={left[place]}
+					onLeft={(next) => setLeft((all) => ({ ...all, [place]: next }))}
+				/>
 			</TabsContent>
 		</Tabs>
 	);
 }
 
-/** Everything TF2 has for the slot, and what the picked item can have. */
-function ItemList({
+/** A list once the items of the slot are in. */
+function WhenListed({
+	catalog,
+	children,
+	listState,
+	slot,
+}: Pick<ListProps, "catalog" | "listState" | "slot"> & {
+	children: (catalog: ClassCatalog, isSample: boolean) => ReactNode;
+}) {
+	return (
+		<SkeletonOf
+			data={listState === "loading" ? null : catalog}
+			error={
+				listState === "failed" || listState === "none" ? (
+					<CatalogFailed slot={slot} />
+				) : undefined
+			}
+			label="Opening the backpack"
+			sample={SAMPLE_CATALOG}
+		>
+			{children}
+		</SkeletonOf>
+	);
+}
+
+/** Everything about a random slot. */
+function RandomList({
 	catalog,
 	cls,
 	counts,
 	keptInUse,
 	kit,
+	left,
 	listState,
-	onMove,
-	onPick,
-	onSpread,
-	preset,
+	onLeft,
+	onRandom,
+	random,
 	slot,
-}: ListProps) {
-	const saved = kit[slot];
+	views,
+}: ListProps & {
+	left: LeftSelection | undefined;
+	onLeft: (left: LeftSelection) => void;
+}) {
 	return (
 		<div className="space-y-3">
 			{keptInUse ? (
 				<p className="text-pretty text-muted-foreground text-sm">
-					You hold {keptInUse.name} from your Titan inventory. Pick one here to
-					hold it instead.
+					You hold {keptInUse.name} from your Titan inventory. Random puts it
+					away.
 				</p>
 			) : null}
-			<SkeletonOf
-				data={listState === "loading" ? null : catalog}
-				error={
-					listState === "failed" || listState === "none" ? (
-						<CatalogFailed slot={slot} />
-					) : undefined
-				}
-				label="Opening the backpack"
-				sample={SAMPLE_CATALOG}
-			>
+			<WhenListed catalog={catalog} listState={listState} slot={slot}>
+				{(items) => (
+					<RandomPanel
+						catalog={items}
+						cls={cls.id}
+						counts={counts}
+						key={slot}
+						left={left}
+						normal={kit[slot]}
+						onLeft={onLeft}
+						onRandom={(picks) => onRandom(items, picks)}
+						random={random}
+						slot={slot}
+						view={views[slot]}
+					/>
+				)}
+			</WhenListed>
+		</div>
+	);
+}
+
+/** What the slot holds that is not in the list of all items. */
+function InsteadNote({ keptInUse, random, slot }: ListProps) {
+	const held = keptInUse
+		? `You hold ${keptInUse.name} from your Titan inventory. Pick one here to hold it instead.`
+		: "This slot is random. Pick one here to keep that one instead.";
+	return keptInUse || random[slot] ? (
+		<p className="text-pretty text-muted-foreground text-sm">{held}</p>
+	) : null;
+}
+
+/** Everything TF2 has for the slot, and what the picked item can have. */
+function ItemList(picker: ListProps) {
+	const {
+		catalog,
+		cls,
+		counts,
+		keptInUse,
+		kit,
+		listState,
+		onMove,
+		onPick,
+		onSpread,
+		preset,
+		random,
+		slot,
+	} = picker;
+	const saved = kit[slot];
+	const taken = Boolean(keptInUse || random[slot]);
+	return (
+		<div className="space-y-3">
+			<InsteadNote {...picker} />
+			<WhenListed catalog={catalog} listState={listState} slot={slot}>
 				{(items, isSample) => {
-					// A kept weapon goes first: nothing in this list is in use then.
-					const pick = isSample || keptInUse ? undefined : saved;
+					// A kept weapon goes first, and a random slot picks by itself:
+					// nothing in this list is in use then.
+					const pick = isSample || taken ? undefined : saved;
 					const kind = slotKind(slot);
 					return (
 						<div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -261,6 +379,7 @@ function ItemList({
 								}
 								pick={pick}
 								slot={slot}
+								taken={taken}
 								team="red"
 							/>
 							{pick ? (
@@ -300,7 +419,7 @@ function ItemList({
 						</div>
 					);
 				}}
-			</SkeletonOf>
+			</WhenListed>
 		</div>
 	);
 }

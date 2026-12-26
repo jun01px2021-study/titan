@@ -10,6 +10,7 @@ import {
 	loadoutContract,
 	sameLoadout,
 } from "@hype/contracts/tf2-creations/loadout";
+import { wearsAnything } from "@hype/contracts/tf2-creations/random";
 import { WEAPON_CLASSES } from "@hype/contracts/weapon-loadout";
 import {
 	type mongoose,
@@ -121,7 +122,7 @@ export async function leaveDrafts(
 			({ _id }) => beganWith && _id.equals(beganWith)
 		);
 		return (
-			(draft.payload as Loadout["Payload"]).items.length > 0 &&
+			wearsAnything(draft.payload as Loadout["Payload"]) &&
 			!(source && sameItems(source, draft))
 		);
 	});

@@ -63,15 +63,12 @@ void Hats_Give(int client, TFClassType cls, char[] list, int maxlen)
 static int Hats_Pick(int client, TFClassType cls, Tf2Item hats[TF2L_HATS], int mask[TF2L_HATS], int group[TF2L_HATS])
 {
 	int count = 0;
-	int items = Fetch_Count(client);
+	int items = Worn_Count(client);
 	for (int i = 0; i < items && count < TF2L_HATS; i++)
 	{
 		Tf2Item item;
-		Fetch_Get(client, i, item);
-		char classname[64];
-		if (item.classType != view_as<int>(cls) || item.slot != Tf2Slot_Cosmetic
-			|| !Tf2L_IsHatSlot(TF2Econ_GetItemLoadoutSlot(item.defindex, cls))
-			|| !TF2Econ_GetItemClassName(item.defindex, classname, sizeof(classname)) || !StrEqual(classname, "tf_wearable"))
+		Worn_Get(client, i, item);
+		if (item.classType != view_as<int>(cls) || item.slot != Tf2Slot_Cosmetic || !Hats_CanWear(item.defindex, cls))
 		{
 			continue;
 		}
@@ -89,6 +86,14 @@ static int Hats_Pick(int client, TFClassType cls, Tf2Item hats[TF2L_HATS], int m
 		}
 	}
 	return count;
+}
+
+/** A hat this class has in TF2, and one that can be made here. */
+bool Hats_CanWear(int defindex, TFClassType cls)
+{
+	char classname[64];
+	return Tf2L_IsHatSlot(TF2Econ_GetItemLoadoutSlot(defindex, cls))
+		&& TF2Econ_GetItemClassName(defindex, classname, sizeof(classname)) && StrEqual(classname, "tf_wearable");
 }
 
 /** The player's own hats that do not fit next to the loadout's come off. */

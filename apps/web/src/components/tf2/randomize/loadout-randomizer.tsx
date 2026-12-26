@@ -30,6 +30,7 @@ import { COSMETIC_SLOTS, type Kit } from "../loadout-kit";
 import { type LoadoutLink, writeLoadout } from "../loadout-link";
 import { tradeError } from "../outpost/trade-errors";
 import { OUTPOST_KEY } from "../outpost/use-trades";
+import { withNormal } from "../random-slots";
 import { withTaunts } from "../taunt-catalog";
 import {
 	COLOURS,
@@ -171,7 +172,16 @@ export function LoadoutRandomizer({
 			theme,
 		});
 		const before = latest.current;
-		const after: LoadoutLink = { ...before, cls, effect: "", kit: next };
+		const { random: slots, ...shown } = before;
+		// A random slot stays random, with its normal item; not on a new class.
+		const random = cls === before.cls ? slots : undefined;
+		const after: LoadoutLink = {
+			...shown,
+			cls,
+			effect: "",
+			kit: random ? withNormal(next, before.kit ?? kit, random) : next,
+			...(random ? { random } : {}),
+		};
 		if (worn(before) === worn(after)) {
 			toast.info(`You own nothing else ${classTitle(cls)} can wear.`);
 			return null;

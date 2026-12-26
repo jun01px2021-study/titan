@@ -50,6 +50,11 @@
 #define TITAN_EV_ITEMS_LOADOUT_REROLL_CLASS "settings"
 #define TITAN_EV_ITEMS_LOADOUT_REROLL_FLAGS TitanEmit_Default
 
+// items.loadout.worn [progress], v1
+#define TITAN_EV_ITEMS_LOADOUT_WORN "items.loadout.worn"
+#define TITAN_EV_ITEMS_LOADOUT_WORN_CLASS "progress"
+#define TITAN_EV_ITEMS_LOADOUT_WORN_FLAGS TitanEmit_Default
+
 // items.pet.feed [value], v1
 #define TITAN_EV_ITEMS_PET_FEED "items.pet.feed"
 #define TITAN_EV_ITEMS_PET_FEED_CLASS "value"

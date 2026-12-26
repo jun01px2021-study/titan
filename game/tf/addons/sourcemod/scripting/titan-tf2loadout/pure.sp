@@ -95,6 +95,8 @@ enum struct Tf2Item
 	int place;
 	/** Slug of a taunt of our own, "" for one of TF2. */
 	char titanTaunt[24];
+	/** Its number on the site, of an item a random slot picks from (#2285). */
+	int pick;
 }
 
 /** What the Strange Parts ask about a kill on a player (#1911). */

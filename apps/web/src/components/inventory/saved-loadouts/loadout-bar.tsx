@@ -5,6 +5,7 @@
 
 import type { PresetLoadout } from "@hype/contracts/tf2-creations/active";
 import type { Visibility } from "@hype/contracts/tf2-creations/index";
+import { wearsAnything } from "@hype/contracts/tf2-creations/random";
 import {
 	LOADOUT_WEAPON_SLOTS,
 	type WeaponClass,
@@ -103,7 +104,7 @@ export function LoadoutBar({
 	const [last, setLast] = useState<WornDialogKind>("save");
 	const dialogMounted = useOpenedOnce(dialog !== null);
 	const wear = useWear(preset);
-	const worn = row && row.payload.items.length > 0 ? row : null;
+	const worn = row && wearsAnything(row.payload) ? row : null;
 	const note = keptNote(kept, cls, preset);
 
 	const ask = (kind: WornDialogKind) => {

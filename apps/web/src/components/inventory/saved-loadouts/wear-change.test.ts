@@ -103,6 +103,17 @@ describe("wearing a loadout", () => {
 		expect(pickedIn(withKept(KEPT, change), PLACE)).toBe(COPY);
 	});
 
+	test("a random weapon slot frees the kept weapon too (#2285)", () => {
+		const change = wear(
+			true,
+			row({
+				...FORMER.payload,
+				random: [{ from: "all", items: [], slot: "primary" }],
+			})
+		);
+		expect(pickedIn(withKept(KEPT, change), PLACE)).toBeNull();
+	});
+
 	test("the Spy's kept revolver makes room for a revolver", () => {
 		const change = wearChange({
 			cls: SPY,

@@ -7,18 +7,15 @@
 // 3D with the chosen weapon (#1642) and their Backbling (#332).
 
 import { plainText } from "@hype/contracts/colour-codes";
-import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { PresetLoadouts } from "@hype/contracts/tf2-creations/index";
-import type { EquippedItem, EquippedPosition } from "@hype/contracts/tf2-steam";
+import { wearsAnything } from "@hype/contracts/tf2-creations/random";
+import type { EquippedPosition } from "@hype/contracts/tf2-steam";
 import {
-	LOADOUT_WEAPON_SLOTS,
 	WEAPON_CLASSES,
 	type WeaponClass,
 	type WeaponClassId,
-	type WeaponCopy,
 	type WeaponLoadout as WeaponLoadoutData,
 } from "@hype/contracts/weapon-loadout";
-import type { ClassCatalog } from "@hype/tf-stage";
 import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 
@@ -26,41 +23,44 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { ClassPicker } from "@/components/tf2/class-picker";
-import { kitEntry } from "@/components/tf2/gold-items";
-import { wornName } from "@/components/tf2/item-quality";
 import {
-	COSMETIC_SLOTS,
 	hasTaunt,
 	isWeaponSlot,
-	type Kit,
-	type KitItem,
 	moveTaunt,
 	type SlotId,
-	settledSlot,
 	slotAt,
-	slotKind,
 	slotsFor,
 } from "@/components/tf2/loadout-kit";
-import { LoadoutSlots, type SlotStandIn } from "@/components/tf2/loadout-slots";
+import { LoadoutSlots } from "@/components/tf2/loadout-slots";
 import { usePresetLoadouts } from "@/components/tf2/loadouts/use-preset-loadouts";
 import { useWeaponCounts } from "@/components/tf2/loadouts/use-weapon-counts";
-import { rankedName, strangeLook } from "@/components/tf2/strange-pick";
+import {
+	randomTaunt,
+	randomViews,
+	settledSlot,
+	shownKit,
+} from "@/components/tf2/random-slots";
 import { isTauntSlot } from "@/components/tf2/taunt-slots";
 import { useKitCatalog } from "@/components/tf2/use-kit-catalog";
 import { useLoadoutTeam } from "@/components/tf2/use-loadout-team";
+import { useOwnedTaunts } from "@/components/tf2/use-owned-taunts";
 import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
 import { backblingWorn } from "@/lib/backbling-worn";
 
-import { classWears, filledClasses, keptIn, wornBy } from "./class-wear";
+import {
+	handsOf,
+	keptModelsOf,
+	searchableSlots,
+	standInsOf,
+} from "./class-slots";
+import { classWears, filledClasses, keptIn } from "./class-wear";
 import { wornWhen } from "./equip-words";
 import {
-	type ClassSlot,
 	isFiltering,
 	matchingClassSlot,
 	type SlotFilter,
 } from "./loadout-filter";
-import { keptStandIn, ownStandIn } from "./loadout-stand-ins";
-import { positionOf, useOwnTf2Weapons } from "./own-tf2-weapons";
+import { useOwnTf2Weapons } from "./own-tf2-weapons";
 import { PlayingClass } from "./playing-class";
 import { LoadoutBar } from "./saved-loadouts/loadout-bar";
 import { othersIn } from "./spread/spread-item";
@@ -69,7 +69,6 @@ import { useClassKit } from "./use-class-kit";
 import { usePresetName } from "./use-loadout";
 import { useWeaponLoadout } from "./use-weapon-loadout";
 import { WeaponMerc } from "./weapon-merc";
-import { ownCosmetics } from "./weapon-merc-spec";
 
 /* The picker brings TF2's whole item list: a chunk of its own, loaded when a
  * slot is first pressed. */
@@ -88,78 +87,6 @@ const SharePreset = dynamic(
 	() => import("./saved-loadouts/share-preset").then((m) => m.SharePreset),
 	{ ssr: false }
 );
-
-type OwnItems = ReturnType<typeof useOwnTf2Weapons>["data"];
-
-/** What the slots show that is not a TF2 pick: the kept weapons in use, and
- * the player's own Steam items in the slots left empty. */
-function standInsOf({
-	catalog,
-	inUse,
-	items,
-	kit,
-}: {
-	catalog: ClassCatalog | null;
-	inUse: (slot: SlotId) => WeaponCopy | null;
-	items: readonly EquippedItem[];
-	kit: Kit;
-}): Partial<Record<SlotId, SlotStandIn>> {
-	const shown: Partial<Record<SlotId, SlotStandIn>> = {};
-	for (const slot of ["primary", "secondary", "melee", "pda2"] as const) {
-		const copy = inUse(slot);
-		const own = items.find((item) => item.position === slot);
-		if (copy) {
-			shown[slot] = keptStandIn(copy);
-		} else if (own && !kit[slot]) {
-			shown[slot] = ownStandIn(own, catalog);
-		}
-	}
-	const empty = COSMETIC_SLOTS.filter((slot) => !kit[slot]);
-	for (const [n, item] of ownCosmetics(catalog, items, kit).entries()) {
-		const slot = empty[n];
-		if (slot) {
-			shown[slot] = ownStandIn(item, catalog);
-		}
-	}
-	return shown;
-}
-
-/** The name of the weapon in the player's hands. */
-function handsOf({
-	catalog,
-	copy,
-	counts,
-	own,
-	pick,
-	slot,
-}: {
-	catalog: ClassCatalog | null;
-	copy: WeaponCopy | null;
-	counts: WeaponCounts | undefined;
-	own: EquippedItem | undefined;
-	pick: KitItem | undefined;
-	slot: SlotId;
-}): string {
-	if (copy) {
-		return copy.name;
-	}
-	const picked = pick && catalog ? kitEntry(catalog, pick) : undefined;
-	return pick && picked
-		? rankedName(wornName(pick, picked.n), strangeLook(slot, pick, counts))
-		: (own?.name ?? "the stock weapon");
-}
-
-/** The models of the kept weapons in use, by weapon slot. */
-const keptModelsOf = (
-	cls: WeaponClassId,
-	inUse: (of: EquippedPosition) => WeaponCopy | null
-) =>
-	Object.fromEntries(
-		LOADOUT_WEAPON_SLOTS.flatMap(({ slot: place }) => {
-			const copy = inUse(positionOf(cls, place));
-			return copy ? [[place, copy.defindex]] : [];
-		})
-	);
 
 /** A slot pressed on this page, for the class it was pressed on. */
 interface Pressed {
@@ -222,17 +149,25 @@ function ClassItems({
 	const [open, setOpen] = useState(false);
 	const own = useOwnTf2Weapons();
 	const classKit = useClassKit(cls, preset, data);
-	const { kit, put, save, worn } = classKit;
-	const counts = useWeaponCounts(kit);
+	const { kit, put, random, save, setRandom, worn } = classKit;
 	const [team, setTeam] = useLoadoutTeam();
 
 	const slot = pressedOn(cls.id, opened) ?? "primary";
 	const pickerMounted = useOpenedOnce(open);
 	const { catalog, state, taunts } = useKitCatalog(
 		cls.id,
-		open || Object.keys(kit).length > 0,
-		hasTaunt(kit) || (open && isTauntSlot(slot))
+		open || Object.keys(kit).length > 0 || Object.keys(random).length > 0,
+		hasTaunt(kit) || randomTaunt(random) || (open && isTauntSlot(slot))
 	);
+	const row = worn.data?.loadouts.find((one) => one.class === cls.id);
+	const views = randomViews({
+		catalog,
+		dressed: { kit, random },
+		now: row?.now,
+		owned: useOwnedTaunts(randomTaunt(random)),
+	});
+	const shown = shownKit(kit, views);
+	const counts = useWeaponCounts(shown);
 
 	const slots = slotsFor(cls.id, kit, true);
 	const inUse = (of: EquippedPosition | SlotId) =>
@@ -244,7 +179,6 @@ function ClassItems({
 	);
 	const items = own.data?.[cls.id] ?? [];
 	const here = keptIn(data, cls, preset, slot);
-	const row = worn.data?.loadouts.find((one) => one.class === cls.id);
 	const note = wornWhen(
 		worn.data?.enabled ?? true,
 		preset === activePreset,
@@ -255,7 +189,7 @@ function ClassItems({
 		if (isWeaponSlot(of)) {
 			setInHand({ cls: cls.id, slot: of });
 		}
-		setOpened({ cls: cls.id, slot: settledSlot(kit, of) });
+		setOpened({ cls: cls.id, slot: settledSlot({ kit, random }, of) });
 		setOpen(true);
 	};
 
@@ -277,12 +211,12 @@ function ClassItems({
 						copy: inUse(held),
 						counts,
 						own: items.find((item) => item.position === held),
-						pick: kit[held],
+						pick: shown[held],
 						slot: held,
 					})}
 					items={own.isPending || worn.isPending ? undefined : items}
 					kept={keptModelsOf(cls.id, inUse)}
-					kit={kit}
+					kit={shown}
 					slot={keptIn(data, cls, preset, held).place ?? 0}
 					team={team}
 				/>
@@ -305,11 +239,12 @@ function ClassItems({
 						catalog={catalog}
 						counts={counts}
 						held={held}
-						kit={kit}
+						kit={shown}
 						narrow
 						onOpen={show}
+						random={views}
 						slots={slots}
-						standIns={standInsOf({ catalog, inUse, items, kit })}
+						standIns={standInsOf({ catalog, inUse, items, kit: shown, views })}
 						team={team}
 					/>
 					<LoadoutTools
@@ -321,6 +256,7 @@ function ClassItems({
 							held: classKit.held,
 							kit,
 							name: row?.saved?.name ?? "",
+							random,
 							team,
 						}}
 						preset={preset}
@@ -339,53 +275,30 @@ function ClassItems({
 						note={note}
 						onClose={() => setOpen(false)}
 						onMove={(list, from, to) => {
-							save(list, moveTaunt(kit, from, to));
+							save(list, {
+								kit: moveTaunt(kit, from, to),
+								random: moveTaunt(random, from, to),
+							});
 							setOpened({ cls: cls.id, slot: to });
 						}}
 						onPick={(list, pick) => {
 							const next = put(list, slot, pick);
 							setOpened({ cls: cls.id, slot: settledSlot(next, slot) });
 						}}
+						onRandom={(list, picks) => {
+							const next = setRandom(list, slot, picks);
+							setOpened({ cls: cls.id, slot: settledSlot(next, slot) });
+						}}
 						open={open}
 						preset={preset}
+						random={random}
 						slot={slot}
+						views={views}
 					/>
 				) : null}
 			</div>
 		</div>
 	);
-}
-
-/** What a slot is found by besides its name. */
-const KIND_WORDS = {
-	cosmetic: "Hat",
-	taunt: "",
-	weapon: "Weapon",
-} as const;
-
-/** The slots of a class as the search and the filter see them. */
-function searchableSlots(
-	kept: WeaponLoadoutData,
-	worn: PresetLoadouts | undefined,
-	own: OwnItems,
-	preset: number
-) {
-	return (cls: WeaponClass): ClassSlot<SlotId>[] => {
-		const { kit } = wornBy(worn, cls.id);
-		return slotsFor(cls.id, kit, true).map(({ id, name }) => {
-			const copy = keptIn(kept, cls, preset, id).inUse;
-			const mine = kit[id]
-				? undefined
-				: own?.[cls.id].find((item) => item.position === id);
-			return {
-				filled: Boolean(copy ?? kit[id]),
-				id,
-				name: copy?.name ?? mine?.name,
-				quality: copy?.quality,
-				words: `${name} ${KIND_WORDS[slotKind(id)]}`,
-			};
-		});
-	};
 }
 
 /** Opens on a class that wears something here, else on one that has a kept
@@ -396,7 +309,7 @@ const firstClass = (
 ): WeaponClass =>
 	WEAPON_CLASSES.find((cls) =>
 		worn?.loadouts.some(
-			(row) => row.class === cls.id && row.payload.items.length > 0
+			(row) => row.class === cls.id && wearsAnything(row.payload)
 		)
 	) ??
 	WEAPON_CLASSES.find((cls) =>

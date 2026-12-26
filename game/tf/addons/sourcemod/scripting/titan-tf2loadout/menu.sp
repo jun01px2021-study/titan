@@ -5,6 +5,7 @@
 
 #define TF2L_MENU_OWN "-"
 #define TF2L_MENU_MAKE "+"
+#define TF2L_MENU_RANDOM "?"
 #define TF2L_MENU_PAGE "/loadout/builder"
 
 /* The class each player's open list is for. */
@@ -136,6 +137,10 @@ public void Menu_OnSaved(int httpStatus, JSON body, const char[] error, any user
 	}
 	delete saved;
 	menu.AddItem(TF2L_MENU_OWN, inUse ? "Your own TF2 items" : "Your own TF2 items (in use)");
+	if (inUse && s_iMenuClass[client] == view_as<int>(TF2_GetPlayerClass(client)) && Menu_HasRandom(client, s_iMenuClass[client]))
+	{
+		menu.AddItem(TF2L_MENU_RANDOM, "Random slots");
+	}
 	menu.AddItem(TF2L_MENU_MAKE, "Make one on titan.tf");
 	menu.ExitBackButton = CommandExists("sm_loadout");
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -159,6 +164,10 @@ public int Menu_OnPick(Menu menu, MenuAction action, int client, int item)
 		{
 			Menu_OpenPage(client);
 		}
+		else if (StrEqual(slug, TF2L_MENU_RANDOM))
+		{
+			Menu_ShowRandom(client, s_iMenuClass[client]);
+		}
 		else
 		{
 			Menu_Save(client, slug);
@@ -168,7 +177,7 @@ public int Menu_OnPick(Menu menu, MenuAction action, int client, int item)
 }
 
 /** The page where TF2 loadouts are made, signed in (include/titan/site.inc). */
-static void Menu_OpenPage(int client)
+void Menu_OpenPage(int client)
 {
 	char url[160];
 	ConVar site = FindConVar("titan_site_url");

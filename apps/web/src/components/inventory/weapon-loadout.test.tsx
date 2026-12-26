@@ -150,6 +150,36 @@ describe("the TF2 slots", () => {
 		expect(html).toContain('aria-label="Melee: your own item"');
 	});
 
+	test("a random slot says so, and why it gives the normal item (#2285)", () => {
+		const [soldier] = DRESSED.loadouts;
+		const random = [
+			{ from: "all" as const, items: [], slot: "primary" as const },
+			{ from: "own" as const, items: [], slot: "melee" as const },
+		];
+		const payload = soldier && { ...soldier.payload, random };
+		const html = render(KEPT, 0, payload && withPayload(DRESSED, { payload }));
+		expect(html).toContain(
+			'aria-label="Primary: a random item, in hand, random"'
+		);
+		expect(html).toContain(
+			'aria-label="Melee: your own item, nothing selected"'
+		);
+	});
+
+	test("the last spawn stays on show while the slot is random (#2285)", () => {
+		const [soldier] = DRESSED.loadouts;
+		if (!soldier) {
+			throw new Error("no loadout");
+		}
+		const now = [{ defindex: 205, slot: "primary" as const }];
+		const before = { ...NOTHING, loadouts: [{ ...soldier, now }] };
+		const nowOf = (random: typeof soldier.payload.random) =>
+			withPayload(before, { payload: { ...soldier.payload, random } })
+				.loadouts[0]?.now;
+		expect(nowOf([{ from: "all", items: [], slot: "primary" }])).toEqual(now);
+		expect(nowOf([{ from: "all", items: [], slot: "melee" }])).toBeUndefined();
+	});
+
 	test("a dot marks each class with something in this preset (#1912)", () => {
 		const marked = (html: string) =>
 			[...html.matchAll(/title="(\w+), key \d, has items picked"/g)].map(

@@ -74,7 +74,7 @@ classes otherwise.
 - **Shuffle by itself** does it at every spawn, round or map. Your own picks stay saved and are back once you
   choose **Never**.
 - **Locked slots** keep their item.
-- Your TF2 weapons, hats and taunts stay as they are.
+- Your TF2 weapons, hats and taunts stay as they are. Each of their slots has [its own **Random**](#random-weapons-hats-and-taunts).
 
 ## A preset per server
 
@@ -145,6 +145,27 @@ Titan servers from your next spawn, in that preset. You do not need to own the i
 - An effect marked **Titan servers only** is one TF2 never puts on that item. Others see it on our servers only.
 - In game, `!tf2loadout` picks which saved loadout you wear. The list stays open after a pick, and
   **Make one on titan.tf** opens your loadout page.
+
+### Random weapons, hats and taunts
+
+Any weapon, hat or taunt slot of a class can be **Random**: you get another item in it every time you spawn, and
+the other slots keep theirs. Open the slot on your <SiteLink href="/loadout">loadout page</SiteLink>, choose
+**Random**, then what to pick from:
+
+- **Everything** is all the class can wear in that slot, without tournament medals. A Titan taunt counts only if you own it.
+- **My selection** is the items you tick, up to 40 for a slot and 100 for a class. Each one keeps its own look:
+  paint, Unusual effect, style, Strange Parts and the rest.
+
+Good to know:
+
+- The slot shows how many items it picks from and which one you wear now. In game, `!tf2loadout` shows it too.
+- You do not get the same item twice in a row when there is another one, and never two hats on the same part of the body.
+- With nothing selected, or nothing that fits your other hats, you wear the item the slot had before. The slot says so.
+- In Mann vs. Machine a random weapon stays the same from the first wave, or your first upgrade, until the mission
+  ends. Hats and taunts still change at every spawn.
+- During the random loadout event everyone gets the weapons of the event.
+- **Stop random** puts the item from before back.
+- It is saved with the preset. A saved, shared or copied loadout keeps its random slots.
 
 ### Taunts
 
@@ -320,6 +341,9 @@ in game chat and on the site) or with `!loadout` in game.
   the second slot existed, it was moved to the slot after your name for you.
 
 ## Random item slots
+
+This is about your Titan items. For TF2 items see
+[random weapons, hats and taunts](#random-weapons-hats-and-taunts).
 
 Instead of a specific item, any slot except Title and Medal can be set to **Random Item**. The
 slot picks a random item from your **favourited** items of that type right away (also while you are in game),

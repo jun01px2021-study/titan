@@ -55,17 +55,20 @@ export const keptPicks = (
 		slot,
 	}));
 
-/** Takes the kept weapons out of the slots that these items fill. */
+/** Takes the kept weapons out of the slots that these items or random slots
+ * fill. */
 export const madeRoom = (
 	picks: KeptPicks,
 	cls: WeaponClass,
-	{ items }: PresetChange["payload"]
+	{ items, random = [] }: PresetChange["payload"]
 ): KeptPicks =>
 	picks
 		.filter(
 			({ inventoryId, slot }) =>
 				inventoryId !== null &&
-				items.some((item) => item.slot === keptWeaponSlot(cls.id, slot))
+				[...items, ...random].some(
+					(item) => item.slot === keptWeaponSlot(cls.id, slot)
+				)
 		)
 		.map(({ slot }) => ({ inventoryId: null, slot }));
 
@@ -117,9 +120,9 @@ export function useOpenKit({
 		],
 	});
 
-	return ({ held, kit }) => {
+	return ({ held, kit, random }) => {
 		const next = kit ?? {};
-		const payload = kitPayload(cls.id, held, next);
+		const payload = kitPayload(cls.id, held, next, random);
 		const weapons = queryClient.getQueryData<WeaponLoadout>(WEAPONS_KEY);
 		const picks = weapons ? keptPicks(weapons, cls, preset) : [];
 		const back = keptWith.get(next);

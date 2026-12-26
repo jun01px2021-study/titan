@@ -17,6 +17,7 @@ import {
 	openHref,
 } from "@/components/tf2/loadouts/loadout-payload";
 import { giveLink } from "@/components/tf2/loadouts/share-link";
+import { randomTaunt } from "@/components/tf2/random-slots";
 import { useKitCatalog } from "@/components/tf2/use-kit-catalog";
 import { useLoadoutTeam } from "@/components/tf2/use-loadout-team";
 import { useMe } from "@/hooks/use-me";
@@ -37,7 +38,11 @@ export function SharedLink({
 	const { data: me } = useMe();
 	const [team, setTeam] = useLoadoutTeam(asked.team);
 	const link = { ...asked, team };
-	const { catalog } = useKitCatalog(link.cls, true, hasTaunt(link.kit ?? {}));
+	const { catalog } = useKitCatalog(
+		link.cls,
+		true,
+		hasTaunt(link.kit ?? {}) || randomTaunt(link.random)
+	);
 	const payload = catalog ? loadoutPayload(link, catalog) : null;
 	const name = linkTitle(link);
 	const backTo = loadoutHref(link);

@@ -1,5 +1,5 @@
 // titan-tf2loadout/pure.sp and titan/loadout-off (titantf/titan#1726). The random
-// loadout event is in tf2loadout-random.sp.
+// loadout event is in tf2loadout-random.sp, random slots in tf2loadout-slots.sp.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -10,6 +10,7 @@
 #include "../titan-tf2loadout/counters_pure.sp"
 #include "../titan-tf2loadout/random_data.sp"
 #include "../titan-tf2loadout/random_pure.sp"
+#include "../titan-tf2loadout/slots_pure.sp"
 
 public Plugin myinfo =
 {
@@ -44,6 +45,18 @@ public void OnPluginStart()
 	Tests_Run("random pick", Test_RandomPick);
 	Tests_Run("random health and ammo", Test_RandomShares);
 	Tests_Run("random modes", Test_RandomModes);
+	Tests_Run("random slots: keys", Test_RandomKeys);
+	Tests_Run("random slots: weapon slots", Test_RandomWeaponSlots);
+	Tests_Run("random slots: codes", Test_RandomCodes);
+	Tests_Run("random slots: no repeat", Test_RandomDraw);
+	Tests_Run("random slots: only what fits", Test_RandomFits);
+	Tests_Run("random slots: hats", Test_RandomHats);
+	Tests_Run("random slots: MvM", Test_RandomMvm);
+	Tests_Run("random slots: event and modes", Test_RandomRolls);
+	Tests_Run("random slots: wrench", Test_RandomWrench);
+	Tests_Run("random slots: names", Test_RandomNames);
+	Tests_Run("random slots: plain items", Test_RandomPlain);
+	Tests_Run("random slots: signature", Test_RandomSign);
 	Tests_End();
 }
 
@@ -428,3 +441,4 @@ public void Test_TauntSlots()
 }
 
 #include "tf2loadout-random.sp"
+#include "tf2loadout-slots.sp"

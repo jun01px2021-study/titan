@@ -10,6 +10,7 @@ import { TOUCH_ROW } from "@/components/mvm/touch";
 import { FilmIt } from "@/components/tf2/film-it";
 import { hasTaunt } from "@/components/tf2/loadout-kit";
 import type { LoadoutLink } from "@/components/tf2/loadout-link";
+import { randomTaunt } from "@/components/tf2/random-slots";
 import { LoadoutRandomizer } from "@/components/tf2/randomize/loadout-randomizer";
 import { LOADOUT_PARTS } from "@/components/tf2/randomize/roll-loadout";
 import { FetchLoadout } from "@/components/tf2/steam-loadout/fetch-loadout";
@@ -35,7 +36,11 @@ export function LoadoutTools({
 }) {
 	const open = useOpenKit({ cls, loadout, preset });
 	const kit = loadout.kit ?? {};
-	const { catalog } = useKitCatalog(cls.id, true, hasTaunt(kit));
+	const { catalog } = useKitCatalog(
+		cls.id,
+		true,
+		hasTaunt(kit) || randomTaunt(loadout.random)
+	);
 	const steam = useSteamLoadout({
 		loadout,
 		open,
@@ -56,6 +61,7 @@ export function LoadoutTools({
 			/>
 			<FilmIt
 				className={cn("flex-1 sm:flex-none", TOUCH_ROW)}
+				// A random slot with no normal item has nothing to film.
 				disabled={Object.keys(kit).length === 0}
 				link={loadout}
 			/>

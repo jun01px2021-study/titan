@@ -207,11 +207,11 @@ void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxl
 	int active;
 	int out = Weapons_SlotInHands(client, active);
 	int ownSlots = TitanOwnWeapon_Slots(client);
-	int count = Fetch_Count(client);
+	int count = Worn_Count(client);
 	for (int i = 0; i < count; i++)
 	{
 		Tf2Item item;
-		Fetch_Get(client, i, item);
+		Worn_Get(client, i, item);
 		if (item.classType != view_as<int>(cls) || !Tf2L_IsWeapon(item.slot) || !Tf2L_GivesIn(item.slot, off))
 		{
 			continue;
@@ -300,6 +300,23 @@ static bool Weapons_Dress(int client, int slot, const Tf2Item item)
 	return true;
 }
 
+/** Weapons_Put can make this item. */
+bool Weapons_CanMake(int defindex)
+{
+	char classname[64];
+	return TF2Econ_GetItemClassName(defindex, classname, sizeof(classname)) && Weapons_IsMakeable(classname);
+}
+
+static bool Weapons_IsMakeable(const char[] classname)
+{
+	if (StrContains(classname, "tf_wearable") == 0)
+	{
+		return g_hSDKEquipWearable != null;
+	}
+	return StrContains(classname, "tf_weapon_") == 0 && !StrEqual(classname, "tf_weapon_builder")
+		&& !StrEqual(classname, "tf_weapon_sapper");
+}
+
 /** One item in its slot, in place of what is there. */
 bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 {
@@ -310,15 +327,11 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	}
 	// Changes a name that depends on the class (a shotgun). False only says that this one does not.
 	TF2Econ_TranslateWeaponEntForClass(classname, sizeof(classname), cls);
+	if (!Weapons_IsMakeable(classname))
+	{
+		return false;
+	}
 	bool worn = StrContains(classname, "tf_wearable") == 0;
-	if (worn ? g_hSDKEquipWearable == null : StrContains(classname, "tf_weapon_") != 0)
-	{
-		return false;
-	}
-	if (StrEqual(classname, "tf_weapon_builder") || StrEqual(classname, "tf_weapon_sapper"))
-	{
-		return false;
-	}
 	int own = GetPlayerWeaponSlot(client, slot);
 	bool full = worn || Weapons_IsFull(client, own);
 	int clip = own != -1 && HasEntProp(own, Prop_Send, "m_iClip1") ? GetEntProp(own, Prop_Send, "m_iClip1") : -1;
@@ -352,7 +365,10 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	TF2Attrib_RemoveAll(weapon);
 	Items_SetLook(weapon, item);
 	TitanX1000_Boost(client, weapon);   // #1601
-	TitanMvm_Carry(client, weapon);     // #1647, after the x1000 stats: an upgrade goes on top of them
+	if (TitanMvm_Carry(client, weapon)) // #1647, after the x1000 stats: an upgrade goes on top of them
+	{
+		Worn_OnUpgraded(client);
+	}
 	Items_SetParts(weapon, item);       // #1911, last: only with room for them
 	if (charge > 0.0 && HasEntProp(weapon, Prop_Send, "m_flChargeLevel"))
 	{

@@ -314,7 +314,7 @@ describe("loadout contract", () => {
 
 	test("list rows carry only the preview fields", () => {
 		expect(loadoutContract.previewKeys.toSorted()).toEqual(
-			Object.keys(STOCK_SCOUT_PAYLOAD).toSorted()
+			[...Object.keys(STOCK_SCOUT_PAYLOAD), "random"].toSorted()
 		);
 	});
 });

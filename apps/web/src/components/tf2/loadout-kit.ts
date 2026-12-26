@@ -8,6 +8,7 @@ import {
 	killstreakFor,
 	type LoadoutSlot,
 } from "@hype/contracts/tf2-creations/loadout-item";
+import type { RandomSlotName } from "@hype/contracts/tf2-creations/random";
 import {
 	LOADOUT_SPELLS,
 	type SpellId,
@@ -134,7 +135,7 @@ export function slotKind(
 }
 
 /** The slot as saved loadouts and the item rules name it. */
-export function savedSlot(slot: SlotId): LoadoutSlot {
+export function savedSlot(slot: SlotId): RandomSlotName {
 	if (isTauntSlot(slot)) {
 		return "taunt";
 	}
@@ -238,9 +239,14 @@ export function withItem(
 export const hasTaunt = (kit: Kit): boolean =>
 	TAUNT_SLOTS.some((slot) => kit[slot] !== undefined);
 
-/** The kit with a taunt in another slot; what was there takes its place. */
-export function moveTaunt(kit: Kit, from: TauntSlot, to: TauntSlot): Kit {
-	const next: Kit = { ...kit };
+/** The kit with a taunt in another slot; what was there takes its place. The
+ * random slots move the same way. */
+export function moveTaunt<T>(
+	kit: Partial<Record<SlotId, T>>,
+	from: TauntSlot,
+	to: TauntSlot
+): Partial<Record<SlotId, T>> {
+	const next = { ...kit };
 	for (const [slot, item] of [
 		[from, kit[to]],
 		[to, kit[from]],
@@ -252,20 +258,6 @@ export function moveTaunt(kit: Kit, from: TauntSlot, to: TauntSlot): Kit {
 		}
 	}
 	return next;
-}
-
-/**
- * Where the item of a slot is once the loadout is saved: the account keeps no
- * empty cosmetic slot between two filled ones. An empty cosmetic slot gives
- * the first free one.
- */
-export function settledSlot(kit: Kit, slot: SlotId): SlotId {
-	if (!isCosmeticSlot(slot)) {
-		return slot;
-	}
-	const filled = COSMETIC_SLOTS.filter((id) => kit[id]);
-	const at = filled.indexOf(slot);
-	return COSMETIC_SLOTS[at === -1 ? filled.length : at] ?? slot;
 }
 
 /** Whether two cosmetics would sit on the same part of the body. One that

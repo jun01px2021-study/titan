@@ -214,6 +214,19 @@ function slotProblem(
 	return taken > 0 ? `The ${name} slot is taken` : undefined;
 }
 
+/** What is wrong with an item by itself, wherever it is worn. */
+export function loadoutItemProblems(item: LoadoutItem): string[] {
+	const isWeapon = WEAPON_SLOTS.includes(item.slot);
+	return [
+		!isWeapon && (item.australium || item.festive)
+			? "Only weapons can be Australium or Festive"
+			: undefined,
+		killstreakProblem(item),
+		spellProblem(null, item.slot, item.spells ?? []),
+		partsProblem(item),
+	].filter((problem) => problem !== undefined);
+}
+
 /** Slot and attribute rules that need no catalog. */
 export function findLoadoutItemProblems(
 	items: readonly LoadoutItem[]
@@ -229,21 +242,8 @@ export function findLoadoutItemProblems(
 		if (noRoom) {
 			problems.push({ index, message: noRoom });
 		}
-		const isWeapon = WEAPON_SLOTS.includes(item.slot);
-		if (!isWeapon && (item.australium || item.festive)) {
-			problems.push({
-				index,
-				message: "Only weapons can be Australium or Festive",
-			});
-		}
-		for (const refused of [
-			killstreakProblem(item),
-			spellProblem(null, item.slot, item.spells ?? []),
-			partsProblem(item),
-		]) {
-			if (refused) {
-				problems.push({ index, message: refused });
-			}
+		for (const message of loadoutItemProblems(item)) {
+			problems.push({ index, message });
 		}
 	}
 	return problems;

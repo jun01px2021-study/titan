@@ -8,6 +8,10 @@ import {
 	findLoadoutItemProblems,
 	type LoadoutItem,
 } from "@hype/contracts/tf2-creations/loadout-item";
+import {
+	findRandomProblems,
+	type RandomSlot,
+} from "@hype/contracts/tf2-creations/random";
 import type { ClassCatalog, MercSpec } from "@hype/tf-stage";
 
 import {
@@ -26,6 +30,12 @@ import {
 	MAX_LOADOUT_NAME,
 	writeLoadout,
 } from "../loadout-link";
+import {
+	type RandomSlots,
+	randomPlace,
+	randomSlotAt,
+	settled,
+} from "../random-slots";
 import { isTauntSlot, tauntPlace, tauntSlotAt } from "../taunt-slots";
 
 export type LoadoutPayload = Loadout["Payload"];
@@ -73,29 +83,55 @@ export const sameLook = (a: KitItem, b: KitItem): boolean =>
 const placeOf = (slot: SlotId): Pick<LoadoutItem, "place"> =>
 	isTauntSlot(slot) && slot !== "taunt" ? { place: tauntPlace(slot) } : {};
 
-/** What the account keeps of a class with this kit. */
-export const kitPayload = (
-	cls: LoadoutLink["cls"],
-	held: LoadoutLink["held"],
-	kit: Kit
-): LoadoutPayload => ({
-	class: cls,
-	held,
-	items: SLOT_IDS.flatMap((slot): LoadoutItem[] => {
-		const pick = kit[slot];
-		return pick
+/** The random slots as the account keeps them. */
+const savedRandom = (random: RandomSlots): RandomSlot[] =>
+	SLOT_IDS.flatMap((slot): RandomSlot[] => {
+		const picks = random[slot];
+		return picks
 			? [
 					{
-						defindex: pick.defindex,
+						from: picks.from,
+						items: picks.items.map((item) => ({
+							defindex: item.defindex,
+							slot: savedSlot(slot),
+							...kept(item),
+						})),
 						slot: savedSlot(slot),
-						...placeOf(slot),
-						...kept(pick),
+						...randomPlace(slot),
 					},
 				]
 			: [];
-	}),
-	schemaVersion: 1,
-});
+	});
+
+/** What the account keeps of a class with this kit and these random slots. */
+export function kitPayload(
+	cls: LoadoutLink["cls"],
+	held: LoadoutLink["held"],
+	kit: Kit,
+	random: RandomSlots = {}
+): LoadoutPayload {
+	const dressed = settled({ kit, random });
+	const slots = savedRandom(dressed.random);
+	return {
+		class: cls,
+		held,
+		items: SLOT_IDS.flatMap((slot): LoadoutItem[] => {
+			const pick = dressed.kit[slot];
+			return pick
+				? [
+						{
+							defindex: pick.defindex,
+							slot: savedSlot(slot),
+							...placeOf(slot),
+							...kept(pick),
+						},
+					]
+				: [];
+		}),
+		...(slots.length > 0 ? { random: slots } : {}),
+		schemaVersion: 1,
+	};
+}
 
 /**
  * What the account keeps of a builder loadout. A class that still wears what
@@ -110,18 +146,22 @@ export function loadoutPayload(
 		loadout.kit ?? starterKit(catalog, loadout.cls),
 		loadout.effect
 	);
-	return kitPayload(loadout.cls, loadout.held, kit);
+	return kitPayload(loadout.cls, loadout.held, kit, loadout.random);
 }
 
 /** The first thing the item rules refuse in a payload, in words; null when
  * it can be sent. */
 export function payloadProblem(payload: LoadoutPayload): string | null {
-	return findLoadoutItemProblems(payload.items)[0]?.message ?? null;
+	const [problem] = [
+		...findLoadoutItemProblems(payload.items),
+		...findRandomProblems(payload.random ?? []),
+	];
+	return problem?.message ?? null;
 }
 
 /** The builder's slot of a saved item: `free` are the cosmetic slots nothing
  * is in yet, and a cosmetic takes the first of them. */
-export function slotOf(
+function slotOf(
 	{ place, slot }: Pick<LoadoutItem, "place" | "slot">,
 	free: SlotId[] = [...COSMETIC_SLOTS]
 ): SlotId | undefined {
@@ -131,6 +171,24 @@ export function slotOf(
 	return slot === "cosmetic"
 		? free.shift()
 		: SLOT_IDS.find((id) => id === slot);
+}
+
+/** The random slots of a saved loadout, by the builder's slots. */
+function payloadRandom({ random = [] }: LoadoutPayload): RandomSlots {
+	const slots: RandomSlots = {};
+	for (const entry of random) {
+		const slot = randomSlotAt(entry);
+		if (slot) {
+			slots[slot] = {
+				from: entry.from,
+				items: entry.items.map((item) => ({
+					defindex: item.defindex,
+					...kept(item),
+				})),
+			};
+		}
+	}
+	return slots;
 }
 
 /**
@@ -149,12 +207,14 @@ export function payloadLoadout(
 			kit[slot] = { defindex: item.defindex, ...kept(item) };
 		}
 	}
+	const random = payloadRandom(payload);
 	return {
 		cls: payload.class,
 		effect: "",
 		held: payload.held,
 		kit,
 		name: name.slice(0, MAX_LOADOUT_NAME),
+		...(Object.keys(random).length > 0 ? { random } : {}),
 	};
 }
 

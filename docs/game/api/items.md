@@ -535,6 +535,95 @@ Result:
 }
 ```
 
+### `items.loadout.worn`
+
+What the random slots of a player's TF2 loadout gave them at their last spawn, for the loadout page. Sent after a spawn, at most about every 10 seconds, and only for a loadout with random slots. `pick` is the item's number in the site's item picker. The last one per class is kept.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `progress` | no | – | player | 1 | 10/min per player | 30 d, payload 24 h | titan-tf2loadout |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "classType": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
+    "items": {
+      "maxItems": 15,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "australium": {
+            "type": "boolean"
+          },
+          "pick": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "place": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "slot": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary",
+              "melee",
+              "pda2",
+              "cosmetic",
+              "taunt"
+            ]
+          }
+        },
+        "required": [
+          "australium",
+          "pick",
+          "place",
+          "slot"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[0-9A-Za-z]{10}$"
+    }
+  },
+  "required": [
+    "classType",
+    "items",
+    "slug"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "saved": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "saved"
+  ]
+}
+```
+
 ### `items.pet.feed`
 
 Feed one owned pet with one owned food, which is used up. The food fills it by its own value, half as much again when it is the favourite of the species, up to 100. A full pet is refused (`PET_FULL`) and the food is kept.

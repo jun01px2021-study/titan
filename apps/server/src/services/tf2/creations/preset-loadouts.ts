@@ -11,6 +11,7 @@ import {
 	loadoutContract,
 } from "@hype/contracts/tf2-creations/loadout";
 import type { PresetChange } from "@hype/contracts/tf2-creations/preset-changes";
+import { wearsAnything } from "@hype/contracts/tf2-creations/random";
 import { WEAPON_CLASSES } from "@hype/contracts/weapon-loadout";
 import {
 	Tf2ActiveLoadoutModel,
@@ -35,6 +36,7 @@ import {
 	wornLoadouts,
 } from "./active";
 import { isDraft, sameItems } from "./drafts";
+import { randomNow } from "./random-now";
 import type { CreationService } from "./service";
 import { withoutLostTaunts } from "./titan-taunts";
 
@@ -91,14 +93,21 @@ export async function presetLoadouts(
 				]
 			: [];
 	});
-	const payloads = await withoutLostTaunts(
-		userId,
-		rows.map(({ payload }) => payload)
-	);
-	return rows.map((row, at) => ({
-		...row,
-		payload: payloads[at] ?? row.payload,
-	}));
+	const [payloads, nowOf] = await Promise.all([
+		withoutLostTaunts(
+			userId,
+			rows.map(({ payload }) => payload)
+		),
+		randomNow(userId, rows),
+	]);
+	return rows.map((row, at) => {
+		const now = nowOf(row);
+		return {
+			...row,
+			...(now && { now }),
+			payload: payloads[at] ?? row.payload,
+		};
+	});
 }
 
 /** "Scout A": the loadout a first pick in preset A makes. */
@@ -186,7 +195,7 @@ async function storeItems(
 		);
 	}
 	const news = all.filter(
-		(change) => !change.own && (change.worn || change.payload.items.length > 0)
+		(change) => !change.own && (change.worn || wearsAnything(change.payload))
 	);
 	const added = await service.addDrafts(
 		userId,

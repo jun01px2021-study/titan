@@ -26,15 +26,21 @@
 // Modes with their own weapons and matches give the hats and the taunt, but no
 // weapons: the same list as for weapons kept from MvM (titan/loadout-off).
 //
+// A slot can be random (#2285): the player gets another item there at every
+// spawn, from everything the class can wear or from their own selection. In MvM
+// a random weapon stays from the first wave or upgrade on.
+//
 // The random loadout event (titan_tf2loadout_random, !randomloadout, #212) gives
 // everyone of a class the same random weapons, and new ones every minute.
 //
 // Modules (titan-tf2loadout/*.sp): pure (rules, tested), fetch (the loadouts of
-// each player, from the site), items (making one item), weapons, hats, give
-// (after a spawn or resupply), counts (what Strange weapons count; kills and
+// each player, from the site; fetch_random their random slots), items (making
+// one item), weapons, hats, worn (what a player gets: chosen and random items;
+// slots_pure its rules, worn_tell who hears of it), give (after a spawn or
+// resupply), counts (what Strange weapons count; kills and
 // parts: when a Strange Part counts; counters: what an item counts by itself,
 // counters_pure its rules, events when it does), menu
-// (!tf2loadout, also in !loadout), random (the event; random_players for one
+// (!tf2loadout, also in !loadout; menu_random the random slots), random (the event; random_players for one
 // player, random_pure its rules, random_data its weapons). The taunt is played
 // by titan-cosmetics (taunt_loadout.sp), which asks here.
 #pragma semicolon 1
@@ -88,6 +94,7 @@ native int FF2_GetBossIndex(int client);
 #include "titan-tf2loadout/counters_pure.sp"
 #include "titan-tf2loadout/random_data.sp"
 #include "titan-tf2loadout/random_pure.sp"
+#include "titan-tf2loadout/slots_pure.sp"
 
 ConVar g_cvEnabled;
 bool g_bApi;
@@ -96,6 +103,7 @@ bool g_bEcon;
 GlobalForward g_hOnGiven;
 
 #include "titan-tf2loadout/fetch.sp"
+#include "titan-tf2loadout/fetch_random.sp"
 #include "titan-tf2loadout/items.sp"
 #include "titan-tf2loadout/weapons.sp"
 #include "titan-tf2loadout/counts.sp"
@@ -104,10 +112,13 @@ GlobalForward g_hOnGiven;
 #include "titan-tf2loadout/counters.sp"
 #include "titan-tf2loadout/events.sp"
 #include "titan-tf2loadout/hats.sp"
+#include "titan-tf2loadout/worn.sp"
 #include "titan-tf2loadout/give.sp"
+#include "titan-tf2loadout/worn_tell.sp"
 #include "titan-tf2loadout/random.sp"
 #include "titan-tf2loadout/random_players.sp"
 #include "titan-tf2loadout/menu.sp"
+#include "titan-tf2loadout/menu_random.sp"
 
 public Plugin myinfo =
 {
@@ -151,6 +162,8 @@ public void OnPluginStart()
 	g_bEcon = LibraryExists("tf_econ_data");
 	LogMessage("titan-tf2loadout: menu sweep, the list stays open after a pick, a row opens the builder");
 	LogMessage("titan-tf2loadout: taunt effects from our own list (#2041)");
+	LogMessage("titan-tf2loadout: random slots, a new item at every spawn (#2285)");
+	Worn_Start();
 	Fetch_Start();
 	Items_Start();
 	Counts_Start();
@@ -258,6 +271,16 @@ public void OnEntityCreated(int entity, const char[] classname)
 public void OnEntityDestroyed(int entity)
 {
 	Parts_OnEntityDestroyed(entity);
+}
+
+/** An upgrade bought at the station of MvM: random weapons stay as they are from then on (#2285). */
+public void OnClientCommandKeyValues_Post(int client, KeyValues kv)
+{
+	char section[32];
+	if (Tf2L_IsHuman(client) && kv.GetSectionName(section, sizeof(section)) && StrEqual(section, "MVM_Upgrade", false))
+	{
+		Worn_OnUpgraded(client);
+	}
 }
 
 /** A player on the server, not a bot or SourceTV. */

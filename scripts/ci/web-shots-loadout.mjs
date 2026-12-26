@@ -4,7 +4,9 @@
 // painted hat with spells that the Scout wears too. "refetch" first. Saves are
 // answered here and never reach titan.tf. The set "loadout-backbling" puts a
 // Backbling (#332) on each preset too: six plain ones, a painted Lantern on the
-// seventh and none on the last.
+// seventh and none on the last. The set "loadout-random" has random slots
+// (#2285): one with the item it gave last, one of the player's own selection,
+// one with nothing selected, and a random hat and taunt.
 
 const LOADOUTS = "/api/tf2/creations/loadouts";
 const PRESETS = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -39,8 +41,32 @@ const START = [
 	payload("scout", [{ defindex: 13, slot: "primary" }, HAT]),
 ];
 
+const own = (slot, items, place) => ({ from: "own", items, place, slot });
+const all = (slot, place) => ({ from: "all", items: [], place, slot });
+const primary = (defindex) => ({ defindex, slot: "primary" });
+const cap = (paint) => ({ defindex: 378, paint, slot: "cosmetic" });
+const RANDOM = [
+	{
+		...payload("soldier", [LAUNCHER, HAT]),
+		random: [
+			own("primary", [LAUNCHER, primary(127), primary(228), primary(414)]),
+			all("secondary"),
+			own("melee", []),
+			all("cosmetic", 1),
+			own("cosmetic", [cap(0x7d_40_71), { ...HAT, paint: 0xe7_b5_3b }], 2),
+			all("taunt", 1),
+		],
+	},
+];
+/** What the random slots gave at the last spawn. */
+const NOW = [
+	{ defindex: 228, slot: "primary" },
+	{ defindex: 442, slot: "secondary" },
+	{ defindex: 378, place: 2, slot: "cosmetic" },
+];
+
 /** `function`, name, quality and paint. */
-export const BACKS = [
+const BACKS = [
 	["great_sword", "Great Sword", "Legendary"],
 	["gargoyle", "Gargoyle", "Epic"],
 	["jack_o_lantern", "Jack-o'-lantern", "Rare"],
@@ -79,11 +105,12 @@ const backSlot = ([slug, name, quality, spec]) => ({
 const PRESET = /^\/api\/tf2\/creations\/loadouts\/active\/presets\/(\d)$/;
 const CHANGES = /^\/api\/tf2\/creations\/loadouts\/active\/presets$/;
 
-/** The set for one signed-in test player, with `backs` on the presets. */
-export const loadout =
-	(viewer, backs = []) =>
+/** The set for one signed-in test player, with `backs` on the presets, `start`
+ * on the first one and `now` in its random slots. */
+const loadout =
+	(viewer, { backs = [], now, start = START } = {}) =>
 	() => {
-		const worn = new Map([[0, new Map(START.map((p) => [p.class, p]))]]);
+		const worn = new Map([[0, new Map(start.map((p) => [p.class, p]))]]);
 		const wear = (preset, items) => {
 			const classes = worn.get(preset) ?? new Map();
 			worn.set(preset, classes.set(items.class, items));
@@ -92,6 +119,7 @@ export const loadout =
 			[...(worn.get(preset)?.values() ?? [])].map((items, at) => ({
 				class: items.class,
 				name: "TEST DATA",
+				...(items.random && now ? { now } : {}),
 				payload: items,
 				slug: `testdata${preset}${at}`,
 			}));
@@ -156,3 +184,10 @@ export const loadout =
 			],
 		};
 	};
+
+/** The sets by name. */
+export const loadoutSets = (viewer) => ({
+	loadout: loadout(viewer),
+	"loadout-backbling": loadout(viewer, { backs: BACKS }),
+	"loadout-random": loadout(viewer, { now: NOW, start: RANDOM }),
+});

@@ -176,7 +176,10 @@ describe("PATCH /loadouts/:slug", () => {
 		);
 		await expectError(
 			await call("PATCH", `/${saved.slug}`, owner, {
-				body: { name: "Renamed", padding: "x".repeat(17 * 1024) },
+				body: {
+					name: "Renamed",
+					padding: "x".repeat(loadoutContract.limits.maxRequestBytes),
+				},
 			}),
 			413,
 			"PAYLOAD_TOO_LARGE"

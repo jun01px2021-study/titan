@@ -3,6 +3,7 @@
 // cosmetics that don't sit on the same part of the body, paint only on what
 // takes paint and an Unusual effect only on a hat. No React here.
 
+import { isMedal } from "@hype/contracts/tf2-items/pool";
 import type { OwnedItem } from "@hype/contracts/tf2-trading";
 import {
 	type CatalogEntry,
@@ -132,8 +133,6 @@ export function fitKit(catalog: ClassCatalog, kit: Kit): Kit {
 
 const isHat = ({ r }: CatalogEntry): boolean =>
 	r?.[0] !== undefined && HATS.has(r[0]);
-
-const isMedal = ({ r }: CatalogEntry): boolean => r?.includes("medal") ?? false;
 
 /** A copy the player owns, as a pick with its own paint, skin and effect. */
 function ownPick({ spec }: OwnedItem): KitItem {

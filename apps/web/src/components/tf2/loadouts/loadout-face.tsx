@@ -24,8 +24,14 @@ import { useLite } from "@/hooks/use-lite";
 import { classTitle } from "../classes";
 import { kitEntry } from "../gold-items";
 import { cardName, wornTone } from "../item-quality";
-import { SLOTS } from "../loadout-kit";
+import {
+	isCosmeticSlot,
+	type KitItem,
+	SLOTS,
+	type SlotId,
+} from "../loadout-kit";
 import { BACKDROP } from "../merc-poster";
+import { RandomTile } from "../random-tile";
 import { strangeLook } from "../strange-pick";
 import { useKitCatalog } from "../use-kit-catalog";
 import { useLookNames } from "../use-look-names";
@@ -34,8 +40,8 @@ import { wornLook } from "../worn-look";
 import {
 	type LoadoutPayload,
 	openHref,
+	payloadLoadout,
 	payloadMerc,
-	slotOf,
 } from "./loadout-payload";
 import { PORTRAIT_HEIGHT, PORTRAIT_WIDTH, portraitOf } from "./portraits";
 
@@ -47,9 +53,22 @@ const BIG_TILES = 9;
 const SEEN_MARGIN = "240px";
 
 /** "Primary", "Taunt 3"; a cosmetic says what it is by itself. */
-function slotName(item: LoadoutPayload["items"][number]): string | undefined {
-	const slot = slotOf(item, []);
-	return SLOTS.find(({ id }) => id === slot)?.name;
+const slotName = (slot: SlotId): string | undefined =>
+	isCosmeticSlot(slot) ? undefined : SLOTS.find(({ id }) => id === slot)?.name;
+
+/** A tile of the card: an item, or a slot that is random (#2285). */
+interface Shown {
+	id: SlotId;
+	item: KitItem | undefined;
+}
+
+/** The slots in use, in order. */
+function shownOf(payload: LoadoutPayload): Shown[] {
+	const { kit, random = {} } = payloadLoadout(payload, "");
+	return SLOTS.filter(({ id }) => kit?.[id] || random[id]).map(({ id }) => ({
+		id,
+		item: random[id] ? undefined : kit?.[id],
+	}));
 }
 
 /** True once the element has come near the view; it stays true after. */
@@ -145,33 +164,37 @@ function LoadoutItems({
 	payload: LoadoutPayload;
 	tileClassName?: string;
 }) {
-	const namesOf = useLookNames(catalog ? payload.items : []);
+	const shown = shownOf(payload);
+	const namesOf = useLookNames(catalog ? shown.map(({ item }) => item) : []);
 	return (
 		<div className={className}>
 			<LoadingPart label="Loading the items" loading={catalog === null}>
 				<span
 					className={cn(
 						"grid gap-1",
-						payload.items.length > WORN_SLOTS ? "grid-cols-7" : "grid-cols-6",
+						shown.length > WORN_SLOTS ? "grid-cols-7" : "grid-cols-6",
 						gridClassName
 					)}
 				>
-					{payload.items.map((item) => {
+					{shown.map(({ id, item }) => {
+						if (!item) {
+							return <RandomTile key={id} small />;
+						}
 						const entry = catalog ? kitEntry(catalog, item) : undefined;
 						if (catalog && !entry?.i) {
 							return null;
 						}
-						const names = namesOf(item.slot, item);
+						const names = namesOf(id, item);
 						return entry?.i ? (
 							<Tf2ItemTile
 								className={cn("p-0.5", tileClassName)}
 								figure={wornFigure(catalog, item)}
 								icon={names.picture ?? entry.i}
-								key={item.defindex}
-								look={wornLook(item, names, strangeLook(item.slot, item))}
+								key={id}
+								look={wornLook(item, names, strangeLook(id, item))}
 								name={cardName(item, entry.n, names.skin)}
 								paint={item.paint}
-								slot={slotName(item)}
+								slot={slotName(id)}
 								small
 								tone={wornTone(item)}
 							/>
@@ -179,7 +202,7 @@ function LoadoutItems({
 							// Measured while the icons are read: a block per tile.
 							<span
 								className="aspect-square rounded-md"
-								key={item.defindex}
+								key={id}
 								{...SKULLET_BLOCK}
 							/>
 						);
@@ -249,7 +272,7 @@ export function LoadoutFace({
 							catalog={catalog}
 							className="absolute inset-x-3 bottom-3"
 							gridClassName={
-								payload.items.length > BIG_TILES
+								shownOf(payload).length > BIG_TILES
 									? "grid-cols-4 gap-1"
 									: "grid-cols-3 gap-1.5"
 							}

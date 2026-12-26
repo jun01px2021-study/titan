@@ -113,9 +113,9 @@ async function checkItem(
 	data: LoadoutItemData,
 	payload: LoadoutPayload,
 	item: LoadoutItem,
-	index: number
+	path: string
 ): Promise<Issue[]> {
-	const at = (field: string) => `items.${index}.${field}`;
+	const at = (field: string) => `${path}.${field}`;
 	const { defindex, skin, unusual, wear } = item;
 	const wrong = await itemIssue(data, payload.class, item);
 	if (wrong?.field === "defindex") {
@@ -154,8 +154,17 @@ export async function checkLoadoutAgainstCatalog(
 	data: LoadoutItemData,
 	payload: LoadoutPayload
 ): Promise<Issue[]> {
+	const worn = payload.items.map(
+		(item, index) => [item, `items.${index}`] as const
+	);
+	// What a random slot picks from follows the same rules (#2285).
+	const selected = (payload.random ?? []).flatMap(({ items }, at) =>
+		items.map((item, index) => [item, `random.${at}.items.${index}`] as const)
+	);
 	const perItem = await Promise.all(
-		payload.items.map((item, index) => checkItem(data, payload, item, index))
+		[...worn, ...selected].map(([item, path]) =>
+			checkItem(data, payload, item, path)
+		)
 	);
 	return perItem.flat();
 }

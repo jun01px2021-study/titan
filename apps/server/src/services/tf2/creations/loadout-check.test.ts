@@ -63,7 +63,11 @@ const ALL_FILES: Record<string, unknown> = {
 	[UNUSUALS_FILE]: UNUSUALS,
 };
 
-function check(items: Item[], files = ALL_FILES) {
+function check(
+	items: Item[],
+	files = ALL_FILES,
+	random?: Loadout["Payload"]["random"]
+) {
 	const source = {
 		configured: true,
 		load: (name: string) =>
@@ -73,9 +77,41 @@ function check(items: Item[], files = ALL_FILES) {
 	};
 	return checkLoadoutAgainstCatalog(
 		{ catalog: createClassItems(source), looks: createLookData(source) },
-		{ class: "scout", held: "primary", items, schemaVersion: 1 }
+		{
+			class: "scout",
+			held: "primary",
+			items,
+			...(random && { random }),
+			schemaVersion: 1,
+		}
 	);
 }
+
+test("what a random slot picks from is checked like a worn item", async () => {
+	expect(
+		await check([{ defindex: 13, slot: "primary" }], ALL_FILES, [
+			{ from: "all", items: [], slot: "melee" },
+			{
+				from: "own",
+				items: [
+					{ defindex: 13, skin: 3, slot: "primary", wear: 1 },
+					{ defindex: 126, slot: "primary" },
+					{ defindex: 999, slot: "primary" },
+				],
+				slot: "primary",
+			},
+		])
+	).toEqual([
+		{
+			message: "This item goes in the cosmetic slot",
+			path: "random.1.items.1.slot",
+		},
+		{
+			message: "Item 999 is not in the scout catalog",
+			path: "random.1.items.2.defindex",
+		},
+	]);
+});
 
 describe("skins, wears and effects of a saved loadout", () => {
 	test("a skinned unusual weapon, an unusual hat and an unusual taunt pass", async () => {

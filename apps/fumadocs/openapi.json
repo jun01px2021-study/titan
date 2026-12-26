@@ -26976,9 +26976,58 @@
 														}
 													},
 													"name": {"type":"string"},
+													"pools": {"type":"array","items":{"type":"object","properties":{"defindexes":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"slot":{"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}},"required":["defindexes","slot"],"additionalProperties":false}},
+													"random": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"everything": {"type":"boolean"},
+																"items": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"australium": {"type":"boolean"},
+																			"counters": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["count","type"],"additionalProperties":false}},
+																			"defindex": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"festive": {"type":"boolean"},
+																			"keptWeapon": {"type":"boolean"},
+																			"kills": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"killstreak": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"killstreaker": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"paint": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"paint2": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"parts": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["count","type"],"additionalProperties":false}},
+																			"place": {"type":"integer","minimum":0,"maximum":8},
+																			"quality": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"sheen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																			"spells": {"type":"array","items":{"type":"object","properties":{"attribute":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"value":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["attribute","value"],"additionalProperties":false}},
+																			"style": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"titanTaunt": {"type":"string","maxLength":24},
+																			"unusual": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"wear": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"pick": {"type":"integer","minimum":0,"maximum":1000000}
+																		},
+																		"required": ["australium","counters","defindex","festive","keptWeapon","kills","killstreak","killstreaker","paint","paint2","parts","place","quality","sheen","skin","slot","spells","style","titanTaunt","unusual","wear","pick"],
+																		"additionalProperties": false
+																	}
+																},
+																"keptWeapon": {"type":"boolean"},
+																"normal": {"type":"integer","minimum":-1,"maximum":9007199254740991},
+																"place": {"type":"integer","minimum":0,"maximum":8},
+																"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+															},
+															"required": ["count","everything","items","keptWeapon","normal","place","slot"],
+															"additionalProperties": false
+														}
+													},
 													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"}
 												},
-												"required": ["classType","items","name","slug"],
+												"required": ["classType","items","name","pools","random","slug"],
 												"additionalProperties": false
 											}
 										}
@@ -26994,7 +27043,7 @@
 				},
 				"tags": ["game"],
 				"summary": "TF2 loadouts the player wears",
-				"description": "The TF2 loadout the player wears on each class in their active loadout preset, looks only. Every item has every field: 0 or false is none, for `quality` and `style` -1. `counters` are what a Strange item counts by itself, the main one first: Buildings Sapped (24) on a Sapper, Kills (0) on most weapons; that one gives its rank. `kills` is a Strange weapon's count. `parts` are its Strange Parts: what each counts, by TF2's number (39 is Robots Destroyed), and how many so far. `keptWeapon` marks a slot where a kept MvM weapon wins. `place` is the number of a taunt's slot, 1 to 8, and 0 for the rest. `titanTaunt` names a Titan taunt; its `defindex` is then the Kazotsky Kick, for a server that can't show it. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
+				"description": "The TF2 loadout the player wears on each class in their active loadout preset, looks only. Every item has every field: 0 or false is none, for `quality` and `style` -1. `counters` are what a Strange item counts by itself, the main one first: Buildings Sapped (24) on a Sapper, Kills (0) on most weapons; that one gives its rank. `kills` is a Strange weapon's count. `parts` are its Strange Parts: what each counts, by TF2's number (39 is Robots Destroyed), and how many so far. `keptWeapon` marks a slot where a kept MvM weapon wins. `place` is the number of a taunt's slot, 1 to 8, and 0 for the rest. `titanTaunt` names a Titan taunt; its `defindex` is then the Kazotsky Kick, for a server that can't show it. `random` are the slots that get another item at every spawn: the game picks one of their `items`, or with `everything` also a plain item by its number in `pools`; `normal` is the place in `items` of the item to give when nothing fits, -1 for the player's own. `enabled` false: loadouts are off on every server, give nothing. Read it again when the `loadout` section changes. The player must be on the calling server.",
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
@@ -27405,9 +27454,58 @@
 														}
 													},
 													"name": {"type":"string"},
+													"pools": {"type":"array","items":{"type":"object","properties":{"defindexes":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"slot":{"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}},"required":["defindexes","slot"],"additionalProperties":false}},
+													"random": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"everything": {"type":"boolean"},
+																"items": {
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"australium": {"type":"boolean"},
+																			"counters": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["count","type"],"additionalProperties":false}},
+																			"defindex": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"festive": {"type":"boolean"},
+																			"keptWeapon": {"type":"boolean"},
+																			"kills": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"killstreak": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"killstreaker": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"paint": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"paint2": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"parts": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["count","type"],"additionalProperties":false}},
+																			"place": {"type":"integer","minimum":0,"maximum":8},
+																			"quality": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"sheen": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																			"spells": {"type":"array","items":{"type":"object","properties":{"attribute":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"value":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["attribute","value"],"additionalProperties":false}},
+																			"style": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"titanTaunt": {"type":"string","maxLength":24},
+																			"unusual": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"wear": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"pick": {"type":"integer","minimum":0,"maximum":1000000}
+																		},
+																		"required": ["australium","counters","defindex","festive","keptWeapon","kills","killstreak","killstreaker","paint","paint2","parts","place","quality","sheen","skin","slot","spells","style","titanTaunt","unusual","wear","pick"],
+																		"additionalProperties": false
+																	}
+																},
+																"keptWeapon": {"type":"boolean"},
+																"normal": {"type":"integer","minimum":-1,"maximum":9007199254740991},
+																"place": {"type":"integer","minimum":0,"maximum":8},
+																"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+															},
+															"required": ["count","everything","items","keptWeapon","normal","place","slot"],
+															"additionalProperties": false
+														}
+													},
 													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"}
 												},
-												"required": ["classType","items","name","slug"],
+												"required": ["classType","items","name","pools","random","slug"],
 												"additionalProperties": false
 											}
 										}
@@ -63117,6 +63215,47 @@
 																	"additionalProperties": false
 																}
 															},
+															"random": {
+																"maxItems": 15,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"from": {"type":"string","enum":["all","own"]},
+																		"items": {
+																			"maxItems": 40,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"place": {"type":"integer","minimum":1,"maximum":8},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																	},
+																	"required": ["from","items","slot"],
+																	"additionalProperties": false
+																}
+															},
 															"schemaVersion": {"type":"number","const":1}
 														},
 														"required": ["class","held","items","schemaVersion"],
@@ -63193,6 +63332,47 @@
 														"additionalProperties": false
 													}
 												},
+												"random": {
+													"maxItems": 15,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"from": {"type":"string","enum":["all","own"]},
+															"items": {
+																"maxItems": 40,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"australium": {"type":"boolean"},
+																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																		"place": {"type":"integer","minimum":2,"maximum":8},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																		"style": {"type":"integer","minimum":0,"maximum":64},
+																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
+																	},
+																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"place": {"type":"integer","minimum":1,"maximum":8},
+															"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+														},
+														"required": ["from","items","slot"],
+														"additionalProperties": false
+													}
+												},
 												"schemaVersion": {"type":"number","const":1}
 											},
 											"required": ["class","held","items","schemaVersion"],
@@ -63251,6 +63431,47 @@
 														"wear": {"type":"number","enum":[1,2,3,4,5]}
 													},
 													"required": ["defindex","slot"],
+													"additionalProperties": false
+												}
+											},
+											"random": {
+												"maxItems": 15,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"from": {"type":"string","enum":["all","own"]},
+														"items": {
+															"maxItems": 40,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"australium": {"type":"boolean"},
+																	"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																	"festive": {"type":"boolean"},
+																	"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																	"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																	"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																	"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																	"place": {"type":"integer","minimum":2,"maximum":8},
+																	"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																	"sheen": {"type":"integer","minimum":1,"maximum":7},
+																	"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																	"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																	"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																	"style": {"type":"integer","minimum":0,"maximum":64},
+																	"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																	"wear": {"type":"number","enum":[1,2,3,4,5]}
+																},
+																"required": ["defindex","slot"],
+																"additionalProperties": false
+															}
+														},
+														"place": {"type":"integer","minimum":1,"maximum":8},
+														"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+													},
+													"required": ["from","items","slot"],
 													"additionalProperties": false
 												}
 											},
@@ -63333,6 +63554,47 @@
 														"additionalProperties": false
 													}
 												},
+												"random": {
+													"maxItems": 15,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"from": {"type":"string","enum":["all","own"]},
+															"items": {
+																"maxItems": 40,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"australium": {"type":"boolean"},
+																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																		"place": {"type":"integer","minimum":2,"maximum":8},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																		"style": {"type":"integer","minimum":0,"maximum":64},
+																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
+																	},
+																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"place": {"type":"integer","minimum":1,"maximum":8},
+															"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+														},
+														"required": ["from","items","slot"],
+														"additionalProperties": false
+													}
+												},
 												"schemaVersion": {"type":"number","const":1}
 											},
 											"required": ["class","held","items","schemaVersion"],
@@ -63405,6 +63667,47 @@
 														"additionalProperties": false
 													}
 												},
+												"random": {
+													"maxItems": 15,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"from": {"type":"string","enum":["all","own"]},
+															"items": {
+																"maxItems": 40,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"australium": {"type":"boolean"},
+																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																		"place": {"type":"integer","minimum":2,"maximum":8},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																		"style": {"type":"integer","minimum":0,"maximum":64},
+																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
+																	},
+																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"place": {"type":"integer","minimum":1,"maximum":8},
+															"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+														},
+														"required": ["from","items","slot"],
+														"additionalProperties": false
+													}
+												},
 												"schemaVersion": {"type":"number","const":1}
 											},
 											"required": ["class","held","items","schemaVersion"],
@@ -63464,6 +63767,47 @@
 														"wear": {"type":"number","enum":[1,2,3,4,5]}
 													},
 													"required": ["defindex","slot"],
+													"additionalProperties": false
+												}
+											},
+											"random": {
+												"maxItems": 15,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"from": {"type":"string","enum":["all","own"]},
+														"items": {
+															"maxItems": 40,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"australium": {"type":"boolean"},
+																	"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																	"festive": {"type":"boolean"},
+																	"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																	"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																	"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																	"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																	"place": {"type":"integer","minimum":2,"maximum":8},
+																	"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																	"sheen": {"type":"integer","minimum":1,"maximum":7},
+																	"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																	"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																	"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																	"style": {"type":"integer","minimum":0,"maximum":64},
+																	"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																	"wear": {"type":"number","enum":[1,2,3,4,5]}
+																},
+																"required": ["defindex","slot"],
+																"additionalProperties": false
+															}
+														},
+														"place": {"type":"integer","minimum":1,"maximum":8},
+														"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+													},
+													"required": ["from","items","slot"],
 													"additionalProperties": false
 												}
 											},
@@ -63533,6 +63877,47 @@
 															"wear": {"type":"number","enum":[1,2,3,4,5]}
 														},
 														"required": ["defindex","slot"],
+														"additionalProperties": false
+													}
+												},
+												"random": {
+													"maxItems": 15,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"from": {"type":"string","enum":["all","own"]},
+															"items": {
+																"maxItems": 40,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"australium": {"type":"boolean"},
+																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																		"place": {"type":"integer","minimum":2,"maximum":8},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																		"style": {"type":"integer","minimum":0,"maximum":64},
+																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
+																	},
+																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"place": {"type":"integer","minimum":1,"maximum":8},
+															"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+														},
+														"required": ["from","items","slot"],
 														"additionalProperties": false
 													}
 												},
@@ -63663,6 +64048,7 @@
 																"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
 																"name": {"type":"string","minLength":1,"maxLength":80},
 																"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+																"now": {"type":"array","items":{"type":"object","properties":{"place":{"type":"integer","minimum":1,"maximum":8},"slot":{"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]},"australium":{"type":"boolean"},"defindex":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["slot","defindex"],"additionalProperties":false}},
 																"payload": {
 																	"type": "object",
 																	"properties": {
@@ -63692,6 +64078,47 @@
 																					"wear": {"type":"number","enum":[1,2,3,4,5]}
 																				},
 																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"random": {
+																			"maxItems": 15,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"from": {"type":"string","enum":["all","own"]},
+																					"items": {
+																						"maxItems": 40,
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"australium": {"type":"boolean"},
+																								"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																								"festive": {"type":"boolean"},
+																								"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																								"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																								"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																								"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																								"place": {"type":"integer","minimum":2,"maximum":8},
+																								"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																								"sheen": {"type":"integer","minimum":1,"maximum":7},
+																								"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																								"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																								"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																								"style": {"type":"integer","minimum":0,"maximum":64},
+																								"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																								"wear": {"type":"number","enum":[1,2,3,4,5]}
+																							},
+																							"required": ["defindex","slot"],
+																							"additionalProperties": false
+																						}
+																					},
+																					"place": {"type":"integer","minimum":1,"maximum":8},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																				},
+																				"required": ["from","items","slot"],
 																				"additionalProperties": false
 																			}
 																		},
@@ -63777,6 +64204,47 @@
 																"additionalProperties": false
 															}
 														},
+														"random": {
+															"maxItems": 15,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"from": {"type":"string","enum":["all","own"]},
+																	"items": {
+																		"maxItems": 40,
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"australium": {"type":"boolean"},
+																				"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																				"festive": {"type":"boolean"},
+																				"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																				"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																				"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																				"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																				"place": {"type":"integer","minimum":2,"maximum":8},
+																				"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																				"sheen": {"type":"integer","minimum":1,"maximum":7},
+																				"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																				"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																				"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																				"style": {"type":"integer","minimum":0,"maximum":64},
+																				"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																				"wear": {"type":"number","enum":[1,2,3,4,5]}
+																			},
+																			"required": ["defindex","slot"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"place": {"type":"integer","minimum":1,"maximum":8},
+																	"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																},
+																"required": ["from","items","slot"],
+																"additionalProperties": false
+															}
+														},
 														"schemaVersion": {"type":"number","const":1}
 													},
 													"required": ["class","held","items","schemaVersion"],
@@ -63819,6 +64287,7 @@
 													"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
 													"name": {"type":"string","minLength":1,"maxLength":80},
 													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+													"now": {"type":"array","items":{"type":"object","properties":{"place":{"type":"integer","minimum":1,"maximum":8},"slot":{"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]},"australium":{"type":"boolean"},"defindex":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["slot","defindex"],"additionalProperties":false}},
 													"payload": {
 														"type": "object",
 														"properties": {
@@ -63848,6 +64317,47 @@
 																		"wear": {"type":"number","enum":[1,2,3,4,5]}
 																	},
 																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"random": {
+																"maxItems": 15,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"from": {"type":"string","enum":["all","own"]},
+																		"items": {
+																			"maxItems": 40,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"place": {"type":"integer","minimum":1,"maximum":8},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																	},
+																	"required": ["from","items","slot"],
 																	"additionalProperties": false
 																}
 															},
@@ -63896,6 +64406,7 @@
 													"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
 													"name": {"type":"string","minLength":1,"maxLength":80},
 													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+													"now": {"type":"array","items":{"type":"object","properties":{"place":{"type":"integer","minimum":1,"maximum":8},"slot":{"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]},"australium":{"type":"boolean"},"defindex":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["slot","defindex"],"additionalProperties":false}},
 													"payload": {
 														"type": "object",
 														"properties": {
@@ -63925,6 +64436,47 @@
 																		"wear": {"type":"number","enum":[1,2,3,4,5]}
 																	},
 																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"random": {
+																"maxItems": 15,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"from": {"type":"string","enum":["all","own"]},
+																		"items": {
+																			"maxItems": 40,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"place": {"type":"integer","minimum":1,"maximum":8},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																	},
+																	"required": ["from","items","slot"],
 																	"additionalProperties": false
 																}
 															},
@@ -63992,6 +64544,47 @@
 											"additionalProperties": false
 										}
 									},
+									"random": {
+										"maxItems": 15,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"from": {"type":"string","enum":["all","own"]},
+												"items": {
+													"maxItems": 40,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"australium": {"type":"boolean"},
+															"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+															"festive": {"type":"boolean"},
+															"killstreak": {"type":"integer","minimum":1,"maximum":3},
+															"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+															"paint": {"type":"integer","minimum":0,"maximum":16777215},
+															"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+															"place": {"type":"integer","minimum":2,"maximum":8},
+															"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+															"sheen": {"type":"integer","minimum":1,"maximum":7},
+															"skin": {"type":"integer","minimum":0,"maximum":1000000},
+															"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+															"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+															"style": {"type":"integer","minimum":0,"maximum":64},
+															"unusual": {"type":"integer","minimum":1,"maximum":100000},
+															"wear": {"type":"number","enum":[1,2,3,4,5]}
+														},
+														"required": ["defindex","slot"],
+														"additionalProperties": false
+													}
+												},
+												"place": {"type":"integer","minimum":1,"maximum":8},
+												"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+											},
+											"required": ["from","items","slot"],
+											"additionalProperties": false
+										}
+									},
 									"schemaVersion": {"type":"number","const":1}
 								},
 								"required": ["class","held","items","schemaVersion"],
@@ -64024,6 +64617,7 @@
 													"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
 													"name": {"type":"string","minLength":1,"maxLength":80},
 													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+													"now": {"type":"array","items":{"type":"object","properties":{"place":{"type":"integer","minimum":1,"maximum":8},"slot":{"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]},"australium":{"type":"boolean"},"defindex":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["slot","defindex"],"additionalProperties":false}},
 													"payload": {
 														"type": "object",
 														"properties": {
@@ -64053,6 +64647,47 @@
 																		"wear": {"type":"number","enum":[1,2,3,4,5]}
 																	},
 																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"random": {
+																"maxItems": 15,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"from": {"type":"string","enum":["all","own"]},
+																		"items": {
+																			"maxItems": 40,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"place": {"type":"integer","minimum":1,"maximum":8},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																	},
+																	"required": ["from","items","slot"],
 																	"additionalProperties": false
 																}
 															},
@@ -64136,6 +64771,47 @@
 																		"additionalProperties": false
 																	}
 																},
+																"random": {
+																	"maxItems": 15,
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"from": {"type":"string","enum":["all","own"]},
+																			"items": {
+																				"maxItems": 40,
+																				"type": "array",
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"australium": {"type":"boolean"},
+																						"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																						"festive": {"type":"boolean"},
+																						"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																						"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																						"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																						"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																						"place": {"type":"integer","minimum":2,"maximum":8},
+																						"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																						"sheen": {"type":"integer","minimum":1,"maximum":7},
+																						"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																						"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																						"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																						"style": {"type":"integer","minimum":0,"maximum":64},
+																						"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																						"wear": {"type":"number","enum":[1,2,3,4,5]}
+																					},
+																					"required": ["defindex","slot"],
+																					"additionalProperties": false
+																				}
+																			},
+																			"place": {"type":"integer","minimum":1,"maximum":8},
+																			"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																		},
+																		"required": ["from","items","slot"],
+																		"additionalProperties": false
+																	}
+																},
 																"schemaVersion": {"type":"number","const":1}
 															},
 															"required": ["class","held","items","schemaVersion"],
@@ -64214,6 +64890,47 @@
 																		"wear": {"type":"number","enum":[1,2,3,4,5]}
 																	},
 																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"random": {
+																"maxItems": 15,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"from": {"type":"string","enum":["all","own"]},
+																		"items": {
+																			"maxItems": 40,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"place": {"type":"integer","minimum":1,"maximum":8},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																	},
+																	"required": ["from","items","slot"],
 																	"additionalProperties": false
 																}
 															},
@@ -64299,6 +65016,47 @@
 																		"wear": {"type":"number","enum":[1,2,3,4,5]}
 																	},
 																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"random": {
+																"maxItems": 15,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"from": {"type":"string","enum":["all","own"]},
+																		"items": {
+																			"maxItems": 40,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"place": {"type":"integer","minimum":1,"maximum":8},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																	},
+																	"required": ["from","items","slot"],
 																	"additionalProperties": false
 																}
 															},
@@ -64867,6 +65625,47 @@
 																				"additionalProperties": false
 																			}
 																		},
+																		"random": {
+																			"maxItems": 15,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"from": {"type":"string","enum":["all","own"]},
+																					"items": {
+																						"maxItems": 40,
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"australium": {"type":"boolean"},
+																								"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																								"festive": {"type":"boolean"},
+																								"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																								"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																								"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																								"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																								"place": {"type":"integer","minimum":2,"maximum":8},
+																								"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																								"sheen": {"type":"integer","minimum":1,"maximum":7},
+																								"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																								"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																								"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																								"style": {"type":"integer","minimum":0,"maximum":64},
+																								"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																								"wear": {"type":"number","enum":[1,2,3,4,5]}
+																							},
+																							"required": ["defindex","slot"],
+																							"additionalProperties": false
+																						}
+																					},
+																					"place": {"type":"integer","minimum":1,"maximum":8},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																				},
+																				"required": ["from","items","slot"],
+																				"additionalProperties": false
+																			}
+																		},
 																		"schemaVersion": {"type":"number","const":1}
 																	},
 																	"required": ["class","held","items","schemaVersion"],
@@ -64956,6 +65755,47 @@
 																	"additionalProperties": false
 																}
 															},
+															"random": {
+																"maxItems": 15,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"from": {"type":"string","enum":["all","own"]},
+																		"items": {
+																			"maxItems": 40,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"place": {"type":"integer","minimum":1,"maximum":8},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																	},
+																	"required": ["from","items","slot"],
+																	"additionalProperties": false
+																}
+															},
 															"schemaVersion": {"type":"number","const":1}
 														},
 														"required": ["class","held","items","schemaVersion"],
@@ -65027,6 +65867,47 @@
 																	"wear": {"type":"number","enum":[1,2,3,4,5]}
 																},
 																"required": ["defindex","slot"],
+																"additionalProperties": false
+															}
+														},
+														"random": {
+															"maxItems": 15,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"from": {"type":"string","enum":["all","own"]},
+																	"items": {
+																		"maxItems": 40,
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"australium": {"type":"boolean"},
+																				"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																				"festive": {"type":"boolean"},
+																				"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																				"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																				"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																				"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																				"place": {"type":"integer","minimum":2,"maximum":8},
+																				"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																				"sheen": {"type":"integer","minimum":1,"maximum":7},
+																				"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																				"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																				"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																				"style": {"type":"integer","minimum":0,"maximum":64},
+																				"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																				"wear": {"type":"number","enum":[1,2,3,4,5]}
+																			},
+																			"required": ["defindex","slot"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"place": {"type":"integer","minimum":1,"maximum":8},
+																	"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																},
+																"required": ["from","items","slot"],
 																"additionalProperties": false
 															}
 														},
@@ -65122,6 +66003,47 @@
 																	"additionalProperties": false
 																}
 															},
+															"random": {
+																"maxItems": 15,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"from": {"type":"string","enum":["all","own"]},
+																		"items": {
+																			"maxItems": 40,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"place": {"type":"integer","minimum":1,"maximum":8},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																	},
+																	"required": ["from","items","slot"],
+																	"additionalProperties": false
+																}
+															},
 															"schemaVersion": {"type":"number","const":1}
 														},
 														"required": ["class","held","items","schemaVersion"],
@@ -65207,6 +66129,47 @@
 																	"additionalProperties": false
 																}
 															},
+															"random": {
+																"maxItems": 15,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"from": {"type":"string","enum":["all","own"]},
+																		"items": {
+																			"maxItems": 40,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"place": {"type":"integer","minimum":1,"maximum":8},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																	},
+																	"required": ["from","items","slot"],
+																	"additionalProperties": false
+																}
+															},
 															"schemaVersion": {"type":"number","const":1}
 														},
 														"required": ["class","held","items","schemaVersion"],
@@ -65279,6 +66242,47 @@
 																	"wear": {"type":"number","enum":[1,2,3,4,5]}
 																},
 																"required": ["defindex","slot"],
+																"additionalProperties": false
+															}
+														},
+														"random": {
+															"maxItems": 15,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"from": {"type":"string","enum":["all","own"]},
+																	"items": {
+																		"maxItems": 40,
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"australium": {"type":"boolean"},
+																				"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																				"festive": {"type":"boolean"},
+																				"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																				"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																				"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																				"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																				"place": {"type":"integer","minimum":2,"maximum":8},
+																				"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																				"sheen": {"type":"integer","minimum":1,"maximum":7},
+																				"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																				"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																				"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																				"style": {"type":"integer","minimum":0,"maximum":64},
+																				"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																				"wear": {"type":"number","enum":[1,2,3,4,5]}
+																			},
+																			"required": ["defindex","slot"],
+																			"additionalProperties": false
+																		}
+																	},
+																	"place": {"type":"integer","minimum":1,"maximum":8},
+																	"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																},
+																"required": ["from","items","slot"],
 																"additionalProperties": false
 															}
 														},
@@ -65361,6 +66365,47 @@
 																		"wear": {"type":"number","enum":[1,2,3,4,5]}
 																	},
 																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"random": {
+																"maxItems": 15,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"from": {"type":"string","enum":["all","own"]},
+																		"items": {
+																			"maxItems": 40,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"place": {"type":"integer","minimum":1,"maximum":8},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																	},
+																	"required": ["from","items","slot"],
 																	"additionalProperties": false
 																}
 															},
@@ -65487,6 +66532,47 @@
 																				"additionalProperties": false
 																			}
 																		},
+																		"random": {
+																			"maxItems": 15,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"from": {"type":"string","enum":["all","own"]},
+																					"items": {
+																						"maxItems": 40,
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"australium": {"type":"boolean"},
+																								"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																								"festive": {"type":"boolean"},
+																								"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																								"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																								"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																								"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																								"place": {"type":"integer","minimum":2,"maximum":8},
+																								"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																								"sheen": {"type":"integer","minimum":1,"maximum":7},
+																								"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																								"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																								"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																								"style": {"type":"integer","minimum":0,"maximum":64},
+																								"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																								"wear": {"type":"number","enum":[1,2,3,4,5]}
+																							},
+																							"required": ["defindex","slot"],
+																							"additionalProperties": false
+																						}
+																					},
+																					"place": {"type":"integer","minimum":1,"maximum":8},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																				},
+																				"required": ["from","items","slot"],
+																				"additionalProperties": false
+																			}
+																		},
 																		"schemaVersion": {"type":"number","const":1}
 																	},
 																	"required": ["class","held","items","schemaVersion"],
@@ -65582,6 +66668,47 @@
 																					"wear": {"type":"number","enum":[1,2,3,4,5]}
 																				},
 																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"random": {
+																			"maxItems": 15,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"from": {"type":"string","enum":["all","own"]},
+																					"items": {
+																						"maxItems": 40,
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"australium": {"type":"boolean"},
+																								"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																								"festive": {"type":"boolean"},
+																								"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																								"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																								"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																								"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																								"place": {"type":"integer","minimum":2,"maximum":8},
+																								"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																								"sheen": {"type":"integer","minimum":1,"maximum":7},
+																								"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																								"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																								"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																								"style": {"type":"integer","minimum":0,"maximum":64},
+																								"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																								"wear": {"type":"number","enum":[1,2,3,4,5]}
+																							},
+																							"required": ["defindex","slot"],
+																							"additionalProperties": false
+																						}
+																					},
+																					"place": {"type":"integer","minimum":1,"maximum":8},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda2","cosmetic","taunt"]}
+																				},
+																				"required": ["from","items","slot"],
 																				"additionalProperties": false
 																			}
 																		},

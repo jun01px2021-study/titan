@@ -35,6 +35,7 @@ import {
 	kitPayload,
 	sameLook,
 } from "@/components/tf2/loadouts/loadout-payload";
+import { type Dressed, withoutRandom } from "@/components/tf2/random-slots";
 import {
 	isTauntSlot,
 	TAUNT_SLOTS,
@@ -151,34 +152,56 @@ const slotWith = (kit: Kit, item: KitItem): SlotId | undefined =>
 		return worn !== undefined && sameGun(worn, item);
 	});
 
+/** The items the player picked for good. What a random slot holds is only for
+ * when it has nothing to pick (#2285). */
+function fixedKit({ kit, random }: ClassWear): Kit {
+	const fixed: Kit = { ...kit };
+	for (const slot of SLOT_IDS) {
+		if (random[slot]) {
+			delete fixed[slot];
+		}
+	}
+	return fixed;
+}
+
+const isFree = ({ kit, random }: ClassWear, slot: SlotId): boolean =>
+	!(kit[slot] || random[slot]);
+
 const keptAt = ({ kept }: ClassWear, slot: SlotId) =>
 	isWeaponSlot(slot) ? kept[slot] : undefined;
 
 /** The three cosmetic slots are taken, none of them by this item. */
-const isFull = ({ kit }: ClassWear, { item, slot }: Fit): boolean =>
+const isFull = (wear: ClassWear, { item, slot }: Fit): boolean =>
 	slot === "cosmetic" &&
-	COSMETIC_SLOTS.every((id) => kit[id]) &&
-	slotWith(kit, item) === undefined;
+	!COSMETIC_SLOTS.some((id) => isFree(wear, id)) &&
+	slotWith(fixedKit(wear), item) === undefined;
 
 /** The cosmetic that makes room: the one on the same part of the body, else
- * the last. */
-function crowded(kit: Kit, item: KitItem, catalog: ClassCatalog): SlotId {
+ * the last that is not random. */
+function crowded(
+	wear: ClassWear,
+	item: KitItem,
+	catalog: ClassCatalog
+): SlotId {
+	const kit = fixedKit(wear);
 	const entry = kitEntry(catalog, item);
 	return (
 		COSMETIC_SLOTS.find((slot) => {
 			const worn = kit[slot] && kitEntry(catalog, kit[slot]);
 			// One that does not say where it sits says nothing here.
 			return worn?.r?.length && entry?.r?.length && clash(worn, entry);
-		}) ?? "cosmetic3"
+		}) ??
+		COSMETIC_SLOTS.findLast((slot) => kit[slot]) ??
+		"cosmetic3"
 	);
 }
 
 /** Where a taunt goes: the slot it is in already, else the same number, else
  * a free one. With none free it takes the place of the same number. */
-function tauntTarget(kit: Kit, { item, taunt = "taunt" }: Fit): SlotId {
+function tauntTarget(wear: ClassWear, { item, taunt = "taunt" }: Fit): SlotId {
 	return (
-		slotWith(kit, item) ??
-		[taunt, ...TAUNT_SLOTS].find((slot) => !kit[slot]) ??
+		slotWith(fixedKit(wear), item) ??
+		[taunt, ...TAUNT_SLOTS].find((slot) => isFree(wear, slot)) ??
 		taunt
 	);
 }
@@ -190,30 +213,33 @@ function targetOf(
 	wanted: SlotId | undefined
 ): SlotId {
 	if (fit.slot === "taunt") {
-		return tauntTarget(wear.kit, fit);
+		return tauntTarget(wear, fit);
 	}
 	if (fit.slot !== "cosmetic") {
 		return fit.slot;
 	}
 	return (
-		slotWith(wear.kit, fit.item) ??
-		COSMETIC_SLOTS.find((slot) => !wear.kit[slot]) ??
+		slotWith(fixedKit(wear), fit.item) ??
+		COSMETIC_SLOTS.find((slot) => isFree(wear, slot)) ??
 		wanted ??
-		crowded(wear.kit, fit.item, catalog)
+		crowded(wear, fit.item, catalog)
 	);
 }
 
-/** The class with another kit; `slot` loses the weapon kept there. */
-function swapTo(wear: ClassWear, next: Kit, slot?: SlotId): Swap {
-	const { cls, held, kit, preset } = wear;
+/** The class with other items; `slot` loses the weapon kept there. */
+function swapTo(wear: ClassWear, next: Dressed, slot?: SlotId): Swap {
+	const { cls, held, preset } = wear;
 	const hand = slot && keptAt(wear, slot);
-	const change = (of: Kit, inventoryId: string | null): PresetChange => ({
+	const change = (
+		{ kit, random }: Dressed,
+		inventoryId: string | null
+	): PresetChange => ({
 		...(hand ? { kept: [{ inventoryId, slot: hand.place }] } : {}),
-		payload: kitPayload(cls, held, of),
+		payload: kitPayload(cls, held, kit, random),
 		preset,
 	});
 	return {
-		back: change(kit, hand?.inventoryId ?? null),
+		back: change(wear, hand?.inventoryId ?? null),
 		change: change(next, null),
 	};
 }
@@ -247,21 +273,30 @@ function stepFor(
 	wanted: SlotId | undefined
 ): Step {
 	const slot = targetOf(wear, fit, catalog, wanted);
-	const before = wear.kit[slot];
+	const isRandom = wear.random[slot] !== undefined;
+	const before = isRandom ? undefined : wear.kit[slot];
 	const kept = keptAt(wear, slot);
-	const state = stateOf(before, fit.item, kept !== undefined);
+	const state = stateOf(before, fit.item, isRandom || kept !== undefined);
+	const old = isRandom ? "the random items" : outName(catalog, before);
 	return {
 		cls: wear.cls,
 		full: isFull(wear, fit),
-		kit: wear.kit,
+		kit: fixedKit(wear),
 		preset: wear.preset,
 		slot,
 		state,
 		...(state === "replaces" && {
-			out: kept?.name ?? outName(catalog, before) ?? "another item",
+			out: kept?.name ?? old ?? "another item",
 		}),
 		...(state !== "has" && {
-			swap: swapTo(wear, withItem(wear.kit, slot, fit.item), slot),
+			swap: swapTo(
+				wear,
+				{
+					kit: withItem(wear.kit, slot, fit.item),
+					random: withoutRandom(wear.random, slot),
+				},
+				slot
+			),
 		}),
 	};
 }
@@ -291,15 +326,19 @@ export const swapsOf = (steps: readonly Step[]): Swap[] =>
 /** Takes the item off every one of these classes that wears it. */
 export const offSwaps = (wears: readonly ClassWear[], item: KitItem): Swap[] =>
 	wears.flatMap((wear) => {
-		const slot = slotWith(wear.kit, item);
-		return slot ? [swapTo(wear, withItem(wear.kit, slot, undefined))] : [];
+		const slot = slotWith(fixedKit(wear), item);
+		const { kit, random } = wear;
+		return slot
+			? [swapTo(wear, { kit: withItem(kit, slot, undefined), random })]
+			: [];
 	});
 
 /** Gives the item the same look on every other class that wears it. */
 export const lookSwaps = (wears: readonly ClassWear[], item: KitItem): Swap[] =>
 	wears.flatMap((wear) => {
-		const slot = slotWith(wear.kit, item);
-		const worn = slot && wear.kit[slot];
+		const { kit, random } = wear;
+		const slot = slotWith(fixedKit(wear), item);
+		const worn = slot && kit[slot];
 		const kind = slot && slotFor(slot, savedSlot(slot));
 		if (!(slot && worn && kind)) {
 			return [];
@@ -307,7 +346,7 @@ export const lookSwaps = (wears: readonly ClassWear[], item: KitItem): Swap[] =>
 		const next = madeFor(wear.cls, kind, { ...item, defindex: worn.defindex });
 		return sameLook(worn, next)
 			? []
-			: [swapTo(wear, withItem(wear.kit, slot, next))];
+			: [swapTo(wear, { kit: withItem(kit, slot, next), random })];
 	});
 
 /** The classes that wear the item in game: a weapon kept in MvM hides the one
@@ -318,7 +357,7 @@ export const wearersOf = (
 ): TfClass[] =>
 	wears
 		.filter((wear) => {
-			const slot = slotWith(wear.kit, item);
+			const slot = slotWith(fixedKit(wear), item);
 			return slot !== undefined && !keptAt(wear, slot);
 		})
 		.map(({ cls }) => cls);
@@ -329,7 +368,8 @@ export function othersIn(
 	cls: TfClass
 ): Partial<Record<SlotId, TfClass[]>> {
 	const others = wears.filter((wear) => wear.cls !== cls);
-	const kit = wears.find((wear) => wear.cls === cls)?.kit ?? {};
+	const own = wears.find((wear) => wear.cls === cls);
+	const kit = own ? fixedKit(own) : {};
 	const shown: Partial<Record<SlotId, TfClass[]>> = {};
 	for (const slot of SLOT_IDS) {
 		const item = kit[slot];

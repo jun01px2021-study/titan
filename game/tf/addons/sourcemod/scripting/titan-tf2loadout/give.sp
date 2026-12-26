@@ -3,7 +3,7 @@
 // (weapons.sp, hats.sp). The delay is between titan-robotweapons (0.15 s) and
 // titan-legends (0.2 s), which is the order of the weapons in a slot. The
 // player's loadout is looked up here each time, so a change on titan.tf counts
-// from the next resupply.
+// from the next resupply. What a random slot (#2285) has is in worn.sp.
 
 #define TF2L_GIVE_DELAY 0.17
 /** Longest list of given items in the log. */
@@ -34,8 +34,10 @@ void Give_Reset()
 	for (int client = 0; client <= MaxClients; client++)
 	{
 		s_hTimer[client] = null;
+		Worn_ForgetTell(client, true);
 		Give_Forget(client);
 	}
+	Worn_Reset();
 	s_bToldEcon = false;
 }
 
@@ -43,13 +45,17 @@ void Give_Forget(int client)
 {
 	delete s_hTimer[client];
 	s_sLogged[client][0] = '\0';
+	Worn_ForgetTell(client);
+	Worn_Forget(client);
 	Weapons_Forget(client);
 	Hats_Forget(client);
 }
 
 public void Give_OnSpawn(Event event, const char[] name, bool dontBroadcast)
 {
-	s_sLogged[GetClientOfUserId(event.GetInt("userid"))][0] = '\0';
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	s_sLogged[client][0] = '\0';
+	Worn_OnSpawn(client);
 }
 
 public void Give_OnInventory(Event event, const char[] name, bool dontBroadcast)
@@ -62,7 +68,12 @@ public void Give_OnInventory(Event event, const char[] name, bool dontBroadcast)
 /** titan-mvm refunded the player's upgrades: our weapons again, new ones without them. */
 public void TitanMvm_OnUpgradesRefunded(int client)
 {
-	if (Tf2L_IsHuman(client) && Weapons_HasAny(client))
+	if (!Tf2L_IsHuman(client))
+	{
+		return;
+	}
+	Worn_OnRefunded(client);
+	if (Weapons_HasAny(client))
 	{
 		Give_Schedule(client, false);
 	}
@@ -140,6 +151,7 @@ public Action Timer_Give(Handle timer, any userId)
 	{
 		Hats_Give(client, cls, list, sizeof(list));
 	}
+	Worn_Tell(client, loadout);
 	if (list[0] == '\0')
 	{
 		return Plugin_Stop;
@@ -170,6 +182,7 @@ static void Give_Random(int client)
 	if (s_bOwn[client] && Tf2L_Ready() && Fetch_Loadout(client, view_as<int>(cls), loadout))
 	{
 		Hats_Give(client, cls, list, sizeof(list));
+		Worn_Tell(client, loadout);
 	}
 	if (list[0] != '\0')
 	{
@@ -236,13 +249,13 @@ bool Give_Taunt(int client, int slot, Tf2Item item, char[] effect, int maxlen)
 	{
 		return false;
 	}
-	int count = Fetch_Count(client);
+	int count = Worn_Count(client);
 	for (int i = 0; i < count; i++)
 	{
-		Fetch_Get(client, i, item);
-		// 11: TF2's first taunt slot. -1 is a taunt this class can not do.
+		Worn_Get(client, i, item);
+		// -1 is a taunt this class can not do.
 		if (!Tf2L_IsTauntAt(item, loadout.classType, slot)
-			|| TF2Econ_GetItemLoadoutSlot(item.defindex, view_as<TFClassType>(item.classType)) < 11)
+			|| TF2Econ_GetItemLoadoutSlot(item.defindex, view_as<TFClassType>(item.classType)) < TF2L_TAUNT_SLOT)
 		{
 			continue;
 		}
@@ -266,11 +279,11 @@ int Give_WeaponSlots(int client)
 		return 0;
 	}
 	int slots = 0;
-	int count = Fetch_Count(client);
+	int count = Worn_Count(client);
 	for (int i = 0; i < count; i++)
 	{
 		Tf2Item item;
-		Fetch_Get(client, i, item);
+		Worn_Get(client, i, item);
 		if (item.classType == loadout.classType && Tf2L_IsWeapon(item.slot) && Tf2L_GivesIn(item.slot, off))
 		{
 			slots |= Tf2L_SlotBit(Tf2L_WeaponSlot(item.classType,

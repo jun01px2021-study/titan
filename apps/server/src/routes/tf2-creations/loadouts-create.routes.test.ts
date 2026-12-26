@@ -180,7 +180,10 @@ describe("POST /loadouts", () => {
 	test("a body over the kind's byte limit is 413", async () => {
 		const owner = await makeUser();
 		const res = await call("POST", "", owner, {
-			body: { ...loadoutInput(), padding: "x".repeat(17 * 1024) },
+			body: {
+				...loadoutInput(),
+				padding: "x".repeat(loadoutContract.limits.maxRequestBytes),
+			},
 		});
 		await expectError(res, 413, "PAYLOAD_TOO_LARGE");
 	});

@@ -11,7 +11,6 @@ import type { ClassCatalog } from "@hype/tf-stage";
 
 import {
 	isWeaponSlot,
-	type Kit,
 	type KitItem,
 	type SlotId,
 	withItem,
@@ -21,6 +20,11 @@ import {
 	usePresetLoadouts,
 	useSavePresetLoadout,
 } from "@/components/tf2/loadouts/use-preset-loadouts";
+import {
+	type Dressed,
+	type SlotRandom,
+	withoutRandom,
+} from "@/components/tf2/random-slots";
 
 import { keptIn, wornBy } from "./class-wear";
 import { useSetWeapon } from "./use-weapon-loadout";
@@ -34,21 +38,16 @@ export function useClassKit(
 	const worn = usePresetLoadouts(preset);
 	const saveKit = useSavePresetLoadout(preset);
 	const saveKept = useSetWeapon();
-	const { held, kit } = wornBy(worn.data, cls.id);
-	const save = (catalog: ClassCatalog, next: Kit, inHand = held) => {
+	const { held, kit, random } = wornBy(worn.data, cls.id);
+	const save = (catalog: ClassCatalog, next: Dressed, inHand = held) => {
 		const payload = loadoutPayload(
-			{ cls: cls.id, effect: "", held: inHand, kit: next, name: "" },
+			{ cls: cls.id, effect: "", held: inHand, name: "", ...next },
 			catalog
 		);
 		saveKit.mutate({ payload, preset });
 	};
-	/** Puts an item in a slot, or empties it. A kept weapon there makes room:
-	 * it would go first in game. */
-	const put = (
-		catalog: ClassCatalog,
-		slot: SlotId,
-		pick: KitItem | undefined
-	): Kit => {
+	/** A kept weapon makes room: it would go first in game. */
+	const freeKept = (slot: SlotId) => {
 		const { inUse, place } = keptIn(kept, cls, preset, slot);
 		if (inUse && place !== null) {
 			saveKept.mutate({
@@ -58,12 +57,37 @@ export function useClassKit(
 				slot: place,
 			});
 		}
-		if (pick === kit[slot]) {
-			return kit;
+	};
+	/** Puts an item in a slot, or empties it. The slot is no longer random. */
+	const put = (
+		catalog: ClassCatalog,
+		slot: SlotId,
+		pick: KitItem | undefined
+	): Dressed => {
+		freeKept(slot);
+		if (pick === kit[slot] && !random[slot]) {
+			return { kit, random };
 		}
-		const next = withItem(kit, slot, pick);
+		const next = {
+			kit: withItem(kit, slot, pick),
+			random: withoutRandom(random, slot),
+		};
 		save(catalog, next, pick && isWeaponSlot(slot) ? slot : held);
 		return next;
 	};
-	return { held, kit, put, save, worn };
+	/** Makes a slot random, or gives it its normal item again. */
+	const setRandom = (
+		catalog: ClassCatalog,
+		slot: SlotId,
+		picks: SlotRandom | undefined
+	): Dressed => {
+		if (picks) {
+			freeKept(slot);
+		}
+		const rest = withoutRandom(random, slot);
+		const next = { kit, random: picks ? { ...rest, [slot]: picks } : rest };
+		save(catalog, next);
+		return next;
+	};
+	return { held, kit, put, random, save, setRandom, worn };
 }

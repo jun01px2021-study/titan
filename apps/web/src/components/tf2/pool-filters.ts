@@ -5,6 +5,7 @@
 
 import { titanTauntOf } from "@hype/contracts/taunts";
 import { ALWAYS_GOLD } from "@hype/contracts/tf2-items/gold";
+import { isMedal } from "@hype/contracts/tf2-items/pool";
 import type { CatalogEntry, ItemPick } from "@hype/tf-stage";
 
 import type { slotKind } from "./loadout-kit";
@@ -85,9 +86,6 @@ const MEDAL = "medal";
 export const partOf = (region: string): string =>
 	PARTS.find(([regions]) => regions.test(region))?.[1] ?? "body";
 
-const isMedal = ({ entry }: PoolItem): boolean =>
-	entry.r?.includes(MEDAL) ?? false;
-
 function classesOf({ c = EVERY_CLASS }: CatalogEntry): string {
 	if (c === 1) {
 		return "own";
@@ -101,7 +99,7 @@ function originsOf(item: PoolItem): string[] {
 		...(e ? [e] : []),
 		...(d ? ["crate"] : []),
 		...(h ? ["holiday"] : []),
-		...(isMedal(item) ? [MEDAL] : []),
+		...(isMedal(item.entry) ? [MEDAL] : []),
 	];
 }
 
@@ -147,7 +145,7 @@ function passes(
 	marks: PickMarks,
 	but?: PoolMenu | PoolSwitch
 ): boolean {
-	if (but !== "origin" && isMedal(item) && !medalsShow(filters)) {
+	if (but !== "origin" && isMedal(item.entry) && !medalsShow(filters)) {
 		return false;
 	}
 	return (
@@ -190,7 +188,7 @@ export const poolSize = (
 ): number =>
 	medalsShow(filters)
 		? pool.length
-		: pool.filter((item) => !isMedal(item)).length;
+		: pool.filter(({ entry }) => !isMedal(entry)).length;
 
 export const filterPool = (
 	pool: readonly PoolItem[],
@@ -207,7 +205,7 @@ export const hiddenMedals = (
 	medalsShow(filters) || filters.origin
 		? 0
 		: pool.filter(
-				(item) => isMedal(item) && passes(item, filters, marks, "origin")
+				(item) => isMedal(item.entry) && passes(item, filters, marks, "origin")
 			).length;
 
 interface PoolOffer {
@@ -226,7 +224,7 @@ export function offerOf(
 	filters: PoolFilters,
 	marks: PickMarks
 ): PoolOffer {
-	const plain = pool.filter((item) => !isMedal(item));
+	const plain = pool.filter(({ entry }) => !isMedal(entry));
 	const tellsApart = (test: (item: PoolItem) => boolean) =>
 		!plain.every(test) || plain.length === 0;
 	const menus = Object.fromEntries(

@@ -5,6 +5,7 @@
 // next spawn: the saved loadouts of the TF2 builder, no second kind.
 
 import type { PresetLoadouts } from "@hype/contracts/tf2-creations/index";
+import { randomSlotKey } from "@hype/contracts/tf2-creations/random";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { instantView, useInstantSave } from "@/lib/instant-save";
@@ -32,12 +33,15 @@ interface PresetChange {
 
 /** The preset with other items on one class. A class that wore nothing has no
  * name or link until the server gives it one, and a saved loadout stays as it
- * is until Save changes. */
+ * is until Save changes. What the game gave last stands in the slots that are
+ * still random. */
 export function withPayload(
 	data: PresetLoadouts,
 	{ payload }: Pick<PresetChange, "payload">
 ): PresetLoadouts {
 	const before = data.loadouts.find((row) => row.class === payload.class);
+	const random = new Set(payload.random?.map(randomSlotKey));
+	const now = before?.now?.filter((one) => random.has(randomSlotKey(one)));
 	return {
 		...data,
 		loadouts: [
@@ -45,6 +49,7 @@ export function withPayload(
 			{
 				class: payload.class,
 				name: before?.name ?? "",
+				...(now && now.length > 0 ? { now } : {}),
 				slug: before?.slug ?? "",
 				payload,
 				saved: before?.saved ? { ...before.saved, changed: true } : null,

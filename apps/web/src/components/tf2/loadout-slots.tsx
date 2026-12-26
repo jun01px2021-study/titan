@@ -3,7 +3,8 @@
 // The slots of a class: three weapons and three cosmetics, and under them its
 // eight taunts. Pressing a slot opens it in the backpack; pressing a weapon
 // slot also puts that weapon in the merc's hands. An empty slot is the
-// player's own item in game; an empty taunt slot plays nothing.
+// player's own item in game; an empty taunt slot plays nothing. A random slot
+// shows what the game put there last (#2285).
 
 import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { ClassCatalog, TeamId, TfClass } from "@hype/tf-stage";
@@ -24,6 +25,8 @@ import { classTitle } from "./classes";
 import { kitEntry } from "./gold-items";
 import { cardName, wornName, wornTone } from "./item-quality";
 import type { Kit, KitItem, SlotId } from "./loadout-kit";
+import { type RandomView, type RandomViews, randomNote } from "./random-slots";
+import { NO_ROLL, RandomBadge, RandomNote, RandomTile } from "./random-tile";
 import { rankedName, strangeLook } from "./strange-pick";
 import { isTauntSlot } from "./taunt-slots";
 import { useLookNames } from "./use-look-names";
@@ -100,10 +103,13 @@ interface SlotsProps {
 	counts?: WeaponCounts;
 	/** The weapon slot in the merc's hands. */
 	held: SlotId;
+	/** With what the game put in a random slot last (shownKit). */
 	kit: Kit;
 	/** They have half a page: two rows of each at every width. */
 	narrow?: boolean;
 	onOpen: (slot: SlotId) => void;
+	/** The slots set to Random. */
+	random?: RandomViews;
 	/** The slots his class has (slotsFor). */
 	slots: readonly Slot[];
 	standIns?: Readonly<Partial<Record<SlotId, SlotStandIn>>>;
@@ -143,6 +149,7 @@ function SlotGrid({
 	label,
 	narrow = false,
 	onOpen,
+	random = {},
 	slots,
 	standIns = {},
 	team,
@@ -166,7 +173,8 @@ function SlotGrid({
 					name={name}
 					onOpen={() => onOpen(id)}
 					open={id === at}
-					pick={kit[id]}
+					pick={pickShown(kit[id], random[id])}
+					random={random[id]}
 					slot={id}
 					standIn={standIns[id]}
 					team={team}
@@ -224,6 +232,37 @@ const nameColor = (pick: KitItem | undefined) =>
 			}
 		: undefined;
 
+/** What a slot shows: a random one nothing until the game picked, and its
+ * normal item while it has nothing to pick. */
+const pickShown = (item: KitItem | undefined, random?: RandomView) =>
+	random && !random.problem ? random.now : item;
+
+/** What a slot with nothing to show is called. */
+function emptyWords(slot: SlotId, random: RandomView | undefined) {
+	if (random && !random.problem) {
+		return NO_ROLL;
+	}
+	return isTauntSlot(slot) ? NO_TAUNT : NO_PICK;
+}
+
+/** A slot for screen readers: its item, and what else its tile shows. */
+const slotWords = (
+	words: string,
+	{
+		held,
+		others,
+		random,
+	}: { held: boolean; others: string; random: RandomView | undefined }
+): string =>
+	[
+		words,
+		held ? "in hand" : "",
+		random ? randomNote(random).toLowerCase() : "",
+		others ? `also on ${others}` : "",
+	]
+		.filter(Boolean)
+		.join(", ");
+
 function SlotButton({
 	alsoOn = [],
 	catalog,
@@ -233,6 +272,7 @@ function SlotButton({
 	onOpen,
 	open,
 	pick,
+	random,
 	slot,
 	standIn,
 	team,
@@ -247,6 +287,7 @@ function SlotButton({
 	/** The slot open in the backpack. */
 	open: boolean;
 	pick: KitItem | undefined;
+	random: RandomView | undefined;
 	slot: SlotId;
 	standIn: SlotStandIn | undefined;
 	team: TeamId;
@@ -256,7 +297,8 @@ function SlotButton({
 	const picked = item?.name ?? (pick ? "TF2 item" : undefined);
 	const words = item ? wornWords(item.full, item.look, pick?.paint) : picked;
 	const others = alsoOn.map(classTitle).join(", ");
-	const none = isTauntSlot(slot) ? NO_TAUNT : NO_PICK;
+	const none = emptyWords(slot, random);
+	const says = standIn?.says ?? words ?? none.says;
 	return (
 		<button
 			aria-pressed={open}
@@ -265,12 +307,27 @@ function SlotButton({
 			type="button"
 		>
 			<PictureLabel
-				label={`${name}: ${standIn?.says ?? words ?? none.says}${held ? ", in hand" : ""}${others && `, also on ${others}`}`}
+				label={`${name}: ${slotWords(says, { held, others, random })}`}
 			>
 				<span className="relative block">
 					{standIn?.picture ?? (
-						<SlotTile item={item} pick={pick} slotName={name} team={team} />
+						<SlotTile
+							empty={
+								none === NO_ROLL ? (
+									<RandomTile />
+								) : (
+									<Tf2EmptyTile>
+										{pick ? null : <PlusIcon aria-hidden className="size-5" />}
+									</Tf2EmptyTile>
+								)
+							}
+							item={item}
+							pick={pick}
+							slotName={name}
+							team={team}
+						/>
 					)}
+					{random ? <RandomBadge /> : null}
 					{held ? (
 						<span className="absolute top-1 left-1 rounded-md bg-foreground px-1.5 py-0.5 font-semibold text-[10px] text-background leading-none">
 							In hand
@@ -288,6 +345,7 @@ function SlotButton({
 						{standIn?.name ?? picked ?? none.name}
 					</span>
 					{standIn?.note}
+					{random ? <RandomNote className="mt-0.5" view={random} /> : null}
 				</span>
 				{others ? <ClassFaces classes={alsoOn} /> : null}
 			</PictureLabel>
@@ -296,11 +354,14 @@ function SlotButton({
 }
 
 function SlotTile({
+	empty,
 	item,
 	pick,
 	slotName,
 	team,
 }: {
+	/** The tile of a slot with nothing to show. */
+	empty: ReactNode;
 	item: SlotItem | undefined;
 	pick: KitItem | undefined;
 	slotName: string;
@@ -323,9 +384,5 @@ function SlotTile({
 	if (item) {
 		return <Tf2NameTile name={item.name} />;
 	}
-	return (
-		<Tf2EmptyTile>
-			{pick ? null : <PlusIcon aria-hidden className="size-5" />}
-		</Tf2EmptyTile>
-	);
+	return empty;
 }

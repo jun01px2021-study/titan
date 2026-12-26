@@ -6,12 +6,15 @@
 // (x, one letter each), a weapon's Australium (a1) and Festive (f1), and a
 // picked quality (q, TF2's id) with the Strange Parts of a Strange weapon (r,
 // TF2's numbers, 0 for none); the team the merc is shown in rides along when it
-// is BLU.
+// is BLU. The random slots (#2285) stand together: slot, "all" or "own", and
+// the player's selection.
 //
 //   /loadout/shared?c=soldier&primary=18-k3-w2&cosmetic1=378-pb8383b-u13&team=blu
+//   &random=melee_all*cosmetic2_own_378_126-s1
 
 import { strangePart } from "@hype/contracts/strange-parts";
 import { killstreakFor } from "@hype/contracts/tf2-creations/loadout-item";
+import { MAX_SELECTION } from "@hype/contracts/tf2-creations/random";
 import {
 	LOADOUT_SPELLS,
 	spellById,
@@ -28,6 +31,7 @@ import {
 	type UnusualEffectId,
 } from "@hype/tf-stage";
 
+import { sameItem } from "./gold-items";
 import { qualityById } from "./item-quality";
 import {
 	COSMETIC_SLOTS,
@@ -41,6 +45,7 @@ import {
 	type WeaponSlot,
 } from "./loadout-kit";
 import { canColor } from "./paints";
+import type { RandomSlots, SlotRandom } from "./random-slots";
 import { isStrangePick } from "./strange-pick";
 
 export interface LoadoutLink {
@@ -53,6 +58,8 @@ export interface LoadoutLink {
 	/** Null while the class still wears what it walked in with. */
 	kit: Kit | null;
 	name: string;
+	/** The slots that get another item at every spawn. */
+	random?: RandomSlots;
 	/** The team he is shown in; RED when left out. A view of the loadout,
 	 * not part of it: a saved loadout keeps no team. */
 	team?: TeamId;
@@ -72,6 +79,7 @@ const KEYS = [
 	"held",
 	"effect",
 	"name",
+	"random",
 	"team",
 ] as const;
 
@@ -186,6 +194,48 @@ function readPick(
 	};
 }
 
+/** The random slots in one value, with only signs an address keeps as they
+ * are. */
+const writeRandom = (random: RandomSlots = {}): string =>
+	SLOT_IDS.flatMap((slot) => {
+		const picks = random[slot];
+		return picks
+			? [[slot, picks.from, ...picks.items.map(writePick)].join("_")]
+			: [];
+	}).join("*");
+
+/** A selection from a link: each item once. */
+function readSelection(
+	cls: TfClass,
+	slot: SlotId,
+	texts: readonly string[]
+): KitItem[] {
+	const items: KitItem[] = [];
+	for (const text of texts) {
+		const pick = readPick(cls, slot, text);
+		if (pick && !items.some((item) => sameItem(item, pick))) {
+			items.push(pick);
+		}
+	}
+	return items.slice(0, MAX_SELECTION);
+}
+
+function readRandom(cls: TfClass, text: string | null): RandomSlots {
+	const random: RandomSlots = {};
+	for (const part of text?.split("*") ?? []) {
+		const [name, from, ...texts] = part.split("_");
+		const slot = SLOT_IDS.find((id) => id === name);
+		if (slot && (from === "all" || from === "own")) {
+			const picks: SlotRandom = {
+				from,
+				items: readSelection(cls, slot, texts),
+			};
+			random[slot] = picks;
+		}
+	}
+	return random;
+}
+
 function setLoadout(query: URLSearchParams, loadout: LoadoutLink): void {
 	query.set("c", loadout.cls);
 	for (const slot of SLOT_IDS) {
@@ -205,6 +255,10 @@ function setLoadout(query: URLSearchParams, loadout: LoadoutLink): void {
 	}
 	if (loadout.name) {
 		query.set("name", loadout.name);
+	}
+	const random = writeRandom(loadout.random);
+	if (random) {
+		query.set("random", random);
 	}
 	if (loadout.team === "blu") {
 		query.set("team", loadout.team);
@@ -250,7 +304,10 @@ export function readLoadout(search: string): LoadoutLink | null {
 			kit[slot] = pick;
 		}
 	}
-	const named = Object.keys(kit).length > 0 || query.get("bare") === "1";
+	const random = readRandom(cls, query.get("random"));
+	const isRandom = Object.keys(random).length > 0;
+	const named =
+		Object.keys(kit).length > 0 || isRandom || query.get("bare") === "1";
 	const held = query.get("held") ?? "";
 	const oldEffect = query.get("effect");
 	const effect = UNUSUAL_EFFECT_IDS.find((id) => id === oldEffect) ?? "";
@@ -260,6 +317,7 @@ export function readLoadout(search: string): LoadoutLink | null {
 		...(named ? placeEffect(kit, effect) : { effect, kit: null }),
 		held: isWeaponSlot(held) ? held : "primary",
 		name: (query.get("name") ?? "").slice(0, MAX_LOADOUT_NAME),
+		...(isRandom ? { random } : {}),
 		...(isTeamId(team) && team !== "red" ? { team } : {}),
 	};
 }

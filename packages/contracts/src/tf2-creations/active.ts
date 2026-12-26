@@ -12,6 +12,7 @@ import {
 	visibilitySchema,
 } from "./common";
 import { loadoutContract } from "./loadout";
+import { randomSlotSchema } from "./random";
 
 export const activeLoadoutSchema = z.object({
 	class: tfClassSchema,
@@ -31,12 +32,24 @@ export const activeLoadoutsSchema = z.object({
 });
 export type ActiveLoadouts = z.infer<typeof activeLoadoutsSchema>;
 
+/** The item a random slot gave the player at their last spawn (#2285): its
+ * number in the item picker. */
+export const randomNowSchema = randomSlotSchema
+	.pick({ place: true, slot: true })
+	.extend({
+		australium: z.boolean().optional(),
+		defindex: z.number().int().min(0),
+	});
+export type RandomNow = z.infer<typeof randomNowSchema>;
+
 /**
  * A worn loadout with its items, for the loadout page. Picks go into a private
  * working copy; a loadout the player saved changes only when they press Save
  * changes (#2031).
  */
 export const presetLoadoutSchema = activeLoadoutSchema.extend({
+	/** What the random slots gave last. Left out before the first spawn. */
+	now: z.array(randomNowSchema).optional(),
 	payload: loadoutContract.payload,
 	/** The loadout the player saved these items as, or began with; null while
 	 * they saved none. */

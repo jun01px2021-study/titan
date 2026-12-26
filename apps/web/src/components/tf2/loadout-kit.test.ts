@@ -12,7 +12,6 @@ import {
 	moveTaunt,
 	nextItem,
 	notDrawn,
-	settledSlot,
 	slotAt,
 	slotsFor,
 	starterKit,
@@ -278,14 +277,6 @@ describe("loadout kit", () => {
 		expect(withItem(kit, "primary", undefined)).toEqual({
 			cosmetic1: { defindex: 378 },
 		});
-	});
-
-	test("a cosmetic settles in the first free slot", () => {
-		const second: Kit = { cosmetic2: { defindex: 378 } };
-		expect(settledSlot({}, "cosmetic3")).toBe("cosmetic1");
-		expect(settledSlot(second, "cosmetic2")).toBe("cosmetic1");
-		expect(settledSlot(second, "cosmetic3")).toBe("cosmetic2");
-		expect(settledSlot(second, "taunt")).toBe("taunt");
 	});
 
 	test("a class walks in with its hat and the player's own weapons", () => {

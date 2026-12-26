@@ -6,6 +6,7 @@
 
 import type { PresetLoadout } from "@hype/contracts/tf2-creations/active";
 import type { SharedPreset } from "@hype/contracts/tf2-creations/index";
+import { wearsAnything } from "@hype/contracts/tf2-creations/random";
 import {
 	LOADOUT_WEAPON_SLOTS,
 	WEAPON_CLASSES,
@@ -36,7 +37,7 @@ import { pickedIn } from "../use-weapon-loadout";
 import { samePreset } from "./same-preset";
 
 const dressed = (rows: readonly PresetLoadout[]): PresetLoadout[] =>
-	rows.filter(({ payload }) => payload.items.length > 0);
+	rows.filter(({ payload }) => wearsAnything(payload));
 
 /** A link could not open these items yet: they are the player's alone. */
 const isPrivate = ({ saved }: PresetLoadout): boolean =>

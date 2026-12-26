@@ -72,7 +72,15 @@ const wear = (
 	cls: TfClass,
 	kit: Kit = {},
 	rest: Partial<ClassWear> = {}
-): ClassWear => ({ cls, held: "primary", kept: {}, kit, preset: 0, ...rest });
+): ClassWear => ({
+	cls,
+	held: "primary",
+	kept: {},
+	kit,
+	preset: 0,
+	random: {},
+	...rest,
+});
 
 const captainOn = (
 	wears: readonly ClassWear[],
@@ -202,6 +210,51 @@ describe("where it goes", () => {
 		expect(step).toMatchObject({ out: "Robot Shovel", state: "replaces" });
 		expect(step?.swap?.change.kept).toEqual([{ inventoryId: null, slot: 2 }]);
 		expect(step?.swap?.back.kept).toEqual([{ inventoryId: "a1", slot: 2 }]);
+	});
+});
+
+describe("a class with random slots (#2285)", () => {
+	const all = { from: "all", items: [] } as const;
+	const hats = (...slots: ("cosmetic1" | "cosmetic2" | "cosmetic3")[]) => ({
+		random: Object.fromEntries(slots.map((slot) => [slot, all])),
+	});
+
+	test("a random slot is taken, and keeps its picks", () => {
+		const [step] = captainOn([
+			wear("scout", { cosmetic1: { defindex: 502 } }, hats("cosmetic2")),
+		]);
+		expect(step).toMatchObject({ slot: "cosmetic3", state: "free" });
+		expect(step?.swap?.change.payload.random).toHaveLength(1);
+	});
+
+	test("with every slot taken, the hat that is not random makes room", () => {
+		const [step] = captainOn([
+			wear(
+				"scout",
+				{ cosmetic1: { defindex: 502 } },
+				hats("cosmetic2", "cosmetic3")
+			),
+		]);
+		expect(step).toMatchObject({ full: true, out: "Badge", slot: "cosmetic1" });
+	});
+
+	test("a random slot can make room, and Undo makes it random again", () => {
+		const random = hats("cosmetic1", "cosmetic2", "cosmetic3");
+		const [step] = captainOn([wear("scout", {}, random)], {
+			scout: "cosmetic2",
+		});
+		expect(step).toMatchObject({
+			out: "the random items",
+			state: "replaces",
+		});
+		expect(step?.swap?.change.payload.random).toHaveLength(2);
+		expect(step?.swap?.back.payload.random).toHaveLength(3);
+	});
+
+	test("does not wear the item a random slot falls back to", () => {
+		const worn = wear("scout", { cosmetic1: CAPTAIN }, hats("cosmetic1"));
+		expect(wearersOf([worn], CAPTAIN)).toEqual([]);
+		expect(offSwaps([worn], CAPTAIN)).toEqual([]);
 	});
 });
 

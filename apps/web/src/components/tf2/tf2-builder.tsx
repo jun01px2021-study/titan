@@ -46,6 +46,7 @@ import { loadoutHref, payloadLoadout } from "./loadouts/loadout-payload";
 import { SaveLoadout } from "./loadouts/save-loadout";
 import { giveLink } from "./loadouts/share-link";
 import { PickDetails } from "./pick-details";
+import { randomTaunt, randomViews } from "./random-slots";
 import { LoadoutRandomizer } from "./randomize/loadout-randomizer";
 import { rememberLoadout } from "./recent-loadouts";
 import { FetchLoadout } from "./steam-loadout/fetch-loadout";
@@ -83,9 +84,12 @@ export function Tf2Builder() {
 	// What the class wears now: its own picks, or what it walked in with.
 	const kit = loadout.kit ?? (catalog ? starterKit(catalog, loadout.cls) : {});
 	// No taunt slots while no list of taunts is out, unless the link has one.
-	const hasTaunts = taunts !== "none" || hasTaunt(kit);
+	const { random = {} } = loadout;
+	const hasTaunts = taunts !== "none" || hasTaunt(kit) || randomTaunt(random);
 	const slots = slotsFor(loadout.cls, kit, hasTaunts);
 	const at = slotAt(slots, opening);
+	// A random slot of an opened loadout: a pick here takes its place.
+	const pick = random[at] ? undefined : kit[at];
 	// The taunt slots wait for the list of taunts, the others don't.
 	const listState = isTauntSlot(at) && state === "ready" ? taunts : state;
 
@@ -191,9 +195,16 @@ export function Tf2Builder() {
 								setHeld(slot);
 							}
 						}}
+						random={randomViews({ catalog, dressed: { kit, random } })}
 						slots={slots}
 						team={team}
 					/>
+					{random[at] ? (
+						<p className="text-pretty text-muted-foreground text-sm">
+							This slot is random: the game picks another item at every spawn.
+							Pick one here to keep that one instead.
+						</p>
+					) : null}
 					<MissingTaunts kit={kit} />
 					<SkeletonOf
 						data={listState === "loading" ? null : catalog}
@@ -213,23 +224,28 @@ export function Tf2Builder() {
 										setTaunting(isTauntSlot(at));
 										setSlot(items, at, next);
 									}}
-									pick={isSample ? undefined : kit[at]}
+									pick={isSample ? undefined : pick}
 									slot={at}
+									taken={random[at] !== undefined}
 									team={team}
 								/>
 								<PickDetails
 									catalog={items}
 									cls={loadout.cls}
 									onChange={(next) => setSlot(items, at, next)}
-									pick={isSample ? undefined : kit[at]}
+									pick={isSample ? undefined : pick}
 									slot={at}
 									team={team}
 								/>
-								{isTauntSlot(at) && kit[at] && !isSample ? (
+								{isTauntSlot(at) && pick && !isSample ? (
 									<TauntPlace
 										kit={kit}
 										onMove={(to) => {
-											open({ ...loadout, kit: moveTaunt(kit, at, to) });
+											open({
+												...loadout,
+												kit: moveTaunt(kit, at, to),
+												random: moveTaunt(random, at, to),
+											});
 											setAt(to);
 										}}
 										slot={at}

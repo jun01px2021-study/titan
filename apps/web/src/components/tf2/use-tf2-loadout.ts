@@ -24,6 +24,7 @@ import {
 	readLoadout,
 	writeLoadout,
 } from "./loadout-link";
+import { withoutRandom } from "./random-slots";
 
 function fresh(cls: TfClass): LoadoutLink {
 	return { cls, effect: "", held: "primary", kit: null, name: "" };
@@ -45,8 +46,9 @@ export interface Tf2LoadoutState {
 	setClass: (cls: TfClass) => void;
 	setHeld: (slot: WeaponSlot) => void;
 	setName: (name: string) => void;
-	/** Puts a pick in a slot, or empties it. The catalog fills in the rest
-	 * of the kit the first time a class changes what it walked in with. */
+	/** Puts a pick in a slot, or empties it; the slot is no longer random. The
+	 * catalog fills in the rest of the kit the first time a class changes what
+	 * it walked in with. */
 	setSlot: (
 		catalog: ClassCatalog,
 		slot: SlotId,
@@ -97,7 +99,12 @@ export function useTf2Loadout(): Tf2LoadoutState {
 					pick
 				);
 				const held = isWeaponSlot(slot) && pick ? slot : now.held;
-				return { ...now, held, ...placeEffect(kit, now.effect) };
+				return {
+					...now,
+					held,
+					random: withoutRandom(now.random ?? {}, slot),
+					...placeEffect(kit, now.effect),
+				};
 			});
 		},
 		[]

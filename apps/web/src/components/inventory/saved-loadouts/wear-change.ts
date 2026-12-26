@@ -81,7 +81,9 @@ export function wearChange({
 	row: WornRow;
 }): WearChange {
 	const slots = LOADOUT_WEAPON_SLOTS.filter(({ slot }) =>
-		payload.items.some((item) => item.slot === keptWeaponSlot(cls.id, slot))
+		[...payload.items, ...(payload.random ?? [])].some(
+			(item) => item.slot === keptWeaponSlot(cls.id, slot)
+		)
 	).map(({ slot }) => ({
 		inventoryId: pickedIn(kept, { classType: cls.classType, preset, slot }),
 		slot,

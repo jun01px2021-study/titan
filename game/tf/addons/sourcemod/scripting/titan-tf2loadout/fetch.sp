@@ -3,7 +3,8 @@
 // account loads and when the loadout changes on titan.tf. The site can switch
 // the feature off for everyone (`enabled`). POST /tf2-loadout picks another
 // loadout for a class (menu.sp) and answers the same body. When the site does
-// not answer, the last answer stays and it is asked again a few times.
+// not answer, the last answer stays and it is asked again a few times. Random
+// slots (#2285): fetch_random.sp.
 
 /* Asked again after 5, 10, 20 and 40 s: right after a join the site may not know yet that the player is here (HTTP 403). */
 #define FETCH_TRIES 4
@@ -35,6 +36,10 @@ void Fetch_Start()
 		s_hItems[client] = new ArrayList(sizeof(Tf2Item));
 		s_hLoadouts[client] = new ArrayList(sizeof(Tf2Loadout));
 		s_hCounts[client] = new ArrayList(2);
+	}
+	Fetch_StartRandom();
+	for (int client = 0; client <= MAXPLAYERS; client++)
+	{
 		Fetch_Forget(client);
 	}
 	g_cvEnabled.AddChangeHook(Fetch_OnSwitch);
@@ -46,6 +51,7 @@ void Fetch_Forget(int client)
 	s_hItems[client].Clear();
 	s_hLoadouts[client].Clear();
 	s_hCounts[client].Clear();
+	Fetch_ClearRandom(client);
 	s_bLoaded[client] = false;
 	s_bSiteOn[client] = false;
 	s_bFetching[client] = false;
@@ -183,6 +189,8 @@ bool Fetch_Take(int client, int httpStatus, JSON body, const char[] error)
 	}
 	s_hItems[client].Clear();
 	s_hLoadouts[client].Clear();
+	Fetch_ClearRandom(client);
+	Worn_Stale(client);
 	s_bSiteOn[client] = root.GetBool("enabled");
 	int sum = s_bSiteOn[client] ? 1 : 0;
 	JSONArray loadouts = view_as<JSONArray>(root.Get("loadouts"));
@@ -212,37 +220,48 @@ static int Fetch_AddLoadout(int client, JSONObject from)
 	TitanAPI_SanitizeRemoteText(loadout.name, sizeof(Tf2Loadout::name));
 	s_hLoadouts[client].PushArray(loadout, sizeof(loadout));
 	int sum = 0;
+	ArrayList numbers = new ArrayList();
 	JSONArray items = view_as<JSONArray>(from.Get("items"));
 	for (int i = 0; i < items.Length; i++)
 	{
 		JSONObject one = view_as<JSONObject>(items.Get(i));
 		Tf2Item item;
 		item.classType = loadout.classType;
+		int number = -1;
 		if (Fetch_Item(one, item))
 		{
-			if (Tf2L_CountsKills(item.quality, item.slot))
-			{
-				Fetch_SeeCount(client, item.defindex, TF2L_KILLS, item.kills);
-				for (int part = 0; part < item.partCount; part++)
-				{
-					Fetch_SeeCount(client, item.defindex, item.partTypes[part], item.partCounts[part]);
-				}
-			}
-			for (int n = 0; n < item.counterCount; n++)
-			{
-				Fetch_SeeCount(client, item.defindex, Tf2L_CountType(item.counterTypes[n]), item.counterCounts[n]);
-			}
-			s_hItems[client].PushArray(item, sizeof(item));
+			Fetch_SeeItem(client, item);
+			number = s_hItems[client].PushArray(item, sizeof(item));
 			sum += Tf2L_Sign(item);
 		}
+		numbers.Push(number);
 		delete one;
 	}
 	delete items;
+	sum += Fetch_AddRandom(client, loadout.classType, from, numbers);
+	delete numbers;
 	return sum;
 }
 
+/** The counts of an item of the answer. */
+void Fetch_SeeItem(int client, const Tf2Item item)
+{
+	if (Tf2L_CountsKills(item.quality, item.slot))
+	{
+		Fetch_SeeCount(client, item.defindex, TF2L_KILLS, item.kills);
+		for (int part = 0; part < item.partCount; part++)
+		{
+			Fetch_SeeCount(client, item.defindex, item.partTypes[part], item.partCounts[part]);
+		}
+	}
+	for (int n = 0; n < item.counterCount; n++)
+	{
+		Fetch_SeeCount(client, item.defindex, Tf2L_CountType(item.counterTypes[n]), item.counterCounts[n]);
+	}
+}
+
 /** One item of the answer; false for one that can not be given. */
-static bool Fetch_Item(JSONObject from, Tf2Item item)
+bool Fetch_Item(JSONObject from, Tf2Item item)
 {
 	char slot[16];
 	from.GetString("slot", slot, sizeof(slot));
@@ -404,7 +423,7 @@ bool Fetch_Loadout(int client, int classType, Tf2Loadout loadout)
 	return false;
 }
 
-/** The items of every class: how many, and one of them (Fetch_Loadout first: it knows the site's switch). */
+/** The items of every class as saved: how many, and one of them. What a player gets of them: worn.sp. */
 int Fetch_Count(int client)
 {
 	return s_hItems[client].Length;
@@ -413,6 +432,11 @@ int Fetch_Count(int client)
 void Fetch_Get(int client, int i, Tf2Item item)
 {
 	s_hItems[client].GetArray(i, item, sizeof(item));
+}
+
+/** The newest counts go on the item. */
+void Fetch_Refresh(int client, Tf2Item item)
+{
 	if (Tf2L_CountsKills(item.quality, item.slot))
 	{
 		item.kills = Fetch_CountOf(client, item.defindex, TF2L_KILLS);

@@ -3,7 +3,8 @@
 // The backpack of the open slot: every TF2 item the class can put there, with
 // the site's one search, filter and sort bar (#1910). Its first tile leaves
 // the slot empty: in game the player keeps their own Steam item there. An item
-// with no picture yet shows its name.
+// with no picture yet shows its name. For a random slot it ticks the items of
+// the player's selection instead (#2285).
 
 import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { ClassCatalog, TeamId } from "@hype/tf-stage";
@@ -40,6 +41,8 @@ import { wornLook, wornWords } from "./worn-look";
 const TILE =
 	"min-w-0 rounded-xl p-1 outline-none transition-colors hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring aria-pressed:bg-brand/20";
 
+const NONE: readonly KitItem[] = [];
+
 export function Backpack({
 	catalog,
 	className,
@@ -47,7 +50,9 @@ export function Backpack({
 	listClassName,
 	onPick,
 	pick,
+	selection,
 	slot,
+	taken = false,
 	team,
 }: {
 	catalog: ClassCatalog;
@@ -56,19 +61,25 @@ export function Backpack({
 	counts?: WeaponCounts;
 	/** For the tiles' own box, such as another height. */
 	listClassName?: string;
-	/** Undefined empties the slot: the player's own item, in game. */
+	/** Undefined empties the slot: the player's own item, in game. With a
+	 * `selection`, the item to tick or to untick. */
 	onPick: (pick: KitItem | undefined) => void;
 	/** What the slot holds now. */
-	pick: KitItem | undefined;
+	pick?: KitItem | undefined;
+	/** The items ticked here, any number of them, in place of one pick. */
+	selection?: readonly KitItem[];
 	slot: SlotId;
+	/** The slot holds something that is not in this list: a kept weapon, or a
+	 * random item. */
+	taken?: boolean;
 	/** The team shown, for the colour a team paint leaves. */
 	team: TeamId;
 }) {
 	const list = usePoolList(catalog, slot);
 	const stock = isWeaponSlot(slot) ? catalog.stock[slot] : undefined;
 	const slotName = SLOTS.find((entry) => entry.id === slot)?.name ?? slot;
-	const namesOf = useLookNames([pick]);
-	const strange = pick && strangeLook(slot, pick, counts);
+	const on = selection ?? (pick ? [pick] : NONE);
+	const namesOf = useLookNames(on);
 	const all = countLabel(list.total, "item");
 
 	return (
@@ -116,10 +127,10 @@ export function Backpack({
 				)}
 				{...list.pending}
 			>
-				{list.search ? null : (
+				{list.search || selection ? null : (
 					<button
 						aria-label="Your own Steam item"
-						aria-pressed={pick === undefined}
+						aria-pressed={pick === undefined && !taken}
 						className={TILE}
 						onClick={() => onPick(undefined)}
 						title="Your own Steam item"
@@ -137,8 +148,9 @@ export function Backpack({
 					const { australium, defindex, entry } = item;
 					const isStock = defindex === stock && !australium;
 					// The picked one stands there as it is worn, with all it has on.
-					const worn = pick && sameItem(pick, item) ? pick : undefined;
+					const worn = on.find((one) => sameItem(one, item));
 					const names = worn && namesOf(slot, worn);
+					const strange = worn && strangeLook(slot, worn, counts);
 					const look = worn && wornLook(worn, names, strange);
 					const name = worn
 						? rankedName(cardName(worn, entry.n, names?.skin), strange)
@@ -151,8 +163,10 @@ export function Backpack({
 							className={TILE}
 							key={itemKey(item)}
 							onClick={() => {
-								rememberPick(itemKey(item));
-								onPick(nextItem(slot, item, pick));
+								if (!(selection && worn)) {
+									rememberPick(itemKey(item));
+								}
+								onPick(worn ?? nextItem(slot, item, pick));
 							}}
 							type="button"
 						>
