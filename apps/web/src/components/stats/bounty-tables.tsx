@@ -155,11 +155,23 @@ export function HuntersTable({ rows }: { rows: BountyHunterRow[] }) {
 	);
 }
 
-/** The latest kills that collected a bounty. */
+/**
+ * The latest kills that collected a bounty. On a phone the time is under the
+ * hunter and the reward under the target, so no column is off the side.
+ */
 export function RecentClaimsTable({ rows }: { rows: BountyClaimRow[] }) {
 	const columns: Column<BountyClaimRow>[] = [
 		{
-			cell: (r) => <PlayerCell player={r.hunter} />,
+			cell: (r) => (
+				<>
+					<PlayerCell player={r.hunter} />
+					<RelativeTime
+						className="block pl-8 text-muted-foreground text-xs sm:hidden"
+						date={r.claimedAt}
+						withTitle
+					/>
+				</>
+			),
 			className: "max-w-36 sm:max-w-56",
 			header: "Hunter",
 			id: "hunter",
@@ -169,12 +181,17 @@ export function RecentClaimsTable({ rows }: { rows: BountyClaimRow[] }) {
 				<span className="flex min-w-0 items-center gap-2">
 					{r.head ? (
 						<HeadArt
-							className="size-9 shrink-0"
+							className="size-9 shrink-0 max-sm:hidden"
 							label={`The head of ${r.target.name}`}
 							look={r.head}
 						/>
 					) : null}
-					<PlayerCell player={r.target} />
+					<span className="min-w-0">
+						<PlayerCell player={r.target} />
+						<span className="block pl-8 text-xs sm:hidden">
+							<Credits cents={r.cents} className="text-success" />
+						</span>
+					</span>
 				</span>
 			),
 			className: "max-w-40 sm:max-w-64",
@@ -184,6 +201,7 @@ export function RecentClaimsTable({ rows }: { rows: BountyClaimRow[] }) {
 		{
 			align: "right",
 			cell: (r) => <Credits cents={r.cents} className="text-success" />,
+			className: "hidden sm:table-cell",
 			header: "Reward",
 			id: "reward",
 			sort: (r) => r.cents,

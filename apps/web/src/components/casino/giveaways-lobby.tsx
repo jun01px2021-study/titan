@@ -81,6 +81,19 @@ function GiveawayTitle({
 	);
 }
 
+/** What a number in a phone's row is; from `md` up the column head says it. */
+function PhoneLabel({ children }: { children: string }) {
+	return (
+		<span className="font-sans text-muted-foreground md:hidden">
+			{children}{" "}
+		</span>
+	);
+}
+
+/**
+ * A table from `md` up. On a phone each giveaway is a block: title, host and
+ * Join, then all its items, then the numbers, so nothing is off the side.
+ */
 function GiveawayTable({
 	rows,
 	ended,
@@ -90,14 +103,11 @@ function GiveawayTable({
 }) {
 	const newIds = useNewIds();
 	return (
-		<Table>
-			<TableHeader>
+		<Table className="max-md:block">
+			<TableHeader className="max-md:hidden">
 				<TableRow>
-					<TableHead className="pl-6">
-						<span className="max-md:hidden">Host</span>
-						<span className="md:hidden">Giveaway</span>
-					</TableHead>
-					<TableHead className="max-md:hidden">Title</TableHead>
+					<TableHead className="pl-6">Host</TableHead>
+					<TableHead>Title</TableHead>
 					<TableHead>Items</TableHead>
 					<TableHead className="text-right">Value</TableHead>
 					<TableHead className="text-right">Entries</TableHead>
@@ -111,45 +121,48 @@ function GiveawayTable({
 					)}
 				</TableRow>
 			</TableHeader>
-			<TableBody>
+			<TableBody className="max-md:block">
 				{newFirst(rows, (g) => newIds.has(g.id)).map((g) => (
 					<TableRow
-						className="cursor-pointer"
+						className="cursor-pointer max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-2.5 max-md:px-4 max-md:py-3.5"
 						key={g.id}
 						onClick={pressRowLink}
 					>
-						<TableCell className="pl-6">
-							{/* On a phone the title is here, clear of the Join button. */}
-							<div className="max-md:max-w-52">
-								<GiveawayTitle
-									className="mb-1 whitespace-normal md:hidden"
-									row={g}
-								/>
-								<UserChip user={g.host} />
-							</div>
+						<TableCell className="pl-6 max-md:min-w-0 max-md:flex-1 max-md:p-0">
+							<GiveawayTitle
+								className="mb-2 whitespace-normal md:hidden"
+								row={g}
+							/>
+							<UserChip user={g.host} />
 						</TableCell>
 						<TableCell className="max-w-64 max-md:hidden">
 							<GiveawayTitle row={g} />
 						</TableCell>
-						<TableCell>
+						<TableCell className="max-md:order-2 max-md:basis-full max-md:p-0">
 							<ItemStrip extraOf={priceLine} items={g.items} max={6} />
 						</TableCell>
-						<TableCell className="text-right font-mono tabular-nums">
+						<TableCell className="text-right font-mono tabular-nums max-md:order-3 max-md:p-0">
 							<span className="inline-flex items-center gap-1">
 								<Credits cents={g.pot} />
 							</span>
 						</TableCell>
-						<TableCell className="text-right font-mono tabular-nums">
+						<TableCell className="text-right font-mono tabular-nums max-md:order-3 max-md:p-0">
+							<PhoneLabel>Entries</PhoneLabel>
 							<Num value={g.entryCount} />
 							{g.maxEntries > 0 ? ` / ${formatNumber(g.maxEntries)}` : ""}
 						</TableCell>
-						<TableCell className="pr-6 text-right">
+						<TableCell
+							className={cn(
+								"pr-6 text-right max-md:order-3 max-md:flex max-md:min-w-0 max-md:items-center max-md:gap-2.5 max-md:p-0",
+								ended ? "max-md:basis-full" : "max-md:gap-1"
+							)}
+						>
+							<PhoneLabel>{ended ? "Winner" : "Ends in"}</PhoneLabel>
 							<Outcome ended={ended} row={g} />
 						</TableCell>
 						{ended ? null : (
-							// Stays in reach where the table scrolls sideways.
 							<TableCell
-								className="pr-6 text-right max-md:sticky max-md:right-0 max-md:bg-card max-md:pr-3"
+								className="pr-6 text-right max-md:order-1 max-md:p-0"
 								onClick={(event) => event.stopPropagation()}
 							>
 								<JoinGiveawayButton giveaway={g} size="sm" />
