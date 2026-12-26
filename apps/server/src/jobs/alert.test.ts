@@ -1,11 +1,12 @@
 // Job failure alerts: Discord webhook, debounced per job, re-armed on success,
-// or the staff tickets channel when there is no webhook (#2247).
+// and the staff tickets channel, with or without the webhook (#2247).
 // The shared (JobRun-backed) claim is tested in jobs.test.ts; here an
 // in-memory claim with the same contract.
 import { describe, expect, test } from "bun:test";
 
 import {
 	alertJobFailure,
+	type ClaimRule,
 	JOB_ALERT_WINDOW_MS,
 	STAFF_ALERT_WINDOW_MS,
 	STAFF_FAILING_FOR_MS,
@@ -119,7 +120,7 @@ describe("alertJobFailure", () => {
 	});
 });
 
-describe("without a webhook, in the staff tickets channel", () => {
+describe("in the staff tickets channel", () => {
 	const staffRecorder = (result: "failed" | "queued" | "sent" = "sent") => {
 		const claims: unknown[][] = [];
 		const posts: { body: string; key: string }[] = [];
@@ -157,6 +158,7 @@ describe("without a webhook, in the staff tickets channel", () => {
 				{
 					failingForMs: STAFF_FAILING_FOR_MS,
 					windowMs: STAFF_ALERT_WINDOW_MS,
+					windows: "staffAlerts",
 				},
 			],
 		]);
@@ -177,9 +179,33 @@ describe("without a webhook, in the staff tickets channel", () => {
 			title: "Job alert: ledger-check",
 		};
 		expect(await sendJobAlert(alert, options)).toBe(true);
-		expect(claims[0]?.[3]).toEqual({ windowMs: STAFF_ALERT_WINDOW_MS });
+		expect(claims[0]?.[3]).toEqual({
+			windowMs: STAFF_ALERT_WINDOW_MS,
+			windows: "staffAlerts",
+		});
 		expect(posts[0]?.body).toContain("2 balances are wrong");
 		expect(posts[0]?.body).not.toContain("api-1");
+	});
+
+	test("with the ops webhook set, both get it and neither uses up the other", async () => {
+		const { bodies, fetchImpl } = recorder();
+		const { claims, options, posts } = staffRecorder();
+		const both = { ...options, fetchImpl, url: URL };
+		expect(await alertJobFailure(failure("draw-x"), both)).toBe(true);
+		expect(bodies).toHaveLength(1);
+		expect(bodies[0]?.embeds[0]?.description).toContain("boom");
+		expect(posts).toHaveLength(1);
+		expect(posts[0]?.body).not.toContain("boom");
+		expect(claims).toHaveLength(2);
+		// The webhook's hour is over, the staff channel's day is not.
+		const opsOnly = {
+			...both,
+			claim: (_job: string, _kind: string, _now: number, rule?: ClaimRule) =>
+				Promise.resolve(rule?.windows !== "staffAlerts"),
+		};
+		expect(await alertJobFailure(failure("draw-x"), opsOnly)).toBe(true);
+		expect(bodies).toHaveLength(2);
+		expect(posts).toHaveLength(1);
 	});
 
 	test("says so when the post failed or was claimed before", async () => {

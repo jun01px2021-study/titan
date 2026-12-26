@@ -7,7 +7,12 @@ import { JobRunModel } from "@hype/db";
 import { log } from "evlog";
 
 import { incCounter } from "../lib/metrics";
-import { alertJobFailure, FAILURE_ALERT, sendJobAlert } from "./alert";
+import {
+	alertJobFailure,
+	FAILURE_ALERT,
+	forgetAlerts,
+	sendJobAlert,
+} from "./alert";
 import type { Job, JobTrigger } from "./types";
 
 /** This process, in locks, claims and alerts (`host:pid:random`). */
@@ -112,9 +117,7 @@ async function finishRun(
 				...(status === "ok" ? { lastSuccessAt: now } : {}),
 			},
 			// A success re-arms the failure alert (jobs/alert.ts), same write.
-			...(status === "ok"
-				? { $unset: { [`alerts.${FAILURE_ALERT}`]: 1 } }
-				: {}),
+			...(status === "ok" ? { $unset: forgetAlerts([FAILURE_ALERT]) } : {}),
 		}
 	);
 }

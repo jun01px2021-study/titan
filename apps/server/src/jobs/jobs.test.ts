@@ -157,6 +157,25 @@ describe("run telemetry, overdue detection and alerts", () => {
 		);
 	});
 
+	test("the staff channel has its own window, re-armed by a success too", async () => {
+		const job = defineJob({
+			name: "test-staff-window",
+			run: () => Promise.resolve(null),
+			schedule: "*/5 * * * *",
+		});
+		await runJob(job, "manual");
+		const claim = (windows?: "alerts" | "staffAlerts") =>
+			claimJobAlert(job.name, FAILURE_ALERT, Date.now(), { windows });
+		expect(await claim()).toBe(true);
+		expect(await claim("staffAlerts")).toBe(true);
+		expect(await claim("staffAlerts")).toBe(false);
+		await runJob(job, "manual");
+		expect(await claim("staffAlerts")).toBe(true);
+		expect(await claim()).toBe(true);
+		await rearmJobAlerts(job.name, [FAILURE_ALERT]);
+		expect(await claim("staffAlerts")).toBe(true);
+	});
+
 	test("a claim for a job that keeps failing waits until its last success is old", async () => {
 		const now = Date.now();
 		const rule = { failingForMs: 90 * 60_000 };

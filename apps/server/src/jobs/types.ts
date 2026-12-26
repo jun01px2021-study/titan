@@ -8,9 +8,9 @@ export type JobTrigger = "cron" | "manual" | "queue" | "start";
 export interface JobContext {
 	/**
 	 * Something needs staff: logged at warn level (`action: "job.alert"`) and
-	 * posted to JOBS_ALERT_WEBHOOK_URL, at most once per hour per job and
-	 * `kind` across replicas, or without it in the staff tickets channel, once
-	 * a day (jobs/alert.ts). `kind`: lower-case kebab.
+	 * posted in the staff tickets channel, at most once a day per job and
+	 * `kind` across replicas, and to JOBS_ALERT_WEBHOOK_URL when it is set,
+	 * once an hour (jobs/alert.ts). `kind`: lower-case kebab.
 	 */
 	alert: (
 		kind: string,

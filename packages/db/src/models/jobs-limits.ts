@@ -33,6 +33,8 @@ const jobRunSchema = new Schema(
 		/** How far the job has read its source; the job moves it on success. */
 		position: { type: Date },
 		runCount: { default: 0, type: Number },
+		/** The same as `alerts` for the posts in the staff tickets channel. */
+		staffAlerts: { of: Date, type: Map },
 	},
 	{ collection: "job_runs", timestamps: true }
 );

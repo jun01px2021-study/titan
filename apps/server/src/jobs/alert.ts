@@ -1,11 +1,12 @@
 // Job alerts. A failed run is logged (`action: "job.failed"`) and posted to
 // Discord so a broken draw/payout job pages someone instead of waiting for a
-// user report: to JOBS_ALERT_WEBHOOK_URL when it is set, else in the staff
-// tickets channel (#2247). Jobs raise their own alerts (stuck trade-bot
-// orders, …) with `ctx.alert`.
+// user report: in the staff tickets channel, and also to
+// JOBS_ALERT_WEBHOOK_URL when it is set (#2247). Jobs raise their own alerts
+// (stuck trade-bot orders, …) with `ctx.alert`.
 // One alert per job and kind per window (a job failing every minute sends one
 // message); the window is claimed on the job's `JobRun` document, so every
-// replica and restart shares it. A successful run re-arms the failure alert.
+// replica and restart shares it. The two places have a window each: a post in
+// one never uses up the other's. A successful run re-arms the failure alert.
 // The tickets channel is read by all staff, so it gets less: a longer window,
 // no raw error, and a failed run only once the job has not worked for a while.
 import { JobRunModel } from "@hype/db";
@@ -34,18 +35,35 @@ export const FAILURE_ALERT = "failure";
 
 const ALERT_KIND = /^[a-z][a-z0-9-]{0,39}$/;
 
-const alertPath = (kind: string): string => {
+/** JobRun fields that hold the windows: the ops webhook's and the staff channel's. */
+type AlertWindows = "alerts" | "staffAlerts";
+
+const alertPath = (kind: string, windows: AlertWindows = "alerts"): string => {
 	if (!ALERT_KIND.test(kind)) {
 		throw new Error(`invalid alert kind: ${kind}`);
 	}
-	return `alerts.${kind}`;
+	return `${windows}.${kind}`;
 };
+
+/** `$unset` that forgets the windows of `kinds`, in both places. */
+export const forgetAlerts = (kinds: string[]): Record<string, 1> =>
+	Object.fromEntries(
+		kinds.flatMap(
+			(kind) =>
+				[
+					[alertPath(kind), 1],
+					[alertPath(kind, "staffAlerts"), 1],
+				] as const
+		)
+	);
 
 /** When a claim is given. */
 export interface ClaimRule {
 	/** Only when the job has not worked for this long. */
 	failingForMs?: number;
 	windowMs?: number;
+	/** Whose window: the ops webhook's (default) or the staff channel's. */
+	windows?: AlertWindows;
 }
 
 /**
@@ -58,9 +76,9 @@ export async function claimJobAlert(
 	job: string,
 	kind: string,
 	now: number,
-	{ failingForMs, windowMs = JOB_ALERT_WINDOW_MS }: ClaimRule = {}
+	{ failingForMs, windowMs = JOB_ALERT_WINDOW_MS, windows }: ClaimRule = {}
 ): Promise<boolean> {
-	const path = alertPath(kind);
+	const path = alertPath(kind, windows);
 	const res = await JobRunModel.updateOne(
 		{
 			$or: [
@@ -87,10 +105,7 @@ export async function rearmJobAlerts(
 	if (kinds.length === 0) {
 		return;
 	}
-	await JobRunModel.updateOne(
-		{ name: job },
-		{ $unset: Object.fromEntries(kinds.map((kind) => [alertPath(kind), 1])) }
-	);
+	await JobRunModel.updateOne({ name: job }, { $unset: forgetAlerts(kinds) });
 }
 
 export interface JobAlert {
@@ -110,8 +125,8 @@ export interface AlertOptions {
 	fetchImpl?: typeof fetch;
 	now?: number;
 	/**
-	 * Sends one message to staff when there is no webhook; default: the tickets
-	 * channel. null: there is none.
+	 * Sends one message to staff; default: the tickets channel. null: there is
+	 * none.
 	 */
 	postToStaff?: StaffPost | null;
 	url?: string;
@@ -149,6 +164,7 @@ async function sendToStaff(
 		const claimed = await claim(job, kind, now, {
 			failingForMs: kind === FAILURE_ALERT ? STAFF_FAILING_FOR_MS : undefined,
 			windowMs: STAFF_ALERT_WINDOW_MS,
+			windows: "staffAlerts",
 		});
 		if (!claimed) {
 			return false;
@@ -173,22 +189,14 @@ async function sendToStaff(
 	return false;
 }
 
-/** Post an alert (debounced per job + kind). Never throws; returns whether a message was sent. */
-export async function sendJobAlert(
+/** Posts an alert, with its raw lines, to the ops webhook; whether it was sent. */
+async function sendToOps(
 	alert: JobAlert,
-	{
-		claim = claimJobAlert,
-		fetchImpl = fetch,
-		now = Date.now(),
-		postToStaff = ticketsChannel(),
-		url = ENV.JOBS_ALERT_WEBHOOK_URL,
-	}: AlertOptions = {}
+	now: number,
+	claim: typeof claimJobAlert,
+	url: string,
+	fetchImpl: typeof fetch
 ): Promise<boolean> {
-	if (!(url && isDiscordWebhookUrl(url))) {
-		return postToStaff
-			? await sendToStaff(alert, now, claim, postToStaff)
-			: false;
-	}
 	const claimed = await claim(alert.job, alert.kind, now).catch(
 		(error: unknown) => {
 			warnAlert("job.alert.claim-failed", alert, error);
@@ -217,6 +225,29 @@ export async function sendJobAlert(
 		warnAlert("job.alert.failed", alert);
 	}
 	return sent;
+}
+
+/**
+ * Post an alert to staff and to the ops webhook, whichever exist (debounced
+ * per job + kind in each). Never throws; returns whether a message was sent.
+ */
+export async function sendJobAlert(
+	alert: JobAlert,
+	{
+		claim = claimJobAlert,
+		fetchImpl = fetch,
+		now = Date.now(),
+		postToStaff = ticketsChannel(),
+		url = ENV.JOBS_ALERT_WEBHOOK_URL,
+	}: AlertOptions = {}
+): Promise<boolean> {
+	const sent = await Promise.all([
+		postToStaff ? sendToStaff(alert, now, claim, postToStaff) : false,
+		url && isDiscordWebhookUrl(url)
+			? sendToOps(alert, now, claim, url, fetchImpl)
+			: false,
+	]);
+	return sent.includes(true);
 }
 
 export interface JobFailure {
