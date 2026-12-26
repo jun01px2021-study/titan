@@ -279,12 +279,35 @@ public Action OnClientSayCommand(int client, const char[] command, const char[] 
 	return Plugin_Continue;
 }
 
+/** Adds the mouse of this tick: has it moved enough within a second to mean somebody is there? */
+static bool Autoplay_MouseMoved(int client, const int mouse[2])
+{
+	float now = GetGameTime();
+	// A new map starts its clock again, so a stamp in the future is an old one.
+	if (now - s_flMouseAt[client] > 1.0 || s_flMouseAt[client] > now)
+	{
+		s_flMouseAt[client] = now;
+		s_iMouse[client] = 0;
+	}
+	s_iMouse[client] += (mouse[0] < 0 ? -mouse[0] : mouse[0]) + (mouse[1] < 0 ? -mouse[1] : mouse[1]);
+	return s_iMouse[client] >= AUTOPLAY_MOUSE;
+}
+
 /** The keys as they came from the player, before any plugin touched them. */
 public void OnPlayerRunCmdPre(int client, int buttons, int impulse, const float vel[3], const float angles[3],
 	int weapon, int subtype, int cmdnum, int tickcount, int seed, const int mouse[2])
 {
-	if (!g_bPlaying[client] || IsFakeClient(client))
+	if ((!g_bPlaying[client] && s_flAwayAt[client] == 0.0) || IsFakeClient(client))
 	{
+		return;
+	}
+	if (!g_bPlaying[client])
+	{
+		// idlesystem sees keys only: who still looks around is there, so the wait starts again.
+		if (Autoplay_MouseMoved(client, mouse))
+		{
+			s_flAwayAt[client] = GetGameTime();
+		}
 		return;
 	}
 	s_iHeld[client] &= buttons;
@@ -298,14 +321,7 @@ public void OnPlayerRunCmdPre(int client, int buttons, int impulse, const float 
 		Autoplay_Back(client, "weapon");
 		return;
 	}
-	float now = GetGameTime();
-	if (now - s_flMouseAt[client] > 1.0)
-	{
-		s_flMouseAt[client] = now;
-		s_iMouse[client] = 0;
-	}
-	s_iMouse[client] += (mouse[0] < 0 ? -mouse[0] : mouse[0]) + (mouse[1] < 0 ? -mouse[1] : mouse[1]);
-	if (s_iMouse[client] >= AUTOPLAY_MOUSE)
+	if (Autoplay_MouseMoved(client, mouse))
 	{
 		Autoplay_Back(client, "mouse");
 	}
