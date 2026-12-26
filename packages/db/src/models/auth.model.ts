@@ -86,6 +86,12 @@ userSchema.index(
 		unique: true,
 	}
 );
+// Players with a first activity and no number yet: member-numbers-sweep.ts
+// looks for them all day, and without this it reads every account (#2174).
+userSchema.index(
+	{ titan3Number: 1, titan3FirstSeenAt: 1 },
+	{ partialFilterExpression: { titan3FirstSeenAt: { $type: "date" } } }
+);
 
 const sessionSchema = new Schema(
 	{

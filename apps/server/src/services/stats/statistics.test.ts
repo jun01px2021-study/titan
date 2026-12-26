@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import type { SeriesPoint } from "@hype/contracts/stats";
 import {
 	CasinoCounterModel,
+	ChatMessageModel,
 	CouponClaimModel,
 	DonationModel,
 	EmoteModel,
@@ -21,6 +22,7 @@ import {
 	ServerConnectModel,
 	ServerDisconnectModel,
 	ServerPlaytimeModel,
+	ServerStatHourModel,
 	ServerStatModel,
 	StatisticsSnapshotModel,
 	StoreItemModel,
@@ -34,6 +36,7 @@ import {
 	refreshStatisticsOnce,
 	STATISTICS_KEY,
 } from "./statistics";
+import { chat, games as gamesPlayed, players } from "./statistics-series";
 import { disconnectClusters } from "./statistics-servers";
 import {
 	ago,
@@ -275,6 +278,98 @@ describe("statistics overview", () => {
 		expect(clusters).toHaveLength(1);
 		expect(clusters[0]?.leader.at).toBe(new Date(base).toISOString());
 		expect(clusters[0]?.members.map((m) => m.gap)).toEqual([5]);
+	});
+});
+
+describe("statistics over time", () => {
+	/** A Monday and the Tuesday after it, long before every window but "all". */
+	const OLD_ROWS = [
+		"2024-01-01T05:10:00Z",
+		"2024-01-01T23:59:59Z",
+		"2024-01-02T05:50:00Z",
+	].map((at) => ({ createdAt: new Date(at), steamId: "1" }));
+	const point = (
+		key: string,
+		label: string,
+		values: Record<string, number>
+	) => ({
+		key,
+		label,
+		values,
+	});
+
+	test("chat lines and sessions of all time by hour and weekday", async () => {
+		await seed(ChatMessageModel, OLD_ROWS);
+		await seed(ServerConnectModel, OLD_ROWS);
+		await seed(ServerDisconnectModel, [{ ...OLD_ROWS[0], sessionTime: 5400 }]);
+		const [lines, sessions] = [await chat(), await gamesPlayed()];
+		expect(lines.all).toEqual({
+			byHour: [
+				point("05:00", "05:00", { messages: 2 }),
+				point("23:00", "23:00", { messages: 1 }),
+			],
+			byWeekday: [
+				point("1", "Monday", { messages: 2 }),
+				point("2", "Tuesday", { messages: 1 }),
+			],
+		});
+		expect(lines["1M"]).toEqual({ byHour: [], byWeekday: [] });
+		expect(sessions.all).toEqual({
+			byHour: [
+				point("05:00", "05:00", { sessions: 2 }),
+				point("23:00", "23:00", { sessions: 1 }),
+			],
+			byWeekday: [
+				point("1", "Monday", { playtimeHours: 1.5, sessions: 2 }),
+				point("2", "Tuesday", { sessions: 1 }),
+			],
+		});
+	});
+
+	test("player counts of the long windows are averages of their own hours", async () => {
+		const HOUR = 3_600_000;
+		/** 05:00 UTC, `days` ago. */
+		const at = (days: number) =>
+			new Date(
+				Math.floor(Date.now() / (24 * HOUR) - days) * 24 * HOUR + 5 * HOUR
+			);
+		const hour = (days: number, h: number, b: number, n: number) => ({
+			botsMax: b,
+			botsSum: b,
+			hour: at(days),
+			humansMax: h,
+			humansPosSum: h,
+			humansSum: h,
+			ip: "all",
+			map: "-",
+			n,
+			playersMax: h + b,
+			playersSum: h + b,
+		});
+		await seed(ServerStatHourModel, [
+			hour(60, 10, 2, 2),
+			hour(100, 41, 4, 2),
+			hour(200, 100, 0, 1),
+			hour(500, 7, 1, 1),
+			{ ...hour(60, 999, 0, 1), ip: "1.2.3.4:27015" },
+		]);
+		const { daily, windows } = await players();
+		const five = (bots: number, humans: number) => [
+			point("05:00", "05:00", { bots, players: humans }),
+		];
+		expect(windows["3M"]?.byHour).toEqual(five(1, 5));
+		expect(windows["6M"]?.byHour).toEqual(five(1.5, 12.75));
+		expect(windows["1y"]?.byHour).toEqual(five(1.2, 30.2));
+		expect(windows["1M"]).toEqual({ byHour: [], byWeekday: [] });
+		const names = "Sunday Monday Tuesday Wednesday Thursday Friday Saturday";
+		const weekday = at(60).getUTCDay();
+		expect(windows["3M"]?.byWeekday).toEqual([
+			point(String(weekday || 7), names.split(" ")[weekday] ?? "", {
+				bots: 1,
+				players: 5,
+			}),
+		]);
+		expect(daily.map(({ values }) => values.players)).toEqual([7, 100, 41, 10]);
 	});
 });
 

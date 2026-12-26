@@ -77,14 +77,74 @@ export async function bucketed(
 
 type BucketRow = { _id: string | number } & Record<string, number>;
 
+const toPoint = (
+	key: string,
+	values: Record<string, number>,
+	bucket: Bucket
+): SeriesPoint => ({
+	key,
+	label: bucketLabel(key, bucket),
+	values: Object.fromEntries(
+		Object.entries(values).map(([k, v]) => [k, round2(Number(v))])
+	),
+});
+
 const toPoints = (rows: BucketRow[], bucket: Bucket): SeriesPoint[] =>
-	rows.map(({ _id, ...values }) => ({
-		key: String(_id),
-		label: bucketLabel(String(_id), bucket),
-		values: Object.fromEntries(
-			Object.entries(values).map(([k, v]) => [k, round2(Number(v))])
-		),
-	}));
+	rows.map(({ _id, ...values }) => toPoint(String(_id), values, bucket));
+
+/** Rows that are already read, in time buckets: `bucketed` without a query. */
+function fold<T>(
+	rows: readonly T[],
+	bucket: Bucket,
+	keyOf: (row: T) => string,
+	valuesOf: (same: readonly T[]) => Record<string, number>
+): SeriesPoint[] {
+	return [...Map.groupBy(rows, keyOf)]
+		.sort(([a], [b]) => (a < b ? -1 : 1))
+		.map(([key, same]) => toPoint(key, valuesOf(same), bucket));
+}
+
+const total = <T>(rows: readonly T[], pick: (row: T) => number): number =>
+	rows.reduce((sum, row) => sum + pick(row), 0);
+
+const hourKey = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+
+/**
+ * Rows created in the window by hour and by weekday, from one read. The filter
+ * on `createdAt` also stands there for all time: with it the count comes from
+ * the index alone, without it from every row of the collection (#2174).
+ */
+async function counted(
+	model: Aggregatable,
+	name: string,
+	windowSeconds: number | null
+): Promise<{ byHour: SeriesPoint[]; byWeekday: SeriesPoint[] }> {
+	const date = { date: "$createdAt", timezone: STATS_TIME_ZONE };
+	const rows = await model.aggregate<{
+		_id: { hour: number; weekday: number };
+		n: number;
+	}>([
+		{
+			$match:
+				windowSeconds === null
+					? { createdAt: { $gt: new Date(0) } }
+					: since("createdAt", windowSeconds),
+		},
+		{
+			$group: {
+				_id: { hour: { $hour: date }, weekday: { $isoDayOfWeek: date } },
+				n: { $sum: 1 },
+			},
+		},
+	]);
+	const values = (same: readonly (typeof rows)[number][]) => ({
+		[name]: total(same, (r) => r.n),
+	});
+	return {
+		byHour: fold(rows, "hour", (r) => hourKey(r._id.hour), values),
+		byWeekday: fold(rows, "weekday", (r) => String(r._id.weekday), values),
+	};
+}
 
 /**
  * Player samples (raw and hourly rollups, ./samples.ts) in time buckets:
@@ -92,18 +152,15 @@ const toPoints = (rows: BucketRow[], bucket: Bucket): SeriesPoint[] =>
  * (e.g. averages as sum / n).
  */
 async function sampleBuckets(
-	windowSeconds: number | null,
+	windowSeconds: number,
 	bucket: Bucket,
 	accumulators: Record<string, unknown>,
-	finish?: Record<string, unknown>
+	finish: Record<string, unknown>
 ): Promise<SeriesPoint[]> {
-	const from =
-		windowSeconds === null
-			? undefined
-			: new Date(Date.now() - windowSeconds * 1000 + 1);
+	const from = new Date(Date.now() - windowSeconds * 1000 + 1);
 	const rows = await aggregateSamples<BucketRow>({ from, ip: ALL_ROWS.ip }, [
 		{ $group: { _id: bucketKey("date", bucket), ...accumulators } },
-		...(finish ? [{ $project: finish }] : []),
+		{ $project: finish },
 		{ $sort: { _id: 1 } },
 	]);
 	return toPoints(rows, bucket);
@@ -135,44 +192,42 @@ export async function games(): Promise<NonNullable<StatisticsData["games"]>> {
 		bucketed(ServerDisconnectModel, "createdAt", w, b, {
 			playtimeHours: { $sum: { $divide: ["$sessionTime", SECONDS_TO_HOURS] } },
 		});
-	const [h24, h1w, d1w, p1w, h1m, wd1m, p1m, hAll, wdAll, pAll] =
-		await Promise.all([
-			sessions(WINDOWS["24h"], "hour"),
-			sessions(WINDOWS["1w"], "hour"),
-			sessions(WINDOWS["1w"], "day"),
-			playtime(WINDOWS["1w"], "day"),
-			sessions(WINDOWS["1M"], "hour"),
-			sessions(WINDOWS["1M"], "weekday"),
-			playtime(WINDOWS["1M"], "weekday"),
-			sessions(null, "hour"),
-			sessions(null, "weekday"),
-			playtime(null, "weekday"),
-		]);
+	const [h24, h1w, d1w, p1w, month, p1m, all, pAll] = await Promise.all([
+		sessions(WINDOWS["24h"], "hour"),
+		sessions(WINDOWS["1w"], "hour"),
+		sessions(WINDOWS["1w"], "day"),
+		playtime(WINDOWS["1w"], "day"),
+		counted(ServerConnectModel, "sessions", WINDOWS["1M"]),
+		playtime(WINDOWS["1M"], "weekday"),
+		counted(ServerConnectModel, "sessions", null),
+		playtime(null, "weekday"),
+	]);
 	return {
-		"1M": { byHour: h1m, byWeekday: mergeSeries(wd1m, p1m) },
+		"1M": {
+			byHour: month.byHour,
+			byWeekday: mergeSeries(month.byWeekday, p1m),
+		},
 		"1w": { byDay: mergeSeries(d1w, p1w), byHour: h1w },
 		"24h": { byHour: h24 },
-		all: { byHour: hAll, byWeekday: mergeSeries(wdAll, pAll) },
+		all: { byHour: all.byHour, byWeekday: mergeSeries(all.byWeekday, pAll) },
 	};
 }
 
 export async function chat(): Promise<NonNullable<StatisticsData["chat"]>> {
 	const count = (w: number | null, b: Bucket) =>
 		bucketed(ChatMessageModel, "createdAt", w, b, { messages: { $sum: 1 } });
-	const [h24, h1w, d1w, h1m, wd1m, hAll, wdAll] = await Promise.all([
+	const [h24, h1w, d1w, month, all] = await Promise.all([
 		count(WINDOWS["24h"], "hour"),
 		count(WINDOWS["1w"], "hour"),
 		count(WINDOWS["1w"], "day"),
-		count(WINDOWS["1M"], "hour"),
-		count(WINDOWS["1M"], "weekday"),
-		count(null, "hour"),
-		count(null, "weekday"),
+		counted(ChatMessageModel, "messages", WINDOWS["1M"]),
+		counted(ChatMessageModel, "messages", null),
 	]);
 	return {
-		"1M": { byHour: h1m, byWeekday: wd1m },
+		"1M": month,
 		"1w": { byDay: d1w, byHour: h1w },
 		"24h": { byHour: h24 },
-		all: { byHour: hAll, byWeekday: wdAll },
+		all,
 	};
 }
 
@@ -181,14 +236,17 @@ export async function chat(): Promise<NonNullable<StatisticsData["chat"]>> {
 const PLAYER_COUNT_WINDOWS = {
 	"1M": { buckets: ["hour", "weekday"], seconds: WINDOWS["1M"] },
 	"1w": { buckets: ["hour", "day"], seconds: WINDOWS["1w"] },
-	"1y": { buckets: ["hour", "weekday"], seconds: WINDOWS["1y-server"] },
-	"3M": { buckets: ["hour", "weekday"], seconds: WINDOWS["3M"] },
-	"6M": { buckets: ["hour", "weekday"], seconds: WINDOWS["6M"] },
 	"24h": { buckets: ["hour"], seconds: WINDOWS["24h"] },
 } as const satisfies Record<
 	string,
 	{ buckets: readonly Bucket[]; seconds: number }
 >;
+/** Longer than the raw samples are kept: these come from whole hours. */
+const LONG_WINDOWS = {
+	"1y": WINDOWS["1y-server"],
+	"3M": WINDOWS["3M"],
+	"6M": WINDOWS["6M"],
+} as const;
 
 const BUCKET_NAMES: Record<Bucket, string> = {
 	day: "byDay",
@@ -210,14 +268,57 @@ const SAMPLE_AVERAGES = {
 	players: { $divide: ["$h", "$n"] },
 };
 
+interface SampleHour {
+	_id: Date;
+	b: number;
+	botsMax: number;
+	h: number;
+	humansMax: number;
+	n: number;
+}
+
+/**
+ * Every hour of the network's samples, from one read: the daily peaks and the
+ * long windows add these up instead of reading the same rollups again for each
+ * window and bucket (#2174).
+ */
+const sampleHours = (): Promise<SampleHour[]> =>
+	aggregateSamples<SampleHour>({ ip: ALL_ROWS.ip }, [
+		{
+			$group: {
+				_id: { $dateTrunc: { date: "$date", unit: "hour" } },
+				...SAMPLE_SUMS,
+				botsMax: { $max: "$botsMax" },
+				humansMax: { $max: "$humansMax" },
+			},
+		},
+	]);
+
+const HOUR_KEYS: Record<Bucket, (hour: SampleHour) => string> = {
+	day: ({ _id }) => _id.toISOString().slice(0, 10),
+	hour: ({ _id }) => hourKey(_id.getUTCHours()),
+	weekday: ({ _id }) => String(_id.getUTCDay() || 7),
+};
+
+const averages = (same: readonly SampleHour[]) => {
+	const samples = total(same, ({ n }) => n);
+	return {
+		bots: total(same, ({ b }) => b) / samples,
+		players: total(same, ({ h }) => h) / samples,
+	};
+};
+
+const peaks = (same: readonly SampleHour[]) => ({
+	bots: Math.max(...same.map(({ botsMax }) => botsMax)),
+	players: Math.max(...same.map(({ humansMax }) => humansMax)),
+});
+
 /** Network-wide player counts from the `server_stat` "all" rows (players exclude bots). */
 export async function players(): Promise<
 	NonNullable<StatisticsData["players"]>
 > {
-	const daily = await sampleBuckets(null, "day", {
-		bots: { $max: "$botsMax" },
-		players: { $max: "$humansMax" },
-	});
+	const hours = await sampleHours();
+	const daily = fold(hours, "day", HOUR_KEYS.day, peaks);
 	const last24hRaw = await ServerStatModel.aggregate<{
 		bots: number;
 		d: Date;
@@ -233,6 +334,14 @@ export async function players(): Promise<
 		values: { bots: r.bots, players: r.players },
 	}));
 	const windows: Record<string, Record<string, SeriesPoint[]>> = {};
+	for (const [name, seconds] of Object.entries(LONG_WINDOWS)) {
+		const from = Date.now() - seconds * 1000;
+		const inside = hours.filter(({ _id }) => _id.getTime() > from);
+		windows[name] = {
+			byHour: fold(inside, "hour", HOUR_KEYS.hour, averages),
+			byWeekday: fold(inside, "weekday", HOUR_KEYS.weekday, averages),
+		};
+	}
 	await Promise.all(
 		Object.entries(PLAYER_COUNT_WINDOWS).map(async ([name, cfg]) => {
 			const entries = await Promise.all(
