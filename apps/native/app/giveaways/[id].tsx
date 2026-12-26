@@ -106,7 +106,9 @@ export default function GiveawayScreen() {
 				{g.host ? (
 					<View className="flex-row items-center gap-2">
 						<Avatar size={20} uri={g.host.avatar} />
-						<Text className="text-muted text-sm">Hosted by {g.host.name}</Text>
+						<Text className="flex-1 text-muted text-sm">
+							Hosted by {g.host.name}
+						</Text>
 					</View>
 				) : null}
 			</View>

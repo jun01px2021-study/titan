@@ -163,13 +163,14 @@ function EventActions({
 			{started || Platform.OS === "web" ? null : (
 				<Button
 					accessibilityHint={`Schedules a notification on this device ${REMINDER_MINUTES} minutes before the start`}
+					className="h-auto min-h-12"
 					isDisabled={reminder.busy}
 					onPress={() => {
 						reminder.toggle().catch(() => undefined);
 					}}
 					variant="secondary"
 				>
-					<Button.Label>
+					<Button.Label className="shrink text-center">
 						{reminder.at
 							? `Reminder at ${formatDateTime(reminder.at)} · remove`
 							: `Remind me ${REMINDER_MINUTES} min before`}
@@ -220,7 +221,7 @@ function EventHeader({ event }: { event: EventView }) {
 				{event.host ? (
 					<View className="flex-row items-center gap-2">
 						<Avatar size={20} uri={event.host.avatar} />
-						<Text className="text-muted text-sm">
+						<Text className="flex-1 text-muted text-sm">
 							Hosted by {event.host.name}
 						</Text>
 					</View>

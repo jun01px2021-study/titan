@@ -9,10 +9,11 @@ import { HeroUINativeProvider } from "heroui-native/provider";
 import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppBridge } from "@/components/app-bridge";
 import { ErrorFallback } from "@/components/error-fallback";
-import { OfflineBanner } from "@/components/offline-banner";
+import { OfflineBanner, useOnline } from "@/components/offline-banner";
 import {
 	AppThemeProvider,
 	restoreThemePreference,
@@ -50,10 +51,17 @@ export const unstable_settings = {
 function StackLayout() {
 	const background = useThemeColor("background");
 	const foreground = useThemeColor("foreground");
+	const insets = useSafeAreaInsets();
+	const online = useOnline();
 	return (
 		<Stack
 			screenOptions={{
-				contentStyle: { backgroundColor: background },
+				// Every screen ends above the phone's own buttons (#2438); the
+				// offline strip already stands there while it shows.
+				contentStyle: {
+					backgroundColor: background,
+					paddingBottom: online ? insets.bottom : 0,
+				},
 				headerBackButtonDisplayMode: "minimal",
 				headerShadowVisible: false,
 				headerStyle: { backgroundColor: background },
@@ -61,7 +69,14 @@ function StackLayout() {
 				headerTitleStyle: { color: foreground, fontWeight: "600" },
 			}}
 		>
-			<Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+			{/* The tab bar keeps that space itself. */}
+			<Stack.Screen
+				name="(tabs)"
+				options={{
+					contentStyle: { backgroundColor: background },
+					headerShown: false,
+				}}
+			/>
 			<Stack.Screen
 				name="auth"
 				options={{ animation: "none", headerShown: false }}

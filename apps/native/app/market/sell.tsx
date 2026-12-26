@@ -207,7 +207,7 @@ function EntryRow({
 					{entry.favourite ? "★ " : ""}
 					{entry.item.name}
 				</Text>
-				<Text className="text-muted text-xs" numberOfLines={1}>
+				<Text className="text-muted text-xs" numberOfLines={refusal ? 2 : 1}>
 					{refusal ??
 						`${entry.item.quality} · ${itemTypeName(entry.item.type)}`}
 				</Text>

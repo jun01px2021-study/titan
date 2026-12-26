@@ -6,8 +6,8 @@ import { TextArea } from "heroui-native/text-area";
 import { cn } from "heroui-native/utils";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
+import { KeyboardScreen } from "@/components/keyboard-screen";
 import { SignInPrompt } from "@/components/ui";
 import { useApi } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
@@ -114,11 +114,7 @@ export default function NewThreadScreen() {
 	const missing = threadDraftError({ message, title });
 
 	return (
-		<KeyboardAvoidingView
-			automaticOffset
-			behavior="padding"
-			style={{ flex: 1 }}
-		>
+		<KeyboardScreen>
 			<ScrollView
 				className="flex-1 bg-background"
 				contentContainerClassName="gap-4 p-4"
@@ -158,6 +154,6 @@ export default function NewThreadScreen() {
 					</Button.Label>
 				</Button>
 			</ScrollView>
-		</KeyboardAvoidingView>
+		</KeyboardScreen>
 	);
 }

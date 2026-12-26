@@ -110,8 +110,8 @@ function ItemActions({ data }: { data: InspectResult }) {
 					</Button>
 				))}
 				{actions.refusals?.market && !actions.marketLocked ? (
-					<Button isDisabled variant="secondary">
-						<Button.Label>
+					<Button className="h-auto min-h-12" isDisabled variant="secondary">
+						<Button.Label className="shrink text-center">
 							{data.details?.hold
 								? "On hold"
 								: "Cannot be sold on the Marketplace"}

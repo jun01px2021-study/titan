@@ -24,7 +24,7 @@ import { DrawnItemArt } from "@/components/item-art";
 import { LightImage } from "@/components/light-image";
 import { SteamSignInButton } from "@/components/steam-sign-in";
 import { useSessionStatus } from "@/hooks/use-me";
-import { avatarArt, isUnauthorized, itemArt } from "@/lib/api";
+import { avatarArt, isNotFound, isUnauthorized, itemArt } from "@/lib/api";
 import { progressRatio } from "@/lib/format";
 import {
 	isOfflineError,
@@ -62,7 +62,8 @@ export function Refresh({
  * Loading / offline / error (+ retry) / empty placeholder for lists and
  * screens. A read that waits for the network with nothing cached arrives as
  * an `OfflineError` from `useApi` (or pass `offline`): it resumes by itself
- * on reconnect, so there is no retry button.
+ * on reconnect, so there is no retry button; nor is there one for something
+ * that was deleted.
  */
 export function StateView({
 	empty,
@@ -86,6 +87,10 @@ export function StateView({
 		icon = "cloud-offline-outline";
 		title = OFFLINE_TITLE;
 		description = OFFLINE_DESCRIPTION;
+	} else if (isNotFound(error)) {
+		icon = "file-tray-outline";
+		title = "No longer here";
+		description = error?.message;
 	} else if (error) {
 		icon = "cloud-offline-outline";
 		title = isUnauthorized(error) ? "Sign in required" : "Something went wrong";
@@ -97,6 +102,7 @@ export function StateView({
 		!loading && (error || offline)
 			? [title, description].filter(Boolean).join(". ")
 			: null;
+	const canRetry = !(offline || isUnauthorized(error) || isNotFound(error));
 	useEffect(() => {
 		// Android reads the live region below; iOS needs an explicit announcement.
 		if (announcement && Platform.OS === "ios") {
@@ -125,7 +131,7 @@ export function StateView({
 			{description ? (
 				<Text className="text-center text-muted text-sm">{description}</Text>
 			) : null}
-			{error && onRetry && !offline && !isUnauthorized(error) ? (
+			{error && onRetry && canRetry ? (
 				<Button
 					className="mt-2"
 					onPress={onRetry}

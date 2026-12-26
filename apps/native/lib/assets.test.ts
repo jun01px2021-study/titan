@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ITEM_IMAGE_UNKNOWN } from "@hype/contracts/items";
 
 import {
 	avatarSource,
@@ -38,14 +39,16 @@ describe("itemThumbUrl", () => {
 		);
 	});
 
-	test("absolute and empty images", () => {
+	test("absolute images are kept, no image is the website's default", () => {
 		expect(itemThumbUrl("https://cdn.example/x.png", SITE)).toBe(
 			"https://cdn.example/x.png"
 		);
 		expect(itemThumbUrl("random", SITE)).toBe(
 			"https://hype.example/assets/images/items/random.png"
 		);
-		expect(itemThumbUrl(null, SITE)).toBeNull();
+		for (const none of [null, undefined, ""]) {
+			expect(itemThumbUrl(none, SITE)).toBe(`${SITE}${ITEM_IMAGE_UNKNOWN}`);
+		}
 	});
 });
 
@@ -96,7 +99,9 @@ describe("itemSource", () => {
 		expect(small("images/items/spin.gif")).toBeNull();
 		expect(small("https://cdn.example/images/items/x.png")).toBeNull();
 		expect(small("images/items/x.png", 200)).toBeNull();
-		expect(itemSource(null, 48, SITE)).toBeNull();
+		expect(itemSource(null, 48, SITE)?.small).toBe(
+			"https://hype.example/art/items-256/no-picture.webp"
+		);
 	});
 });
 

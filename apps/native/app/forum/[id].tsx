@@ -2,11 +2,10 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native/button";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Text, View } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Byline, CommentRow } from "@/components/forum/comment-row";
 import { ReplyComposer } from "@/components/forum/reply-composer";
+import { KeyboardScreen } from "@/components/keyboard-screen";
 import { LoadMore, Refresh, StateView } from "@/components/ui";
 import { useApi, useInfiniteApi } from "@/hooks/use-api";
 import { htmlToText, plural } from "@/lib/format";
@@ -119,7 +118,6 @@ export default function ThreadScreen() {
 		comment?: string;
 		id: string;
 	}>();
-	const insets = useSafeAreaInsets();
 	// The linked comment whose thread the reader asked to see in full.
 	const [wholeFor, setWholeFor] = useState<string | null>(null);
 	const [replyTo, setReplyTo] = useState<ForumComment | null>(null);
@@ -139,11 +137,7 @@ export default function ThreadScreen() {
 	const { list, onScrollToIndexFailed } = useScrollTo(rows, target);
 
 	return (
-		<KeyboardAvoidingView
-			automaticOffset
-			behavior="padding"
-			style={{ flex: 1, paddingBottom: insets.bottom }}
-		>
+		<KeyboardScreen>
 			<Stack.Screen options={{ title: thread?.title ?? "Thread" }} />
 			<FlatList
 				className="flex-1 bg-background"
@@ -222,6 +216,6 @@ export default function ThreadScreen() {
 				/>
 			) : null}
 			{detail.data && !canReply ? <NoReply detail={detail.data} /> : null}
-		</KeyboardAvoidingView>
+		</KeyboardScreen>
 	);
 }

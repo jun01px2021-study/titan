@@ -14,6 +14,7 @@ import {
 	ApiError,
 	buildInit,
 	buildUrl,
+	isNotFound,
 	isUnauthorized,
 	nextPageParam,
 	parseResponse,
@@ -22,6 +23,17 @@ import {
 
 const json = (status: number, body?: unknown) =>
 	new Response(body === undefined ? "" : JSON.stringify(body), { status });
+
+describe("isNotFound", () => {
+	test("only the API's own answer counts, not a proxy's 404", () => {
+		expect(isNotFound(new ApiError(404, "NOT_FOUND", "Item not found."))).toBe(
+			true
+		);
+		expect(isNotFound(new ApiError(404, "HTTP_404", "Not Found"))).toBe(false);
+		expect(isNotFound(new ApiError(500, "INTERNAL", "Oops"))).toBe(false);
+		expect(isNotFound(null)).toBe(false);
+	});
+});
 
 describe("buildUrl", () => {
 	test("resolves the path and drops empty query values", () => {

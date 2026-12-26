@@ -90,14 +90,12 @@ export function itemSource(
 /**
  * Item image → absolute URL. APIs return either the stored legacy path
  * (`images/items/x.png`, market) or the resolved `/assets/…` URL (inventory);
- * `itemImageUrl` maps both onto `/assets/…` like the web app does.
+ * `itemImageUrl` maps both onto `/assets/…` like the web app does, and an item
+ * without a picture onto the default one.
  */
 export function itemThumbUrl(
 	image: string | null | undefined,
 	origin: string
 ): string | null {
-	if (!image) {
-		return null;
-	}
 	return resolveAssetUrl(itemImageUrl(image), origin);
 }

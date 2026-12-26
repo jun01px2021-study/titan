@@ -19,7 +19,12 @@ export function Byline({
 	return (
 		<View className="flex-row items-center gap-2">
 			<Avatar size={24} uri={author.avatar} />
-			<Text className="font-medium text-foreground text-sm">{author.name}</Text>
+			<Text
+				className="shrink font-medium text-foreground text-sm"
+				numberOfLines={1}
+			>
+				{author.name}
+			</Text>
 			<Text className="text-muted text-xs">{timeAgo(date)}</Text>
 		</View>
 	);

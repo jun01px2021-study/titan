@@ -1,6 +1,7 @@
 // Platform-free request/response helpers behind `apiFetch` (unit-tested
 // with bun; keep react-native and Expo imports out of this file).
 import {
+	ApiError,
 	MUTATION_TIMEOUT_MS,
 	parseApiResponse,
 	QUERY_TIMEOUT_MS,
@@ -20,6 +21,10 @@ export {
 	outcomeUncertain,
 	RequestTimeoutError,
 } from "@hype/contracts/http-client";
+
+/** The server answered that the thing does not exist: asking again won't help. */
+export const isNotFound = (error: unknown): boolean =>
+	error instanceof ApiError && error.code === "NOT_FOUND";
 
 export type QueryValue = string | number | boolean | null | undefined;
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";

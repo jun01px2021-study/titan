@@ -20,7 +20,7 @@ import {
 import { ENV } from "@/src/env";
 
 export { newIdempotencyKey } from "@hype/contracts/idempotency";
-export { ApiError, isUnauthorized } from "@/lib/request";
+export { ApiError, isNotFound, isUnauthorized } from "@/lib/request";
 
 /** This build's version (`expo.version` in app.json). */
 export const APP_VERSION = Constants.expoConfig?.version ?? "0.0.0";

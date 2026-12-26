@@ -8,13 +8,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const subscribe = (onChange: () => void) => onlineManager.subscribe(onChange);
 const isOnline = () => onlineManager.isOnline();
 
+export const useOnline = () =>
+	useSyncExternalStore(subscribe, isOnline, isOnline);
+
 /**
  * App-wide strip while TanStack's onlineManager (expo-network on native,
  * browser events on web) reports no connection: screens show cached data
  * and edits are queued until the connection is back.
  */
 export function OfflineBanner() {
-	const online = useSyncExternalStore(subscribe, isOnline, isOnline);
+	const online = useOnline();
 	const background = useThemeColor("background");
 	const insets = useSafeAreaInsets();
 	if (online) {
