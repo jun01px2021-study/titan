@@ -125,7 +125,7 @@ function LevelRow({
 									aria-label={`Take away the ${label} level`}
 									busy={clear.isPending}
 									size="sm"
-									variant="ghost"
+									variant="outline"
 								/>
 							}
 						>

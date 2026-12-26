@@ -237,7 +237,7 @@ export function PayoutRow({
 						description="The withdrawal goes back to staff. The player's gems stay spent until it is delivered or refunded."
 						onConfirm={onTakeBack}
 						title="Take this withdrawal back from the bot?"
-						variant="ghost"
+						variant="outline"
 					>
 						Take back
 					</ConfirmButton>

@@ -2,6 +2,7 @@
 
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
+import { FlagIcon } from "lucide-react";
 
 import { staffPlayerHref } from "@/components/admin/kit/person";
 import { CurrencyText } from "@/components/core/currency-amount";
@@ -88,7 +89,7 @@ export function OrderActions({
 				</Button>
 			) : null}
 			{canClose(order.status) ? (
-				<Button onClick={onClose} size="sm" variant="ghost">
+				<Button onClick={onClose} size="sm" variant="outline">
 					Close
 				</Button>
 			) : null}
@@ -121,13 +122,14 @@ export function PaymentActions({
 }) {
 	if (!payment.refund) {
 		return (
-			<Button onClick={onFlag} size="sm" variant="ghost">
+			<Button onClick={onFlag} size="sm" variant="outline">
+				<FlagIcon data-icon="inline-start" />
 				Flag refund
 			</Button>
 		);
 	}
 	return canRevoke(payment) ? (
-		<Button onClick={onRevoke} size="sm" variant="ghost">
+		<Button onClick={onRevoke} size="sm" variant="outline">
 			Take back
 		</Button>
 	) : null;

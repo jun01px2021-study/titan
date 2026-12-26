@@ -86,7 +86,7 @@ function EntryRow({
 						aria-label={`Remove ${title}`}
 						busy={busy}
 						className="h-10 px-4"
-						variant="ghost"
+						variant="outline"
 					/>
 				}
 			>

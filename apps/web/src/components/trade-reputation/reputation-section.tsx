@@ -85,7 +85,7 @@ function RemoveRating({ rating }: { rating: TradeRating }) {
 			destructive
 			onConfirm={(reason) => remove.mutate(reason)}
 			title={`Remove the rating by ${rating.rater.name}?`}
-			trigger={<Button busy={remove.isPending} size="xs" variant="ghost" />}
+			trigger={<Button busy={remove.isPending} size="xs" variant="outline" />}
 		>
 			Remove
 		</ReasonDialog>

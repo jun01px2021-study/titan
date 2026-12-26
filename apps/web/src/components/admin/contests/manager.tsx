@@ -138,7 +138,7 @@ function ContestRow({
 					className="h-10 px-4"
 					nativeButton={false}
 					render={<Link href={`/contests/${id}`} />}
-					variant="ghost"
+					variant="outline"
 				>
 					Open page
 				</Button>
@@ -153,7 +153,7 @@ function ContestRow({
 						onConfirm={onDelete}
 						size="default"
 						title={`Delete ${title}?`}
-						variant="ghost"
+						variant="outline"
 					>
 						Delete
 					</ConfirmButton>

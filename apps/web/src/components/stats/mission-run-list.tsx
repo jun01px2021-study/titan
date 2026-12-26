@@ -13,6 +13,7 @@ import { useMySteamId } from "./leaderboard-tables";
 import { missionRunHref, modeLabel, unrankedText } from "./mission-runs";
 import { Earned, Stars, Team } from "./mission-team";
 import { missionTime } from "./mission-times";
+import { RunInvalid } from "./run-invalid";
 
 function Mark({
 	className,
@@ -73,7 +74,7 @@ export function RunMarks({
 
 function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
 	const { mission, mode, players, seconds, server, stars, status } = run;
-	const why = unrankedText(run);
+	const why = status === "invalid" ? null : unrankedText(run);
 	const map = prettyMap(mission.map);
 	const facts = [
 		map === mission.name ? null : map,
@@ -118,6 +119,7 @@ function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
 					<RelativeTime date={run.completedAt} withTitle />
 					{why ? ` · ${why}` : null}
 				</p>
+				{status === "invalid" ? <RunInvalid invalid={run.invalid} /> : null}
 				<Earned rewards={run.rewards} />
 				{/* Over the link of the whole row, so the names open their profiles. */}
 				<div className="relative z-10 w-fit max-w-full text-[13px]">

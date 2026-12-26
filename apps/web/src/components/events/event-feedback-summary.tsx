@@ -122,8 +122,8 @@ function CommentRow({
 					trigger={
 						<Button
 							busy={remove.isPending}
-							className="-ml-2 h-11"
-							variant="ghost"
+							className="h-11"
+							variant="outline"
 						/>
 					}
 				>

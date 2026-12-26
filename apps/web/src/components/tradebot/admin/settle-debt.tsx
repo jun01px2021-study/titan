@@ -41,7 +41,7 @@ export function SettleDebt({
 			destructive
 			onConfirm={(reason) => settle.mutate(reason)}
 			title={`Clear what this player owes in ${currency}?`}
-			trigger={<Button busy={settle.isPending} size="sm" variant="ghost" />}
+			trigger={<Button busy={settle.isPending} size="sm" variant="outline" />}
 		>
 			Clear {currency} debt
 		</ReasonDialog>

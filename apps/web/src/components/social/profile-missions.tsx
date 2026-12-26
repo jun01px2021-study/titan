@@ -18,7 +18,6 @@ import Link from "next/link";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { prettyMap } from "@/components/servers/rotation-model";
 import {
-	invalidText,
 	MISSION_TIMES_PATH,
 	missionTime,
 	missionTimesHref,
@@ -26,6 +25,7 @@ import {
 	teamLabel,
 	versionText,
 } from "@/components/stats/mission-times";
+import { RunInvalid } from "@/components/stats/run-invalid";
 import { countLabel } from "@/lib/format";
 
 import { ProfileInvalidRuns } from "./profile-invalid-runs";
@@ -36,7 +36,6 @@ function TimeRow({ time }: { time: PlayerInvalidRun | PlayerMissionTime }) {
 	const invalid = "invalid" in time ? time.invalid : undefined;
 	const stars = "stars" in time ? time.stars : undefined;
 	const facts = [
-		invalid ? invalidText(invalid) : null,
 		prettyMap(map),
 		x1000 ? "x1000" : null,
 		modsText(time),
@@ -61,6 +60,7 @@ function TimeRow({ time }: { time: PlayerInvalidRun | PlayerMissionTime }) {
 					<span className="block text-muted-foreground text-xs">
 						{facts.join(", ")}, <ViewerDate at={completedAt} />
 					</span>
+					{invalid ? <RunInvalid className="mt-1" invalid={invalid} /> : null}
 				</span>
 				<span className="shrink-0 text-right">
 					<span
@@ -71,9 +71,6 @@ function TimeRow({ time }: { time: PlayerInvalidRun | PlayerMissionTime }) {
 					>
 						{missionTime(seconds, exact)}
 					</span>
-					{invalid ? (
-						<span className="block text-muted-foreground text-xs">Invalid</span>
-					) : null}
 					{"record" in time && time.record ? (
 						<span className="block text-brand-text text-xs">Record</span>
 					) : null}

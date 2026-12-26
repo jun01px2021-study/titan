@@ -104,7 +104,7 @@ function QuoteRow({
 					label={`Remove "${quote.text}"`}
 					onConfirm={onRemove}
 					title="Remove this quote?"
-					variant="ghost"
+					variant="outline"
 				>
 					Remove
 				</ConfirmButton>

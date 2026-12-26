@@ -14,7 +14,8 @@ import dynamic from "next/dynamic";
 import { useMe } from "@/hooks/use-me";
 import { roleOf } from "@/lib/staff-role";
 
-import { invalidText, modsText, versionText } from "./mission-times";
+import { modsText, versionText } from "./mission-times";
+import { RunInvalid } from "./run-invalid";
 
 /** A run of the board: one that counts, or one without a rank. */
 export type BoardRun = Omit<MissionTimeRow, "rank"> & {
@@ -42,14 +43,18 @@ export function RunNotes({
 		return null;
 	}
 	return (
-		<div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-normal text-muted-foreground text-xs">
-			{invalid ? (
-				<span>
-					<b className="text-foreground">Invalid</b>: {invalidText(invalid)}
-				</span>
+		<div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 whitespace-normal text-muted-foreground text-xs">
+			{invalid || facts.length > 0 ? (
+				<div className="min-w-0 flex-1 space-y-1 max-sm:basis-full">
+					{invalid ? <RunInvalid invalid={invalid} /> : null}
+					{facts.length > 0 ? <p>{facts.join(", ")}</p> : null}
+				</div>
 			) : null}
-			{facts.length > 0 ? <span>{facts.join(", ")}</span> : null}
-			{staff ? <MarkRun id={id} valid={invalid !== undefined} /> : null}
+			{staff ? (
+				<div className="sm:ml-auto">
+					<MarkRun id={id} valid={invalid !== undefined} />
+				</div>
+			) : null}
 		</div>
 	);
 }

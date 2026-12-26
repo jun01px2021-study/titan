@@ -196,7 +196,7 @@ export function TournamentRow({
 						render={
 							<Link href={{ pathname: TOURNAMENT_PAGE, query: { id } }} />
 						}
-						variant="ghost"
+						variant="outline"
 					>
 						Open page
 					</Button>
@@ -213,7 +213,7 @@ export function TournamentRow({
 								aria-label={`Cancel ${name}`}
 								busy={busy}
 								className="h-10 px-4"
-								variant="ghost"
+								variant="outline"
 							>
 								Cancel
 							</Button>
@@ -231,7 +231,7 @@ export function TournamentRow({
 						onConfirm={onDelete}
 						size="default"
 						title={`Delete ${name}?`}
-						variant="ghost"
+						variant="outline"
 					>
 						Delete
 					</ConfirmButton>

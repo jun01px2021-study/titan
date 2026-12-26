@@ -117,7 +117,7 @@ function LineRow({
 								aria-label={`Remove ${line.sponsor}`}
 								busy={busy}
 								className="h-10 px-4"
-								variant="ghost"
+								variant="outline"
 							/>
 						}
 					>

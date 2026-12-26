@@ -106,7 +106,7 @@ function RuleRow({
 					label={`Remove "${rule.pattern}"`}
 					onConfirm={onRemove}
 					title="Remove this rule?"
-					variant="ghost"
+					variant="outline"
 				>
 					Remove
 				</ConfirmButton>

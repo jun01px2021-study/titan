@@ -217,7 +217,7 @@ function HuntRow({
 						onConfirm={onCancel}
 						size="default"
 						title={`Cancel ${name}?`}
-						variant="ghost"
+						variant="outline"
 					>
 						Cancel hunt
 					</ConfirmButton>
