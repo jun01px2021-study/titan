@@ -3,6 +3,7 @@
 // ./directory, the activity score in ./activity-score.
 
 import { hasRole } from "@hype/auth";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FeaturedItem } from "@hype/contracts/featured-items";
 import type { PlusTierId } from "@hype/contracts/plus-tiers";
 import {
@@ -349,8 +350,11 @@ async function profileSummary(profile: ProfileDocLean): Promise<AuthorSummary> {
 			{ preset: profile.gameSettings?.loadoutPreset, userId: profile.userId },
 		]),
 	]);
+	const summary = toAuthorSummary(profile, user?.role, user ?? undefined);
 	return {
-		...toAuthorSummary(profile, user?.role, user ?? undefined),
+		...summary,
+		// Titles, shared links and labels take it as plain text (#2380).
+		name: plainPlayerName(summary.name) || "Unknown",
 		tags: tags.get(String(profile.userId)) ?? null,
 	};
 }

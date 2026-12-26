@@ -22,6 +22,7 @@ const {
 	AdventCalendarModel,
 	BlogPostModel,
 	CalendarPostModel,
+	ChallengeSetModel,
 	EventModel,
 	mongoose,
 	PatchModel,
@@ -39,6 +40,7 @@ const MODELS = [
 	AdventCalendarModel,
 	BlogPostModel,
 	CalendarPostModel,
+	ChallengeSetModel,
 	EventModel,
 	PatchModel,
 	SecretSantaEventModel,
@@ -159,6 +161,37 @@ describe("syncHypeRecords", () => {
 		);
 		expect(found[2]?.ref?.kind).toBe("calendar");
 		expect(found[2]?.source.id.startsWith("calendar-")).toBe(true);
+	});
+
+	test("an event without a banner shows its campaign's picture; a banner stays", async () => {
+		const [plain, staffed, alone] = await EventModel.create([
+			{ startAt: day("2026-11-01"), title: "Paint" },
+			{
+				banner: "https://cdn.titan.tf/own.png",
+				startAt: day("2026-11-02"),
+				title: "Own banner",
+			},
+			{ startAt: day("2026-11-03"), title: "No campaign" },
+		]);
+		const image = "/art/challenges/events/paint-the-chat.webp";
+		const pack = (eventId: unknown, name: string, picture: string) =>
+			ChallengeSetModel.create({
+				categoryId: new mongoose.Types.ObjectId(),
+				eventId,
+				image: picture,
+				name,
+			});
+		await Promise.all([
+			pack(plain?._id, "Paint", image),
+			pack(staffed?._id, "Own banner", image),
+			pack(alone?._id, "No picture", ""),
+		]);
+		await syncHypeRecords(NOW);
+		expect((await rows()).map((r) => r.cover?.url ?? null)).toEqual([
+			image,
+			"https://cdn.titan.tf/own.png",
+			null,
+		]);
 	});
 
 	test("Advent calendars once live, Secret Santa rounds once joining opens, Return of the Legends once a post names it", async () => {

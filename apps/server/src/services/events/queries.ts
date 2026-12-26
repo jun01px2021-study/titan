@@ -27,6 +27,7 @@ import {
 } from "./access";
 import { agentTagsLeft } from "./agent-tags";
 import { campaignForEdit } from "./campaign";
+import { bannersOf } from "./campaign-picture";
 import { eventContracts } from "./contracts";
 import { integrations, safely } from "./integrations";
 import { goingProfiles, packRecap } from "./recap";
@@ -141,14 +142,18 @@ async function toDtos(
 	viewer: Actor | null,
 	now = new Date()
 ): Promise<EventDto[]> {
-	const [profiles, rsvps] = await Promise.all([
+	const [bannerOf, profiles, rsvps] = await Promise.all([
+		bannersOf(events),
 		profilesFor(events.map((e) => e.hostId)),
 		rsvpMap(
 			viewer?.userId ?? null,
 			events.map((e) => e._id)
 		),
 	]);
-	return events.map((e) => toEventDto(e, profiles, rsvps, now));
+	return events.map((e) => ({
+		...toEventDto(e, profiles, rsvps, now),
+		banner: bannerOf(e),
+	}));
 }
 
 /* -------------------------------- listings -------------------------------- */

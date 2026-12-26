@@ -45,7 +45,7 @@ import { packWindow } from "./campaign-dates";
 import { pastEventContracts } from "./contracts";
 import { approveEvent, createEvent, deleteEvent, updateEvent } from "./events";
 import { integrations } from "./integrations";
-import { eventForEdit } from "./queries";
+import { eventForEdit, eventsInRange } from "./queries";
 import { eventInputSchema } from "./validation";
 
 setDefaultTimeout(60_000);
@@ -174,6 +174,25 @@ describe("packWindow", () => {
 });
 
 describe("the campaign of an event", () => {
+	test("its picture shows on an event without a banner, not in the edit form (#2412)", async () => {
+		const { event } = await createEvent(admin, input());
+		const shown = async () =>
+			(await eventsInRange(null, at(-3), at(3), "all"))[0]?.banner;
+		expect(await shown()).toBe("");
+		const image = "/art/challenges/events/paint-the-chat.webp";
+		await ChallengeSetModel.updateOne({ eventId: event._id }, { image });
+		expect(await shown()).toBe(image);
+		const root = await EventModel.findById(event._id).orFail().lean();
+		const form = await eventForEdit(
+			root as unknown as Parameters<typeof eventForEdit>[0],
+			admin
+		);
+		expect(form.banner).toBe("");
+		const banner = "https://cdn.titan.tf/own.png";
+		await EventModel.updateOne({ _id: event._id }, { banner });
+		expect(await shown()).toBe(banner);
+	});
+
 	test("locked, unlocked on the event's server, counted there only, over at the end", async () => {
 		const { event } = await createEvent(admin, input());
 		const pack = await packOf(event._id);

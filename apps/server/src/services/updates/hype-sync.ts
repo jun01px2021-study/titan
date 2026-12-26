@@ -17,6 +17,7 @@ import {
 	UserModel,
 } from "@hype/db";
 
+import { bannersOf } from "../events/campaign-picture";
 import { PUBLISHED } from "../social/content-common";
 import { hypeMajor } from "./classify";
 import { freeSlug } from "./slug";
@@ -97,24 +98,24 @@ async function eventRows(now: Date): Promise<Row[]> {
 			.lean(),
 	]);
 	const staffIds = new Set(staff.map((u) => String(u._id)));
-	return events
-		.filter((e) => !e.hostId || staffIds.has(String(e.hostId)))
-		.map((e) => {
-			const id = String(e._id);
-			const title = unslash(e.title).trim();
-			const path = `/events/${id}`;
-			return {
-				...base,
-				cover: cover(e.banner, title),
-				date: e.startAt,
-				major: hypeMajor(title),
-				ref: { id, kind: "event", path, title },
-				source: { id, kind: "hype-events", url: path },
-				summary: markdownSummary(unslash(e.description ?? ""), title),
-				title,
-				type: "event",
-			};
-		});
+	const own = events.filter((e) => !e.hostId || staffIds.has(String(e.hostId)));
+	const bannerOf = await bannersOf(own);
+	return own.map((e) => {
+		const id = String(e._id);
+		const title = unslash(e.title).trim();
+		const path = `/events/${id}`;
+		return {
+			...base,
+			cover: cover(bannerOf(e), title),
+			date: e.startAt,
+			major: hypeMajor(title),
+			ref: { id, kind: "event", path, title },
+			source: { id, kind: "hype-events", url: path },
+			summary: markdownSummary(unslash(e.description ?? ""), title),
+			title,
+			type: "event",
+		};
+	});
 }
 
 const dayLabel = (date: Date) =>

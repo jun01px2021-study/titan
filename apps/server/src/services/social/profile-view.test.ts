@@ -257,6 +257,17 @@ describe("profile view aggregates", () => {
 	});
 });
 
+describe("profile name", () => {
+	test("chat colour tags in a Steam name are not part of it (#2380)", async () => {
+		const player = await makeUser("<#ef8141>Painter #1");
+		const hidden = await makeUser("<#ef8141>Quiet", {
+			settings: { privateProfile: true },
+		});
+		expect((await view(player.steamId, null)).user.name).toBe("Painter #1");
+		expect((await view(hidden.steamId, null)).user.name).toBe("Quiet");
+	});
+});
+
 describe("the profile page", () => {
 	test("the levels are on it, what staff set is read once (#1459)", async () => {
 		const owner = await makeUser("Levels");
