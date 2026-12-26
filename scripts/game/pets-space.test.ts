@@ -11,6 +11,7 @@ const ROOT = join(import.meta.dir, "..", "..");
 const read = (rel: string) =>
 	readFileSync(join(ROOT, rel), "utf8").replaceAll("\r\n", "\n");
 
+const CONFIG = read("game/server/plugins/pets_tf2/config.sp");
 const SPACE = read("game/server/plugins/pets_tf2/space.sp");
 const MOVE = read("game/server/plugins/pets_tf2/move.sp");
 const WALK = read("game/server/plugins/pets_tf2/walk.sp");
@@ -353,10 +354,10 @@ describe("the plugin uses it", () => {
 		);
 	});
 
-	test("with the size of every pet read once per map, and the biggest in the log", () => {
-		expect(PLUGIN.indexOf("\tSpace_MeasureAll(); ")).toBeGreaterThan(
-			PLUGIN.indexOf("\tAnim_CheckAll(); ")
-		);
+	test("with the size of every pet read after the animation names, and the biggest in the log", () => {
+		const names = CONFIG.indexOf("= Anim_CheckAll();");
+		expect(names).toBeGreaterThan(-1);
+		expect(CONFIG.indexOf("\tSpace_MeasureAll(); ")).toBeGreaterThan(names);
 		expect(PLUGIN).toContain('#include "pets_tf2/space-pure.sp"');
 		expect(SPACE).toContain('Prop_Send, "m_flModelScale"'); // the owner's own size
 		expect(SPACE).toContain("[pets] distance: ");

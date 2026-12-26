@@ -225,10 +225,10 @@ describe("pets that do things (#1605)", () => {
 });
 
 describe("pets_tf2 movement", () => {
-	test("the check runs on every map and adds no lasting entity", () => {
-		expect(read("game/server/plugins/pets_tf2.sp")).toContain(
-			"Anim_CheckAll();"
-		);
+	test("the check runs when pets.cfg was read and adds no lasting entity", () => {
+		expect(PLUGIN).toContain("if (!g_PetsChecked)");
+		expect(PLUGIN).toContain("\t\tPets_CheckAll();");
+		expect(CONFIG).toContain("g_PetsChecked = Anim_CheckAll();");
 		expect(ANIM.match(NEW_ENTITY)).toHaveLength(1);
 		expect(ANIM).toContain("RemoveEntity(probe);");
 		expect(MOVE).not.toContain("CreateEntityByName");
