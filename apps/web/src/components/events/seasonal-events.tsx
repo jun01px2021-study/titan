@@ -32,11 +32,14 @@ export function SeasonalArt({
 	className,
 	event,
 	priority,
+	px,
 }: {
 	children?: ReactNode;
 	className?: string;
 	event: Pick<SeasonalEvent, "banner" | "id" | "kind">;
 	priority?: boolean;
+	/** How wide it is drawn (EventBanner). */
+	px?: number;
 }) {
 	if (event.kind === "lunar-new-year" && !event.banner) {
 		return (
@@ -47,7 +50,12 @@ export function SeasonalArt({
 		);
 	}
 	return (
-		<EventBanner className={className} event={event} priority={priority}>
+		<EventBanner
+			className={className}
+			event={event}
+			priority={priority}
+			px={px}
+		>
 			{children}
 		</EventBanner>
 	);
@@ -127,6 +135,7 @@ function CurrentEvent({
 				className="flex min-h-72 items-end bg-[position:50%_25%] sm:min-h-104"
 				event={event}
 				priority={priority}
+				px={960}
 			>
 				<div
 					aria-hidden="true"

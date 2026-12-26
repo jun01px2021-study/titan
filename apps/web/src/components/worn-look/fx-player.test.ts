@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import {
 	type BufferGeometry,
+	Loader,
 	Matrix4,
 	type Mesh,
 	Object3D,
@@ -9,7 +10,11 @@ import {
 	Vector3,
 } from "three";
 
-import { Effect, type EffectOptions } from "@/components/worn-look/fx-player";
+import {
+	Effect,
+	type EffectOptions,
+	loadEffect,
+} from "@/components/worn-look/fx-player";
 
 /** One game unit in metres (fx-shared.js). */
 const UNIT = 0.0254;
@@ -326,4 +331,51 @@ test("an effect that bursts once starts again after the game's own pause", () =>
 	expect(left(1.2)).toBe(0);
 	expect(left(0.8, { refire_time: 1 })).toBe(0);
 	expect(left(1.2, { refire_time: 1 })).toBe(1);
+});
+
+describe("the sprites of an effect (#1459)", () => {
+	const BASE = "/assets/tf2/fx-all/";
+	const PNG = `${BASE}fx/tex/fire_left _blank.png`;
+	const WEBP = `${BASE}fx/tex/fire_left _blank.webp`;
+	const spies: { mockRestore: () => void }[] = [];
+	afterEach(() => {
+		for (const spy of spies.splice(0)) {
+			spy.mockRestore();
+		}
+	});
+
+	/** Loads an effect whose sprite files `missing` fail; the files it asks for. */
+	async function load(...missing: string[]) {
+		const urls: string[] = [];
+		const data = {
+			...ONE_SPRITE,
+			materials: { spark: { png: PNG.slice(BASE.length) } },
+		};
+		spies.push(
+			spyOn(globalThis, "fetch").mockResolvedValue(Response.json(data)),
+			spyOn(Loader.prototype, "loadAsync").mockImplementation((url) => {
+				urls.push(String(url));
+				return missing.includes(String(url))
+					? Promise.reject(new Error("missing"))
+					: Promise.resolve(new Texture());
+			})
+		);
+		const loaded = await loadEffect(BASE, 1, new Scene(), new Object3D()).then(
+			() => true,
+			() => false
+		);
+		return { loaded, urls };
+	}
+
+	test("load as the WebP next to the PNG, and nothing else", async () => {
+		expect(await load()).toEqual({ loaded: true, urls: [WEBP] });
+	});
+
+	test("load as the PNG when the WebP fails", async () => {
+		expect(await load(WEBP)).toEqual({ loaded: true, urls: [WEBP, PNG] });
+	});
+
+	test("without both the effect fails, as before", async () => {
+		expect(await load(WEBP, PNG)).toEqual({ loaded: false, urls: [WEBP, PNG] });
+	});
 });

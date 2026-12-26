@@ -9,13 +9,18 @@ import {
 	VIEWER_THUMB,
 	ViewerTrigger,
 } from "@/components/media-viewer/media-viewer";
+import { Settled } from "@/components/site/settled";
 import { usePrefersReducedMotion } from "@/hooks/use-seasonal-theme";
+import { mapHeroSources } from "@/lib/art-src";
 import { safeTint } from "../shared/map-cover";
 import { ModeChip } from "../shared/mode-chip";
 import { cameraCaption, uploadCredit } from "./format";
 import { HeroControls, HeroCreators } from "./hero-parts";
+import { HERO_START, heroAt, heroLoads } from "./hero-slides";
 
 const SLIDE_MS = 7000;
+/** A picture starts to load this long before its turn. */
+const LOAD_AHEAD_MS = 2500;
 
 const TITLE =
 	"text-balance font-display font-extrabold text-[clamp(2rem,8.5vw,4.25rem)] text-white uppercase leading-[0.92] drop-shadow-sm";
@@ -43,7 +48,10 @@ export function MapHero({
 	painting: string;
 }) {
 	const count = shots.length;
-	const [index, setIndex] = useState(0);
+	const [place, setPlace] = useState(HERO_START);
+	const { index } = place;
+	/** The picture whose time is nearly over, so the next one loads. */
+	const [endingAt, setEndingAt] = useState<number | null>(null);
 	const [paused, setPaused] = useState(false);
 	const [held, setHeld] = useState(false);
 	const [viewing, setViewing] = useState(false);
@@ -54,12 +62,19 @@ export function MapHero({
 		if (!autoplay) {
 			return;
 		}
-		const timer = setInterval(() => setIndex((i) => (i + 1) % count), SLIDE_MS);
-		return () => clearInterval(timer);
-	}, [autoplay, count]);
+		const load = setTimeout(() => setEndingAt(index), SLIDE_MS - LOAD_AHEAD_MS);
+		const move = setTimeout(
+			() => setPlace((at) => heroAt(at, index + 1, count)),
+			SLIDE_MS
+		);
+		return () => {
+			clearTimeout(load);
+			clearTimeout(move);
+		};
+	}, [autoplay, count, index]);
 
 	const go = useCallback(
-		(next: number) => setIndex(((next % count) + count) % count),
+		(next: number) => setPlace((at) => heroAt(at, next, count)),
 		[count]
 	);
 
@@ -98,7 +113,7 @@ export function MapHero({
 			onValueChange={(id) => {
 				const at = shots.findIndex((shot) => shot.id === id);
 				if (at >= 0) {
-					setIndex(at);
+					go(at);
 				}
 			}}
 			value={active?.id}
@@ -142,7 +157,11 @@ export function MapHero({
 							count={count}
 							index={i}
 							key={shot.id}
-							near={isNear(i, index, count)}
+							loads={heroLoads(i, place, {
+								count,
+								held,
+								soon: endingAt === index,
+							})}
 							shot={shot}
 							title={title}
 						/>
@@ -185,12 +204,6 @@ export function MapHero({
 	);
 }
 
-/** The picture shown, the one before it (fading out) and the one after. */
-const isNear = (i: number, index: number, count: number) => {
-	const apart = Math.abs(i - index);
-	return Math.min(apart, count - apart) <= 1;
-};
-
 function shotAlt(shot: MapShot, index: number, title: string): string {
 	const caption = uploadCredit(shot) ? null : cameraCaption(shot.camera);
 	return caption ? `${title}: ${caption}` : `${title}, picture ${index + 1}`;
@@ -201,18 +214,19 @@ function Slide({
 	index,
 	count,
 	active,
-	near,
+	loads,
 	title,
 }: {
 	shot: MapShot;
 	index: number;
 	count: number;
 	active: boolean;
-	/** Only these load: each shot takes 14 MB of memory (#1819). */
-	near: boolean;
+	/** Only a few do at a time (heroLoads). */
+	loads: boolean;
 	title: string;
 }) {
 	const tint = safeTint(shot.tint);
+	const { phone, src, srcSet } = mapHeroSources(shot.url);
 	return (
 		<fieldset
 			aria-hidden={active ? undefined : true}
@@ -231,19 +245,26 @@ function Slide({
 				itemId={shot.id}
 			>
 				{(imageRef) =>
-					near ? (
-						// biome-ignore lint/performance/noImgElement: map pictures come from media.titan.tf and staff-pasted hosts
-						<img
-							alt={shotAlt(shot, index, title)}
-							className={`size-full object-cover ${VIEWER_THUMB}`}
-							decoding="async"
-							fetchPriority={index === 0 ? "high" : "low"}
-							height={shot.height || 1080}
-							loading={index === 0 ? "eager" : "lazy"}
-							ref={imageRef}
-							src={shot.url}
-							width={shot.width || 1920}
-						/>
+					loads ? (
+						<Settled>
+							<picture className="contents">
+								{phone ? (
+									<source media="(max-width: 440px)" srcSet={phone} />
+								) : null}
+								<img
+									alt={shotAlt(shot, index, title)}
+									className={`size-full object-cover ${VIEWER_THUMB}`}
+									decoding="async"
+									fetchPriority={index === 0 ? "high" : "low"}
+									height={shot.height || 1080}
+									loading={index === 0 ? "eager" : "lazy"}
+									ref={imageRef}
+									src={src}
+									srcSet={srcSet}
+									width={shot.width || 1920}
+								/>
+							</picture>
+						</Settled>
 					) : null
 				}
 			</ViewerTrigger>

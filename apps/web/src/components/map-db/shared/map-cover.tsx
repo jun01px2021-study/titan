@@ -21,7 +21,8 @@ export function safeTint(tint: string | null | undefined): string | null {
  * `className`). The shot's average colour is painted while the picture
  * loads. Without a picture, or when it fails to load: a calm muted plate
  * with the map's title. The mode chip sits top left; `children` adds more
- * overlays (they sit inside the box, position them yourself).
+ * overlays (they sit inside the box, position them yourself). `phonePx` is
+ * for a card that is much smaller on a phone than elsewhere.
  */
 export function MapCover({
 	shot,
@@ -31,6 +32,7 @@ export function MapCover({
 	chip = true,
 	fallbackTitle = true,
 	eager = false,
+	phonePx,
 	children,
 }: {
 	shot: MapShot | null;
@@ -42,11 +44,15 @@ export function MapCover({
 	fallbackTitle?: boolean;
 	/** Load at once (first row on screen) instead of lazily. */
 	eager?: boolean;
+	/** How wide the picture is on a phone, in CSS pixels (#1459). */
+	phonePx?: number;
 	children?: ReactNode;
 }) {
 	const [failedUrl, setFailedUrl] = useState<string | null>(null);
 	const picture = shot && shot.url !== failedUrl ? shot : null;
 	const tint = safeTint(picture?.tint);
+	const phoneSet =
+		picture && phonePx ? mapSources(picture.url, phonePx).srcSet : undefined;
 	return (
 		<div
 			className={cn("relative overflow-hidden bg-muted", className)}
@@ -54,29 +60,33 @@ export function MapCover({
 		>
 			{picture ? (
 				<Settled>
-					{/* biome-ignore lint/performance/noImgElement: map pictures come from media.titan.tf and staff-pasted hosts */}
-					<img
-						alt=""
-						className="absolute inset-0 size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
-						decoding="async"
-						height={picture.height || 540}
-						loading={eager ? "eager" : "lazy"}
-						ref={(img) => {
-							// A load error is no user interaction, so it is listened
-							// for here; it may also have failed before the ref ran.
-							if (!img) {
-								return;
-							}
-							const fail = () => setFailedUrl(picture.url);
-							if (img.complete && img.naturalWidth === 0) {
-								fail();
-							}
-							img.addEventListener("error", fail);
-							return () => img.removeEventListener("error", fail);
-						}}
-						{...mapSources(picture.url, 400)}
-						width={picture.width || 960}
-					/>
+					<picture className="contents">
+						{phoneSet ? (
+							<source media="(max-width: 480px)" srcSet={phoneSet} />
+						) : null}
+						<img
+							alt=""
+							className="absolute inset-0 size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+							decoding="async"
+							height={picture.height || 540}
+							loading={eager ? "eager" : "lazy"}
+							ref={(img) => {
+								// A load error is no user interaction, so it is listened
+								// for here; it may also have failed before the ref ran.
+								if (!img) {
+									return;
+								}
+								const fail = () => setFailedUrl(picture.url);
+								if (img.complete && img.naturalWidth === 0) {
+									fail();
+								}
+								img.addEventListener("error", fail);
+								return () => img.removeEventListener("error", fail);
+							}}
+							{...mapSources(picture.url, 400)}
+							width={picture.width || 960}
+						/>
+					</picture>
 				</Settled>
 			) : null}
 			{!picture && fallbackTitle ? (

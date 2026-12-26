@@ -1,12 +1,13 @@
 """Reading a Source texture (VTF) as a Pillow image: the largest mip of its
 first frame, every channel as the game stores it, or of all its frames or cube
 faces. Outside Blender, for retexture.py; the converters inside Blender read
-VTFs through SourceIO.
+VTFs through SourceIO. And writing one as the two files of an effect's texture.
 
 Needs Pillow (its DDS decoder reads the DXT blocks).
 """
 
 import io
+import os
 import struct
 
 from PIL import Image
@@ -157,3 +158,18 @@ def load(data):
     """The texture's largest mip of frame 0 as an RGBA image. Raises VtfError
     for a format or layout this does not read."""
     return load_frames(data)[0]
+
+
+def unsaved(png):
+    """Of an effect texture's two files, <name>.png and the <name>.webp the site
+    loads first (#1459), the paths that are not there yet."""
+    return [path for path in (png, os.path.splitext(png)[0] + ".webp") if not os.path.exists(path)]
+
+
+def save(image, path):
+    """Writes the image without loss, as PNG or WebP by the path's ending. The
+    WebP is exact: the shaders read the colours under alpha 0 too."""
+    if path.endswith(".webp"):
+        image.save(path, "WEBP", lossless=True, exact=True)
+    else:
+        image.save(path, "PNG", optimize=True)

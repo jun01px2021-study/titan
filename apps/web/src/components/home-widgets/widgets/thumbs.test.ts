@@ -11,6 +11,12 @@ describe("event pictures (#977)", () => {
 		);
 	});
 
+	test("a banner on imgur is its small copy there (#1459)", () => {
+		expect(eventThumb({ banner: " https://i.imgur.com/biocuzN.jpeg " })).toBe(
+			"https://i.imgur.com/biocuzN_d.webp?maxwidth=160&fidelity=grand"
+		);
+	});
+
 	test("an event without a banner shows the shared default", () => {
 		expect(eventThumb({ banner: "" })).toBe(DEFAULT_EVENT_BANNER);
 		expect(eventThumb({ banner: "   " })).toBe(DEFAULT_EVENT_BANNER);

@@ -9,10 +9,12 @@ import { ViewerDate } from "@/components/core/viewer-date";
 import type { HomePanel } from "@/components/social/types";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
+import { bannerSrc } from "@/lib/art-src";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { validDate } from "@/lib/utc";
 
 import {
+	WIDE_THUMB_PX,
 	WidgetCard,
 	WidgetLink,
 	WidgetLoading,
@@ -88,7 +90,7 @@ function NewsRow({ line }: { line: NewsLine }) {
 				<WidgetThumb
 					icon={line.kind === "Blog" ? NewspaperIcon : MegaphoneIcon}
 					shape="wide"
-					src={line.banner || null}
+					src={bannerSrc(line.banner, WIDE_THUMB_PX) || null}
 				/>
 				<span className="min-w-0 flex-1">
 					<span className="block truncate font-semibold text-sm group-hover:underline">

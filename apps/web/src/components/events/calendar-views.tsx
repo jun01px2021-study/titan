@@ -96,7 +96,7 @@ export function CalendarList({
 							key={p.id}
 							prefetch={false}
 						>
-							<EventBanner className="h-32 rounded-2xl" event={p}>
+							<EventBanner className="h-32 rounded-2xl" event={p} px={560}>
 								<div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 p-3 text-center text-white transition-colors group-hover:bg-black/40">
 									<h2 className="font-display font-extrabold text-xl uppercase leading-none">
 										{p.title}
@@ -183,6 +183,7 @@ export function CalendarPostView({ detail }: { detail: CalendarDetail }) {
 					<EventBanner
 						className="h-24 rounded-2xl"
 						event={{ banner: patch.banner, id: patch.id }}
+						px={960}
 					>
 						<div className="absolute inset-0 flex items-center justify-center bg-black/50 font-display font-extrabold text-white text-xl uppercase">
 							Update {patch.number}

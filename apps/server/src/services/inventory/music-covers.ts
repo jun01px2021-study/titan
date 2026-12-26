@@ -1,7 +1,7 @@
 // Cover art of the music items (#1736): the song's own cover on a record
-// sleeve, next to the item art under /assets/images/items/music (and its
-// small copy under items-256/music). ./music-cover-list.ts says which song has
-// which cover and where it is from; scripts/music-covers draws the pictures.
+// sleeve, next to the item art under /assets/images/items/music (and its WebP
+// copies under items-256 and items-512). ./music-cover-list.ts says which song
+// has which cover and where it is from; scripts/music-covers draws the pictures.
 //
 // Taking one down: staff set the item's picture back to the shared record (or
 // to another picture) in the item editor. Every song gets its cover once (the

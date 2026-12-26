@@ -12,8 +12,15 @@ import { siteArt } from "@/lib/platform";
  */
 export const ART_VERSION = "v1";
 
-/** The widths /img makes (item art is 512px or smaller, banners wider). */
-export const ART_WIDTHS = [64, 128, 192, 256, 384, 512, 768, 1024] as const;
+/**
+ * The widths /img makes (item art is 512px or smaller, banners wider). 1536
+ * is for map pictures alone (parseArtPath).
+ */
+export const ART_WIDTHS = [
+	64, 128, 192, 256, 384, 512, 768, 1024, 1536,
+] as const;
+/** The widest copy of everything else. */
+const WIDEST = 1024;
 /** The widest item art. */
 const ITEM_MAX = 512;
 
@@ -34,12 +41,23 @@ const MAPS_PREFIX = `${MEDIA_ORIGIN}/maps/`;
 const MAP_SOURCE = /\.(?:png|jpe?g|webp)$/i;
 /** Few widths, so the box makes few copies of each picture. */
 const MAP_WIDTHS = [128, 256, 512, 1024] as const satisfies readonly ArtWidth[];
+/** The width a map's picture has across a whole page (mapHeroSources). */
+const MAP_WIDE = 1536;
+const MAP_COPIES = [...MAP_WIDTHS, MAP_WIDE] as const;
+type MapWidth = (typeof MAP_COPIES)[number];
 /**
  * A player's screenshot staff made the map's thumbnail (#426). The gallery
  * keeps WebP copies 480, 960 and 1600px wide, so /img makes none.
  */
 const MAP_GALLERY =
 	/^(https:\/\/media\.titan\.tf\/gallery\/maps\/)1600(\/[0-9a-f]{12}\.webp)$/;
+/** The gallery's copy for a picture `width` wide. */
+function galleryWidth(width: MapWidth): 480 | 960 | 1600 {
+	if (width <= 480) {
+		return 480;
+	}
+	return width <= 1024 ? 960 : 1600;
+}
 /**
  * Pictures of apps/web/public that are drawn far smaller than they are
  * (#1459): the trading cards (512px PNG of 110 to 190 KB, stored with their
@@ -86,12 +104,9 @@ export function artSrc(
 }
 
 /** A map's picture `width` wide; pictures from other places as they are. */
-export function mapSrc(
-	url: string,
-	width: (typeof MAP_WIDTHS)[number]
-): string {
+export function mapSrc(url: string, width: MapWidth): string {
 	if (MAP_GALLERY.test(url)) {
-		return url.replace(MAP_GALLERY, `$1${width <= 480 ? 480 : 960}$2`);
+		return url.replace(MAP_GALLERY, `$1${galleryWidth(width)}$2`);
 	}
 	if (
 		QUERY_OR_HASH.test(url) ||
@@ -122,13 +137,83 @@ export function mapSources(
 }
 
 /**
- * Item art is also pre-built as 256px WebP under /assets/images/items-256
- * (Infra, 13 Dec 2026: same path, .webp for .png/.jpg/.jpeg, cached a year at
- * the edge), so the box never resizes item art. GIFs keep their original.
- * New art needs the set rebuilt; until then ItemImg falls back to the original.
+ * What a <picture> needs to draw a map's picture across a page (#1459): on
+ * phones (`phone`, null when there are no copies) 1024 pixels, on a plain
+ * screen 1536, and only a sharp screen gets the original.
+ */
+export function mapHeroSources(url: string): {
+	phone: string | null;
+	src: string;
+	srcSet?: string;
+} {
+	const phone = mapSrc(url, 1024);
+	if (phone === url) {
+		return { phone: null, src: siteArt(url) };
+	}
+	const wide = siteArt(mapSrc(url, MAP_WIDE));
+	return {
+		phone: siteArt(phone),
+		src: wide,
+		srcSet: wide === url ? undefined : `${wide} 1x, ${url} 2x`,
+	};
+}
+
+/** A picture on imgur, by its id; other addresses there (a GIF, an album) stay. */
+const IMGUR =
+	/^https:\/\/i\.imgur\.com\/([A-Za-z0-9]{5}|[A-Za-z0-9]{7})\.(?:jpe?g|png)$/;
+/**
+ * The copies imgur makes itself, as WebP: the width it sends and the
+ * `maxwidth` that asks for it. It only sends these steps, never wider than
+ * the picture is.
+ */
+const IMGUR_COPIES = [
+	{ ask: 160, width: 145 },
+	{ ask: 320, width: 320 },
+	{ ask: 640, width: 640 },
+	{ ask: 760, width: 760 },
+	{ ask: 1200, width: 1125 },
+	{ ask: 1280, width: 1280 },
+] as const;
+
+/**
+ * The smallest copy of a banner that has `px` pixels across (#1459): of a
+ * map's picture and of a legacy upload from /img, of a picture on imgur from
+ * imgur itself (/img takes no other hosts). The banner as it is when it is
+ * needed wider than the copies are, and from every other place. Events and
+ * posts draw banners as a CSS background, which has no `srcSet`, so give `px`
+ * for a sharp screen: twice the CSS pixels. No banner is "".
+ */
+export function bannerSrc(url: string | null | undefined, px: number): string {
+	if (!url) {
+		return "";
+	}
+	const imgur = IMGUR.exec(url)?.[1];
+	if (imgur) {
+		const copy = IMGUR_COPIES.find((c) => c.width >= px);
+		return copy
+			? `https://i.imgur.com/${imgur}_d.webp?maxwidth=${copy.ask}&fidelity=grand`
+			: url;
+	}
+	// A GIF may move, and its copy is often larger than it is.
+	if (url.startsWith(MEDIA_PREFIX) && !url.toLowerCase().endsWith(".gif")) {
+		const small = px <= WIDEST ? artSrc(url, artWidthFor(px, WIDEST)) : null;
+		return small ? siteArt(small) : url;
+	}
+	const width = MAP_COPIES.find((w) => w >= px);
+	const small = width ? mapSrc(url, width) : url;
+	return small === url ? url : siteArt(small);
+}
+
+/**
+ * Item art is also pre-built as WebP, 256px under /assets/images/items-256 and
+ * up to 512px (never enlarged) under items-512 (#1459): same path, .webp for
+ * .png/.jpg/.jpeg, cached a year. So the box resizes none of it but the few
+ * GIFs, which have no copies. New art needs its two copies uploaded with it;
+ * without them ItemImg falls back to the original (itemPictureSrc).
  */
 const ITEMS_PREFIX = `${ART_PREFIX}items/`;
 const THUMB_PREFIX = `${ART_PREFIX}items-256/`;
+const TILE_PREFIX = `${ART_PREFIX}items-512/`;
 const THUMB_SOURCE = /\.(?:png|jpe?g)$/i;
 /**
  * The painted shop pictures (public/art/items, 512px WebP of 25-95 KB) have
@@ -141,6 +226,8 @@ export const PAINTED_THUMB_PREFIX = "/art/items-256/";
 const PAINTED_SOURCE = /^[\w-]+\.webp$/;
 /** Drawn at up to this many CSS pixels, item art uses the 256px thumb. */
 export const THUMB_MAX_CSS = 160;
+/** Up to this many it uses the 512px copy (#1459), and above it the original. */
+const TILE_MAX_CSS = 256;
 
 /** The pre-built 256px WebP of item art at `url`, or null when there is none. */
 export function itemThumbSrc(url: string | null | undefined): string | null {
@@ -156,6 +243,15 @@ export function itemThumbSrc(url: string | null | undefined): string | null {
 	}
 	return `${THUMB_PREFIX}${url.slice(ITEMS_PREFIX.length).replace(THUMB_SOURCE, ".webp")}`;
 }
+
+/**
+ * The pre-built copy of item art drawn over THUMB_MAX_CSS wide, by its thumb:
+ * the 512px WebP. Null for a painted picture, which is one itself.
+ */
+const tileOf = (thumb: string): string | null =>
+	thumb.startsWith(THUMB_PREFIX)
+		? `${TILE_PREFIX}${thumb.slice(THUMB_PREFIX.length)}`
+		: null;
 
 /** The smallest width that covers `px` device pixels (`max` at most). */
 export function artWidthFor(px: number, max: ArtWidth = ITEM_MAX): ArtWidth {
@@ -182,8 +278,8 @@ export function widestOf(sizes: string): number {
  * The `src` for drawing `url` at `size` CSS pixels, or as wide as `sizes`
  * says. Without `sizes` it allows twice `size`: `size` was only ever the
  * <img> width and height, and many tiles stretch the art past it. Null when
- * `url` is not resizable art. Item art uses its pre-built thumb instead
- * (itemThumbSrc).
+ * `url` is not resizable art. Item art uses its pre-built copies instead: the
+ * thumb in a grid (`sizes`) or up to THUMB_MAX_CSS, then the 512px one.
  *
  * One picture for every screen and no `srcSet`: pages have dozens of these,
  * and Chrome never lets go of an <img> that took its picture from a `srcSet`
@@ -196,8 +292,13 @@ export function artSources(
 ): { src: string } | null {
 	const thumb = itemThumbSrc(url);
 	if (thumb) {
-		// Tiles get the thumb; bigger views (dialogs, item pages) the original.
-		return sizes || size <= THUMB_MAX_CSS ? { src: thumb } : null;
+		// A tile in a grid (it has `sizes`) gets the thumb at any width: pages
+		// have dozens of them. Bigger views (dialogs, item pages) the original.
+		if (sizes || size <= THUMB_MAX_CSS) {
+			return { src: thumb };
+		}
+		const tile = size <= TILE_MAX_CSS ? tileOf(thumb) : null;
+		return tile ? { src: tile } : null;
 	}
 	const path = artPath(url);
 	if (!path) {
@@ -205,6 +306,20 @@ export function artSources(
 	}
 	const px = sizes ? widestOf(sizes) * SHARP : size * 2;
 	return { src: `/img/${ART_VERSION}/${artWidthFor(px)}/${path}.webp` };
+}
+
+/**
+ * The file an item's picture loads after `failures` of its files did not: its
+ * copy (artSources), then the original, then none (the default picture shows).
+ */
+export function itemPictureSrc(
+	url: string,
+	failures: number,
+	size: number,
+	sizes?: string
+): string | null {
+	const copy = artSources(url, size, sizes)?.src;
+	return (copy ? [copy, url] : [url])[failures] ?? null;
 }
 
 export interface ArtRequest {
@@ -236,6 +351,9 @@ export function parseArtPath(parts: readonly string[]): ArtRequest | null {
 	}
 	const file = last.slice(0, -".webp".length);
 	const source = [...path.slice(0, -1), file];
+	if (width > (maps ? MAP_WIDE : WIDEST)) {
+		return null;
+	}
 	if (isSiteArt(source)) {
 		return { path: source, width };
 	}

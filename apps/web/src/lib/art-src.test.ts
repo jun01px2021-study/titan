@@ -7,8 +7,11 @@ import {
 	artSources,
 	artSrc,
 	artWidthFor,
+	bannerSrc,
 	isSiteArt,
+	itemPictureSrc,
 	itemThumbSrc,
+	mapHeroSources,
 	mapSources,
 	mapSrc,
 	originalUrl,
@@ -60,6 +63,50 @@ describe("art URLs", () => {
 		expect(artSources("/brand/x.png", 96)).toBeNull();
 	});
 
+	test("art over 160px uses the pre-built 512px WebP (#1459)", () => {
+		const url = "/assets/images/items/hats/a b.png";
+		const thumb = { src: "/assets/images/items-256/hats/a b.webp" };
+		const tile = { src: "/assets/images/items-512/hats/a b.webp" };
+		expect(artSources(url, 160)).toEqual(thumb);
+		expect(artSources(url, 161)).toEqual(tile);
+		expect(artSources(url, 256)).toEqual(tile);
+		expect(artSources(url, 257)).toBeNull();
+		// A tile in a grid keeps the light one at any width.
+		expect(artSources(url, 192, "160px")).toEqual(thumb);
+		expect(artSources(url, 96, "(min-width: 640px) 208px, 45vw")).toEqual(
+			thumb
+		);
+		expect(artSources(url, 200, "384px")).toEqual(thumb);
+		for (const type of ["PNG", "jpg", "jpeg"]) {
+			expect(artSources(`/assets/images/items/a.${type}`, 200)).toEqual({
+				src: "/assets/images/items-512/a.webp",
+			});
+		}
+	});
+
+	test("a GIF and an address with a query have no pre-built copy", () => {
+		for (const size of [96, 200]) {
+			const gif = artSources("/assets/images/items/a.gif", size)?.src;
+			expect(gif).toStartWith("/img/v1/");
+			expect(artSources("/assets/images/items/a.png?v=2", size)).toBeNull();
+		}
+	});
+
+	test("a copy that does not load gives way to the original", () => {
+		const url = "/assets/images/items/a.png";
+		const loads = (size: number, sizes?: string) =>
+			[0, 1, 2].map((failures) => itemPictureSrc(url, failures, size, sizes));
+		expect(loads(96)).toEqual(["/assets/images/items-256/a.webp", url, null]);
+		expect(loads(200)).toEqual(["/assets/images/items-512/a.webp", url, null]);
+		expect(loads(96, "208px")).toEqual([
+			"/assets/images/items-256/a.webp",
+			url,
+			null,
+		]);
+		// The original itself: after it only the default picture is left.
+		expect(loads(300)).toEqual([url, null, null]);
+	});
+
 	test("painted shop pictures use their 256px copy in tiles (#475)", () => {
 		expect(artSources("/art/items/legend-egg-1.webp", 128, "45vw")).toEqual({
 			src: "/art/items-256/legend-egg-1.webp",
@@ -67,6 +114,8 @@ describe("art URLs", () => {
 		expect(artSources("/art/items/pinata.webp", 96)).toEqual({
 			src: "/art/items-256/pinata.webp",
 		});
+		// The picture is a 512px WebP itself.
+		expect(artSources("/art/items/pinata.webp", 200)).toBeNull();
 		expect(artSources("/art/items/pinata.webp", 300)).toBeNull();
 		expect(itemThumbSrc("/art/items/pinata.webp?v=2")).toBeNull();
 		expect(itemThumbSrc("/art/items/../x.webp")).toBeNull();
@@ -161,7 +210,7 @@ describe("map pictures (#1819)", () => {
 	});
 
 	test("/img makes every copy it names", () => {
-		for (const width of [128, 256, 512, 1024] as const) {
+		for (const width of [128, 256, 512, 1024, 1536] as const) {
 			expect(parseArtPath(mapSrc(shot, width).split("/").slice(2))).toEqual({
 				path: ["media", "maps", "pl_upward", "0a1b", "spectator-9f.webp"],
 				width,
@@ -178,8 +227,25 @@ describe("map pictures (#1819)", () => {
 			srcSet: `${at(480)} 1x, ${at(960)} 2x`,
 		});
 		expect(mapSrc(at(1600), 1024)).toBe(at(960));
+		expect(mapHeroSources(at(1600))).toEqual({
+			phone: at(960),
+			src: at(1600),
+			srcSet: undefined,
+		});
 		const wall = "https://media.titan.tf/gallery/weare/1600/0a1b2c3d4e5f.webp";
 		expect(mapSrc(wall, 256)).toBe(wall);
+	});
+
+	test("across a page: a phone's copy, a plain screen's, the original (#1459)", () => {
+		const at = (width: number) =>
+			`/img/v1/${width}/media/maps/pl_upward/0a1b/spectator-9f.webp.webp`;
+		expect(mapHeroSources(shot)).toEqual({
+			phone: at(1024),
+			src: at(1536),
+			srcSet: `${at(1536)} 1x, ${shot} 2x`,
+		});
+		const other = "https://example.com/maps/a.webp";
+		expect(mapHeroSources(other)).toEqual({ phone: null, src: other });
 	});
 
 	test("mode covers and pictures from other hosts stay as they are", () => {
@@ -190,6 +256,56 @@ describe("map pictures (#1819)", () => {
 			`${shot}?v=2`,
 		]) {
 			expect(mapSources(url, 200)).toEqual({ src: url });
+		}
+	});
+});
+
+describe("banners (#1459)", () => {
+	const imgur = (ask: number) =>
+		`https://i.imgur.com/biocuzN_d.webp?maxwidth=${ask}&fidelity=grand`;
+
+	test("a picture on imgur is the smallest copy that is large enough", () => {
+		const url = "https://i.imgur.com/biocuzN.jpeg";
+		expect(bannerSrc(url, 142)).toBe(imgur(160));
+		expect(bannerSrc(url, 146)).toBe(imgur(320));
+		expect(bannerSrc(url, 760)).toBe(imgur(760));
+		// "maxwidth=1200" answers 1125 pixels.
+		expect(bannerSrc(url, 1126)).toBe(imgur(1280));
+		expect(bannerSrc(url, 1920)).toBe(url);
+	});
+
+	test("a map's picture and a legacy upload are copies from /img", () => {
+		const map = "https://media.titan.tf/maps/pl_upward/0a1b/a-9f.webp";
+		const at = (width: number) =>
+			`/img/v1/${width}/media/maps/pl_upward/0a1b/a-9f.webp.webp`;
+		expect(bannerSrc(map, 900)).toBe(at(1024));
+		expect(bannerSrc(map, 1448)).toBe(at(1536));
+		expect(bannerSrc(map, 1920)).toBe(map);
+		const old = "https://media.titan.tf/legacy/d/a.png";
+		expect(bannerSrc(old, 760)).toBe("/img/v1/768/media/legacy/d/a.png.webp");
+		expect(bannerSrc(old, 1448)).toBe(old);
+	});
+
+	test("no banner is an empty address", () => {
+		for (const none of [null, undefined, ""]) {
+			expect(bannerSrc(none, 142)).toBe("");
+		}
+	});
+
+	test("every other banner stays as it is", () => {
+		for (const url of [
+			"",
+			"/events/default-banner.webp",
+			"https://example.com/a.jpg",
+			"https://i.imgur.com/biocuzN.gif",
+			"https://i.imgur.com/biocuzN.jpeg?1",
+			"https://i.imgur.com/biocuzNl.jpeg",
+			"https://imgur.com/biocuzN.jpeg",
+			"http://i.imgur.com/biocuzN.jpeg",
+			"https://media.titan.tf/legacy/d/a.gif",
+			"https://media.titan.tf/uploads/a.png",
+		]) {
+			expect(bannerSrc(url, 142)).toBe(url);
 		}
 	});
 });
@@ -223,6 +339,16 @@ describe("parseArtPath", () => {
 		];
 		for (const parts of no) {
 			expect(parseArtPath(parts)).toBeNull();
+		}
+	});
+
+	test("1536 is for map pictures alone (#1459)", () => {
+		for (const parts of [
+			["images", "items", "a.png.webp"],
+			["media", "legacy", "a.png.webp"],
+			["art", "cards", "series5", "poot-man.png.webp"],
+		]) {
+			expect(parseArtPath(["v1", "1536", ...parts])).toBeNull();
 		}
 	});
 

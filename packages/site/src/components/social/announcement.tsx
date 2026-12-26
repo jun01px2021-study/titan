@@ -1,11 +1,13 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { qualityColor } from "@hype/contracts/items";
+import { cn } from "@hype/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { itemLabel } from "@/components/items/item-words";
 import { PlayerLink } from "@/components/social/profile-hover";
+import { bannerBackground } from "@/lib/banner-background";
 import { formatNumber } from "@/lib/format";
 import { AnnouncementArt } from "./announcement-art";
 import {
@@ -28,6 +30,8 @@ const bestItem = (event: SystemEvent) => event.items?.list[0];
 
 /** Width of the item's picture, about, in CSS pixels (announce-items.css). */
 const ITEM_SIZE = { banner: 144, strip: 52 } as const;
+/** The widest a banner is, on the home page and on a profile. */
+const BANNER_WIDTH = 724;
 
 /** The big line and the small one, picked from the server's headline. */
 function lines(style: AnnouncementStyle, title: string, text: string) {
@@ -115,11 +119,12 @@ function Picture({
 	theme: AnnouncementStyle["theme"];
 }) {
 	if (banner) {
+		const picture = bannerBackground(banner, BANNER_WIDTH);
 		return (
 			<div
 				aria-hidden="true"
-				className="ann-picture"
-				style={{ backgroundImage: `url(${JSON.stringify(banner)})` }}
+				className={cn("ann-picture", picture.className)}
+				style={picture.style}
 			/>
 		);
 	}

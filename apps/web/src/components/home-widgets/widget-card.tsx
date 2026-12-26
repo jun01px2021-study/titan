@@ -91,6 +91,12 @@ export function WidgetLoading({ rows = 2 }: { rows?: number }) {
 	);
 }
 
+/**
+ * Pixels across that a wide tile's picture needs on a sharp screen (#1459):
+ * a 16:9 picture fills the 40px height at 71px.
+ */
+export const WIDE_THUMB_PX = 142;
+
 /** A CSS `url()` for a picture address (https or a site path). */
 export const cssUrl = (src: string) =>
 	`url("${encodeURI(src).replaceAll('"', "%22")}")`;

@@ -83,6 +83,9 @@ type CardMap = MapSummary &
 		>
 	>;
 
+/** Two cards share the width of a phone, so each picture is at most this wide. */
+const PHONE_PX = 240;
+
 /** Old versions named on a card; the map's page has them all. */
 const OLD_SHOWN = 3;
 
@@ -194,6 +197,7 @@ export function MapCard({
 	eager = false,
 	rank,
 	sort,
+	wide = false,
 }: {
 	map: CardMap;
 	className?: string;
@@ -202,6 +206,8 @@ export function MapCard({
 	rank?: number;
 	/** What the maps around it are sorted by. */
 	sort?: MapSort;
+	/** Alone in its row, so as wide as the screen on a phone. */
+	wide?: boolean;
 }) {
 	const creators = creatorsLine(map.creators.map((c) => c.name));
 	return (
@@ -215,6 +221,7 @@ export function MapCard({
 				className="aspect-[16/10]"
 				eager={eager}
 				mode={map.mode}
+				phonePx={wide ? undefined : PHONE_PX}
 				shot={map.cover}
 				title={map.title}
 			>

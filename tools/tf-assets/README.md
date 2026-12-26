@@ -305,8 +305,9 @@ bun tools/tf-assets/served-manifest.ts
 ```
 
 Writes the particle systems and sprites of every unusual hat, taunt and weapon
-effect and of the seven killstreakers (`fx/<id>.json`, `fx/tex/*.png`), which
-the site plays on a worn look (`fx-player.js`) and serves at
+effect and of the seven killstreakers (`fx/<id>.json`, `fx/tex/*.png` and the
+same pictures without loss as `fx/tex/*.webp`, which load first), which the
+site plays on a worn look (`fx-player.js`) and serves at
 `/assets/tf2/fx-all`. `sheen.py` adds the two pictures of the killstreak sheen
 (`packages/tf-stage/src/sheen.ts`). Both leave files that are there as they are,
 so a run after a TF2 update adds the new effects only. Then measure them for the

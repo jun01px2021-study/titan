@@ -3,9 +3,10 @@ record sliding out (titantf/titan#1736).
 
     python3 draw.py <covers dir> <out dir>
 
-Every <covers dir>/<slug>.(jpg|png) becomes <out>/items/music/<slug>.png (384px)
-and <out>/items-256/music/<slug>.webp, the two copies the site uses for item
-art. The record is the one of the drawn pictures (apps/web/public/art/drawn).
+Every <covers dir>/<slug>.(jpg|png) becomes <out>/items/music/<slug>.png (384px),
+<out>/items-256/music/<slug>.webp and <out>/items-512/music/<slug>.webp, the
+three files the site uses for item art. The record is the one of the drawn
+pictures (apps/web/public/art/drawn).
 Needs Pillow.
 """
 
@@ -72,9 +73,11 @@ def draw(cover, drawn=DRAWN):
 def main():
     covers, out = Path(sys.argv[1]), Path(sys.argv[2])
     drawn = Path(sys.argv[3]) if len(sys.argv) > 3 else DRAWN
-    full, small = out / "items/music", out / "items-256/music"
-    full.mkdir(parents=True, exist_ok=True)
-    small.mkdir(parents=True, exist_ok=True)
+    full = out / "items/music"
+    # The WebP copies by their size, both smaller than the drawing (SIZE).
+    copies = {side: out / f"items-{side}/music" for side in (256, 512)}
+    for folder in (full, *copies.values()):
+        folder.mkdir(parents=True, exist_ok=True)
     for path in sorted(covers.iterdir()):
         if path.suffix not in {".jpg", ".png"}:
             continue
@@ -83,9 +86,10 @@ def main():
         art.resize((384, 384), Image.LANCZOS).save(
             full / f"{path.stem}.png", optimize=True
         )
-        art.resize((256, 256), Image.LANCZOS).save(
-            small / f"{path.stem}.webp", quality=80, method=6
-        )
+        for side, folder in copies.items():
+            art.resize((side, side), Image.LANCZOS).save(
+                folder / f"{path.stem}.webp", quality=80, method=6
+            )
 
 
 if __name__ == "__main__":

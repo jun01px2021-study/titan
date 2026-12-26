@@ -1,10 +1,13 @@
+import os
 import struct
+import tempfile
 import unittest
 
 try:
     import sheen
     import unusual_fx
     import vtf
+    from PIL import Image
     from taunts_effects import EFFECT_BLOCKS
 except ImportError:  # They need Pillow.
     sheen = None
@@ -67,6 +70,27 @@ class SheenPicturesTest(unittest.TestCase):
         shine = made["fx/tex/cubemaps__cubemap_sheen001.png"]
         self.assertEqual(shine.size, (24, 4))
         self.assertEqual(shine.getpixel((20, 0)), (5, 0, 0))
+
+
+@unittest.skipUnless(sheen, "needs Pillow")
+class SavedTextureTest(unittest.TestCase):
+    def test_the_webp_next_to_the_png_has_the_same_pixels(self):
+        # Colours under alpha 0 count too: the shaders read them.
+        pixels = bytes(v for y in range(16) for x in range(16) for v in (x * 16, y * 16, 90, x * y % 3 * 100))
+        picture = Image.frombytes("RGBA", (16, 16), pixels)
+        with tempfile.TemporaryDirectory() as folder:
+            png = os.path.join(folder, "fire_left _blank.png")
+            webp = os.path.join(folder, "fire_left _blank.webp")
+            self.assertEqual(vtf.unsaved(png), [png, webp])
+            for path in vtf.unsaved(png):
+                vtf.save(picture, path)
+            for path, kind in ((png, "PNG"), (webp, "WEBP")):
+                with Image.open(path) as saved:
+                    self.assertEqual(saved.format, kind)
+                    self.assertEqual(saved.convert("RGBA").tobytes(), pixels)
+            self.assertEqual(vtf.unsaved(png), [])
+            os.remove(webp)
+            self.assertEqual(vtf.unsaved(png), [webp])
 
 
 def entry(number, system):

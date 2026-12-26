@@ -2,8 +2,13 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { EarlyPicture } from "@/components/site/early-picture";
+import { bannerSrc } from "@/lib/art-src";
 
 import { bannerStyle } from "./utils";
+
+/** The width of a banner across a page, and of one on a card (CSS pixels). */
+const PAGE_PX = 960;
+const CARD_PX = 380;
 
 /** Banner image (https only, validated server-side) or a monochrome gradient. */
 export function EventBanner({
@@ -11,6 +16,7 @@ export function EventBanner({
 	className,
 	children,
 	priority = false,
+	px = priority ? PAGE_PX : CARD_PX,
 }: {
 	event: { banner: string; id: string };
 	className?: string;
@@ -20,10 +26,13 @@ export function EventBanner({
 	 * browser's preload scanner).
 	 */
 	priority?: boolean;
+	/** How wide it is drawn, so it gets a picture of that size (#1459). */
+	px?: number;
 }) {
-	const style = event.banner
+	const banner = event.banner ? bannerSrc(event.banner, px * 2) : "";
+	const style = banner
 		? {
-				backgroundImage: `url("${encodeURI(event.banner).replaceAll('"', "%22")}")`,
+				backgroundImage: `url("${encodeURI(banner).replaceAll('"', "%22")}")`,
 			}
 		: bannerStyle(event);
 	return (
@@ -34,7 +43,7 @@ export function EventBanner({
 			)}
 			style={style}
 		>
-			{priority && event.banner ? <EarlyPicture src={event.banner} /> : null}
+			{priority && banner ? <EarlyPicture src={banner} /> : null}
 			{children}
 		</div>
 	);

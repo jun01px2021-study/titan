@@ -119,6 +119,11 @@ export class Effect {
 	}
 }
 
+// a sprite sheet as the WebP without loss next to its PNG (#1459), or on any error the PNG itself
+function loadSprite(loader, png) {
+	return loader.loadAsync(png.replace(/\.png$/, ".webp")).catch(() => loader.loadAsync(png));
+}
+
 export async function loadEffect(base, id, scene, anchor, options) {
 	const response = await fetch(`${base}fx/${id}.json`);
 	if (!response.ok) throw new Error(`effect ${id}: ${response.status}`);
@@ -127,7 +132,7 @@ export async function loadEffect(base, id, scene, anchor, options) {
 	const textures = {};
 	await Promise.all(
 		Object.entries(data.materials).map(async ([key, m]) => {
-			const t = await loader.loadAsync(base + m.png);
+			const t = await loadSprite(loader, base + m.png);
 			t.flipY = false;
 			t.colorSpace = THREE.SRGBColorSpace;
 			t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;

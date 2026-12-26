@@ -59,6 +59,8 @@ function Cover({ event }: { event: Detail }) {
 			className="aspect-[16/10] w-full rounded-2xl"
 			event={event}
 			priority
+			// A column of 340 pixels on a computer, the width of a phone.
+			px={640}
 			scrim
 		>
 			{event.banner ? null : (

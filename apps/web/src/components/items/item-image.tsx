@@ -23,7 +23,7 @@ import {
 } from "react";
 
 import { coin3dOf } from "@/components/core/coin/coin-art";
-import { artSources } from "@/lib/art-src";
+import { itemPictureSrc } from "@/lib/art-src";
 import { shineRef } from "@/lib/item-shine";
 import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
 
@@ -263,13 +263,13 @@ function useItemArt({
 	const ownColour = kind !== null && COLOURED_ART.has(kind);
 	const tagColor = color ?? (ownColour ? effect?.fn : null);
 	const src = paintedArt(image, alt) ?? itemImageUrl(image);
-	// Legacy art comes resized to WebP (lib/art-src.ts); when that fails the
+	// Legacy art comes as a smaller WebP (lib/art-src.ts); when that fails the
 	// original loads, and when that fails too the default picture shows.
 	const [failed, setFailed] = useState<{ src: string; times: number } | null>(
 		null
 	);
 	const tries = failed?.src === src ? failed.times : 0;
-	const resized = tries === 0 ? artSources(src, size, sizes) : null;
+	const shown = itemPictureSrc(src, tries, size, sizes);
 	const imgRef = useRef<HTMLImageElement>(null);
 	// An image in server-rendered HTML can fail before React hydrates and
 	// attaches onError; it then stays a broken picture with its alt text.
@@ -310,11 +310,10 @@ function useItemArt({
 			</span>
 		);
 	}
-	if (tries >= (artSources(src, size, sizes) ? 2 : 1)) {
+	if (!shown) {
 		return noPicture({ alt, className, size });
 	}
 	const onError = () => setFailed({ src, times: tries + 1 });
-	const shown = resized?.src ?? src;
 	const photo = { alt, imgRef, onError, priority, shown, size, src, turning };
 	return inPaint(effect, className, (ownClass) =>
 		itemPhoto({ ...photo, className: ownClass })

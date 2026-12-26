@@ -73,7 +73,9 @@ describe("EventHistory", () => {
 		expect(html).toContain('id="events-2021"');
 		expect(html).toContain("19 events");
 		expect(html).toContain('href="/updates/halloween-slug"');
-		expect(html).toContain("https://i.imgur.com/p7TzAWm.jpeg");
+		// imgur's own small copy, not the picture of 1920 pixels (#1459).
+		expect(html).toContain("https://i.imgur.com/p7TzAWm_d.webp");
+		expect(html).not.toContain("p7TzAWm.jpeg");
 		expect(html).toContain("Major");
 		expect(html).not.toContain('href="/updates/events"');
 		expect(html).not.toContain("Load older events");

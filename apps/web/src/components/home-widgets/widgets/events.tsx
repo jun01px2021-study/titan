@@ -19,12 +19,14 @@ import { useNow } from "@/hooks/use-now";
 import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
+import { bannerSrc } from "@/lib/art-src";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { EVENTS_LIVE_KEY, eventsRangeKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { formatViewerDateTime } from "@/lib/utc";
 
 import {
+	WIDE_THUMB_PX,
 	WidgetButton,
 	WidgetCard,
 	WidgetEmpty,
@@ -87,9 +89,9 @@ function RemindToggle({ event }: { event: EventItem }) {
  */
 export const DEFAULT_EVENT_BANNER = "/events/default-banner.webp";
 
-/** The event's banner, or the shared default. */
+/** A copy of the event's banner for the tile, or the shared default. */
 export const eventThumb = (e: Pick<EventItem, "banner">) =>
-	e.banner.trim() || DEFAULT_EVENT_BANNER;
+	bannerSrc(e.banner.trim(), WIDE_THUMB_PX) || DEFAULT_EVENT_BANNER;
 
 /** "Starts in 3 h 10 min" inside a day, else the date and time. */
 function startLine(t: Translate, e: EventItem, nowMs: number): ReactNode {

@@ -17,6 +17,7 @@ import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
 import { SkeletonList } from "@/components/site/query-state";
+import { bannerBackground } from "@/lib/banner-background";
 import { AnnouncementBanner } from "./announcement";
 import {
 	type AnnouncementStyle,
@@ -48,6 +49,8 @@ import { postCounts, useKnownCounts } from "./use-live-counts";
 export { postHref } from "./post-href";
 
 const POST_ACTIONS = "Post actions";
+/** The widest the picture of an event is on a card. */
+const BANNER_WIDTH = 724;
 
 /*
  * The post's menu (with its confirm and report dialogs) and the comment
@@ -369,6 +372,25 @@ export function PostCard({
 	);
 }
 
+/** The picture of the event a post is about. */
+function EventPicture({ banner, href }: { banner: string; href: string }) {
+	const picture = bannerBackground(banner, BANNER_WIDTH);
+	return (
+		<Link
+			aria-hidden="true"
+			className="mt-3 block overflow-hidden rounded-2xl"
+			href={href as Route}
+			prefetch={false}
+			tabIndex={-1}
+		>
+			<div
+				className={cn("aspect-[16/7] bg-center bg-cover", picture.className)}
+				style={picture.style}
+			/>
+		</Link>
+	);
+}
+
 /** A player's post, a news bot clipping or a deleted system post. */
 function PlainPostCard(props: CardProps) {
 	const { post, pageComments, className, threaded } = props;
@@ -432,20 +454,7 @@ function PlainPostCard(props: CardProps) {
 					/>
 				) : null}
 				{event?.banner ? (
-					<Link
-						aria-hidden="true"
-						className="mt-3 block overflow-hidden rounded-2xl"
-						href={event.href as Route}
-						prefetch={false}
-						tabIndex={-1}
-					>
-						<div
-							className="aspect-[16/7] bg-center bg-cover"
-							style={{
-								backgroundImage: `url(${JSON.stringify(event.banner)})`,
-							}}
-						/>
-					</Link>
+					<EventPicture banner={event.banner} href={event.href} />
 				) : null}
 				{visible ? (
 					<AwardBadges

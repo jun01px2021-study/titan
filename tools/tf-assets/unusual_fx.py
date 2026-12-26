@@ -1,7 +1,8 @@
 """TF2's unusual effects as the site plays them: fx/<id>.json, the particle
 systems of one effect in the game's own numbers, and fx/tex/*.png, their
-sprites. apps/web's fx-player.js plays them and scripts/game/measure-unusuals.ts
-measures them for the titles over a player's head (#1725).
+sprites, each with the same picture as .webp next to it. The site's
+fx-player.js plays them and scripts/game/measure-unusuals.ts measures them for
+the titles over a player's head (#1725).
 
   python tools/tf-assets/unusual_fx.py --out E:\\titan-avatar-assets\\fx-all
       [--game "...\\Team Fortress 2\\tf"] [--ids 3227,701] [--no-textures]
@@ -257,12 +258,14 @@ def main(argv=None):
             print(f"{number} {system}: not in the game's particle files")
             continue
         effect, textures = found
-        for png, vtf in textures.items():
-            target = os.path.join(args.out, *png.split("/"))
-            if not args.no_textures and not os.path.exists(target):
-                import vtf as vtf_file
+        if not args.no_textures:
+            import vtf
 
-                vtf_file.load(vtf).save(target, optimize=True)
+            for png, data in textures.items():
+                missing = vtf.unsaved(os.path.join(args.out, *png.split("/")))
+                picture = vtf.load(data) if missing else None
+                for target in missing:
+                    vtf.save(picture, target)
         with open(path, "w", encoding="utf-8", newline="\n") as handle:
             json.dump(effect, handle, separators=(",", ":"))
         made += 1

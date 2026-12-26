@@ -23,7 +23,7 @@ export function MapWeekWidget() {
 			action={<WidgetLink href="/maps">{t("All maps")}</WidgetLink>}
 			title={t(HOME_WIDGET_TITLES.mapweek)}
 		>
-			<MapCard map={mapWeek.map} />
+			<MapCard map={mapWeek.map} wide />
 			<p className="mt-2 text-muted-foreground text-xs">
 				Next map in <Countdown endedLabel="a moment" to={mapWeek.endsAt} />
 			</p>

@@ -8,6 +8,7 @@ game's own textures.
         that runs over the weapon: its 60 frames, 8 in a row
   <out>/fx/tex/cubemaps__cubemap_sheen001.png   what the band reflects: the six
         faces of the cube texture in a row, +x, -x, +y, -y, +z, -z
+  and each of them as .webp too, without loss
 
 Every weapon's material names these two ("$sheenmapmask", "$sheenmap"). How they
 become the sheen is in packages/tf-stage/src/sheen.ts. A file that is there
@@ -59,12 +60,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     game = Vpk([os.path.join(args.game, "tf2_textures_dir.vpk")])
     for path, picture in pictures(game.read).items():
-        target = os.path.join(args.out, *path.split("/"))
-        if os.path.exists(target):
-            continue
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        picture.save(target, optimize=True)
-        print(f"wrote {target}")
+        png = os.path.join(args.out, *path.split("/"))
+        os.makedirs(os.path.dirname(png), exist_ok=True)
+        for target in vtf.unsaved(png):
+            vtf.save(picture, target)
+            print(f"wrote {target}")
 
 
 if __name__ == "__main__":

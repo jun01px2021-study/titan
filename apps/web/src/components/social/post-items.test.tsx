@@ -50,6 +50,18 @@ const banner = (kind: string, shown: SystemEvent) => {
 		: "";
 };
 
+describe("the picture of a banner (#1459)", () => {
+	test("is a copy of its size: one for phones, one for sharp screens", () => {
+		const url = "https://media.titan.tf/maps/pl_upward/0a1b/a-9f.webp";
+		const html = banner("screenshot_shared", { ...event(), banner: url });
+		const at = (width: number) =>
+			`/img/v1/${width}/media/maps/pl_upward/0a1b/a-9f.webp.webp`;
+		expect(html).toContain(`--pic:url(&quot;${at(1024)}&quot;)`);
+		expect(html).toContain(`--pic-2x:url(&quot;${at(1536)}&quot;)`);
+		expect(html).not.toContain(url);
+	});
+});
+
 describe("ItemLink", () => {
 	test("opens its item, in its quality", () => {
 		const html = link(hat);
