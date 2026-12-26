@@ -13,8 +13,9 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "lucide-react";
 import type { Route } from "next";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 import { RevealEnd, useReveal } from "@/components/site/reveal-end";
+import { useKeptText } from "@/components/site/use-kept-text";
 import { useListRestore } from "@/components/site/use-list-restore";
 import { formatNumber } from "@/lib/format";
 
@@ -99,7 +100,7 @@ export function DataTable<T>({
 		columns,
 		defaultSort ?? null
 	);
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useKeptText(`table-${name}`);
 
 	const filtered = useMemo(() => {
 		const q = query.trim().toLowerCase();

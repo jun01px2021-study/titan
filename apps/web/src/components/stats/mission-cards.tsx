@@ -12,11 +12,12 @@ import { Input } from "@hype/ui/components/input";
 import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { MapPicture } from "@/components/servers/map-picture";
 import { prettyMap } from "@/components/servers/rotation-model";
 import { RevealEnd, useReveal } from "@/components/site/reveal-end";
+import { useKeptText } from "@/components/site/use-kept-text";
 import { countLabel } from "@/lib/format";
 
 import { Stars } from "./mission-team";
@@ -152,7 +153,7 @@ export function MissionCards({
 
 /** Every map with missions, found by its name. */
 export function MissionMaps({ maps }: { maps: MissionTimeMap[] }) {
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useKeptText("mission-maps");
 	const names = useMemo(() => mapNames(maps.map(({ map }) => map)), [maps]);
 	const nameOf = (map: string) => names.get(map) ?? prettyMap(map);
 	const wanted = query.trim().toLowerCase();

@@ -12,8 +12,9 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { ChevronDownIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
+import { useKeptText } from "@/components/site/use-kept-text";
 import { countLabel } from "@/lib/format";
 import { useLauncherPings } from "@/lib/launcher-pings";
 import { usePings } from "@/lib/ping/use-pings";
@@ -54,12 +55,12 @@ function dropFavoritesLink() {
 
 /**
  * The list's filters and order, kept on this device for the next visit
- * (#1623); the search text is not. The Favourites filter counts only signed
+ * (#1623); the search text only for Back and a reload. The Favourites filter counts only signed
  * in, so a signed-out player has nothing to reset because of it.
  */
 function useListFilters(signedIn: boolean) {
 	const memory = useListMemory(SERVER_LIST, useSearchParams());
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useKeptText("servers");
 	const { kind, players, room, sort } = memory.values;
 	const picked: Filters = {
 		favorites: memory.values.favourites && signedIn,

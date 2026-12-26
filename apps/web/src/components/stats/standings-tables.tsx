@@ -2,11 +2,13 @@
 
 import { playerRegionName } from "@hype/contracts/player-regions";
 import type { CountryRow } from "@hype/contracts/stats";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
@@ -145,6 +147,14 @@ const COLUMNS: Column<Placed>[] = [
 	num("kc", "Killing Camp BP", (r) => r.battlepassKillingCamp),
 ];
 
+/** What the countries are ranked by, kept for the next visit. */
+const COUNTRY_LIST = defineList<{ by: CountryRankBy }>("countries", {
+	by: oneOf(
+		COUNTRY_RANKINGS.map(({ id }) => id),
+		"score"
+	),
+});
+
 /**
  * Countries against each other. "Rank by" re-numbers the countries by total
  * XP, players or average XP (the podium above the table follows it); every
@@ -152,10 +162,15 @@ const COLUMNS: Column<Placed>[] = [
  * players.
  */
 export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
-	const [by, setBy] = useState<CountryRankBy>("score");
+	const { pending, set, values } = useListMemory(COUNTRY_LIST);
+	const { by } = values;
 	const placed = useMemo<Placed[]>(() => placeCountries(rows, by), [rows, by]);
 	return (
-		<section aria-labelledby="country-standings" className="space-y-2">
+		<section
+			aria-labelledby="country-standings"
+			className="space-y-2"
+			{...pending}
+		>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h2
 					className="font-display font-extrabold text-xl uppercase"
@@ -182,7 +197,7 @@ export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
 									: "bg-tint text-foreground hover:bg-tint-strong"
 							)}
 							key={ranking.id}
-							onClick={() => setBy(ranking.id)}
+							onClick={() => set({ by: ranking.id })}
 							type="button"
 						>
 							{by === ranking.id ? (
