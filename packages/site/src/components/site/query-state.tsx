@@ -14,7 +14,8 @@ import type { ReactNode } from "react";
 
 import { FullSignIn } from "@/components/site/full-sign-in";
 import { SkeletonOf } from "@/components/site/skullet";
-import { ApiError } from "@/lib/api-client";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { ApiError, isUnauthorized } from "@/lib/api-client";
 import { needsFullSignIn } from "@/lib/full-sign-in";
 import { isTwoStepRefusal, openTwoStep } from "@/lib/two-step-confirm";
 
@@ -44,7 +45,8 @@ function TwoStepButton({
  * "Couldn't load …" state with a Retry button (`refetch` of the query).
  * What two-step sign-in closed for a staff member also gets the button that
  * opens it. What the in-game sign-in may not load is no failure: it offers
- * "Continue with Steam" (#1561). `className` replaces the dashed frame (a
+ * "Continue with Steam" (#1561). An ended session offers the sign-in back to
+ * this page: Retry would only fail again (#2275). `className` replaces the dashed frame (a
  * filled panel: `bg-tint`).
  */
 export function QueryError({
@@ -60,6 +62,19 @@ export function QueryError({
 }) {
 	if (needsFullSignIn(error)) {
 		return <FullSignIn className={className} />;
+	}
+	if (isUnauthorized(error)) {
+		return (
+			<Empty className={className}>
+				<EmptyHeader>
+					<EmptyTitle>You are signed out</EmptyTitle>
+					<EmptyDescription>Sign in to see this.</EmptyDescription>
+				</EmptyHeader>
+				<EmptyContent>
+					<SteamSignInButton />
+				</EmptyContent>
+			</Empty>
+		);
 	}
 	const message =
 		error instanceof ApiError || error instanceof Error

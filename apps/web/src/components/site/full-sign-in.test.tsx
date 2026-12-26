@@ -60,6 +60,18 @@ describe("QueryError", () => {
 		expect(returnsTo(html)).toEqual(["/plus/perks"]);
 	});
 
+	test("offers the sign-in back to this page when the session ended", () => {
+		const html = render(
+			<QueryError
+				error={new ApiError(401, "UNAUTHORIZED", "Please sign in first.")}
+				onRetry={noop}
+			/>
+		);
+		expect(html).toContain("You are signed out");
+		expect(html).not.toContain("Retry");
+		expect(returnsTo(html)).toEqual(["/plus/perks"]);
+	});
+
 	test("keeps Retry for a real failure", () => {
 		const html = render(
 			<QueryError

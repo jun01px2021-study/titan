@@ -5,12 +5,15 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createQueryClient } from "@/components/providers";
+import { ApiError } from "@/lib/api-client";
 import {
 	FULL_SIGN_IN_LABEL,
 	FULL_SIGN_IN_LINE,
 	FULL_SIGN_IN_TOAST_ID,
 	FullSignInError,
 } from "@/lib/full-sign-in";
+import { ME_QUERY_KEY } from "@/lib/live/query-keys";
+import { SIGNED_OUT_MESSAGE } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 
 const SOURCE_RE = /\.tsx?$/;
@@ -152,6 +155,29 @@ describe("lazy toast", () => {
 		await run({ silent: true });
 		await shown();
 		expect(calls.map((c) => c.options?.id)).toEqual([FULL_SIGN_IN_TOAST_ID]);
+	});
+
+	test("the message with Sign in comes last, so it is in front (#2275)", async () => {
+		await shown();
+		calls.length = 0;
+		const client = createQueryClient();
+		client.setQueryData(ME_QUERY_KEY, {});
+		await client
+			.getMutationCache()
+			.build(client, {
+				mutationFn: () =>
+					Promise.reject(new ApiError(401, "UNAUTHORIZED", "Sign in required")),
+				onError: () => {
+					toast.error("Setting was not changed");
+				},
+			})
+			.execute(undefined)
+			.catch(() => undefined);
+		await shown();
+		expect(calls.map((c) => c.message)).toEqual([
+			"Setting was not changed",
+			SIGNED_OUT_MESSAGE,
+		]);
 	});
 
 	test("a mutation stopped on purpose shows no error (#1141)", async () => {

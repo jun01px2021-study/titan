@@ -164,7 +164,9 @@ function makeQueryClient(hooks: QueryClientHooks = {}) {
 			const wasSignedIn = Boolean(client.getQueryData(ME_QUERY_KEY));
 			client.setQueryData(ME_QUERY_KEY, null);
 			if (wasSignedIn) {
-				toastSignedOut();
+				// After the failed action's own message, so that the one with
+				// the Sign in button is in front (#2275).
+				setTimeout(toastSignedOut);
 			}
 		}
 		for (const queryKey of effects.invalidate) {
