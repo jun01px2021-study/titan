@@ -106,7 +106,22 @@ export function useItemPurchase(
 					(old) => old && withNewPrice(old, price)
 				);
 			} else if (settled) {
-				invalidate().catch(() => undefined);
+				// Sold out or no longer sold: ask the server itself, the browser's
+				// copy still has the item for sale (#2222).
+				queryClient
+					.fetchQuery({
+						queryFn: () =>
+							api.get<ShopItemDetail>(
+								`/api/commerce/shop/items/${itemId}`,
+								undefined,
+								{ cache: "reload" }
+							),
+						queryKey: ["commerce", "item", itemId],
+						staleTime: 0,
+					})
+					.catch(() => undefined)
+					.then(() => invalidate())
+					.catch(() => undefined);
 			}
 			toastBuyError(e);
 		},

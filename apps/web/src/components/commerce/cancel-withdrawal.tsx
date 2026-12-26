@@ -19,7 +19,11 @@ export function CancelWithdrawalButton({ orderId }: { orderId: string }) {
 			api.post<WithdrawalCancelResult>(
 				`/api/commerce/exchange/orders/${orderId}/cancel`
 			),
-		onError: (e) => toastError(e),
+		onError: (e) => {
+			toastError(e);
+			// Staff took it, or another tab cancelled it: show that (#2222).
+			queryClient.invalidateQueries({ queryKey: ["commerce"] });
+		},
 		onSuccess: (res) => {
 			toast.success(
 				res.refundedGems > 0
