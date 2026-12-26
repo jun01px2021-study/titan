@@ -43,6 +43,7 @@ import { profileHref } from "@/components/site/user-chip";
 import { useLook } from "@/hooks/use-look";
 import { useI18n, useT } from "@/i18n/provider";
 import { ACCENTS, parseAccent } from "@/lib/accent";
+import { leaveSignedOut } from "@/lib/leave-signed-out";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
 import { CustomiseRow } from "./account-links";
@@ -83,13 +84,7 @@ async function signOut(failed: string) {
 		toast.error(failed);
 		return;
 	}
-	const { dropPushOnSignOut } = await import("@/lib/browser-push");
-	await dropPushOnSignOut();
-	// A full page load, not a client navigation: nothing of the signed-in user
-	// may stay in memory. Clearing the query cache leaves mounted observers on
-	// their removed queries, so the rail kept showing the name and balances
-	// until its next poll, which the live stream stretches to minutes.
-	window.location.assign("/");
+	await leaveSignedOut();
 }
 
 function AccountAvatar({

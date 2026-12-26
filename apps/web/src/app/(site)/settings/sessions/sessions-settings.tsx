@@ -12,7 +12,6 @@ import {
 	SmartphoneIcon,
 	XIcon,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { Flag } from "@/components/core/flag";
@@ -25,6 +24,7 @@ import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { changeRows } from "@/lib/instant-save";
+import { leaveSignedOut } from "@/lib/leave-signed-out";
 import { toast } from "@/lib/toast";
 
 const KEY = ["core", "sessions"] as const;
@@ -93,7 +93,6 @@ function DeviceIcon({ session }: { session: SessionItem }) {
 export function SessionsSettings() {
 	const t = useT();
 	const change = useChangeSessions();
-	const router = useRouter();
 	const list = useQuery({
 		queryFn: () => api.get<SessionList>("/api/core/sessions"),
 		queryKey: KEY,
@@ -104,7 +103,7 @@ export function SessionsSettings() {
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: (result, id) => {
 			if (result.current) {
-				router.push("/login");
+				leaveSignedOut();
 				return;
 			}
 			toast.success(t("Session revoked"));
