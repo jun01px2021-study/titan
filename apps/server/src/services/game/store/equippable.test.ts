@@ -13,15 +13,9 @@ import type { StorePurchaseResult } from "@hype/game-contract";
 import type { App } from "../../../app";
 import { setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import {
-	A,
-	CONSUMABLE,
-	join,
-	only,
-	resetStore,
-	STORE_MODELS,
-	seedCatalog,
-} from "./test-kit";
+import { A, join, only, resetStore, STORE_MODELS, seedItems } from "./test-kit";
+
+const PET_FOOD = 7001;
 
 let app: App;
 
@@ -34,13 +28,15 @@ beforeAll(async () => {
 beforeEach(resetStore);
 
 test("an item that fits no loadout slot is not offered to equip", async () => {
-	await seedCatalog();
+	await seedItems([
+		{ legacyId: PET_FOOD, name: "Fish", price: 100, type: "Pet Food" },
+	]);
 	const sim = await createSimServer(app);
 	await join(sim, A, 100_000);
 	const row = sim.emit(
 		"store.purchase",
 		A,
-		{ itemRef: String(CONSUMABLE), quantity: 1 },
+		{ itemRef: String(PET_FOOD), quantity: 1 },
 		{ immediate: true }
 	);
 	const { results } = await sim.flush();
