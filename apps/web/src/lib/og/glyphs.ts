@@ -9,6 +9,9 @@
 const TAG_CMAP = 0x63_6d_61_70; // "cmap"
 const WHITESPACE = /\s+/g;
 const SPACE = /\s/;
+/** Signs that are not letters and not emoji: stars, arrows, maths. */
+const SIGN = /[\p{S}\p{Math}]/u;
+const EMOJI = /\p{Emoji}/u;
 
 function findTable(view: DataView, tag: number): number | null {
 	const count = view.getUint16(4);
@@ -112,6 +115,30 @@ export function drawableText(
 			out += char;
 		} else if (SPACE.test(char)) {
 			out += " ";
+		}
+	}
+	return out.replace(WHITESPACE, " ").trim();
+}
+
+/**
+ * A player's name without the signs that no font in `covered` draws, spaces
+ * collapsed and trimmed. next/og loads a font for other scripts and a picture
+ * for an emoji, but for a sign it asks fonts that lack it and then draws an
+ * empty box (#2096).
+ */
+export function drawableName(
+	name: string,
+	covered: readonly ReadonlySet<number>[]
+): string {
+	let out = "";
+	for (const char of name) {
+		const code = char.codePointAt(0) ?? 0;
+		if (
+			!SIGN.test(char) ||
+			EMOJI.test(char) ||
+			covered.some((set) => set.has(code))
+		) {
+			out += char;
 		}
 	}
 	return out.replace(WHITESPACE, " ").trim();

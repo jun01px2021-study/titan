@@ -8,6 +8,8 @@ import {
 import { ImageResponse } from "next/og";
 
 import { apiGetPublicOrNull } from "@/lib/api";
+import { signFonts } from "@/lib/og/fonts";
+import { drawableName, fontCoverage } from "@/lib/og/glyphs";
 import { CARD_CACHE, cardCacheControl } from "@/lib/og/theme";
 
 /**
@@ -78,7 +80,7 @@ export default async function Image({
 	params: Promise<{ steamId: string }>;
 }) {
 	const { steamId } = await params;
-	const [card, display, text] = await Promise.all([
+	const [card, display, text, signs] = await Promise.all([
 		STEAMID64_RE.test(steamId)
 			? apiGetPublicOrNull<MemberCardResponse>(
 					`/api/social/profiles/${steamId}/card`
@@ -86,6 +88,11 @@ export default async function Image({
 			: null,
 		readFile(join(FONTS, "MonaSans-ExtraBold-Wide.ttf")),
 		readFile(join(FONTS, "HankenGrotesk-SemiBold.ttf")),
+		signFonts(),
+	]);
+	const name = drawableName(card?.name ?? "", [
+		fontCoverage(display),
+		signs.covered,
 	]);
 	const finish = card?.finish ?? "steel";
 	const look = METAL[finish];
@@ -177,7 +184,7 @@ export default async function Image({
 							whiteSpace: "nowrap",
 						}}
 					>
-						{card?.name ?? ""}
+						{name}
 					</span>
 					<span
 						style={{
@@ -207,6 +214,7 @@ export default async function Image({
 			fonts: [
 				{ data: display, name: "Mona Sans", style: "normal", weight: 800 },
 				{ data: text, name: "Hanken Grotesk", style: "normal", weight: 600 },
+				...signs.fonts,
 			],
 			headers: { "cache-control": cardCacheControl(CARD_CACHE.profile) },
 		}

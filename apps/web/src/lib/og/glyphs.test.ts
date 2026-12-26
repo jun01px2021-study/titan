@@ -2,8 +2,8 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { cardFonts } from "./fonts";
-import { drawableText, fontCoverage } from "./glyphs";
+import { cardFonts, signFonts } from "./fonts";
+import { drawableName, drawableText, fontCoverage } from "./glyphs";
 
 const { covered, fonts } = await cardFonts();
 
@@ -45,5 +45,23 @@ describe("drawableText", () => {
 
 	test("is empty when nothing is drawable", () => {
 		expect(drawableText("日本 🔥", covered)).toBe("");
+	});
+});
+
+describe("drawableName", () => {
+	test("keeps the signs that the sign fonts draw", async () => {
+		const signs = await signFonts();
+		const name = "✶✶ Pyro [∞] ★ ♡ ✓ ⚀";
+		expect(drawableName(name, [covered, signs.covered])).toBe(name);
+	});
+
+	test("leaves out a sign that no font draws", async () => {
+		const signs = await signFonts();
+		expect(drawableName("▁▂▃ Pyro", [covered, signs.covered])).toBe("Pyro");
+	});
+
+	test("keeps other scripts and emoji, which next/og draws itself", () => {
+		const name = "生まれた 갓 САНЕК 🔥 ❤️";
+		expect(drawableName(name, [covered])).toBe(name);
 	});
 });

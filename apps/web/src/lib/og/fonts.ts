@@ -38,7 +38,7 @@ export interface CardFont {
 	data: Buffer;
 	name: string;
 	style: "normal";
-	weight: 500 | 700 | 800;
+	weight: 400 | 500 | 700 | 800;
 }
 
 export interface CardFonts {
@@ -72,4 +72,56 @@ export function cardFonts(): Promise<CardFonts> {
 		throw error;
 	});
 	return loading;
+}
+
+/**
+ * Stars, arrows and other signs that players put in their names, cut from the
+ * full Noto Sans Symbols, Symbols 2 and Math (SIL Open Font License 1.1). A
+ * sign is in one file only, and emoji are in none: next/og draws those.
+ */
+const SIGN_FILES = [
+	{
+		name: "Noto Sans Symbols",
+		read: () => readFile(join(DIR, "NotoSansSymbols-ExtraBold.ttf")),
+	},
+	{
+		name: "Noto Sans Symbols 2",
+		read: () => readFile(join(DIR, "NotoSansSymbols2-Regular.ttf")),
+	},
+	{
+		name: "Noto Sans Math",
+		read: () => readFile(join(DIR, "NotoSansMath-Regular.ttf")),
+	},
+] as const;
+
+export interface SignFonts {
+	/** Code points at least one of the fonts draws. */
+	covered: ReadonlySet<number>;
+	fonts: CardFont[];
+}
+
+let loadingSigns: Promise<SignFonts> | null = null;
+
+async function loadSigns(): Promise<SignFonts> {
+	const fonts = await Promise.all(
+		SIGN_FILES.map(async ({ name, read }) => ({
+			data: await read(),
+			name,
+			style: "normal" as const,
+			weight: 400 as const,
+		}))
+	);
+	return {
+		covered: new Set(fonts.flatMap((f) => [...fontCoverage(f.data)])),
+		fonts,
+	};
+}
+
+/** The fonts for the signs in a player's name; a failed read is retried. */
+export function signFonts(): Promise<SignFonts> {
+	loadingSigns ??= loadSigns().catch((error: unknown) => {
+		loadingSigns = null;
+		throw error;
+	});
+	return loadingSigns;
 }
