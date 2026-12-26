@@ -1,12 +1,14 @@
 "use client";
 
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Avatar, AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { Highlight } from "@/components/site/highlight";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { nameColorStyle, SIDE_DOT, SIDE_LABEL } from "./lib";
+import { SIDE_DOT, SIDE_LABEL } from "./lib";
 import type { PlayerCard, Side } from "./types";
 
 /**
@@ -71,13 +73,15 @@ export function PlayerName({
 	if (!player) {
 		return <span className={cn("text-muted-foreground", className)}>—</span>;
 	}
+	const name = player.name || "Unknown player";
 	return (
 		<PlayerLink
 			className={cn("truncate font-medium hover:underline", className)}
 			steamId={player.steamId}
-			style={nameColorStyle(player.nameColor)}
 		>
-			<Highlight text={player.name || "Unknown player"} words={words} />
+			<ReadFlairName nameColor={player.nameColor} steamId={player.steamId}>
+				<Highlight text={plainPlayerName(name) || name} words={words} />
+			</ReadFlairName>
 		</PlayerLink>
 	);
 }

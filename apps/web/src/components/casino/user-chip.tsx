@@ -1,8 +1,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { readableColor } from "@/lib/name-color";
 import type { CasinoUser } from "./types";
 
 const HEX_AVATAR_RE = /^[a-f0-9]{40}$/i;
@@ -45,7 +45,6 @@ export function UserChip({
 	if (!user) {
 		return <span className="text-muted-foreground">Unknown</span>;
 	}
-	const color = readableColor(user.nameColor);
 	return (
 		<PlayerLink
 			className={cn(
@@ -59,9 +58,13 @@ export function UserChip({
 				className={size === "sm" ? "size-5" : "size-7"}
 				player={{ ...user, avatar: avatarUrl(user.avatar) }}
 			/>
-			<span className="truncate font-medium" style={{ color }}>
+			<ReadFlairName
+				className="truncate font-medium"
+				nameColor={user.nameColor}
+				steamId={user.steamId}
+			>
 				{user.name || "Unnamed"}
-			</span>
+			</ReadFlairName>
 			<PlayerLevel
 				marks={marks ?? (size === "sm" ? "icon" : true)}
 				steamId={user.steamId}

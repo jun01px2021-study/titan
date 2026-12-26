@@ -7,8 +7,8 @@ import type { ReactNode } from "react";
 import { StarRow } from "@/components/core/star-row";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerLink } from "@/components/social/profile-hover";
-import { nameColorStyle } from "@/lib/name-color";
 import type { Author, ReviewResult, VoteCategory } from "./types";
 
 export function AuthorChip({
@@ -20,7 +20,6 @@ export function AuthorChip({
 	size?: "sm" | "default";
 	subtitle?: ReactNode;
 }) {
-	const nameStyle = nameColorStyle(author.nameColor);
 	const inner = (
 		<span className="flex min-w-0 items-center gap-2">
 			<PlayerPicture
@@ -29,9 +28,13 @@ export function AuthorChip({
 			/>
 			<span className="min-w-0">
 				<span className="flex items-center gap-1.5">
-					<span className="truncate font-medium text-sm" style={nameStyle}>
+					<ReadFlairName
+						className="truncate font-medium text-sm"
+						nameColor={author.nameColor}
+						steamId={author.steamId}
+					>
 						{author.name}
-					</span>
+					</ReadFlairName>
 					<PlayerLevel
 						level={author.level}
 						rebirths={author.rebirths}

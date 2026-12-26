@@ -21,7 +21,6 @@ export const initials = (name: string) =>
 		.join("") || "?";
 
 /** Legacy namecolor_site (hex without '#'), adjusted to stay readable in both themes. */
-export { nameColorStyle } from "@/lib/name-color";
 
 /** "d-m-Y h:i:s A" style timestamp used by the legacy fair pages. */
 export const formatDateTime = (iso: string | null) =>
