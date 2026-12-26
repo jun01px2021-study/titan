@@ -77,6 +77,7 @@ static const int g_iHelpItemSection[] =
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
+	HELP_SECTION_SERVER, HELP_SECTION_SERVER,
 	HELP_SECTION_MVM, HELP_SECTION_MVM,
 	HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM, HELP_SECTION_MVM,
 	HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS, HELP_SECTION_PLUS,
@@ -99,7 +100,7 @@ static const char g_sHelpItemActions[][] =
 	"run:sm_rtd",
 	// Server
 	"cmd:sm_loadout", "cmd:sm_shop", "cmd:sm_inv", "run:sm_search", "cmd:sm_chest", "cmd:sm_consumables", "cmd:sm_preset",
-	"cmd:sm_titles", "cmd:sm_store", "cmd:sm_outpost", "run:sm_bal", "cmd:sm_exchange", "cmd:sm_profile", "cmd:sm_invites",
+	"cmd:sm_titles", "cmd:sm_store", "cmd:sm_outpost", "cmd:sm_offers", "run:sm_bal", "cmd:sm_exchange", "cmd:sm_profile", "cmd:sm_guild", "cmd:sm_invites",
 	"cmd:sm_pages", "cmd:sm_news", "run:sm_afk", "run:sm_seed", "run:sm_autoseed", "cmd:sm_rate", "run:sm_feedback",
 	// MvM
 	"cmd:sm_missions", "cmd:sm_records", "cmd:sm_upgrades", "cmd:sm_buffs", "cmd:sm_times", "run:sm_perks", "run:sm_mvmc", "run:sm_chaos", "run:sm_hint",
@@ -137,8 +138,8 @@ static const char g_sHelpItemLabels[][] =
 	"!loadout [name]: Wear your items", "!shop: Item shop", "!inv: Your backpack",
 	"!search: Search your backpack", "!chest: Open your chests", "!consumables: Your consumables",
 	"!preset B: Switch loadout", "!titles: Pick your title", "!store: Everything you can buy",
-	"!outpost: Trades of players", "!bal: Your credits", "!exchange: Gems and credits",
-	"!profile [name]: See a player", "!invites: Your guild invites", "!pages: Pages of our website",
+	"!outpost: Trades of players", "!offers: Trades sent to you", "!bal: Your credits", "!exchange: Gems and credits",
+	"!profile [name]: See a player", "!guild: See your guild", "!invites: Your guild invites", "!pages: Pages of our website",
 	"!news: The latest updates", "!afk: Mark yourself away", "!seed: Call more players here",
 	"!autoseed: Help fill servers", "!rate: Rate this map", "!feedback: Tell us about a map",
 	// MvM
