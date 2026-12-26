@@ -57,7 +57,15 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   server's gamedata fails to start): `gamedata/*.txt` of the release is replaced, a `translations/*.txt` only added when
   the server has none. They come out of the release zip (`titan-plugins.zip`, sha256 checked against the attested
   manifest, then each file against its own line) and are swapped in before the plugins. The log names what it leaves
-  to `setup.sh` (other repos, translation subfolders, changed translations).
+  to `setup.sh` (other repos, other translation subfolders, changed translations of others).
+- The phrase files of Titan's own plugins (#2055), `translations/titan-*.phrases.txt` and
+  `translations/<language>/titan-*.phrases.txt`, are replaced as well as added, for a plugin stops at each text that its
+  phrase file does not have. They come from the same checked zip, are in place before the plugins, and go back with them
+  in a rollback. A release that has such a file but no zip is not taken. `core.phrases.txt`, `common.phrases.txt` and
+  every other phrase file on a server stay its own. An updater installed before this change only adds a
+  `titan-*.phrases.txt` the server does not have: run `plugin-pull-install.sh` once on each server before the first
+  release that changes one.
+- One plugin uploaded by hand brings no phrase file. Ship a changed text with a release, or run `setup.sh`.
 - The `titan` line also brings the goal files of the MvM challenges (#1551): `configs/mvm-challenges/*.cfg` of the
   release is replaced and new ones are added, from the same checked zip, with the same backup and rollback, only on a
   server that has that folder (`setup.sh` with `TITAN_GAMEMODES=mvm` makes it). A push that changes only

@@ -34,6 +34,9 @@ MAX_ZIP = 64 * 1024 * 1024
 # titan's gamedata and translations go in with its plugins (#828: a plugin newer than the server's gamedata fails).
 # Gamedata is replaced, as setup.sh does; a translation only added when the server has none (setup.sh: cp -n).
 EXTRA_RE = re.compile(r"^addons/sourcemod/((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt)$")
+# The phrase files of titan's own plugins (#2055), also in the language folders: replaced and added, for a plugin stops at
+# each text that its phrase file does not have. Every other phrase file on a server stays its own.
+PHRASES_RE = re.compile(r"^addons/sourcemod/(translations/([a-z]{2,3}(_[a-z])?/)?titan-[a-z0-9-]{1,60}\.phrases\.txt)$")
 # The goal files of titan-mvm-challenges (#1551): replaced and added, only on a server that has the folder (setup.sh with
 # TITAN_GAMEMODES=mvm makes it). A plugin newer than its goal files counts the wrong goals.
 GOALS = "configs/mvm-challenges"
@@ -189,8 +192,9 @@ def load(source, sources, plugins_dir, timeout):
             there = os.path.isfile(local)
             if there and hashlib.sha256(open(local, "rb").read()).hexdigest() == digest:
                 continue
-            if (repo == "titan" and (EXTRA_RE.match(path) or GOALS_RE.match(path)) and 0 < size <= MAX_FILE
-                    and rel not in seen and (not rel.startswith("translations/") or not there)):
+            own = PHRASES_RE.match(path)
+            if (repo == "titan" and (own or EXTRA_RE.match(path) or GOALS_RE.match(path)) and 0 < size <= MAX_FILE
+                    and rel not in seen and (own or not rel.startswith("translations/") or not there)):
                 seen.add(rel)
                 files.append({"name": rel, "size": size, "sha256": digest, "member": path})
             else:
@@ -199,6 +203,8 @@ def load(source, sources, plugins_dir, timeout):
         z = m.get("zip")
         if not (isinstance(z, dict) and isinstance(z.get("asset"), str) and ZIP_RE.match(z["asset"])
                 and type(z.get("size")) is int and 0 < z["size"] <= MAX_ZIP and SHA_RE.match(str(z.get("sha256")))):
+            if any(PHRASES_RE.match(f.get("member", "")) for f in files):  # its plugins would not find their texts
+                raise ValueError("manifest: no zip to take the phrase files of its plugins from")
             notes += [f["name"] for f in files if "member" in f]  # no zip to take them from: setup.sh does
             files = [f for f in files if "member" not in f]
         else:

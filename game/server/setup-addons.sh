@@ -416,4 +416,10 @@ addons_install() {
 	# files on every run. setup.sh copies SourceMod's own translations after this, only where a file is missing.
 	as_tf2 mkdir -p "$SM/translations"
 	tf2_install "$G"/tf/addons/sourcemod/translations/{basevotes,common,core,funvotes,mapchooser,nativevotes,nominations,rockthevote,ultimate-mapchooser}.phrases.txt "$SM/translations/"
+	# The texts of titan's own plugins (titantf/titan#2055), with the language folders: a plugin stops at a text it does not find.
+	local texts=$G/tf/addons/sourcemod/translations
+	for p in "$texts"/titan-*.phrases.txt "$texts"/*/titan-*.phrases.txt; do
+		[[ -f $p ]] || continue
+		d=$(dirname "$SM/translations/${p#"$texts/"}"); as_tf2 mkdir -p "$d"; tf2_install "$p" "$d/"
+	done
 }

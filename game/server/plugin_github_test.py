@@ -3,14 +3,14 @@
 
     python3 game/server/plugin_github_test.py
 """
-import contextlib, hashlib, http.server, importlib.util, io, json, os, shutil, ssl, subprocess, sys, tempfile, threading
-import time, unittest, zipfile
+import contextlib, http.server, importlib.util, io, json, os, shutil, ssl, subprocess, sys, tempfile, threading
+import time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.dont_write_bytecode = True
 import plugin_github as github  # noqa: E402
-from plugin_github_fake import FAKE_GH  # noqa: E402
+from plugin_github_fake import FAKE_GH, Stub, TitanZip, sha  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("plugin_pull", os.path.join(HERE, "plugin-pull.py"))
 pull = importlib.util.module_from_spec(spec)
@@ -19,31 +19,7 @@ REPO, NAME = "Teleport-on-Kill", "teleport-on-kill.smx"
 BUNDLE = "manifest.sigstore.json"
 
 
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-class Stub(http.server.BaseHTTPRequestHandler):
-    files, half, moved = {}, set(), {}
-
-    def do_GET(self):
-        path = self.path.lstrip("/")
-        if path in self.moved:
-            self.send_response(302)
-            self.send_header("Location", self.moved[path])
-            self.end_headers()
-            return
-        body = self.files.get(path)
-        self.send_response(200 if body is not None else 404)
-        self.send_header("Content-Length", str(len(body or b"")))
-        self.end_headers()
-        self.wfile.write((body or b"")[:len(body or b"") // 2 if path in self.half else None])
-
-    def log_message(self, *a):
-        pass
-
-
-class GithubTest(unittest.TestCase):
+class GithubTest(TitanZip, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp()
@@ -403,29 +379,6 @@ class GithubTest(unittest.TestCase):
                      f"{REPO} stable\n{REPO} v1"):
             self.assertEqual(self.run_pull(f"updates on\n{line}\n")[0], 2, line)
 
-    def titan_with_zip(self, tag, plugins, extras, zip_change=None):
-        """A titan release whose gamedata and translations are only in its zip, as the real one."""
-        buf = io.BytesIO()
-        with zipfile.ZipFile(buf, "w") as z:
-            for path, data in extras.items():
-                z.writestr(f"addons/sourcemod/{path}", data)
-        raw = buf.getvalue()
-        zdata = zip_change(raw) if zip_change else raw
-        Stub.files[f"titantf/titan/releases/download/{tag}/titan-plugins.zip"] = zdata
-
-        def change(m):
-            m["files"] += [{"path": f"addons/sourcemod/{p}", "size": len(d), "sha256": sha(d)} for p, d in extras.items()]
-            m["zip"] = {"asset": "titan-plugins.zip", "size": len(raw), "sha256": sha(raw)}
-        return self.release("titan", tag, plugins, change=change)
-
-    def sm(self, rel, data=None):
-        path = os.path.join(self.root, "sourcemod", rel)
-        if data is None:
-            return open(path, "rb").read() if os.path.isfile(path) else None
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "wb") as f:
-            f.write(data)
-
     def test_titan_brings_its_gamedata_and_new_translations(self):
         self.write("titan-server.smx", b"old server")
         self.sm("gamedata/tf2.titan.txt", b"old offsets")
@@ -443,6 +396,38 @@ class GithubTest(unittest.TestCase):
         self.assertIn("0 changed", self.run_pull("updates on\ntitan stable\n")[1])
         self.assertEqual(self.run_pull("updates on\ntitan stable\n", "--rollback")[0], 0)
         self.assertEqual((self.read("titan-server.smx"), self.sm("gamedata/tf2.titan.txt")), (b"old server", b"old offsets"))
+
+    def test_titan_replaces_the_phrase_files_of_its_own_plugins(self):
+        en, de, core = "translations/titan-store.phrases.txt", "translations/de/titan-store.phrases.txt", "translations/core.phrases.txt"
+        self.write("titan-store.smx", b"old store")
+        self.sm(core, b"server's own")
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-store.smx": b"store 2"}, {en: b"en 2", core: b"release copy"})
+        self.assertEqual(self.run_pull("updates on\ntitan stable\n")[0], 0)
+        self.assertEqual((self.read("titan-store.smx"), self.sm(en), self.sm(core)), (b"store 2", b"en 2", b"server's own"))
+        german = "translations/de/core.phrases.txt"
+        self.titan_with_zip("plugins-v3.1.0.3", {"titan-store.smx": b"store 3"},
+                            {en: b"en 3", de: b"de 3", core: b"release copy", german: b"release copy"})
+        order, replace = [], os.replace
+        os.replace = lambda a, b: (order.append(os.path.basename(b)), replace(a, b))
+        try:
+            code, out = self.run_pull("updates on\ntitan stable\n")
+        finally:
+            os.replace = replace
+        self.assertEqual((code, self.sm(en), self.sm(de), self.sm(core), self.sm(german)),
+                         (0, b"en 3", b"de 3", b"server's own", None), out)
+        order = [n for n in order if n.startswith("titan-store.")]
+        self.assertEqual(order[-1:] + sorted(set(order[:-1])), ["titan-store.smx", "titan-store.phrases.txt"], "texts first")
+        self.assertIn("0 changed", self.run_pull("updates on\ntitan stable\n")[1])
+        self.assertEqual(self.run_pull("updates on\ntitan stable\n", "--rollback")[0], 0)
+        self.assertEqual((self.read("titan-store.smx"), self.sm(en)), (b"store 2", b"en 2"), "both go back together")
+
+    def test_a_titan_release_without_its_phrase_files_is_not_taken(self):
+        self.write("titan-store.smx", b"old store")
+        self.release("titan", "plugins-v3.1.0.2", {"titan-store.smx": b"new store"}, change=lambda m: m["files"].append(
+            {"path": "addons/sourcemod/translations/titan-store.phrases.txt", "size": 2, "sha256": sha(b"en")}))
+        code, out = self.run_pull("updates on\ntitan stable\n")
+        self.assertEqual((code, self.read("titan-store.smx")), (1, b"old store"), out)
+        self.assertIn("no zip to take the phrase files", out)
 
     def test_titan_brings_the_mvm_goal_files_where_the_folder_is(self):
         one, two, other = "configs/mvm-challenges/mvm_ma_ep1.cfg", "configs/mvm-challenges/mvm_ma_ep2.cfg", "configs/other.cfg"

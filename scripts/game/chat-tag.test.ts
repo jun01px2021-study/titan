@@ -209,6 +209,10 @@ describe("chat tag and wording", () => {
 		expect(names).toContain("nominations");
 		expect(names).toContain("rockthevote");
 		expect(names).toContain("ultimate-mapchooser");
+		// The texts of our own plugins, with the language folders (#2055).
+		expect(addons).toContain(
+			'for p in "$texts"/titan-*.phrases.txt "$texts"/*/titan-*.phrases.txt; do'
+		);
 		expect(setup).toContain(
 			'cp -rn "$BUILD/sm/addons/sourcemod/translations/." "$SM/translations/"'
 		);
