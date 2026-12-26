@@ -1,7 +1,6 @@
 // Profile endpoints (profiles.php, profile.php, load_profile_comments.php,
 // post_profile_comment.php). Profile timelines use GET /feed?author=.
 
-import type { AdminBadge } from "@hype/contracts/admin-xp";
 import type { FeaturedStatsView } from "@hype/contracts/featured-stats";
 import { linkCardChoiceSchema } from "@hype/contracts/link-card-schemas";
 import {
@@ -39,7 +38,6 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
-import { shownRoleBadges } from "../../services/social/badge-choices";
 import { searchProfiles } from "../../services/social/directory";
 import { featuredStatsFor } from "../../services/social/featured-stats";
 import { memberCardOf } from "../../services/social/member-card";
@@ -60,9 +58,8 @@ import {
 } from "../../services/social/profile-trades";
 import {
 	canViewProfile,
-	getProfileView,
+	getProfilePage,
 	loadProfileDoc,
-	type ProfileView,
 	resolveProfile,
 } from "../../services/social/profiles";
 import {
@@ -168,24 +165,8 @@ export const profileRoutes = new Hono<AppEnv>()
 	)
 	/** GET /profiles/:steamId → profile view (or { viewable: false } when private). */
 	.get("/:steamId", validate("param", steamIdParam), async (c) => {
-		const viewer = viewerOf(c);
-		const view = await getProfileView(c.req.valid("param").steamId, viewer);
-		if (!("stats" in view)) {
-			return c.json(view);
-		}
-		// Staff with admin XP: rank, level and XP total for every viewer (#1203),
-		// unless they hide it (#1242); a hidden contributor level likewise.
-		const { id, role } = view.user;
-		const body: ProfileView & { adminBadge: AdminBadge | null } = {
-			...view,
-			...(await shownRoleBadges({
-				contributor: view.contributor,
-				role,
-				userId: id,
-				viewer,
-			})),
-		};
-		return c.json(body);
+		const { steamId } = c.req.valid("param");
+		return c.json(await getProfilePage(steamId, viewerOf(c)));
 	})
 	/** GET /profiles/:steamId/levels → career, season, collector and battle pass levels. */
 	.get(

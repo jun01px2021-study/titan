@@ -7,6 +7,7 @@ import { DomainError } from "@hype/contracts/errors";
 import { GameAlertModel, GameInstallModel } from "@hype/db";
 import type { BatchServerInfo } from "@hype/game-contract";
 
+import { shortLivedWrite } from "../../../lib/short-lived-write";
 import { isDuplicateKey } from "./errors";
 import type { GameServerCtx, InstallCtx } from "./types";
 
@@ -141,6 +142,8 @@ export async function bindInstall(
 		);
 	}
 	if (known) {
+		// Only "last seen" facts, which every batch writes again: no wait for the
+		// disk before the first event starts (#1459). A new boot does wait.
 		await GameInstallModel.updateOne(
 			{ _id: doc._id, "bootHistory.bootId": info.bootId },
 			{
@@ -150,7 +153,8 @@ export async function bindInstall(
 					map: info.map,
 					pluginVersion: info.pluginVersion,
 				},
-			}
+			},
+			shortLivedWrite()
 		);
 	} else {
 		// New boot: becomes the latest one. Guarded on the previous latest so two

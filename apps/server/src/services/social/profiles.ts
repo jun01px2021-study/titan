@@ -10,7 +10,6 @@ import {
 	LoadoutSlotModel,
 	type mongoose,
 	ProfileModel,
-	StoreItemModel,
 	UserModel,
 } from "@hype/db";
 import { isSteamId64, tryToSteamId64 } from "@hype/db/lib/steamid";
@@ -32,9 +31,15 @@ import {
 	activityScore,
 } from "./activity-score";
 import { type AuthorSummary, toAuthorSummary } from "./authors";
+import {
+	type LevelBadges,
+	levelBadgesOf,
+	type RoleBadges,
+	shownRoleBadges,
+} from "./badge-choices";
 import { ONLINE_WINDOW_MS } from "./directory";
 import { socialNotFound } from "./errors";
-import { featuredItems, toFeaturedItem, withOwnCopies } from "./featured-items";
+import { featuredItems, storedItems, withOwnCopies } from "./featured-items";
 import { isObjectIdString } from "./ids";
 import { playtimeOf } from "./profile-analysis";
 import { buildStats, type ProfileStats } from "./profile-career";
@@ -190,16 +195,13 @@ async function badgeShowcase(
 		return null;
 	}
 	// Only show a badge the player still owns (a sold/traded badge stays in the slot until pruned).
-	if (!(await InventoryItemModel.exists({ itemId: slot.itemId, userId }))) {
+	const [has, [badge]] = await Promise.all([
+		InventoryItemModel.exists({ itemId: slot.itemId, userId }),
+		storedItems([slot.itemId]),
+	]);
+	if (!(has && badge)) {
 		return null;
 	}
-	const item = await StoreItemModel.findById(slot.itemId)
-		.select("name image quality type")
-		.lean();
-	if (!item) {
-		return null;
-	}
-	const badge = toFeaturedItem(item);
 	const [own = badge] = copies
 		? await withOwnCopies(userId, [badge], {}, slot.inventoryId)
 		: [];
@@ -353,17 +355,67 @@ async function profileSummary(profile: ProfileDocLean): Promise<AuthorSummary> {
 	};
 }
 
+/** What a private profile shows to others. */
+export interface PrivateProfileView {
+	isPrivate: true;
+	user: AuthorSummary;
+	viewable: false;
+}
+
+const privateView = async (
+	profile: ProfileDocLean
+): Promise<PrivateProfileView> => ({
+	isPrivate: true,
+	user: await profileSummary(profile),
+	viewable: false,
+});
+
 export async function getProfileView(
 	steamId: string,
 	viewer: Viewer | null
-): Promise<
-	ProfileView | { isPrivate: true; user: AuthorSummary; viewable: false }
-> {
+): Promise<PrivateProfileView | ProfileView> {
+	const profile = await loadProfileDoc(steamId);
+	return canViewProfile(profile, viewer)
+		? await openView(profile, viewer)
+		: await privateView(profile);
+}
+
+/** The view with the badges of the player's roles, as the page shows it. */
+export type ProfilePage = LevelBadges & ProfileView & RoleBadges;
+
+/**
+ * `getProfileView` with the role badges. The levels are read next to the view,
+ * not after it (#1459). Staff with admin XP: rank, level and XP total for
+ * every viewer (#1203), unless they hide it (#1242); a hidden contributor
+ * level likewise.
+ */
+export async function getProfilePage(
+	steamId: string,
+	viewer: Viewer | null
+): Promise<PrivateProfileView | ProfilePage> {
 	const profile = await loadProfileDoc(steamId);
 	if (!canViewProfile(profile, viewer)) {
-		const user = await profileSummary(profile);
-		return { isPrivate: true, user, viewable: false };
+		return await privateView(profile);
 	}
+	const [view, levels] = await Promise.all([
+		openView(profile, viewer),
+		levelBadgesOf(profile),
+	]);
+	const badges = await shownRoleBadges({
+		choices: profile.settings,
+		contributor: view.contributor,
+		role: view.user.role,
+		userId: view.user.id,
+		viewer,
+	});
+	return { ...view, ...levels, ...badges };
+}
+
+/** The view of a profile this viewer may see. */
+async function openView(
+	profile: ProfileDocLean,
+	viewer: Viewer | null
+): Promise<ProfileView> {
 	const isOwner = Boolean(viewer && viewer.id === String(profile.userId));
 	const copies = isOwner || !profile.settings?.privateInventory;
 	const [

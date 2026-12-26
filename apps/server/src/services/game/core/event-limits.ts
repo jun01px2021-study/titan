@@ -44,16 +44,18 @@ export async function checkLimits(
 	// Per-server rate window: pre-check here, counted inside the transaction
 	// (so retries never consume it and concurrent groups can not overshoot).
 	const serverKey = `s:${String(b.server._id)}:${env.type}`;
-	if (
-		d.limits.perServerPerMinute !== undefined &&
-		(await readMinuteCount(serverKey, occurredAt)) >=
-			d.limits.perServerPerMinute
-	) {
-		rejected("RATE_LIMITED", "Per-server rate limit");
-	}
+	const { perServerPerMinute } = d.limits;
 	// Budget usage of this hour: the handler's own flow is checked against it
 	// (`budgetMeter`), so a breach rejects only the event that breaks it.
-	const usage = await currentUsage(b.server._id, b.receivedAt);
+	const [counted, usage] = await Promise.all([
+		perServerPerMinute === undefined
+			? 0
+			: readMinuteCount(serverKey, occurredAt),
+		currentUsage(b.server._id, b.receivedAt),
+	]);
+	if (perServerPerMinute !== undefined && counted >= perServerPerMinute) {
+		rejected("RATE_LIMITED", "Per-server rate limit");
+	}
 	const pctx: PlausibilityCtx = {
 		install: b.install,
 		occurredAt,

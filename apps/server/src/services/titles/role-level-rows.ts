@@ -17,6 +17,26 @@ export async function handSetLevels(
 	return new Map(rows.map((row) => [String(row.userId), row.level]));
 }
 
+/** One player's hand-set levels by role, all in one read (#1459). */
+export async function handSetLevelsOf(
+	userId: ObjectId
+): Promise<Map<LevelRole, number>> {
+	const rows = await RoleLevelModel.find(
+		{ userId },
+		{ level: 1, role: 1 }
+	).lean<{ level: number; role: LevelRole }[]>();
+	return new Map(rows.map((row) => [row.role, row.level]));
+}
+
+/**
+ * What the caller already has of the player, so that the level reads of one
+ * profile do not each ask for it again (#1459).
+ */
+export interface LoadedPlayer {
+	byHand: Promise<Map<LevelRole, number>>;
+	steamId: string;
+}
+
 /** One player's hand-set level of a role, 0 for none. */
 export async function handSetLevelOf(
 	role: LevelRole,

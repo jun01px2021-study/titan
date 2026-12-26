@@ -31,7 +31,11 @@ import {
 
 import { dayOf } from "../commerce/fx-rates";
 import type { TitleDefinitionInput } from "./grants";
-import { handSetLevelOf, handSetLevels } from "./role-level-rows";
+import {
+	handSetLevels,
+	handSetLevelsOf,
+	type LoadedPlayer,
+} from "./role-level-rows";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -143,17 +147,21 @@ function paymentCents(row: PaymentRow, table: RateTable): number {
 
 /**
  * Lifetime totals given in US cents by user id (players with a profile and
- * more than nothing given only). `only` limits it to some users.
+ * more than nothing given only). `only` limits it to some users, `loaded` are
+ * their profiles when the caller has them.
  */
 export async function donorTotals(
-	only?: ObjectId[]
+	only?: ObjectId[],
+	loaded?: ProfileRow[]
 ): Promise<Map<string, number>> {
 	const owners = only ? { userId: { $in: only } } : {};
-	const known = only
-		? await ProfileModel.find(owners, { steamId: 1, userId: 1 }).lean<
-				ProfileRow[]
-			>()
-		: null;
+	const known =
+		loaded ??
+		(only
+			? await ProfileModel.find(owners, { steamId: 1, userId: 1 }).lean<
+					ProfileRow[]
+				>()
+			: null);
 	const gifted = known
 		? { steamId: { $in: known.flatMap((p) => (p.steamId ? [p.steamId] : [])) } }
 		: {};
@@ -223,14 +231,20 @@ export async function donorLevelHolders(
  * A player's donor level for their profile (#676): the level only, never the
  * total. Null below the first level or for an unknown id.
  */
-export async function donorLevelOf(userId: string): Promise<DonorLevel | null> {
+export async function donorLevelOf(
+	userId: string,
+	loaded?: LoadedPlayer
+): Promise<DonorLevel | null> {
 	if (!mongoose.Types.ObjectId.isValid(userId)) {
 		return null;
 	}
 	const id = new mongoose.Types.ObjectId(userId);
 	const [totals, byHand] = await Promise.all([
-		donorTotals([id]),
-		handSetLevelOf("donor", id),
+		donorTotals([id], loaded && [{ steamId: loaded.steamId, userId: id }]),
+		loaded?.byHand ?? handSetLevelsOf(id),
 	]);
-	return raiseDonorLevel(donorLevelFor(totals.get(String(id))), byHand);
+	return raiseDonorLevel(
+		donorLevelFor(totals.get(String(id))),
+		byHand.get("donor") ?? 0
+	);
 }

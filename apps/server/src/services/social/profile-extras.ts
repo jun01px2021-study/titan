@@ -183,6 +183,12 @@ export interface ForumActivityCounts {
 	threadsSubscribed: number;
 }
 
+/** Most players never used the forum: no ids, nothing to ask (#1459). */
+const countOf = async <Id>(
+	ids: Id[],
+	count: ($in: Id[]) => PromiseLike<number>
+): Promise<number> => (ids.length > 0 ? await count(ids) : 0);
+
 /**
  * Forum part of the legacy Activity Score. "Received" counters
  * (forumThreadReactions / forumCommentLikes) count reactions/likes others gave
@@ -191,23 +197,14 @@ export interface ForumActivityCounts {
 export async function forumActivityCounts(
 	userId: ObjectIdT
 ): Promise<ForumActivityCounts> {
-	const [
-		threads,
-		forumComments,
-		ownThreadIds,
-		ownCommentIds,
-		subscribedIds,
-		reactedIds,
-		likedIds,
-	] = await Promise.all([
-		ForumThreadModel.countDocuments({ authorId: userId, deleted: 0 }),
-		ForumCommentModel.countDocuments({ authorId: userId, deleted: 0 }),
-		ForumThreadModel.find({ authorId: userId, deleted: 0 }).distinct("_id"),
-		ForumCommentModel.find({ authorId: userId, deleted: 0 }).distinct("_id"),
-		ForumSubscriptionModel.find({ userId }).distinct("threadId"),
-		ForumReactionModel.find({ userId }).distinct("threadId"),
-		ForumCommentLikeModel.find({ userId }).distinct("commentId"),
-	]);
+	const [ownThreadIds, ownCommentIds, subscribedIds, reactedIds, likedIds] =
+		await Promise.all([
+			ForumThreadModel.find({ authorId: userId, deleted: 0 }).distinct("_id"),
+			ForumCommentModel.find({ authorId: userId, deleted: 0 }).distinct("_id"),
+			ForumSubscriptionModel.find({ userId }).distinct("threadId"),
+			ForumReactionModel.find({ userId }).distinct("threadId"),
+			ForumCommentLikeModel.find({ userId }).distinct("commentId"),
+		]);
 	const [
 		threadsSubscribed,
 		threadsReacted,
@@ -215,27 +212,34 @@ export async function forumActivityCounts(
 		reactionsReceived,
 		likesReceived,
 	] = await Promise.all([
-		ForumThreadModel.countDocuments({
-			_id: { $in: subscribedIds },
-			deleted: 0,
-		}),
-		ForumThreadModel.countDocuments({ _id: { $in: reactedIds }, deleted: 0 }),
-		ForumCommentModel.countDocuments({ _id: { $in: likedIds }, deleted: 0 }),
-		ForumReactionModel.countDocuments({
-			threadId: { $in: ownThreadIds },
-			userId: { $ne: userId },
-		}),
-		ForumCommentLikeModel.countDocuments({
-			commentId: { $in: ownCommentIds },
-			userId: { $ne: userId },
-		}),
+		countOf(subscribedIds, ($in) =>
+			ForumThreadModel.countDocuments({ _id: { $in }, deleted: 0 })
+		),
+		countOf(reactedIds, ($in) =>
+			ForumThreadModel.countDocuments({ _id: { $in }, deleted: 0 })
+		),
+		countOf(likedIds, ($in) =>
+			ForumCommentModel.countDocuments({ _id: { $in }, deleted: 0 })
+		),
+		countOf(ownThreadIds, ($in) =>
+			ForumReactionModel.countDocuments({
+				threadId: { $in },
+				userId: { $ne: userId },
+			})
+		),
+		countOf(ownCommentIds, ($in) =>
+			ForumCommentLikeModel.countDocuments({
+				commentId: { $in },
+				userId: { $ne: userId },
+			})
+		),
 	]);
 	return {
 		forumCommentLiked,
 		forumCommentLikes: likesReceived,
-		forumComments,
+		forumComments: ownCommentIds.length,
 		forumThreadReactions: reactionsReceived,
-		threads,
+		threads: ownThreadIds.length,
 		threadsReacted,
 		threadsSubscribed,
 	};

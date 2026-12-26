@@ -23,7 +23,7 @@ import {
 	slotsForItem,
 	toItemDefView,
 } from "./catalog";
-import { type CatalogItem, storeCatalog } from "./catalog-cache";
+import { storeCatalog } from "./catalog-cache";
 import { ownBookOf } from "./collection-sections";
 import { copyFilters } from "./copy-filters";
 import {
@@ -41,21 +41,11 @@ import type { HistoryViewer } from "./history-players";
 import { type DetailsCopy, itemDetails, type OwnState } from "./item-details";
 import { BOOK_REF } from "./item-gateway-book";
 import { oid } from "./owned-counts";
+import { type OwnedDef, ownedStacks } from "./owned-defs";
 import { type PageFilters, pageDefs } from "./page-filters";
 import { hiddenPresents, hidesItem, presentView } from "./present-view";
-import {
-	type UnusualStack,
-	unusualStacks,
-	withoutStacks,
-} from "./unusual-stacks";
 import { isWorn } from "./worn-now";
-import {
-	insideLevel,
-	listedCopies,
-	ownPresents,
-	type WrappedStack,
-	wrappedRow,
-} from "./wrapped-stacks";
+import { insideLevel, listedCopies, wrappedRow } from "./wrapped-stacks";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Id = string | ObjectId;
@@ -89,68 +79,6 @@ export interface ListInventoryInput extends PageFilters {
 	presents?: boolean;
 	/** Only the copies their owner has not looked at yet (#226). */
 	unseen?: boolean;
-}
-
-interface OwnedDef {
-	count: number;
-	effect?: number | null; // The effect of a stack of Unusual copies (#1724).
-	favourite?: boolean; // Known for those stacks and presents only.
-	firstId: string; // Oldest copy (`_id` of the grouped row).
-	item: CatalogItem;
-	shiny?: boolean; // A stack of Shiny copies (#313).
-	wrapped?: WrappedStack; // Presents the viewer wrapped (#1778).
-}
-
-/**
- * Copies per item definition for one owner. `$group` on `itemId` / `_id` only,
- * so it is answered from the {userId, itemId, _id} (or {userId, favourite,
- * itemId, _id}) index without reading a document.
- */
-async function ownedDefs(
-	match: Record<string, unknown>
-): Promise<{ defs: OwnedDef[]; orphans: boolean }> {
-	const rows = await InventoryItemModel.aggregate<{
-		_id: ObjectId;
-		firstId: ObjectId;
-		n: number;
-	}>([
-		{ $match: match },
-		{ $group: { _id: "$itemId", firstId: { $min: "$_id" }, n: { $sum: 1 } } },
-	]);
-	const catalog = await storeCatalog(rows.map((r) => String(r._id)));
-	const defs: OwnedDef[] = [];
-	let orphans = false;
-	for (const row of rows) {
-		const item = catalog.get(String(row._id));
-		if (item) {
-			defs.push({ count: row.n, firstId: String(row.firstId), item });
-		} else {
-			// Rows whose definition is gone are not listed (legacy INNER JOIN).
-			orphans = true;
-		}
-	}
-	return { defs, orphans };
-}
-
-/** The stacks of Unusual and Shiny copies (./unusual-stacks.ts) next to the plain ones. */
-async function stackDefs(stacks: readonly UnusualStack[]): Promise<OwnedDef[]> {
-	const catalog = await storeCatalog(stacks.map((stack) => stack.itemId));
-	return stacks.flatMap((stack) => {
-		const item = catalog.get(stack.itemId);
-		return item ? [{ ...stack, item }] : [];
-	});
-}
-
-/** The presents the viewer wrapped (./wrapped-stacks.ts), next to the plain copies. */
-async function wrappedDefs(
-	stacks: readonly WrappedStack[]
-): Promise<OwnedDef[]> {
-	const catalog = await storeCatalog(stacks.map((stack) => stack.itemId));
-	return stacks.flatMap((wrapped) => {
-		const item = catalog.get(wrapped.itemId);
-		const firstId = String(wrapped.first._id);
-		return item ? [{ ...wrapped, firstId, item, wrapped }] : [];
-	});
 }
 
 interface PageQuery {
@@ -202,21 +130,20 @@ async function groupedPage(
 			compareDefs(q.order, a.item, b.item) || cmpId(a.firstId, b.firstId) * dir
 	);
 	const page = defs.slice(q.skip, q.skip + q.take);
-	const favourites = new Set<string>();
 	const plain = page.filter((d) => d.favourite === undefined);
-	if (plain.length > 0) {
-		const ids = await InventoryItemModel.distinct("itemId", {
-			...q.match,
-			favourite: true,
-			itemId: { $in: plain.map((d) => oid(d.item.id)) },
-		});
-		for (const id of ids) {
-			favourites.add(String(id));
-		}
-	}
-	const heads = await headsOnCopies(
-		page.flatMap((d) => (isBountyHeadType(d.item.type) ? [d.firstId] : []))
-	);
+	const [ids, heads] = await Promise.all([
+		plain.length > 0
+			? InventoryItemModel.distinct("itemId", {
+					...q.match,
+					favourite: true,
+					itemId: { $in: plain.map((d) => oid(d.item.id)) },
+				})
+			: [],
+		headsOnCopies(
+			page.flatMap((d) => (isBountyHeadType(d.item.type) ? [d.firstId] : []))
+		),
+	]);
+	const favourites = new Set(ids.map(String));
 	const rows = page.map((d) =>
 		d.wrapped
 			? wrappedRow(d.wrapped, d.item)
@@ -313,9 +240,13 @@ export async function listInventory(
 ) {
 	const owner = oid(userId);
 	// The book is the owner's own: nobody else filters by it or sees a mark.
-	const ownBook = isOwn(owner, viewer) ? await ownBookOf(owner) : null;
-	const input = { ...asked, book: ownBook ? asked.book : undefined, ownBook };
-	const presents = await hiddenPresents(owner, input, viewer);
+	const isOwner = isOwn(owner, viewer);
+	const filters = { ...asked, book: isOwner ? asked.book : undefined };
+	const [ownBook, presents] = await Promise.all([
+		isOwner ? ownBookOf(owner) : null,
+		hiddenPresents(owner, filters, viewer),
+	]);
+	const input = { ...filters, ownBook };
 	const base: Record<string, unknown> & { userId: ReturnType<typeof oid> } = {
 		...presents.match,
 		userId: owner,
@@ -329,37 +260,32 @@ export async function listInventory(
 		base.unseen = true;
 	}
 	const { facets, match } = await copyFilters(base, input);
-	// An Unusual (#1724) or Shiny (#313) copy never counts as one of the plain
-	// ones, and neither does a present (#1778).
-	const [stacks, own] = await Promise.all([
-		unusualStacks(match, null),
-		ownPresents(match, input, viewer),
-	]);
-	const plain = withoutStacks(match, [...stacks, ...own.wrapped]);
-	const [{ defs: plainDefs, orphans }, unusual, wrapped] = await Promise.all([
-		ownedDefs(plain),
-		stackDefs(stacks),
-		wrappedDefs(own.listed),
-	]);
-	const owned = [...plainDefs, ...unusual, ...wrapped];
-	const defs = pageDefs(owned, input);
+	const found = await ownedStacks(match, input, viewer);
+	const { owned, plain, stacks } = found;
 	const grouped = input.mode === "group";
-	const { rest, rows: top } = await presentRows(presents.onTop, {
-		match: grouped ? plain : listedCopies(match, input, stacks, own),
-		order: input.order,
-		skip: (input.page - 1) * input.limit,
-		take: input.limit,
-	});
-	const found = grouped
-		? await groupedPage(defs, rest)
-		: await copiesPage(defs, {
-				...rest,
-				filtered: orphans || defs.length < owned.length,
-			});
-	const rows = [...top, ...found.rows];
-	const total = presents.onTop.length + found.total;
-	const styled = { items: rows.map((row) => row.item), ownerId: owner };
-	const marks = await copyMarks(rows, viewer, grouped ? null : styled);
+	const readPage = async () => {
+		const defs = pageDefs(owned, input);
+		const { rest, rows: top } = await presentRows(presents.onTop, {
+			match: grouped ? plain : listedCopies(match, input, stacks, found.own),
+			order: input.order,
+			skip: (input.page - 1) * input.limit,
+			take: input.limit,
+		});
+		const page = grouped
+			? await groupedPage(defs, rest)
+			: await copiesPage(defs, {
+					...rest,
+					filtered: found.orphans || defs.length < owned.length,
+				});
+		const rows = [...top, ...page.rows];
+		const styled = { items: rows.map((row) => row.item), ownerId: owner };
+		const marks = await copyMarks(rows, viewer, grouped ? null : styled);
+		return { marks, rows, total: presents.onTop.length + page.total };
+	};
+	const [{ marks, rows, total }, counted] = await Promise.all([
+		readPage(),
+		input.facets ? facets(owned, presents.count) : null,
+	]);
 	const items: InventoryRow[] = rows.map((row, index) => ({
 		...withRolledName(
 			presentView(toItemDefView(row.item), marks[index]?.wrap),
@@ -376,7 +302,7 @@ export async function listInventory(
 		...newMark(row, userId, viewer),
 	}));
 	return {
-		...(input.facets ? { facets: await facets(owned, presents.count) } : {}),
+		...(counted ? { facets: counted } : {}),
 		items,
 		limit: input.limit,
 		page: input.page,

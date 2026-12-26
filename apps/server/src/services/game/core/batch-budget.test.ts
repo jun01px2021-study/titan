@@ -12,7 +12,13 @@ import {
 	test,
 } from "bun:test";
 
-import { GameEventModel, ProfileModel } from "@hype/db";
+import {
+	GameEventModel,
+	GameInstallModel,
+	GameRateWindowModel,
+	ProfileModel,
+} from "@hype/db";
+import { LIMITS } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { namespaceOf, profileOps } from "../../../testing/profiler";
@@ -105,6 +111,62 @@ describe("events:batch round trips", () => {
 		// Previously one findOne per event (total); now the batch preload.
 		expect(eventReads).toBeLessThanOrEqual(2);
 	}, 60_000);
+});
+
+describe("events:batch reads next to the meter (#1459)", () => {
+	test("a batch over the server's minute stores and applies nothing", async () => {
+		const sim = await createSimServer(app);
+		// The minute the batch lands in, and the next one on a slow machine.
+		const minute = Math.floor(Date.now() / 60_000) * 60_000;
+		await GameRateWindowModel.create(
+			[minute, minute + 60_000].map((start) => ({
+				count: LIMITS.eventsPerServerPerMinute,
+				expiresAt: new Date(start + 3_600_000),
+				key: `ev:${sim.serverId}`,
+				window: new Date(start),
+			}))
+		);
+		const steamId = PLAYERS[0] as string;
+		sim.connect(steamId);
+		sim.emit("debug.testGrant", steamId, { cents: 1 });
+		sim.emit("debug.testGrant", steamId, { cents: 1 });
+		const body = sim.batchBody(sim.outbox);
+		// A malformed event is stored as rejected, but only after the meter.
+		const events = body.events.map((e, i) => (i === 1 ? { ...e, v: 0 } : e));
+		const refused = await sim.postBatch({ ...body, events });
+		expect(refused.status).toBe(429);
+		expect(await GameEventModel.countDocuments({})).toBe(0);
+		// The lease is free again: the same batch goes through a minute later.
+		await GameRateWindowModel.deleteMany({ key: `ev:${sim.serverId}` });
+		const sent = await sim.postBatch({ ...body, events });
+		expect(sent.body?.results.map((r) => r.code ?? r.status)).toEqual([
+			"applied",
+			"INVALID_ENVELOPE",
+			"applied",
+		]);
+		const profile = await ProfileModel.findOne({ steamId }).lean();
+		expect(profile?.credits).toBe(1);
+	}, 30_000);
+
+	test("each batch of a known boot is recorded and answers the seq floor", async () => {
+		const sim = await createSimServer(app);
+		const steamId = PLAYERS[0] as string;
+		sim.emit("debug.testGrant", steamId, { cents: 1 });
+		await sim.flush();
+		const { installId } = sim;
+		const old = new Date(Date.now() - 600_000);
+		await GameInstallModel.updateOne(
+			{ installId },
+			{ $set: { lastBatchAt: old } }
+		);
+		sim.map = "koth_viaduct";
+		const row = sim.emit("debug.testGrant", steamId, { cents: 1 });
+		const next = await sim.flush();
+		expect(next.responses[0]?.body?.seqFloor).toBe(row.seq);
+		const install = await GameInstallModel.findOne({ installId }).lean();
+		expect(install).toMatchObject({ map: "koth_viaduct", maxSeq: row.seq });
+		expect(install?.lastBatchAt?.getTime()).toBeGreaterThan(old.getTime());
+	}, 30_000);
 });
 
 describe("events:batch bounded requests (soak-batch-request-unbounded)", () => {

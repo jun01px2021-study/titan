@@ -42,6 +42,8 @@ interface HistoryCount {
 	broken: number;
 	/** Serials that were theirs and are not in the inventory. */
 	gone: number;
+	/** They held a copy that somebody else may have wrapped before. */
+	received: boolean;
 	/** An entry says a copy of theirs went into the book. */
 	slotted: boolean;
 }
@@ -82,6 +84,10 @@ function historyCounts(userId: ObjectId, itemId?: ObjectId) {
 						},
 						sortBy: { seq: -1 },
 					},
+				},
+				// Only a copy with an earlier entry can have been wrapped before.
+				received: {
+					$max: { $and: [is("holderId", userId), { $gt: ["$seq", 0] }] },
 				},
 				// An item back for one the game did not deliver is no new copy.
 				refunded: {
@@ -138,6 +144,7 @@ function historyCounts(userId: ObjectId, itemId?: ObjectId) {
 						],
 					},
 				},
+				received: { $max: "$received" },
 				slotted: { $max: "$slotted" },
 			},
 		},
@@ -222,6 +229,9 @@ async function neverOpened(
 	itemIds: ObjectId[]
 ): Promise<Counts> {
 	const counts: Counts = new Map();
+	if (itemIds.length === 0) {
+		return counts;
+	}
 	const wrapped = await ItemHistoryModel.distinct("serial", {
 		event: "wrapped",
 		holderId: { $ne: userId },
@@ -285,7 +295,7 @@ export async function ownershipCounts(
 	]);
 	const presents = await neverOpened(
 		userId,
-		history.map((entry) => entry._id)
+		history.flatMap(({ _id, received }) => (received ? [_id] : []))
 	);
 	const past = new Map(history.map((entry) => [String(entry._id), entry]));
 	const counts = new Map<string, ItemOwnership>();

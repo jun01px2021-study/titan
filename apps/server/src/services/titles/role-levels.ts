@@ -28,7 +28,11 @@ import {
 
 import { countedHelperLevel } from "../helpers/counts";
 import type { TitleDefinitionInput } from "./grants";
-import { handSetLevelOf, handSetLevels } from "./role-level-rows";
+import {
+	handSetLevels,
+	handSetLevelsOf,
+	type LoadedPlayer,
+} from "./role-level-rows";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -70,11 +74,13 @@ async function heroLevels(only?: ObjectId[]): Promise<Levels> {
 const profilesOf = (filter: Record<string, unknown>) =>
 	ProfileModel.find(filter, { steamId: 1, userId: 1 }).lean<ProfileRow[]>();
 
-/** User ids with a creator tag, by platform. */
+/** User ids with a creator tag, by platform. `loaded`: the profiles of `only`. */
 async function taggedCreators(
-	only?: ObjectId[]
+	only?: ObjectId[],
+	loaded?: ProfileRow[]
 ): Promise<Record<"twitch" | "youtube", string[]>> {
-	const known = only ? await profilesOf({ userId: { $in: only } }) : null;
+	const known =
+		loaded ?? (only ? await profilesOf({ userId: { $in: only } }) : null);
 	const rows = await GamePlayerSocialModel.find(
 		{
 			$or: [
@@ -129,13 +135,17 @@ async function approvedVideos(only?: ObjectId[]): Promise<Levels> {
 	);
 }
 
-/** The levels the automatic count reaches, by role and user id. */
+/**
+ * The levels the automatic count reaches, by role and user id. `loaded`: the
+ * profiles of `only`, when the caller has them.
+ */
 export async function countedLevels(
-	only?: ObjectId[]
+	only?: ObjectId[],
+	loaded?: ProfileRow[]
 ): Promise<Record<TitleLevelRole, Levels>> {
 	const [hero, tagged, videos] = await Promise.all([
 		heroLevels(only),
-		taggedCreators(only),
+		taggedCreators(only, loaded),
 		approvedVideos(only),
 	]);
 	// A creator tag counts as the first video.
@@ -174,22 +184,25 @@ export interface ShownRoleLevel {
 
 /** A player's Hero, Twitch, YouTube and Helper levels for their profile. */
 export async function shownRoleLevelsOf(
-	userId: string
+	userId: string,
+	loaded?: LoadedPlayer
 ): Promise<ShownRoleLevel[]> {
 	if (!mongoose.Types.ObjectId.isValid(userId)) {
 		return [];
 	}
 	const id = new mongoose.Types.ObjectId(userId);
-	const [counted, helper, helperByHand, ...byHand] = await Promise.all([
-		countedLevels([id]),
+	const [counted, helper, byHand] = await Promise.all([
+		countedLevels([id], loaded && [{ steamId: loaded.steamId, userId: id }]),
 		countedHelperLevel(id),
-		handSetLevelOf("helper", id),
-		...TITLE_LEVEL_ROLES.map((role) => handSetLevels(role, [id])),
+		loaded?.byHand ?? handSetLevelsOf(id),
 	]);
-	const levels: ShownRoleLevel[] = TITLE_LEVEL_ROLES.map((role, i) => ({
-		level: roleLevelOf(counted[role].get(userId), byHand[i]?.get(userId)),
+	const levels: ShownRoleLevel[] = TITLE_LEVEL_ROLES.map((role) => ({
+		level: roleLevelOf(counted[role].get(userId), byHand.get(role)),
 		role,
 	}));
-	levels.push({ level: roleLevelOf(helper, helperByHand), role: "helper" });
+	levels.push({
+		level: roleLevelOf(helper, byHand.get("helper")),
+		role: "helper",
+	});
 	return levels.filter(({ level }) => level > 0);
 }

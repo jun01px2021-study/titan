@@ -260,6 +260,16 @@ export async function processBatch(
 	}
 }
 
+/**
+ * The seqs of a batch as sent, with their chain predecessors: what
+ * `loadStoredRows` must know about every event that can still be applied.
+ */
+function sentSeqs(events: readonly Record<string, unknown>[]): number[] {
+	return events
+		.flatMap((event) => [event.seq, event.prevSeq])
+		.filter((seq): seq is number => Number.isSafeInteger(seq));
+}
+
 async function applyBatch(
 	server: GameServerCtx,
 	shellData: BatchRequestShell,
@@ -268,7 +278,15 @@ async function applyBatch(
 	options: ProcessBatchOptions
 ): Promise<BatchResponse> {
 	const shell = { data: shellData };
-	await meterEvents(server, shell.data.events.length, receivedAt);
+	const seqs = sentSeqs(shell.data.events);
+	// Already-stored events of this batch (duplicates, re-sends) and their
+	// chain predecessors, in one read next to the meter (#1459). The lease is
+	// held, so no other batch of this install adds a row meanwhile; a batch
+	// over the limit still stops here, before anything is stored.
+	const [stored] = await Promise.all([
+		loadStoredRows(install.installId, seqs),
+		meterEvents(server, shell.data.events.length, receivedAt),
+	]);
 	const deadline =
 		performance.now() + (options.timeBudgetMs ?? batchTuning.timeBudgetMs);
 	const b: BatchState = {
@@ -287,6 +305,7 @@ async function applyBatch(
 		revs: new Map(),
 		server,
 		sessionIds: new Set(),
+		stored,
 		terminal: new Set(),
 	};
 	const raw = shell.data.events;
@@ -341,20 +360,11 @@ async function applyBatch(
 		list.push({ env: parsed.data, index });
 		groups.set(key, list);
 	});
-	await Promise.all(invalid);
-
-	// Already-stored events of this batch (duplicates, re-sends) and their
-	// chain predecessors, in one read.
-	const seqs: number[] = [];
-	for (const items of groups.values()) {
-		for (const { env } of items) {
-			seqs.push(env.seq);
-			if (env.prevSeq !== null) {
-				seqs.push(env.prevSeq);
-			}
-		}
+	if (invalid.length > 0) {
+		// The rows of the bad events are new: a valid event may follow one.
+		await Promise.all(invalid);
+		b.stored = await loadStoredRows(install.installId, seqs);
 	}
-	b.stored = await loadStoredRows(install.installId, seqs);
 	b.deferRevs = true;
 
 	const runGroup = async (items: Item[]) => {
@@ -405,7 +415,17 @@ async function applyBatch(
 		await runGroup(serverScoped);
 	}
 
-	await Promise.all([
+	let maxStored = 0;
+	raw.forEach((event, index) => {
+		const r = results[index];
+		if (r && r.status !== "retry" && typeof event.seq === "number") {
+			maxStored = Math.max(maxStored, event.seq);
+		}
+	});
+	const [seqFloor] = await Promise.all([
+		raiseSeqFloor(install.installId, maxStored).catch((err: unknown) => {
+			b.log("[game] seq floor update failed", err);
+		}),
 		touchPresence(install.installId, [...b.sessionIds], receivedAt).catch(
 			(err: unknown) => b.log("[game] presence refresh failed", err)
 		),
@@ -421,18 +441,6 @@ async function applyBatch(
 			b.log
 		).catch((err: unknown) => b.log("[game] dev server alert failed", err)),
 	]);
-	let stored = 0;
-	raw.forEach((event, index) => {
-		const r = results[index];
-		if (r && r.status !== "retry" && typeof event.seq === "number") {
-			stored = Math.max(stored, event.seq);
-		}
-	});
-	const seqFloor = await raiseSeqFloor(install.installId, stored).catch(
-		(err: unknown) => {
-			b.log("[game] seq floor update failed", err);
-		}
-	);
 
 	return {
 		config: DEFAULT_TUNING,

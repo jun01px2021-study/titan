@@ -30,6 +30,7 @@ import {
 
 import { HttpError } from "../../lib/errors";
 import { itemImageUrl } from "../inventory/catalog";
+import { storeCatalog } from "../inventory/catalog-cache";
 import { MARK_FIELDS } from "../inventory/copy-marks";
 import { copyViews, type StoredCopy } from "../inventory/item-copies";
 import { CHANGED_COPY, wornCopyOf } from "../inventory/worn-copy";
@@ -41,13 +42,13 @@ type ObjectIdT = mongoose.Types.ObjectId;
 
 const ITEM_FIELDS = "name image quality type function";
 
-export const toFeaturedItem = (i: {
-	_id: ObjectIdT;
-	function?: string;
-	image?: string;
+const toFeaturedItem = (i: {
+	_id: unknown;
+	function?: string | null;
+	image?: string | null;
 	name: string;
-	quality?: string;
-	type?: string;
+	quality?: string | null;
+	type?: string | null;
 }): FeaturedItem => ({
 	...(i.function && itemEffectOf(i.type) ? { function: i.function } : {}),
 	id: String(i._id),
@@ -128,20 +129,36 @@ export async function withOwnCopies(
 }
 
 /**
- * The items of the automatic set. The definitions are a small, indexed set
- * ({quality}, {type, name}), so only the owner's rows of those items are read,
- * never the whole backpack.
+ * The items with these ids, from the copy of the store in memory (#1459). Ids
+ * that copy does not have, such as those of an item made a moment ago, are
+ * asked for by id: a legacy row whose item is gone never reloads the store.
+ */
+export async function storedItems(
+	ids: readonly ObjectIdT[]
+): Promise<FeaturedItem[]> {
+	if (ids.length === 0) {
+		return [];
+	}
+	const catalog = await storeCatalog();
+	const unknown = ids.filter((id) => !catalog.has(String(id)));
+	const fresh =
+		unknown.length > 0
+			? await StoreItemModel.find({ _id: { $in: unknown } })
+					.select(ITEM_FIELDS)
+					.lean()
+			: [];
+	const known = ids.flatMap((id) => catalog.get(String(id)) ?? []);
+	return [...known, ...fresh].map(toFeaturedItem);
+}
+
+/**
+ * The items of the automatic set. Which items the player has comes from the
+ * {userId, itemId, _id} index alone; only the rows of the few that count are
+ * read, never the whole backpack.
  */
 async function automaticItems(userId: ObjectIdT): Promise<FeaturedItem[]> {
-	const featured = await StoreItemModel.find({
-		$or: [
-			{ quality: { $in: [...FEATURED_ITEM_QUALITIES] } },
-			{ type: { $in: [...FEATURED_ITEM_TYPES] } },
-		],
-		type: { $nin: [...OWN_SHELF] },
-	})
-		.select(ITEM_FIELDS)
-		.lean();
+	const had = await InventoryItemModel.distinct("itemId", { userId });
+	const featured = (await storedItems(had)).filter(isAutomatic);
 	if (featured.length === 0) {
 		return [];
 	}
@@ -149,11 +166,11 @@ async function automaticItems(userId: ObjectIdT): Promise<FeaturedItem[]> {
 		(
 			await ownedIds(
 				userId,
-				featured.map((i) => i._id)
+				featured.map(({ id }) => new mongoose.Types.ObjectId(id))
 			)
 		).map(String)
 	);
-	return featured.filter((i) => owned.has(String(i._id))).map(toFeaturedItem);
+	return featured.filter(({ id }) => owned.has(id));
 }
 
 /** Items the player has, by definition: all of them, or those in `among`. */

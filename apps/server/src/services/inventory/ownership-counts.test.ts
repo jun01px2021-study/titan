@@ -293,6 +293,16 @@ describe("what the count must not tell", () => {
 		expect(await mine(dana, hat._id)).toEqual([1, 1]);
 	});
 
+	test("a present next to copies of the player's own is still left out", async () => {
+		const { dana, hat, kim, serial } = await makePresent();
+		// Kim's own copy went out and came back: it has later entries as well.
+		const { serial: own } = await giveCopy(kim, hat._id);
+		await pass(kim, dana, own);
+		await pass(dana, kim, own);
+		await pass(dana, kim, serial);
+		expect(await mine(kim, hat._id)).toEqual([1, 1]);
+	});
+
 	test("the book tells had before from never had, unless it is private", async () => {
 		const player = await makePlayer("Owner");
 		const wave = await makeStoreItem({ name: "Emote: Wave", type: "Emote" });

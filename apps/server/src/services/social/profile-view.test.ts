@@ -10,9 +10,11 @@ import {
 	test,
 } from "bun:test";
 import {
+	GamePlayerSocialModel,
 	InventoryItemModel,
 	mongoose,
 	ProfileModel,
+	RoleLevelModel,
 	StoreItemModel,
 	UserModel,
 } from "@hype/db";
@@ -28,8 +30,10 @@ import { seedLive } from "../servers/live-state/testing";
 import { clearCache } from "../stats/cache";
 import { createPost } from "./posts";
 import {
+	getProfilePage,
 	getProfileView,
 	PROFILE_AGGREGATES_TTL_MS,
+	type ProfilePage,
 	type ProfileView,
 } from "./profiles";
 
@@ -250,5 +254,76 @@ describe("profile view aggregates", () => {
 		// The owner never gets the older ones.
 		expect((await view(owner.steamId, owner)).activity.posts).toBe(1);
 		expect((await view(owner.steamId, null)).activity.posts).toBe(1);
+	});
+});
+
+describe("the profile page", () => {
+	test("the levels are on it, what staff set is read once (#1459)", async () => {
+		const owner = await makeUser("Levels");
+		const byHand = {
+			reason: "Test",
+			setAt: new Date(),
+			setBy: new mongoose.Types.ObjectId(),
+			userId: new mongoose.Types.ObjectId(owner.id),
+		};
+		await RoleLevelModel.create([
+			{ ...byHand, level: 2, role: "donor" },
+			{ ...byHand, level: 3, role: "hero" },
+		]);
+		await GamePlayerSocialModel.create({
+			creator: { twitch: "titan_live" },
+			steamId: owner.steamId,
+		});
+		const { ops, result } = await profileOps(() =>
+			getProfilePage(owner.steamId, null)
+		);
+		const page = result as ProfilePage;
+		expect(page.donor).toMatchObject({ level: 2, name: "Backer" });
+		expect(page.roleLevels).toEqual([
+			{ level: 3, role: "hero" },
+			{ level: 1, role: "twitch" },
+		]);
+		expect(page.adminBadge).toBeNull();
+		// The rest is the view as it was.
+		expect(page).toMatchObject({ isPrivate: false, user: { id: owner.id } });
+		// The badges share one read; the Contributor badge is part of the links
+		// of the view, which have their own.
+		const levelReads = ops
+			.filter((op) => String(op.ns).endsWith(".role_levels"))
+			.map((op) => (op.command as { filter: { role?: string } }).filter.role);
+		expect(levelReads.toSorted()).toEqual(["contributor", undefined]);
+	});
+
+	test("a private profile has no levels for others, but for its owner", async () => {
+		const owner = await makeUser("Quiet", {
+			settings: { privateProfile: true },
+		});
+		const hidden = await getProfilePage(owner.steamId, null);
+		expect(Object.keys(hidden).sort()).toEqual([
+			"isPrivate",
+			"user",
+			"viewable",
+		]);
+		expect(await getProfilePage(owner.steamId, owner)).toMatchObject({
+			donor: null,
+			isOwner: true,
+			roleLevels: [],
+		});
+	});
+
+	test("an item made a moment ago shows, a copy of a gone one is skipped", async () => {
+		const owner = await makeUser("Fresh");
+		const userId = new mongoose.Types.ObjectId(owner.id);
+		// The copy of the store in memory is loaded before the item is made.
+		await view(owner.steamId, null);
+		const [item] = await StoreItemModel.create([
+			{ name: "Just made", quality: "Mythic", type: "Cosmetic" },
+		]);
+		await InventoryItemModel.insertMany([
+			{ itemId: item?._id, userId },
+			{ itemId: new mongoose.Types.ObjectId(), userId },
+		]);
+		const { featuredItems } = await view(owner.steamId, null);
+		expect(featuredItems.map(({ name }) => name)).toEqual(["Just made"]);
 	});
 });
