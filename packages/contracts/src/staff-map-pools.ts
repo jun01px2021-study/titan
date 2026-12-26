@@ -213,6 +213,11 @@ export interface MapPoolCatalog {
 	/** Lower-case names of MvM maps that went out without a .nav file. */
 	noNav: string[];
 	/**
+	 * Maps in the rotation of a listed server that have no picture, A to Z:
+	 * players see a grey card for them. Not only maps of the library.
+	 */
+	noPicture: string[];
+	/**
 	 * Lower-case map name to the bytes of its .bsp, for maps added in the panel.
 	 * Nobody measured the others, so they are not here.
 	 */

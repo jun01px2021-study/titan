@@ -31,6 +31,7 @@ import {
 	sortMaps,
 } from "./map-library-sort";
 import { poolCatalogQuery, poolUsageQuery } from "./map-pools/pool-queries";
+import { MapsWithoutPicture } from "./maps-without-picture";
 import {
 	LoadError,
 	SkeletonRows,
@@ -245,6 +246,7 @@ export function MapLibraryView({
 
 	return (
 		<div className="space-y-4">
+			<MapsWithoutPicture maps={catalog?.noPicture ?? []} />
 			<FilterBar>
 				<SearchField
 					className="md:max-w-xs"

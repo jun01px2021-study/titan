@@ -1,7 +1,9 @@
 // What the map pool editor can pick from: the map library, titan's own missions
 // of each Mann vs. Machine map, the size and game mode of maps, and what a map
-// lacks to be played (titantf/titan#690): a mission, or its navigation mesh.
+// lacks: a mission or its navigation mesh (titantf/titan#690), or a picture
+// while it is in rotation (#2192).
 import { isMapMode, type MapMode } from "@hype/contracts/maps-limits";
+import type { ServerRotation } from "@hype/contracts/server-rotation";
 import { isMvmMap, type MapPoolCatalog } from "@hype/contracts/staff-map-pools";
 import {
 	MapAddModel,
@@ -11,7 +13,9 @@ import {
 	ServerMissionLoadModel,
 } from "@hype/db";
 
+import { coverFor, mapCovers } from "../../maps/covers";
 import { allMissions } from "../mission-pools/lookup";
+import { loadRotations } from "../rotations";
 import { POOL_MISSIONS } from "./catalog";
 
 const lower = (map: string) => map.toLowerCase();
@@ -94,6 +98,27 @@ async function mapsWithoutNav(): Promise<string[]> {
 	]);
 }
 
+/** Maps of these rotations that no picture is known for, each once, A to Z. */
+export function withoutPicture(
+	rotations: Iterable<Pick<ServerRotation, "groups">>,
+	covers: ReadonlyMap<string, string>
+): string[] {
+	const names = new Map<string, string>();
+	for (const { groups } of rotations) {
+		for (const map of groups.flatMap(({ maps }) => maps)) {
+			if (!coverFor(covers, map)) {
+				names.set(lower(map), map);
+			}
+		}
+	}
+	return [...names.values()].toSorted((a, b) => a.localeCompare(b));
+}
+
+async function rotationWithoutPicture(): Promise<string[]> {
+	const [rotations, covers] = await Promise.all([loadRotations(), mapCovers()]);
+	return withoutPicture(rotations.values(), covers);
+}
+
 /** Lower-case map name to how many missions it has. */
 function countByMap(missions: readonly { map: string }[]) {
 	const counts: Record<string, number> = {};
@@ -105,11 +130,12 @@ function countByMap(missions: readonly { map: string }[]) {
 }
 
 export async function poolCatalog(): Promise<MapPoolCatalog> {
-	const [names, missions, modes, noNav, sizes] = await Promise.all([
+	const [names, missions, modes, noNav, noPicture, sizes] = await Promise.all([
 		NewMapModel.distinct("map"),
 		allMissions(),
 		modesSetByStaff(),
 		mapsWithoutNav(),
+		rotationWithoutPicture(),
 		knownSizes(),
 	]);
 	return {
@@ -118,6 +144,7 @@ export async function poolCatalog(): Promise<MapPoolCatalog> {
 		missions: POOL_MISSIONS,
 		modes,
 		noNav,
+		noPicture,
 		sizes,
 	};
 }

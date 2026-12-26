@@ -34,13 +34,19 @@ const {
 	MapPoolModel,
 	MapPoolServerModel,
 	mongoose,
+	NewMapModel,
 	ServerMissionModel,
 	ServerTemplateModel,
 } = db;
+const { clearCache } = await import("../../../services/stats/cache");
 const mod = buildApp("mod");
 
 beforeAll(connect, 60_000);
-beforeEach(freshData);
+beforeEach(async () => {
+	// The rotations and pictures of the test before.
+	clearCache();
+	await freshData();
+});
 afterAll(disconnect);
 
 async function readCatalog(): Promise<MapPoolCatalog> {
@@ -133,6 +139,40 @@ describe("what maps lack", () => {
 		await uploaded("cp_bare", ["bsp"]);
 		await uploaded("mvm_shop", ["bsp"], { source: "workshop" });
 		expect((await readCatalog()).noNav).toEqual(["mvm_bare"]);
+	});
+});
+
+describe("maps in rotation without a picture", () => {
+	test("each once, and only what a listed server plays", async () => {
+		const pool = await MapPoolModel.create({
+			maps: [
+				{ map: "zom_Grey" },
+				{ group: "B", map: "zom_grey" },
+				{ map: "cp_seen" },
+				{ map: "cp_off", off: true },
+			],
+			name: "on",
+		});
+		const draft = await MapPoolModel.create({
+			maps: [{ map: "cp_draft" }],
+			name: "draft",
+		});
+		await NewMapModel.create({
+			map: "cp_Seen",
+			thumbnailUrl: "https://x.example/seen.png",
+		});
+		const { _id } = await GameServerModel.create({
+			address: "203.0.113.7:27015",
+			region: "SEA",
+		});
+		// Staff gave it the draft; it still plays the pool it read last.
+		await MapPoolServerModel.create({
+			poolId: draft._id,
+			readPoolId: pool._id,
+			serverId: _id,
+		});
+		const { noPicture } = await readCatalog();
+		expect(noPicture.map((map) => map.toLowerCase())).toEqual(["zom_grey"]);
 	});
 });
 

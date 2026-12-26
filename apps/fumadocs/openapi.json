@@ -51606,9 +51606,10 @@
 										"missions": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"name":{"type":"string"},"tier":{"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["label","name","tier","waves"],"additionalProperties":false}}},
 										"modes": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"string","enum":["cp","koth","pl","plr","ctf","pd","sd","arena","mvm","pass","tc","vsh","zi","trade","jump","surf","dodgeball","boss","chill","other"]}},
 										"noNav": {"type":"array","items":{"type":"string"}},
+										"noPicture": {"type":"array","items":{"type":"string"}},
 										"sizes": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}
 									},
-									"required": ["library","missionCounts","missions","modes","noNav","sizes"],
+									"required": ["library","missionCounts","missions","modes","noNav","noPicture","sizes"],
 									"additionalProperties": false
 								}
 							}

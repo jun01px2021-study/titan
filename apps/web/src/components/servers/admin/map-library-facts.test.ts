@@ -10,6 +10,7 @@ const catalog: MapPoolCatalog = {
 	missions: {},
 	modes: { cp_climb: "jump", koth_odd: "other" },
 	noNav: ["mvm_new"],
+	noPicture: [],
 	sizes: { cp_climb: 42 * 1024 * 1024, trade_big: 3 * 1024 * 1024 },
 };
 

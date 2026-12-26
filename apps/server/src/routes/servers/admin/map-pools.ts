@@ -162,6 +162,7 @@ const catalogResponse = z.object({
 	),
 	modes: z.record(z.string(), z.enum(MAP_MODES)),
 	noNav: z.array(z.string()),
+	noPicture: z.array(z.string()),
 	sizes: z.record(z.string(), z.number().int()),
 });
 const usageResponse = z.object({
