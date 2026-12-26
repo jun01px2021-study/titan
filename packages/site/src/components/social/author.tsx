@@ -78,6 +78,7 @@ export function AuthorLine({
 					<PlayerName
 						birthday={author.birthday}
 						flair={author.flair}
+						line
 						nameColor={author.nameColor}
 						steamId={author.steamId}
 						tags={author.tags}

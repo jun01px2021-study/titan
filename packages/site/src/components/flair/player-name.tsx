@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { BirthdayBadge } from "@/components/birthday/birthday-badge";
+import { ShownWidth } from "@/components/name-tags/shown-width";
 import { TaggedName } from "@/components/name-tags/tagged-name";
 import type { NameTags } from "@/components/name-tags/types";
 import { WornTitle } from "@/components/name-tags/worn-title";
@@ -37,16 +38,39 @@ import { type FlairContext, ownerAttr, wornId } from "./flair-model";
  */
 export function PlayerName({
 	birthday = false,
+	line = false,
 	title,
 	...props
 }: PlayerNameProps & {
 	/** On their birthday: the birthday badge right after the name (a sibling, so a truncated name never hides it). */
 	birthday?: boolean;
+	/** In a row that is one cut line: the title shows whole or not at all, and only the name is ever cut with "…". */
+	line?: boolean;
 	/** The title they wear (#945), after the name and badge; the Titan+ one shimmers (#1256). */
 	title?: TitleRef | null;
 }) {
 	if (!(birthday || title)) {
 		return <FlairName {...props} />;
+	}
+	if (line) {
+		// What does not fit wraps out of sight, as the tags do (`TaggedName`).
+		return (
+			<ShownWidth className="flex h-[1lh] max-w-full flex-wrap overflow-hidden">
+				<FlairName
+					{...props}
+					className={cn("min-w-0 max-w-full truncate", props.className)}
+					measured
+				/>
+				{birthday ? (
+					<span className={LINE_PART} data-name-tag="birthday">
+						<BirthdayBadge />
+					</span>
+				) : null}
+				<span className={LINE_PART} data-name-tag="title">
+					<WornTitle title={title} />
+				</span>
+			</ShownWidth>
+		);
 	}
 	return (
 		<>
@@ -60,6 +84,9 @@ export function PlayerName({
 		</>
 	);
 }
+
+/** What stands after the name in a one-line row: it never shrinks. */
+const LINE_PART = "h-[1lh] shrink-0 whitespace-nowrap";
 
 interface PlayerNameProps {
 	children: ReactNode;
@@ -77,11 +104,15 @@ function FlairName({
 	className,
 	context = "list",
 	flair,
+	measured = false,
 	nameColor,
 	rainbow = false,
 	steamId,
 	tags,
-}: PlayerNameProps) {
+}: PlayerNameProps & {
+	/** `ShownWidth` measures this name, with its tags and its plate. */
+	measured?: boolean;
+}) {
 	const children =
 		typeof given === "string" ? plainPlayerName(given) || given : given;
 	const style = wornId(flair, "nameStyle");
@@ -92,6 +123,7 @@ function FlairName({
 	);
 	// Nameplates are a list piece; the profile header shows the banner instead.
 	const plate = context === "list" ? wornId(flair, "nameplate") : undefined;
+	const nameText = measured ? "" : undefined;
 	const tagged = (name: ReactNode) =>
 		tags?.front || tags?.back ? (
 			<TaggedName
@@ -106,7 +138,11 @@ function FlairName({
 		);
 	if (!(style || plate)) {
 		return (
-			<span className={className} style={nameColorStyle(nameColor)}>
+			<span
+				className={className}
+				data-name-text={nameText}
+				style={nameColorStyle(nameColor)}
+			>
 				{tagged(drawn)}
 			</span>
 		);
@@ -116,6 +152,7 @@ function FlairName({
 			className={cn(plate && plateHost(plate), className)}
 			data-flair-context={context}
 			data-flair-owner={ownerAttr(steamId)}
+			data-name-text={nameText}
 			style={nameColorStyle(nameColor)}
 		>
 			{plate ? <PlateArt id={plate} /> : null}

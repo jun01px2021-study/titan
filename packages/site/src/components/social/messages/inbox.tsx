@@ -59,6 +59,7 @@ function PlayerRow({
 				<PlayerName
 					birthday={player.birthday}
 					flair={player.flair}
+					line
 					nameColor={player.nameColor}
 					steamId={player.steamId}
 					tags={player.tags}

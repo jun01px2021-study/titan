@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PlayerName } from "@/components/flair/player-name";
 
 const CODE = "ef8141";
+const ONE_LINE_NAME = /truncate[^>]*data-name-text=""[^>]*>Poot Man</;
 const tags = { back: { color: "", text: "Medic Main" } };
 
 describe("PlayerName: titles that repeat a role (#1502)", () => {
@@ -122,6 +123,22 @@ describe("PlayerName: chat colour codes in a Steam name (#745)", () => {
 				</PlayerName>
 			)
 		).toBe("<span><b>&lt;#ef8141&gt;Poot Man</b></span>");
+	});
+
+	test("in a one-line row only the name is cut, and what follows is measured", () => {
+		const title = { color: "EF4293", id: "t1", name: "Legend" };
+		const html = renderToStaticMarkup(
+			<PlayerName birthday line title={title}>
+				Poot Man
+			</PlayerName>
+		);
+		expect(html).toMatch(ONE_LINE_NAME);
+		expect(html).toContain('data-name-tag="birthday"');
+		expect(html).toContain('data-name-tag="title"');
+		// Nothing after the name: the plain name, cut by its row.
+		expect(renderToStaticMarkup(<PlayerName line>Poot Man</PlayerName>)).toBe(
+			"<span>Poot Man</span>"
+		);
 	});
 
 	test("the birthday badge still follows the plain name", () => {
