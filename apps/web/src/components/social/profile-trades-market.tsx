@@ -241,7 +241,7 @@ function TradeLine({ trade }: { trade: ProfileTrade }) {
 			>
 				<ItemTile item={item} size={44} tooltip={false} />
 				<span className="min-w-0">
-					<span className="block truncate font-medium text-sm">
+					<span className="line-clamp-2 font-medium text-sm">
 						{item ? (
 							<ColouredText text={shinyName(item.shiny, item.name)} />
 						) : (
@@ -271,11 +271,13 @@ export function RecentTrades({ trades }: { trades: readonly ProfileTrade[] }) {
 			note="Sales and purchases on the Market, newest first."
 			title="Recent Market trades"
 		>
-			<ul className="grid gap-x-2 rounded-xl bg-card p-1.5 md:grid-cols-2">
-				{trades.map((trade) => (
-					<TradeLine key={trade.id} trade={trade} />
-				))}
-			</ul>
+			<div className="@container rounded-xl bg-card p-1.5">
+				<ul className="grid @2xl:grid-cols-2 gap-x-2">
+					{trades.map((trade) => (
+						<TradeLine key={trade.id} trade={trade} />
+					))}
+				</ul>
+			</div>
 		</TradesSection>
 	);
 }

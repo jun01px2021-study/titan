@@ -34,7 +34,7 @@ export function StatTile({
 				) : null}
 				<span className="min-w-0 truncate">{value}</span>
 			</div>
-			<div className="truncate text-muted-foreground text-xs">{label}</div>
+			<div className="text-muted-foreground text-xs">{label}</div>
 			{hint ? (
 				<div className="mt-0.5 text-muted-foreground text-xs">{hint}</div>
 			) : null}

@@ -73,7 +73,9 @@ function Avatar({
 		<AvatarBox value={box}>
 			<AvatarPrimitive.Root
 				className={cn(
-					"group/avatar relative flex size-8 shrink-0 select-none rounded-full after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
+					// Isolated: a ring that blends with the page makes the browser draw
+					// the whole page panel as one group, and its blur is gone (#2157).
+					"group/avatar relative isolate flex size-8 shrink-0 select-none rounded-full after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
 					className
 				)}
 				data-size={size}

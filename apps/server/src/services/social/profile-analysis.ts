@@ -18,6 +18,12 @@ import {
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
+import {
+	type ChatServerNames,
+	chatServerNames,
+	isServerAddress,
+	serverLabel,
+} from "../chat/server-names";
 import { chartZone, DAY_MS, dayIn, dayKey, dayStart } from "../core/zone-days";
 import { zoneOffsetMinutes } from "../game/core/zone";
 
@@ -127,8 +133,22 @@ export async function playtimeOf(steamId: string): Promise<Playtime | null> {
 		: null;
 }
 
+/**
+ * What a row calls its server. A server that had no name yet stored its
+ * address: that one takes the name the server list knows now (#2162).
+ */
+const nameOf = (
+	names: ChatServerNames,
+	ip: string | null | undefined,
+	stored: string | null | undefined
+): string =>
+	stored && isServerAddress(stored)
+		? serverLabel(names.get(ip || stored) ?? names.get(stored))
+		: stored || "Unknown";
+
 async function servers(steamId: string): Promise<AnalysisServer[]> {
-	const [connects, disconnects] = await Promise.all([
+	const [names, connects, disconnects] = await Promise.all([
+		chatServerNames(),
 		ServerConnectModel.aggregate<{
 			_id: string;
 			server: string;
@@ -154,7 +174,7 @@ async function servers(steamId: string): Promise<AnalysisServer[]> {
 	return connects.map((c) => ({
 		ip: c._id ?? "",
 		seconds: secondsByIp.get(c._id) ?? 0,
-		server: c.server || "Unknown",
+		server: nameOf(names, c._id, c.server),
 		sessions: c.sessions,
 	}));
 }
@@ -222,6 +242,7 @@ export async function listSessions(
 		.select("createdAt ip map reason server hostname sessionTime")
 		.lean();
 	const page = cursorPage(docs, limit, (d) => ({ id: d._id, v: d.createdAt }));
+	const names = await chatServerNames();
 	return {
 		items: page.items.map((d) => ({
 			endedAt: createdIsoOf(d),
@@ -230,7 +251,7 @@ export async function listSessions(
 			map: d.map ?? "",
 			reason: d.reason ?? "",
 			seconds: d.sessionTime ?? 0,
-			server: d.server || d.hostname || "Unknown",
+			server: nameOf(names, d.ip, d.server || d.hostname),
 		})),
 		nextCursor: page.nextCursor,
 	};

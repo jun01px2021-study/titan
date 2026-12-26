@@ -141,7 +141,7 @@ function Tile({
 		// Label first for screen readers, value on top on screen.
 		<div
 			className={cn(
-				"flex min-w-0 flex-col-reverse rounded-xl bg-muted px-2.5 py-1.5",
+				"flex min-w-0 flex-col-reverse rounded-xl bg-muted px-2.5 py-1.5 text-start",
 				collector && "relative"
 			)}
 		>

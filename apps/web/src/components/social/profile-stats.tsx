@@ -82,7 +82,7 @@ function RankStat({
 						of <Num value={rank.total} />
 					</span>
 				</p>
-				{where ? <p className="truncate text-xs">in {where}</p> : null}
+				{where ? <p className="text-xs">in {where}</p> : null}
 			</div>
 		</>
 	);
@@ -111,11 +111,11 @@ export function Section({
 	children: ReactNode;
 }) {
 	return (
-		<Card size="sm" style={toneStyle(tone)}>
+		<Card className="@container" size="sm" style={toneStyle(tone)}>
 			<CardHeader>
 				<CardTitle>{title}</CardTitle>
 			</CardHeader>
-			<CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+			<CardContent className="grid @2xl:grid-cols-4 @md:grid-cols-3 grid-cols-2 gap-2">
 				{children}
 			</CardContent>
 		</Card>

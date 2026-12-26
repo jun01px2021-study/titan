@@ -158,7 +158,7 @@ function ServicePanel({ service, own }: { service: Service; own: boolean }) {
 			/>
 			<div className="ach-service-text">
 				<p className="ach-eyebrow">Years of service</p>
-				<h3 className="font-display font-extrabold text-[clamp(1.5rem,5vw,2rem)] uppercase leading-none">
+				<h3 className="font-display font-extrabold text-[clamp(1.5rem,5vw,2rem)] text-inherit uppercase leading-none">
 					{serviceTitle(service)}
 				</h3>
 				<ServiceLine own={own} service={service} />

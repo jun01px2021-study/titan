@@ -10,6 +10,7 @@ import {
 	ServerPlaytimeModel,
 } from "@hype/db";
 
+import { registerChatServerDirectory } from "../chat/servers";
 import { calculateLevel } from "../core/level";
 import { mapActivity, syncActivityPosts } from "./activity-bridge";
 import { badgeFor } from "./authors";
@@ -208,5 +209,39 @@ describe("profile analysis", () => {
 		const next = await listSessions(steamId, first.nextCursor ?? undefined, 5);
 		expect(next.items.map((i) => i.seconds)).toEqual([600]);
 		expect(next.nextCursor).toBeNull();
+	});
+
+	test("a server that stored only its address shows its name (#2162)", async () => {
+		const steamId = "76561198000004343";
+		const rows = [
+			{ ip: "idle.example:27015", server: "idle.example:27015" },
+			{ ip: "new.example:27015", server: "new.example:27015" },
+			{ ip: "1.1.1.1:27015", server: "titan.tf HK | x1000" },
+		].map((row, i) => ({
+			...row,
+			createdAt: new Date(Date.UTC(2026, 9, 21, 10 - i)),
+			steamId,
+		}));
+		await ServerConnectModel.create(rows);
+		await ServerDisconnectModel.create(rows);
+		const known = { alias: "", place: "HK" };
+		registerChatServerDirectory({
+			listServers: () => Promise.resolve([]),
+			playersIn: () => Promise.resolve([]),
+			serverNames: () =>
+				Promise.resolve([
+					{
+						...known,
+						hostname: "titan.tf HK | Idle",
+						ip: "idle.example:27015",
+					},
+					{ ...known, hostname: "", ip: "new.example:27015" },
+				]),
+		});
+		const names = ["[HK] Idle", "[HK] Server", "titan.tf HK | x1000"];
+		const { items } = await listSessions(steamId, undefined, 5);
+		expect(items.map((i) => i.server)).toEqual(names);
+		const { servers } = await profileAnalysis(steamId, "all");
+		expect(servers.map((s) => s.server).sort()).toEqual(names);
 	});
 });

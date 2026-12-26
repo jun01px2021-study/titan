@@ -26,11 +26,12 @@
  * `scroll-fade-y`, `scroll-fade-t` or `scroll-fade-b` (e.g. a list with a
  * sticky header keeps its top edge solid with `scroll-fade-b`).
  *
- * The mask itself is set inside the keyframes, so it exists only while a
- * scroll timeline is active: a box that does not scroll gets no mask at all
- * (and nothing it shows past its edge on wider screens is cut off). The mask
- * text is written out in full here on purpose: Chrome drops a mask that
- * comes from a var() inside keyframes.
+ * The mask is set on the box and needs `--sf-solid`, which only the `sf-live`
+ * animation sets, so it exists only while a scroll timeline is active: a box
+ * that does not scroll gets no mask at all (and nothing it shows past its
+ * edge on wider screens is cut off). Do not move the mask into the keyframes:
+ * Chrome works out a var() there once and keeps that value, so the edges
+ * stayed as they were at the start of the scroll (#2156).
  *
  * A box that runs its own CSS animation (a menu's open animation) keeps it;
  * the fade then waits for the open animation to be removed, or the box puts
@@ -59,50 +60,21 @@
 	initial-value: 1;
 }
 
+/* The mask below is only valid while this is set. Its range ends just past the
+ * end of the scroll, so it never "finishes": a finished scroll animation keeps
+ * its last value after the content shrinks and the box no longer scrolls. */
+@keyframes sf-live {
+	from,
+	to {
+		--sf-solid: #000;
+	}
+}
 @keyframes sf-t {
 	from {
 		--sf-t: 1;
-		mask-image:
-			linear-gradient(
-				to bottom,
-				#000 var(--sf-out),
-				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-fy)),
-				#000 calc(100% - var(--sf-out) - var(--sf-fy)),
-				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
-				#000 calc(100% - var(--sf-out))
-			),
-			linear-gradient(
-				to right,
-				#000 var(--sf-out),
-				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-fx)),
-				#000 calc(100% - var(--sf-out) - var(--sf-fx)),
-				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
-				#000 calc(100% - var(--sf-out))
-			);
 	}
 	to {
 		--sf-t: 0;
-		mask-image:
-			linear-gradient(
-				to bottom,
-				#000 var(--sf-out),
-				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-fy)),
-				#000 calc(100% - var(--sf-out) - var(--sf-fy)),
-				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
-				#000 calc(100% - var(--sf-out))
-			),
-			linear-gradient(
-				to right,
-				#000 var(--sf-out),
-				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-fx)),
-				#000 calc(100% - var(--sf-out) - var(--sf-fx)),
-				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
-				#000 calc(100% - var(--sf-out))
-			);
 	}
 }
 @keyframes sf-b {
@@ -116,47 +88,9 @@
 @keyframes sf-l {
 	from {
 		--sf-l: 1;
-		mask-image:
-			linear-gradient(
-				to bottom,
-				#000 var(--sf-out),
-				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-fy)),
-				#000 calc(100% - var(--sf-out) - var(--sf-fy)),
-				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
-				#000 calc(100% - var(--sf-out))
-			),
-			linear-gradient(
-				to right,
-				#000 var(--sf-out),
-				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-fx)),
-				#000 calc(100% - var(--sf-out) - var(--sf-fx)),
-				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
-				#000 calc(100% - var(--sf-out))
-			);
 	}
 	to {
 		--sf-l: 0;
-		mask-image:
-			linear-gradient(
-				to bottom,
-				#000 var(--sf-out),
-				rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-fy)),
-				#000 calc(100% - var(--sf-out) - var(--sf-fy)),
-				rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
-				#000 calc(100% - var(--sf-out))
-			),
-			linear-gradient(
-				to right,
-				#000 var(--sf-out),
-				rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
-				#000 calc(var(--sf-out) + var(--sf-fx)),
-				#000 calc(100% - var(--sf-out) - var(--sf-fx)),
-				rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
-				#000 calc(100% - var(--sf-out))
-			);
 	}
 }
 @keyframes sf-r {
@@ -203,6 +137,25 @@
 			--sf-a-b: calc(1 - (1 - var(--sf-b)) * var(--sf-on-b));
 			--sf-a-l: calc(1 - (1 - var(--sf-l)) * var(--sf-on-l));
 			--sf-a-r: calc(1 - (1 - var(--sf-r)) * var(--sf-on-r));
+			mask-image:
+				linear-gradient(
+					to bottom,
+					var(--sf-solid) var(--sf-out),
+					rgb(0 0 0 / var(--sf-a-t)) var(--sf-out),
+					#000 calc(var(--sf-out) + var(--sf-fy)),
+					#000 calc(100% - var(--sf-out) - var(--sf-fy)),
+					rgb(0 0 0 / var(--sf-a-b)) calc(100% - var(--sf-out)),
+					#000 calc(100% - var(--sf-out))
+				),
+				linear-gradient(
+					to right,
+					var(--sf-solid) var(--sf-out),
+					rgb(0 0 0 / var(--sf-a-l)) var(--sf-out),
+					#000 calc(var(--sf-out) + var(--sf-fx)),
+					#000 calc(100% - var(--sf-out) - var(--sf-fx)),
+					rgb(0 0 0 / var(--sf-a-r)) calc(100% - var(--sf-out)),
+					#000 calc(100% - var(--sf-out))
+				);
 			mask-size: calc(100% + 2 * var(--sf-out)) calc(100% + 2 * var(--sf-out));
 			mask-position: calc(-1 * var(--sf-out)) calc(-1 * var(--sf-out));
 			mask-repeat: no-repeat;
@@ -213,14 +166,19 @@
 				sf-t linear both,
 				sf-b linear both,
 				sf-l linear both,
-				sf-r linear both;
+				sf-r linear both,
+				sf-live linear both,
+				sf-live linear both;
 			animation-timeline:
-				scroll(self y), scroll(self y), scroll(self x), scroll(self x);
+				scroll(self y), scroll(self y), scroll(self x), scroll(self x),
+				scroll(self y), scroll(self x);
 			animation-range:
 				0 var(--sf-size-y),
 				calc(100% - var(--sf-size-y)) 100%,
 				0 var(--sf-size-x),
-				calc(100% - var(--sf-size-x)) 100%;
+				calc(100% - var(--sf-size-x)) 100%,
+				0 calc(100% + 1rem),
+				0 calc(100% + 1rem);
 		}
 		/* A floating menu or select list paints its own background on the
 		 * box that scrolls, so a fade there turns the background see-through
