@@ -297,6 +297,79 @@ describe("sign-in errors land on a page that shows them", () => {
 		expect(location.searchParams.get("error")).toBe("steam_state_mismatch");
 	});
 
+	// #2226: a return that came too late, or twice, forgot the player's page.
+	test("a return that comes too late keeps where the player was going", async () => {
+		const start = await auth.handler(
+			new Request(
+				`${AUTH}/steam/sign-in?${new URLSearchParams({
+					callbackURL: "/after?tab=2",
+					errorCallbackURL: "/login?callbackURL=%2Fafter%3Ftab%3D2",
+				})}`,
+				{ headers: { origin: BASE } }
+			)
+		);
+		const back = start.headers
+			.getSetCookie()
+			.map((line) => line.split(";")[0] ?? "")
+			.find((pair) => pair.includes("steam_back"));
+		expect(back).toBeDefined();
+		const returnTo =
+			new URL(start.headers.get("location") ?? "").searchParams.get(
+				"openid.return_to"
+			) ?? "";
+		const state = new URL(returnTo).searchParams.get("state") ?? "";
+		const late = { cookie: back ?? "", returnTo, state };
+		expect((await callback(late)).headers.get("location")).toBe(
+			"/login?callbackURL=%2Fafter%3Ftab%3D2&error=steam_state_mismatch"
+		);
+
+		// The page is signed: one somebody else wrote is not used.
+		const forged = `${late.cookie.slice(0, -6)}AAAAA%3D`;
+		expect((await callback(late, {}, forged)).headers.get("location")).toBe(
+			"/login?error=steam_state_mismatch"
+		);
+	});
+
+	test("a second return of a player who is signed in goes to their page", async () => {
+		const s = await begin("/after");
+		const start = await auth.handler(
+			new Request(`${AUTH}/steam/sign-in?callbackURL=%2Fafter`, {
+				headers: { origin: BASE },
+			})
+		);
+		const signedIn = await callback(s);
+		const cookie = [start, signedIn]
+			.flatMap((res) => res.headers.getSetCookie())
+			.map((line) => line.split(";")[0] ?? "")
+			.filter((pair) => !(pair.includes("steam_state") || pair.endsWith("=")))
+			.join("; ");
+		expect(cookie).toContain("session_token");
+		const again = await callback(s, {}, cookie);
+		expect(again.status).toBe(302);
+		expect(again.headers.get("location")).toBe("/after");
+		expect(again.headers.get("set-cookie") ?? "").not.toContain(
+			"session_token"
+		);
+	});
+
+	test("an app's sign-in leaves no page behind", async () => {
+		const start = await auth.handler(
+			new Request(
+				`${AUTH}/steam/sign-in?${new URLSearchParams({
+					callbackURL: "hype://auth",
+					codeChallenge: "a".repeat(43),
+					codeChallengeMethod: "S256",
+				})}`,
+				{ headers: { origin: BASE } }
+			)
+		);
+		expect(start.status).toBe(302);
+		const back = start.headers
+			.getSetCookie()
+			.find((line) => line.includes("steam_back"));
+		expect(back ?? "steam_back=;").toContain("steam_back=;");
+	});
+
 	test("the web's errorCallbackURL keeps where the player was going", async () => {
 		const res0 = await auth.handler(
 			new Request(

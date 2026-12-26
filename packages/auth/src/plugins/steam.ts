@@ -72,6 +72,7 @@ import {
 	STEAM_OPENID_ENDPOINT,
 } from "./steam-openid";
 import { readOpenIdFields } from "./steam-openid-fields";
+import { lateReturn, rememberReturn } from "./steam-return";
 import { createSteamSession, signInHere } from "./steam-session";
 import {
 	assertTrusted,
@@ -213,6 +214,10 @@ export const steam = (options: SteamPluginOptions = {}) => {
 			ctx.context.secret,
 			cookie.attributes
 		);
+		await rememberReturn(ctx, {
+			errorPage: errorCallbackURL,
+			page: callbackURL,
+		});
 
 		const url = new URL(STEAM_OPENID_ENDPOINT);
 		url.searchParams.set("openid.ns", OPENID_NS);
@@ -239,11 +244,11 @@ export const steam = (options: SteamPluginOptions = {}) => {
 		expireCookie(ctx, cookie);
 
 		if (!(STATE_RE.test(state) && cookieState === state)) {
-			return errorRedirect(ctx, defaultErrorURL, "steam_state_mismatch");
+			return lateReturn(ctx, defaultErrorURL, "steam_state_mismatch");
 		}
 		const stored = await consumeState(ctx, state);
 		if (!stored) {
-			return errorRedirect(ctx, defaultErrorURL, "steam_state_expired");
+			return lateReturn(ctx, defaultErrorURL, "steam_state_expired");
 		}
 		const expectedReturnTo = `${ctx.context.baseURL}${CALLBACK_PATH}?state=${state}`;
 		// One read of the openid.* fields feeds both the local checks and the

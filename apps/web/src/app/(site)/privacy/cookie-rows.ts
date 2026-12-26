@@ -16,6 +16,11 @@ export const COOKIE_ROWS: string[][] = [
 		"10 minutes, removed after sign-in",
 	],
 	[
+		"hype.steam_back (with a __Secure- prefix on https)",
+		"Remembers the page to come back to after the Steam sign-in",
+		"1 hour",
+	],
+	[
 		"hype.state (with a __Secure- prefix on https)",
 		"Protects linking a Discord or GitHub account",
 		"5 minutes",
