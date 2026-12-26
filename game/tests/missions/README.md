@@ -16,7 +16,7 @@ machines ([#708](https://github.com/titantf/titan/issues/708)). Once started, it
 | `map-scan.py` | Before a map is added: downloads Workshop and GameBanana maps and lists their mesh, missions and version in the rotation; `fd:<map>` finds the missions packed in a map we have that we do not play yet (#2082). The workflow `map-scan.yml` runs it |
 | `map-try.sh`, `map-try.py` | The same workflow with `play`: plays every mission of the ready maps on free GitHub runners, before a map is added |
 | `mission-maker-play.yml` (a workflow) | Plays missions that the Mission Maker's own code makes, one for each level, on a free GitHub runner ([#919](https://github.com/titantf/titan/issues/919)) |
-| `mission-waves.sh`, `mission-waves.sp`, `waves.py` | Only some waves of one mission, with 2, 6 and 10 defenders and the real `titan-mvm` ([#2084](https://github.com/titantf/titan/issues/2084)). The workflow `mission-waves.yml` runs it on a free GitHub runner |
+| `mission-waves.sh`, `mission-waves.sp`, `waves.py` | Only some waves of a mission, with 2, 6 and 10 defenders and the real `titan-mvm` ([#2084](https://github.com/titantf/titan/issues/2084)). The workflow `mission-waves.yml` runs it on a free GitHub runner |
 | `report.py` | Reads the results. The workflow `mission-test.yml` runs it and posts the table |
 
 ## What a pass means

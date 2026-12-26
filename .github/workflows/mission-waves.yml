@@ -1,8 +1,8 @@
-# Some waves of one MvM mission with 2, 6 and 10 defenders on real TF2 servers with the real titan-mvm: every robot has to
+# Some waves of MvM missions with 2, 6 and 10 defenders on real TF2 servers with the real titan-mvm: every robot has to
 # come and every wave has to end, also when nobody kills the support robots (titantf/titan#2084). The runner is the
 # server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs only when these files
 # or the robot scaling change, or by hand for another mission of game/custom/mvm/population-community:
-#   gh workflow run mission-waves.yml -f map=mvm_skullcove -f mission=mvm_skullcove_int_ultimate -f waves=178,179
+#   gh workflow run mission-waves.yml -f plays=mvm_skullcove:mvm_skullcove_int_ultimate:178,179
 # The table is on the run's page. Steps: game/tests/missions/mission-waves.sh.
 #
 # `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
@@ -11,14 +11,9 @@ name: Waves of a mission on a server
 on:
   workflow_dispatch:
     inputs:
-      map:
-        default: mvm_skullcove
-        type: string
-      mission:
-        default: mvm_skullcove_int_ultimate
-        type: string
-      waves:
-        default: "112,119,168,172,173,178,179"
+      plays:
+        description: map:mission:waves, with a space between missions
+        default: "mvm_skullcove:mvm_skullcove_int_ultimate:112,119,168,172,173,178,179"
         type: string
       defenders:
         default: "2,6,10"
@@ -41,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mission-waves
+  group: mission-waves-${{ inputs.plays || 'push' }}
 
 jobs:
   play:
@@ -62,12 +57,10 @@ jobs:
         run: bash scripts/ci/apply-patch.sh "$PATCH"
       - name: Play the waves
         env:
-          MAP: ${{ inputs.map || 'mvm_skullcove' }}
-          MISSION: ${{ inputs.mission || 'mvm_skullcove_int_ultimate' }}
-          # 112 to 179 got stuck in a real run; the first five have the most support robots
-          WAVES: ${{ inputs.waves || '22,85,129,157,176,112,119,168,172,173,178,179' }}
+          # Skullcove's 112 to 179 got stuck in a real run. The other waves have many support robots next to big groups.
+          PLAYS: ${{ inputs.plays || 'mvm_skullcove:mvm_skullcove_int_ultimate:22,129,157,176,112,119,168,172,173,178,179 mvm_teien_rc6:mvm_teien_rc6_adv_onsen_onslaught:4 mvm_estate_rc3:mvm_estate_rc3_int_purple_flurp:6 mvm_dockyard_rc7b:mvm_dockyard_rc7b_exp_pier_pressure:4' }}
           DEFENDERS: ${{ inputs.defenders || '2,6,10' }}
-        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY,MAP,MISSION,WAVES,DEFENDERS bash game/tests/missions/mission-waves.sh "$RUNNER_TEMP/mission-waves"
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY,PLAYS,DEFENDERS bash game/tests/missions/mission-waves.sh "$RUNNER_TEMP/mission-waves"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

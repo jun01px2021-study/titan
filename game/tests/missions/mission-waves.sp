@@ -29,6 +29,7 @@ void Waves_Loaded()
 	if (g_defenders > 0 && scale != null) scale.SetInt(g_defenders);
 	if (g_defenders > 0) Say("DEFENDERS %d%s", g_defenders, scale == null ? " without titan-mvm" : "");
 	if (g_onlyCount) Say("ONLY waves=%d", g_onlyCount);
+	if (g_defenders > 0) FindConVar("tf_mvm_min_players_to_start").SetInt(1); // as on the live servers (titan-server/cvars.sp)
 }
 
 void Waves_Begin()

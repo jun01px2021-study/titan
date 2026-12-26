@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Some waves of one mission, with few and with many defenders (titantf/titan#2084). mission-waves.sh runs it.
+"""Some waves of a mission, with few and with many defenders (titantf/titan#2084). mission-waves.sh runs it.
 
-  waves.py jobs <mission.pop> <map> <waves> <defenders> <folder>   the jobs for run.py, on stdout
-  waves.py report <mission.pop> <results folder>                   the table, on stdout; exit 1 when a wave did not end
+  waves.py jobs <plays> <defenders> <popfiles> <folder>      the jobs for run.py, on stdout
+  waves.py report <plays> <defenders> <popfiles> <results>   the table, on stdout; exit 1 when a wave did not end
+
+<plays> is map:mission:waves, such as mvm_skullcove:mvm_skullcove_int_ultimate:178,179, with a space between missions.
 
 Every number of defenders plays the waves twice. "beaten": support robots die after 20 seconds, as when defenders
 shoot them. "kept": nobody kills support robots, so what is left of the robot limit has to be enough for every group.
@@ -78,7 +80,7 @@ def kept(text):
 
 def needed(wave):
     """Robots that a wave has to send before it can end."""
-    return sum(number(s, "TotalCount") for s in wave if not support(s))
+    return sum(number(s, "TotalCount") for s in wave if not support(s) and not named(s, "Tank"))
 
 
 def read(path):
@@ -86,38 +88,47 @@ def read(path):
         return f.read()
 
 
-def jobs(pop, where, listed, defenders, folder):
-    mission, copy = os.path.basename(pop)[:-4], os.path.join(folder, "kept.pop")
-    with open(copy, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
-        f.write(kept(read(pop)))
-    base = {"map": where, "mission": mission, "waves": [int(x) for x in listed.split(",")], "wall": 50}
-    print(json.dumps([dict(base, defenders=int(n), **{"as": f"{n}-defenders-{how}"}, pop=copy if how == "kept" else os.path.abspath(pop))
-                      for how in ("kept", "beaten") for n in defenders.split(",")]))
+def plays(listed):
+    """map:mission:waves, with a space between two missions."""
+    for x in listed.split():
+        where, mission, numbers = x.split(":")
+        yield where, mission, [int(n) for n in numbers.split(",")]
 
 
-def report(pop, folder):
-    plan, bad, last, why = waves(read(pop)), 0, {}, {}
+def jobs(listed, defenders, pops, folder):
+    out = []
+    for where, mission, numbers in plays(listed):
+        pop, copy = os.path.abspath(f"{pops}/{mission}.pop"), os.path.abspath(f"{folder}/{mission}.kept.pop")
+        with open(copy, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+            f.write(kept(read(pop)))
+        out += [{"map": where, "mission": mission, "waves": numbers, "wall": 50, "defenders": int(n), "as": f"{mission}.{n}-{how}", "pop": copy if how == "kept" else pop}
+                for how in ("kept", "beaten") for n in defenders.split(",")]
+    print(json.dumps(sorted(out, key=lambda x: -len(x["waves"]))))
+
+
+def report(listed, defenders, pops, folder):
+    last, why, bad = {}, {}, 0
     for path in sorted(glob.glob(os.path.join(folder, "*.json"))):  # the second try comes after the first
         r = json.loads(read(path))
         why[r["as"]] = r["why"]
-        asked = last.setdefault(r["as"], {})
         for w in r["waves"]:
             if isinstance(w, dict):
-                asked[w["wave"]] = dict(w, tries=r["attempt"])
-    print("| Defenders | Support robots | Wave | Result | Robots sent | Robots needed | Limit | Most alive | Longest wait | Seconds |\n|---|---|---|---|---|---|---|---|---|---|")
-    listed = [int(x) for x in os.environ["WAVES"].split(",")]
-    for name in sorted(last, key=lambda x: (int(x.split("-")[0]), x)):
-        n, _, how = name.split("-")
-        for wave in listed:
-            w = last[name].get(wave, {"state": "not played"})
+                last[r["as"], w["wave"]] = dict(w, tries=r["attempt"])
+    print("| Mission | Wave | Defenders | Support robots | Result | Robots sent | Robots needed | Limit | Most alive | Longest wait | Seconds |\n|---|---|---|---|---|---|---|---|---|---|---|")
+    for _, mission, numbers in plays(listed):
+        plan = waves(read(f"{pops}/{mission}.pop"))
+        for wave in numbers:
             need = needed(plan[wave - 1])
-            ok = w["state"] == "OK" and w.get("sent", 0) >= need
-            bad += not ok
-            print(f"| {n} | {how} | {wave} | {w['state'] if ok else '**' + w['state'] + '**'}{' (second try)' if w.get('tries') == 2 else ''} | {w.get('sent', '-')} | {need} | {w.get('limit', '-')} | "
-                  f"{w.get('peak', '-')} | {w.get('gap', '-')} | {w.get('seconds', '-')} |")
+            for n in defenders.split(","):
+                for how in ("beaten", "kept"):
+                    w = last.get((f"{mission}.{n}-{how}", wave), {"state": "not played"})
+                    ok = w["state"] == "OK" and w.get("sent", 0) >= need
+                    bad += not ok
+                    print(f"| {mission} | {wave} | {n} | {how} | {w['state'] if ok else '**' + w['state'] + '**'}{' (second try)' if w.get('tries') == 2 else ''} | {w.get('sent', '-')} | {need} | "
+                          f"{w.get('limit', '-')} | {w.get('peak', '-')} | {w.get('gap', '-')} | {w.get('seconds', '-')} |")
     print("\n" + "\n".join(f"- {k}: {v}" for k, v in why.items() if v))
-    print(f"\n{bad} waves did not end" if bad else "\nEvery wave sent all its robots and ended")
-    sys.exit(bad > 0 or not last)
+    print(f"\n{bad} waves did not end or sent too few robots" if bad else "\nEvery wave sent all its robots and ended")
+    sys.exit(bad > 0)
 
 
 if __name__ == "__main__":

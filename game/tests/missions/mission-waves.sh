@@ -1,22 +1,22 @@
 #!/bin/bash
-# Some waves of one MvM mission with few and with many defenders, on real TF2 servers with the real titan-mvm
+# Some waves of MvM missions with few and with many defenders, on real TF2 servers with the real titan-mvm
 # (titantf/titan#2084): every robot has to come and every wave has to end. .github/workflows/mission-waves.yml runs it as
 # root on a throwaway GitHub-hosted runner, never on a live server. How the waves are played: waves.py and mission-waves.sp.
 #
-#   MAP=mvm_skullcove MISSION=mvm_skullcove_int_ultimate WAVES=112,119 DEFENDERS=2,6,10 mission-waves.sh <out folder>
+#   PLAYS="mvm_skullcove:mvm_skullcove_int_ultimate:112,119" DEFENDERS=2,6,10 mission-waves.sh <out folder>
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
-[[ $MAP =~ ^[a-z0-9_]+$ && $MISSION =~ ^[a-z0-9_]+$ && $WAVES =~ ^[0-9]+(,[0-9]+)*$ && $DEFENDERS =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo "a wrong map, mission, wave or number"; exit 2; }
+[[ $PLAYS =~ ^([a-z0-9_]+:[a-z0-9_]+:[0-9]+(,[0-9]+)*( |$))+$ && $DEFENDERS =~ ^[0-9]+(,[0-9]+)*$ ]] || { echo "a wrong map, mission, wave or number"; exit 2; }
 OUT=$1
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../.." && pwd)
-POP=$REPO/game/custom/mvm/population-community/$MISSION.pop
+POPS=$REPO/game/custom/mvm/population-community
 ROOT=/srv/test
 say() { echo; echo "=== $*"; }
 die() { echo "FAILED: $*"; exit 1; }
 . "$HERE/../tf2-server.sh"
 mkdir -p $ROOT/{maps/tf/maps,plugins,w} "$OUT"
-[[ -f $POP ]] || die "no $MISSION in population-community"
+for x in $PLAYS; do m=${x#*:}; [[ -f $POPS/${m%:*}.pop ]] || die "no ${m%:*} in population-community"; done
 
 say "titan-mvm" # first, as TF2 takes minutes to download
 export VENDOR_CACHE=/var/cache/titan-vendor
@@ -39,10 +39,10 @@ cp -r "$REPO"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 curl -fsSL --retry 3 -o $SM/plugins/tf_econ_data.smx https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10/tf_econ_data.smx
 sha256sum -c <<<"80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67  $SM/plugins/tf_econ_data.smx" || die "another tf_econ_data"
 mkdir -p $SM/logs $SM/data $TF/scripts/population
-cp "$POP" $TF/scripts/population/
+cp "$POPS"/*.pop $TF/scripts/population/ # some missions take robots from another file
 ln -s $SRV $ROOT/base
 printf 'tf_mvm_defenders_team_size 10\ntf_mvm_max_connected_players 10\n' >$TF/cfg/titan-mvm.cfg # as on the live servers
-python3 "$HERE/waves.py" jobs "$POP" "$MAP" "$WAVES" "$DEFENDERS" $ROOT >$ROOT/jobs.json
+python3 "$HERE/waves.py" jobs "$PLAYS" "$DEFENDERS" "$POPS" $ROOT >$ROOT/jobs.json
 chown -R tf2:tf2 $ROOT $TF/addons $TF/cfg $TF/scripts
 
 say "play"
@@ -51,6 +51,6 @@ cp $ROOT/results/* "$OUT/"
 zcat "$OUT"/*.log.gz | grep -E "MvM scale wave [0-9]+ (start|end)" | cut -c1-330 | head -n 60 || true
 
 BAD=0
-WAVES=$WAVES python3 "$HERE/waves.py" report "$POP" "$OUT" >"$OUT/table.md" || BAD=1
-{ echo "**$MISSION with $DEFENDERS defenders** (TF2 $(sed -n 's/^PatchVersion=//p' $TF/steam.inf | tr -d '\r'))"; echo; cat "$OUT/table.md"; } | tee -a "$GITHUB_STEP_SUMMARY"
+python3 "$HERE/waves.py" report "$PLAYS" "$DEFENDERS" "$POPS" "$OUT" >"$OUT/table.md" || BAD=1
+{ echo "**Chosen waves with $DEFENDERS defenders** (TF2 $(sed -n 's/^PatchVersion=//p' $TF/steam.inf | tr -d '\r'))"; echo; cat "$OUT/table.md"; } | tee -a "$GITHUB_STEP_SUMMARY"
 exit $BAD

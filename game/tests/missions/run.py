@@ -293,7 +293,7 @@ def play(slot, job, attempt):
         for name in sorted(x for x in os.listdir(logs) if os.path.isfile(f"{logs}/{x}")):  # skip folders such as stac/
             with open(f"{logs}/{name}", "rb") as f:
                 talk += "".join(x for x in f.read().decode("utf-8", "replace").splitlines(True) if "titan-matalk" in x or "MvM scale" in x)
-        text += "\n" + talk
+        text += "\n" + "".join(x for x in talk.splitlines(True) if x.strip() not in text)
     r = judge_story(text) if story else judge(text)
     if job.get("talk"):
         r["talk"] = talk.strip()[-300:]
