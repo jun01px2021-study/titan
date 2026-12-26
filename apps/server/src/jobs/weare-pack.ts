@@ -12,6 +12,7 @@ import { defineJob, type Job } from "./types";
  */
 const wearePackJob = defineJob({
 	name: WEARE_PACK_JOB,
+	resume: true,
 	async run(ctx) {
 		const result = await rebuildWearePack({ signal: ctx.signal });
 		if (result.state === "published") {

@@ -21,6 +21,7 @@ import { defineJob, type Job } from "./types";
 /** Legacy temperatureoflove_dailylike.php (daily cron during the February event). */
 export const temperatureOfLoveJob = defineJob({
 	name: "temperature-of-love",
+	resume: true,
 	async run(ctx) {
 		if (ctx.trigger === "cron" && !isLoveEventActive(ctx.startedAt)) {
 			ctx.log("event inactive, skipping");
@@ -131,6 +132,7 @@ export const ownerFollowJob = defineJob({
  */
 export const socialReindexJob = defineJob({
 	name: "social-reindex",
+	resume: true,
 	async run(ctx) {
 		return await reindexSocialCounters((message) => ctx.log(message));
 	},
@@ -145,6 +147,7 @@ export const socialReindexJob = defineJob({
  */
 export const profileInsightsJob = defineJob({
 	name: "profile-insights-rollup",
+	resume: true,
 	async run(ctx) {
 		const result = await rollUpProfileInsights(ctx.startedAt, ctx.signal);
 		ctx.log("days added up", { ...result });

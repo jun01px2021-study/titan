@@ -38,6 +38,7 @@ export const adventEnsureCalendarJob = defineJob({
  */
 export const adventLastDoorReminderJob = defineJob({
 	name: "advent-last-door-reminder",
+	resume: true,
 	async run(ctx) {
 		const result = await sendLastDoorReminder(ctx.startedAt);
 		if (result.sent > 0) {

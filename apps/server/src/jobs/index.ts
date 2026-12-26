@@ -24,13 +24,14 @@ import { closedGateError, confirmCritical } from "../lib/staff-gate";
 import { type LiveJobs, startLiveJobs } from "./live";
 import { requeueDead } from "./queue/store";
 import { findJob, jobs } from "./registry";
-import { drainRuns, runJob } from "./runner";
+import { drainRuns, resumeRuns, runJob } from "./runner";
 import { jobStatuses } from "./status";
 
 export { findJob, jobs } from "./registry";
 export {
 	INSTANCE_ID,
 	type JobRunResult,
+	resumeRuns,
 	runJob,
 	summarizeResult,
 } from "./runner";
@@ -50,6 +51,9 @@ export {
 export const scheduleSlot = (cron: Cron, now = new Date()): Date | undefined =>
 	cron.previousRuns(1, new Date(now.getTime() + 1000))[0];
 
+/** Every minute, half a minute away from the ticks of the jobs. */
+const RESUME_SCHEDULE = "30 * * * * *";
+
 let crons: Cron[] = [];
 let live: Promise<LiveJobs | null> | null = null;
 
@@ -64,6 +68,21 @@ function startCrons() {
 					await runJob(job, "cron", { slot: scheduleSlot(self) });
 				}
 			)
+	);
+	// Every instance keeps looking: a deploy may cut a run off in an instance
+	// that stops after this one started. Not `protect`: a long resumed run
+	// must not hold up the others.
+	crons.push(
+		new Cron(RESUME_SCHEDULE, { timezone: "UTC" }, async () => {
+			try {
+				await resumeRuns(jobs);
+			} catch (error) {
+				log.error({
+					action: "job.resume_failed",
+					error: error instanceof Error ? error.message : String(error),
+				});
+			}
+		})
 	);
 }
 

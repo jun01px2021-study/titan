@@ -5,6 +5,7 @@ import { defineJob } from "./types";
 
 export const job = defineJob({
 	name: "event-report-daily",
+	resume: true,
 	async run(ctx) {
 		// Idempotent: one digest per Singapore day (kind "daily", slot YYYY-MM-DD).
 		const result = await reportToday(new Date());

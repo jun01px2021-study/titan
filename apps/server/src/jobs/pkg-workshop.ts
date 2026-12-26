@@ -23,6 +23,7 @@ import { wearePackJobs } from "./weare-pack";
  */
 const workshopRecount = defineJob({
 	name: "workshop-recount",
+	resume: true,
 	async run(ctx) {
 		return await recountWorkshopSocial(ctx.signal);
 	},

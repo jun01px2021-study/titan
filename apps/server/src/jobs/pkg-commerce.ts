@@ -115,6 +115,7 @@ export const stopBannedRenewals = defineJob({
  */
 export const ledgerCheck = defineJob({
 	name: "commerce-ledger-check",
+	resume: true,
 	async run(ctx) {
 		const summary = await runLedgerCheck(ctx.signal);
 		ctx.log("checked balances against the ledger", { ...summary });
@@ -136,6 +137,7 @@ export const ledgerCheck = defineJob({
  */
 export const economySnapshot = defineJob({
 	name: "commerce-economy-snapshot",
+	resume: true,
 	async run(ctx) {
 		const snapshot = await takeEconomySnapshot();
 		const result = {
@@ -218,6 +220,7 @@ export const plusChests = defineJob({
  */
 export const creatorCredits = defineJob({
 	name: "commerce-creator-credits",
+	resume: true,
 	async run(ctx) {
 		const { errors, ...run } = await payCreatorCredits(new Date(), ctx.signal);
 		ctx.log("paid creators for the sales with their code", { ...run });

@@ -12,6 +12,7 @@ import { defineJob } from "./types";
  */
 const forumReindex = defineJob({
 	name: "forum-reindex",
+	resume: true,
 	async run(ctx) {
 		return await reindexForum((message) => ctx.log(message));
 	},
@@ -25,6 +26,7 @@ const forumReindex = defineJob({
  */
 const forumAutoArchive = defineJob({
 	name: "forum-auto-archive",
+	resume: true,
 	async run(ctx) {
 		return await autoArchiveThreads((message) => ctx.log(message));
 	},

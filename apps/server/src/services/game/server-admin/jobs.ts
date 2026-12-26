@@ -5,6 +5,7 @@ import { SERVER_WATCH_JOB, watchServers } from "./server-watch";
 
 const ipBansPurge = defineJob({
 	name: "ip-bans-purge",
+	resume: true,
 	run: async ({ log }) => {
 		const deleted = await purgeEndedIpBans();
 		if (deleted > 0) {

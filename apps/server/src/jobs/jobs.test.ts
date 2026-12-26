@@ -19,6 +19,7 @@ const {
 	jobsRoutes,
 	overdueJobs,
 	OVERDUE_FACTOR,
+	resumeRuns,
 	runJob,
 	scheduleIntervalMs,
 	scheduleSlot,
@@ -357,8 +358,19 @@ describe("stopJobs (graceful shutdown)", () => {
 			run: () => new Promise(() => undefined),
 			schedule: "0 0 1 1 *",
 		});
+		// Stops early without an error: only a `resume` job counts as cut off.
+		const quiet = defineJob({
+			name: "test-shutdown-quiet",
+			resume: true,
+			run: (ctx) =>
+				new Promise<void>((resolve) => {
+					ctx.signal.addEventListener("abort", () => resolve());
+				}),
+			schedule: "0 0 1 1 *",
+		});
 		const politeRun = runJob(polite, "manual");
 		await running;
+		runJob(quiet, "manual");
 		runJob(stubborn, "manual");
 		await sleep(100);
 
@@ -368,8 +380,8 @@ describe("stopJobs (graceful shutdown)", () => {
 			ran: true,
 			status: "interrupted",
 		});
-		for (const name of [polite.name, stubborn.name]) {
-			// biome-ignore lint/performance/noAwaitInLoops: two lookups
+		for (const name of [polite.name, quiet.name, stubborn.name]) {
+			// biome-ignore lint/performance/noAwaitInLoops: three lookups
 			const doc = await JobRunModel.findOne({ name }).lean();
 			expect(doc?.lastStatus).toBe("interrupted");
 			expect((doc?.lockedUntil?.getTime() ?? 0) <= Date.now()).toBe(true);
@@ -378,5 +390,28 @@ describe("stopJobs (graceful shutdown)", () => {
 			ran: false,
 			reason: "draining",
 		});
+	});
+
+	test("a cut-off run is not resumed while draining", async () => {
+		let runs = 0;
+		const job = defineJob({
+			name: "test-shutdown-resume",
+			resume: true,
+			run: () => {
+				runs += 1;
+				return Promise.resolve("ok");
+			},
+			schedule: "0 0 * * *",
+		});
+		await JobRunModel.create({
+			lastFinishedAt: new Date(Date.now() - 5 * 60_000),
+			lastSlot: new Date(Date.now() - 10 * 60_000),
+			lastStatus: "interrupted",
+			name: job.name,
+		});
+		expect(await resumeRuns([job])).toEqual([
+			{ ran: false, reason: "draining" },
+		]);
+		expect(runs).toBe(0);
 	});
 });

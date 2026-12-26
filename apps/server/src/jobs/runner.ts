@@ -20,6 +20,13 @@ export const INSTANCE_ID = `${hostname()}:${process.pid}:${crypto.randomUUID().s
 export const DEFAULT_TIMEOUT_MS = 10 * 60_000;
 /** A running job extends its lock this often (and at most every minute). */
 const MAX_HEARTBEAT_MS = 60_000;
+/** The process that was cut off is gone by then (30 s grace period). */
+const RESUME_AFTER_MS = 60_000;
+/**
+ * A slot is resumed this long at most, however often it is cut off. Shorter
+ * than the time between two slots of any `resume` job.
+ */
+const RESUME_WITHIN_MS = 2 * 3_600_000;
 
 export type JobRunResult =
 	| { ran: false; reason: "locked" | "draining" }
@@ -38,12 +45,32 @@ const running = new Set<Promise<JobRunResult>>();
 /** Shutdown started: no new runs. */
 export const isDraining = () => shutdown.signal.aborted;
 
+/** Rows of jobs whose last run was cut off by a shutdown, soon after its slot. */
+const cutOff = (now: Date) => ({
+	lastFinishedAt: { $lte: new Date(now.getTime() - RESUME_AFTER_MS) },
+	lastSlot: { $gte: new Date(now.getTime() - RESUME_WITHIN_MS) },
+	lastStatus: "interrupted" as const,
+});
+
+interface RunOptions {
+	/** Only when the last run was cut off (`resumeRuns`). */
+	resume?: boolean;
+	/** The schedule slot of a cron run. */
+	slot?: Date;
+}
+
 /**
  * Claim the job's lock. A cron run also claims its schedule slot
  * (`lastSlot < slot`), so a replica whose tick fires after another replica
- * already finished the same slot does not run it a second time.
+ * already finished the same slot does not run it a second time. A resumed run
+ * claims the cut-off one: its status is "running" from then on, so a second
+ * instance finds nothing to resume.
  */
-async function acquireLock(name: string, timeoutMs: number, slot?: Date) {
+async function acquireLock(
+	name: string,
+	timeoutMs: number,
+	{ resume = false, slot }: RunOptions
+) {
 	const now = new Date();
 	try {
 		return await JobRunModel.findOneAndUpdate(
@@ -55,6 +82,7 @@ async function acquireLock(name: string, timeoutMs: number, slot?: Date) {
 							$or: [{ lastSlot: null }, { lastSlot: { $lt: slot } }],
 						}
 					: {}),
+				...(resume ? cutOff(now) : {}),
 			},
 			{
 				$inc: { runCount: 1 },
@@ -66,7 +94,7 @@ async function acquireLock(name: string, timeoutMs: number, slot?: Date) {
 					...(slot ? { lastSlot: slot } : {}),
 				},
 			},
-			{ returnDocument: "after", upsert: true }
+			{ returnDocument: "after", upsert: !resume }
 		).lean();
 	} catch (error) {
 		// Duplicate key on upsert = another instance holds the lock (or the slot).
@@ -173,6 +201,10 @@ async function execute(
 	const stopHeartbeat = startHeartbeat(job.name, timeoutMs);
 	try {
 		const result = await job.run(ctx);
+		if (job.resume) {
+			// Many jobs just return early on their signal: cut off, not done.
+			shutdown.signal.throwIfAborted();
+		}
 		const durationMs = Date.now() - startedAt.getTime();
 		await finishRun(job.name, "ok", null, durationMs);
 		incCounter("hype_job_runs_total", { job: job.name, status: "ok" });
@@ -225,13 +257,13 @@ async function execute(
 export async function runJob(
 	job: Job,
 	trigger: JobTrigger,
-	{ slot }: { slot?: Date } = {}
+	options: RunOptions = {}
 ): Promise<JobRunResult> {
 	if (shutdown.signal.aborted) {
 		return { ran: false, reason: "draining" };
 	}
 	const timeoutMs = job.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-	const lock = await acquireLock(job.name, timeoutMs, slot);
+	const lock = await acquireLock(job.name, timeoutMs, options);
 	if (!lock) {
 		return { ran: false, reason: "locked" };
 	}
@@ -242,6 +274,29 @@ export async function runJob(
 	} finally {
 		running.delete(run);
 	}
+}
+
+/**
+ * Run the `resume` jobs again whose cron run a shutdown cut off, under their
+ * lock and for the same slot. A run that fails is not repeated here, and one
+ * that is cut off again is resumed until RESUME_WITHIN_MS after its slot.
+ */
+export async function resumeRuns(
+	candidates: readonly Job[]
+): Promise<JobRunResult[]> {
+	const resumable = candidates.filter((job) => job.resume);
+	const rows = await JobRunModel.find({
+		...cutOff(new Date()),
+		name: { $in: resumable.map((job) => job.name) },
+	})
+		.select("name")
+		.lean();
+	const names = new Set(rows.map((row) => row.name));
+	return await Promise.all(
+		resumable
+			.filter((job) => names.has(job.name))
+			.map((job) => runJob(job, "cron", { resume: true }))
+	);
 }
 
 /**

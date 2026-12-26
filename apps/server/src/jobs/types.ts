@@ -28,6 +28,13 @@ export interface JobContext {
 export interface Job {
 	/** Unique, kebab-case. Also the URL segment for POST /api/jobs/:name/run. */
 	name: string;
+	/**
+	 * Run the slot again when a shutdown (each deploy) cut its run off, instead
+	 * of waiting for the next slot (`resumeRuns`, ./runner.ts): for jobs that
+	 * run every few hours or more rarely. Only for a job that may stop at any
+	 * point and start over: nothing is paid, posted or told a second time.
+	 */
+	resume?: boolean;
 	run: (ctx: JobContext) => Promise<unknown>;
 	/**
 	 * Also run once when the scheduler starts (each deploy), under the same

@@ -64,6 +64,7 @@ export const supportJobs: Job[] = [
 	/** Files of tickets that are gone (services/support/ticket-attachments). */
 	defineJob({
 		name: "ticket-files-sweep",
+		resume: true,
 		run: async (ctx) => {
 			const removed = await sweepTicketFiles();
 			ctx.log("ticket files swept", { removed });

@@ -80,6 +80,7 @@ const serverCostSync = defineJob({
  */
 const fxRates = defineJob({
 	name: "fx-rates",
+	resume: true,
 	run: () => ensureMonthRates(),
 	schedule: "41 */6 * * *",
 	timeoutMs: 60_000,

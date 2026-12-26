@@ -17,6 +17,7 @@ import { defineJob, type Job } from "./types";
  */
 const statsSnapshot = defineJob({
 	name: "stats-snapshot",
+	resume: true,
 	async run(ctx) {
 		const result = await refreshStatisticsSnapshot();
 		ctx.log("statistics snapshot refreshed", { durationMs: result.durationMs });
@@ -113,6 +114,7 @@ const richestBoard = defineJob({
  */
 const playerReturn = defineJob({
 	name: "player-return",
+	resume: true,
 	async run(ctx) {
 		const result = await saveRecentDays(new Date(), ctx.signal);
 		ctx.log("player return days counted", { ...result });

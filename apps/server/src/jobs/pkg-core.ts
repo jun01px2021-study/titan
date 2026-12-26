@@ -42,6 +42,7 @@ import { defineJob, type Job } from "./types";
  */
 export const awardTitles = defineJob({
 	name: "titles-award",
+	resume: true,
 	async run(ctx) {
 		const { days, weeks } = await runTitleAwards(ctx.startedAt);
 		const count = (rows: { awarded: unknown[] }[]) =>
@@ -65,6 +66,7 @@ export const awardTitles = defineJob({
  */
 export const awardManiacTitles = defineJob({
 	name: "titles-maniac",
+	resume: true,
 	async run(ctx) {
 		const result = await runManiacTitles({
 			now: ctx.startedAt,
@@ -86,6 +88,7 @@ export const awardManiacTitles = defineJob({
  */
 export const postManiacsOfWeek = defineJob({
 	name: "titles-maniac-weekly",
+	resume: true,
 	async run(ctx) {
 		const result = await postWeeklyManiacs(ctx.startedAt);
 		if (result.players > 0) {
@@ -164,6 +167,7 @@ interface DeviceRow {
  */
 export const pruneDeviceSessions = defineJob({
 	name: "core-prune-device-sessions",
+	resume: true,
 	async run(ctx) {
 		let after: mongoose.Types.ObjectId | null = null;
 		let scanned = 0;
@@ -268,6 +272,7 @@ export const runAccountMoves = defineJob({
  */
 export const syncGithubContributors = defineJob({
 	name: "github-contributors",
+	resume: true,
 	async run(ctx) {
 		const result = await syncContributors({
 			now: ctx.startedAt,
@@ -384,6 +389,7 @@ export const fillItemGapsJob = defineJob({
  */
 export const catchUpMedalsJob = defineJob({
 	name: "medals-catch-up",
+	resume: true,
 	async run(ctx) {
 		const result = await catchUpMedals(ctx.signal);
 		ctx.log("medals caught up", { ...result });
@@ -401,6 +407,7 @@ export const catchUpMedalsJob = defineJob({
  */
 export const firstLookAtTiersJob = defineJob({
 	name: "achievements-first-look",
+	resume: true,
 	async run(ctx) {
 		const result = await firstLookAtTiers(ctx.signal);
 		ctx.log("achievement coins looked at", { ...result });
