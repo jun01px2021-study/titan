@@ -131,7 +131,7 @@ maps-ma
   shots/2.webp: Machine Attacks site art, ep11.webp; Machine Attacks site art, ep4.webp; Machine Attacks site art, ep15.webp; Machine Attacks site art, ep6.webp
 
 mode-ff2
-  cover.webp: Titan site art, cover-freak.webp
+  cover.webp: TF2 game files, materials/console/title_team_jungle_inferno_2017.vtf (Saxton Hale)
   logo.webp: TF2 Wiki, File:FF2_GROUP_PHOTO.png (wiki.teamfortress.com/wiki/File:FF2_GROUP_PHOTO.png)
 
 mode-sf2, maps-slender
