@@ -3,6 +3,10 @@
 // never stored: something switched off or removed would show its old page for
 // ever (#314). So a copy long past its time is asked for again first.
 
+import { PAGE_READ_LIMIT_MS } from "@hype/contracts/read-limits";
+
+import { answerWithin } from "./api-restart";
+
 /** A copy may be this much older than its time (the refresh behind it). */
 const GRACE_MS = 60_000;
 
@@ -31,7 +35,7 @@ const askNow = (url: string, now: number): Promise<Response> =>
 
 /**
  * `res`, or what the API says now when `res` is an outdated copy. While the
- * API is down or busy the old copy is still the better answer.
+ * API is down, busy or silent the old copy is still the better answer.
  */
 export async function freshInstead(
 	res: Response,
@@ -43,6 +47,8 @@ export async function freshInstead(
 	if (!isOutdated(res, seconds, now)) {
 		return res;
 	}
-	const fresh = await ask(url, now).catch(() => null);
+	const fresh = await answerWithin(ask(url, now), PAGE_READ_LIMIT_MS).catch(
+		() => null
+	);
 	return fresh && (fresh.ok || fresh.status === 404) ? fresh : res;
 }

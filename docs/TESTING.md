@@ -332,11 +332,11 @@ CHAOS_DATABASE_URL='mongodb://127.0.0.1:27017/?replicaSet=rs0' bun run test:chao
 ```
 
 `apps/server/src/chaos/*.test.ts` drive the real API (`createApp()`, real
-sessions) while MongoDB `failCommand` fail points break things the way
-production does: a commit whose majority acknowledgement is lost, the
-idempotency layer failing to store a finished response, a profile read
-failing in the middle of a Polar `order.paid` webhook, reads that drop their
-connection or hit `ShutdownInProgress`. Clients retry with the same
+sessions) while MongoDB `failCommand` fail points break things as production
+does: a commit whose majority acknowledgement is lost, a finished response that
+is not stored, a profile read failing in the middle of a Polar `order.paid`
+webhook, reads that drop their connection or hit `ShutdownInProgress`, a slow
+or missing database (`outage.test.ts`). Clients retry with the same
 Idempotency-Key. Each test asserts what the caller saw (503
 `OUTCOME_UNKNOWN` / `DATABASE_UNAVAILABLE` + `Retry-After`, then 409
 `IDEMPOTENT_REPLAY_UNAVAILABLE` or the caller's own result, never `SOLD` /

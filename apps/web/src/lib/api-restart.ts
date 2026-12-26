@@ -41,7 +41,11 @@ export function isRestartError(error: unknown): boolean {
  */
 const BUSY_STATUSES = new Set([502, 503, 504]);
 
-/** Busy answers are waited out for at most this long in all (a page render). */
+/**
+ * Busy answers are waited out for at most this long in all (a page render),
+ * the time the API took to give them included: asking again after one that
+ * took seconds only makes the visitor wait as long once more.
+ */
 export const BUSY_BUDGET_MS = 4000;
 
 /** Whether a request may be sent again without side effects. */
@@ -59,6 +63,29 @@ export function asNewRequest(init?: RequestInit): RequestInit {
 	return { ...init, signal: init?.signal ?? new AbortController().signal };
 }
 
+/**
+ * `answer`, or a TimeoutError after `ms`, which counts as "the API is down"
+ * (lib/api-down.ts). A race and not a `signal` on the request: with one, Next
+ * no longer shares the answer between the parts of a page.
+ */
+export async function answerWithin<T>(
+	answer: Promise<T>,
+	ms: number
+): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(
+			() => reject(new DOMException(`No answer in ${ms} ms`, "TimeoutError")),
+			ms
+		);
+	});
+	try {
+		return await Promise.race([answer, late]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 const pause = (ms: number) =>
 	new Promise<void>((resolve) => {
 		setTimeout(resolve, ms);
@@ -69,16 +96,19 @@ const pause = (ms: number) =>
  * `waits`; `send` is told when it is a further try, which must be a new
  * request ({@link asNewRequest}). Any other error, and the last restart
  * error, is thrown as is. A busy answer (502/503/504) is tried again while the
- * waits fit in `busyBudget`; after that it is returned as is.
+ * waits and the answers' own time fit in `busyBudget`; after that it is
+ * returned as is.
  */
 export async function throughRestart(
 	send: (again: boolean) => Promise<Response>,
 	waits: readonly number[] = restartWaits(),
 	sleep: (ms: number) => Promise<void> = pause,
 	busyBudget: number = BUSY_BUDGET_MS,
-	again = false
+	again = false,
+	now: () => number = Date.now
 ): Promise<Response> {
 	const [wait, ...rest] = waits;
+	const asked = now();
 	let res: Response;
 	try {
 		res = await send(again);
@@ -87,16 +117,13 @@ export async function throughRestart(
 			throw error;
 		}
 		await sleep(wait);
-		return throughRestart(send, rest, sleep, busyBudget, true);
+		return throughRestart(send, rest, sleep, busyBudget, true, now);
 	}
-	if (
-		wait === undefined ||
-		wait > busyBudget ||
-		!BUSY_STATUSES.has(res.status)
-	) {
+	const budget = busyBudget - (now() - asked);
+	if (wait === undefined || wait > budget || !BUSY_STATUSES.has(res.status)) {
 		return res;
 	}
 	await res.body?.cancel();
 	await sleep(wait);
-	return throughRestart(send, rest, sleep, busyBudget - wait, true);
+	return throughRestart(send, rest, sleep, budget - wait, true, now);
 }

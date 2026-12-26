@@ -4,6 +4,7 @@
  * (bun-tested); wired in `components/providers.tsx`.
  */
 import { LIVE_SAFETY_POLL_MS } from "@hype/contracts/live";
+import { READ_TIMEOUT_CODE } from "@hype/contracts/read-limits";
 import type { QueryKey } from "@tanstack/react-query";
 
 import { ApiError, isUnauthorized, outcomeUncertain } from "@/lib/api-client";
@@ -46,7 +47,8 @@ const retryAfterOf = (error: unknown): number | undefined =>
  * Reads retry network errors and 5xx twice, and a proxy's 502/504 five
  * times (a deploy). A 429 is read again after its wait, like the phone app
  * does. Every other 4xx is final, and so is any answer whose Retry-After is
- * longer than a retry would wait.
+ * longer than a retry would wait. A read the API gave up on (READ_TIMEOUT) has
+ * taken 15 s already: the player gets the error, not two more waits.
  */
 export function shouldRetryQuery(failureCount: number, error: unknown) {
 	const gateway =
@@ -59,6 +61,9 @@ export function shouldRetryQuery(failureCount: number, error: unknown) {
 		error.status < 500 &&
 		error.status !== TOO_MANY_REQUESTS
 	) {
+		return false;
+	}
+	if (error instanceof ApiError && error.code === READ_TIMEOUT_CODE) {
 		return false;
 	}
 	return (retryAfterOf(error) ?? 0) <= MAX_AUTO_RETRY_WAIT_MS;

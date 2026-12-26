@@ -27,6 +27,8 @@ describe("query retries", () => {
 		expect(shouldRetryQuery(1, api(503, "DATABASE_UNAVAILABLE"))).toBe(true);
 		expect(shouldRetryQuery(2, api(503, "DATABASE_UNAVAILABLE"))).toBe(false);
 		expect(shouldRetryQuery(0, api(404, "NOT_FOUND"))).toBe(false);
+		// The API already waited 15 s for this one.
+		expect(shouldRetryQuery(0, api(503, "READ_TIMEOUT", 5000))).toBe(false);
 		// A long Retry-After is not worth an automatic retry.
 		expect(shouldRetryQuery(0, api(503, "SEARCH_BUSY", 30_000))).toBe(false);
 	});

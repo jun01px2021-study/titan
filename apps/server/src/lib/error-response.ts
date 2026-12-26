@@ -2,6 +2,7 @@
 // as { error: { code, message, details? } }, the retryable 503s for database
 // blips and transaction conflicts, wallet and zod errors, and internals hidden
 // in production. Re-exported by lib/http.ts.
+import { READ_TIMEOUT_CODE } from "@hype/contracts/read-limits";
 import { TWO_STEP_REFUSALS } from "@hype/contracts/two-step";
 import { isCommitOutcomeUnknown } from "@hype/db/lib/tx";
 import { InsufficientFunds, WalletError } from "@hype/db/lib/wallet";
@@ -66,8 +67,8 @@ export const onError: ErrorHandler<AppEnv> = (thrown, c) => {
  * `warn` (no stack): a commit whose outcome is unknown (OUTCOME_UNKNOWN —
  * the idempotency record is kept, so the same-key retry cannot act twice),
  * a transaction that kept losing write conflicts (TRANSACTION_CONFLICT —
- * nothing committed) and an unreachable / failing-over database
- * (DATABASE_UNAVAILABLE).
+ * nothing committed), an unreachable / failing-over database
+ * (DATABASE_UNAVAILABLE) and a read that took too long (READ_TIMEOUT).
  */
 function renderTransient(err: Error, c: Context<AppEnv>): Response | null {
 	if (isCommitOutcomeUnknown(err)) {
@@ -93,6 +94,13 @@ function renderTransient(err: Error, c: Context<AppEnv>): Response | null {
 			503
 		);
 	}
+	if (isReadTimeout(err)) {
+		c.header("Retry-After", String(READ_TIMEOUT_RETRY_AFTER_SECONDS));
+		return c.json(
+			errorBody(READ_TIMEOUT_CODE, "This took too long. Please try again."),
+			503
+		);
+	}
 	return null;
 }
 
@@ -100,8 +108,12 @@ function renderTransient(err: Error, c: Context<AppEnv>): Response | null {
 export const OUTCOME_UNKNOWN_RETRY_AFTER_SECONDS = 2;
 /** Seconds before retrying after DATABASE_UNAVAILABLE. */
 export const DATABASE_RETRY_AFTER_SECONDS = 1;
+/** Seconds before retrying after READ_TIMEOUT. */
+export const READ_TIMEOUT_RETRY_AFTER_SECONDS = 5;
 
 const UNAVAILABLE_ERROR_NAMES = new Set([
+	/** Ours: lib/read-deadline.ts. */
+	"DatabaseDownError",
 	"MongoNetworkError",
 	"MongoNetworkTimeoutError",
 	"MongoPoolClearedError",
@@ -120,14 +132,27 @@ const UNAVAILABLE_CODES = new Set([
 	6, 7, 89, 91, 189, 9001, 10_107, 11_600, 11_602, 13_435, 13_436,
 ]);
 const UNAVAILABLE_LABELS = ["RetryableWriteError", "ResetPool"];
+/**
+ * Mongoose keeps a call while no server is there and gives up after 10 s with
+ * a plain MongooseError: the call was never sent.
+ */
+const NEVER_SENT = /buffering timed out after \d+ms$/;
 
 /** A MongoDB error that means "the database is briefly unreachable". */
 export function isDatabaseUnavailable(err: unknown, depth = 0): boolean {
 	if (typeof err !== "object" || err === null || depth > 2) {
 		return false;
 	}
-	const e = err as { cause?: unknown; code?: unknown; name?: unknown };
+	const e = err as {
+		cause?: unknown;
+		code?: unknown;
+		message?: unknown;
+		name?: unknown;
+	};
 	if (typeof e.name === "string" && UNAVAILABLE_ERROR_NAMES.has(e.name)) {
+		return true;
+	}
+	if (e.name === "MongooseError" && NEVER_SENT.test(String(e.message))) {
 		return true;
 	}
 	if (typeof e.code === "number" && UNAVAILABLE_CODES.has(e.code)) {
@@ -137,6 +162,22 @@ export function isDatabaseUnavailable(err: unknown, depth = 0): boolean {
 		return true;
 	}
 	return isDatabaseUnavailable(e.cause, depth + 1);
+}
+
+/** MongoDB stopped the operation at its `maxTimeMS` (MaxTimeMSExpired). */
+const MAX_TIME_EXPIRED = 50;
+
+/** The answer or one of its queries went past its time (lib/read-deadline.ts). */
+export function isReadTimeout(err: unknown, depth = 0): boolean {
+	if (typeof err !== "object" || err === null || depth > 2) {
+		return false;
+	}
+	const e = err as { cause?: unknown; code?: unknown; name?: unknown };
+	return (
+		e.name === "ReadTimeoutError" ||
+		e.code === MAX_TIME_EXPIRED ||
+		isReadTimeout(e.cause, depth + 1)
+	);
 }
 
 function hasLabel(err: object, label: string): boolean {

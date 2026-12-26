@@ -1,5 +1,10 @@
 import { resolveClientIp } from "@hype/contracts/client-ip";
 import { findPublicRead } from "@hype/contracts/public-reads";
+import {
+	isLongRead,
+	LONG_READ_LIMIT_MS,
+	PAGE_READ_LIMIT_MS,
+} from "@hype/contracts/read-limits";
 import { REQUEST_ID_HEADER, subRequestId } from "@hype/contracts/request-id";
 import type { Route } from "next";
 import { cookies, headers } from "next/headers";
@@ -16,7 +21,12 @@ import {
 } from "@/lib/api-client";
 import { needsFullSignIn } from "@/lib/full-sign-in";
 import { asApiDown } from "./api-down";
-import { asNewRequest, isRepeatable, throughRestart } from "./api-restart";
+import {
+	answerWithin,
+	asNewRequest,
+	isRepeatable,
+	throughRestart,
+} from "./api-restart";
 import { BANNED_PATH, isBannedError } from "./ban-lockout";
 import { freshInstead } from "./outdated-read";
 import { isMalformedRef, orNotFound, orNull } from "./page-read";
@@ -28,7 +38,8 @@ const TRAILING_SLASH = /\/$/;
 
 /**
  * The one way the server reaches the API: `fetch` + `parseApiResponse`.
- * Reads first wait out a restart (lib/api-restart.ts); then every "API is
+ * Reads first wait out a restart (lib/api-restart.ts), each try with a time
+ * limit, so a page never hangs on an API that says nothing; then every "API is
  * down" failure (no connection, a DNS failure, a timeout or
  * abort, a gateway 502/503/504) is turned into an ApiUnavailableError by the
  * shared detector (lib/api-down.ts). Its fixed digest lets the error
@@ -44,9 +55,11 @@ async function readApi<T>(
 	const base = ENV.SERVER_URL.replace(TRAILING_SLASH, "");
 	const url = `${base}${path}`;
 	const send = (again = false) => fetch(url, again ? asNewRequest(init) : init);
+	const limit = isLongRead(path) ? LONG_READ_LIMIT_MS : PAGE_READ_LIMIT_MS;
+	const read = (again: boolean) => answerWithin(send(again), limit);
 	try {
 		// Reads wait out an API restart (a deploy); writes are never sent twice.
-		const res = await (isRepeatable(init) ? throughRestart(send) : send());
+		const res = await (isRepeatable(init) ? throughRestart(read) : send());
 		return await parseApiResponse<T>(await instead(res, url));
 	} catch (error) {
 		throw asApiDown(error, path.split("?")[0]);

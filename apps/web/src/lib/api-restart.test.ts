@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import { isApiUnreachable } from "./api-down";
 import {
+	answerWithin,
 	asNewRequest,
 	isRepeatable,
 	isRestartError,
@@ -141,6 +143,42 @@ describe("throughRestart", () => {
 		);
 		expect(res.status).toBe(503);
 		expect(calls).toBe(2);
+	});
+});
+
+describe("a slow or missing answer", () => {
+	test("a busy answer that took long itself is not asked for again", async () => {
+		let calls = 0;
+		let clock = 0;
+		const res = await throughRestart(
+			() => {
+				calls += 1;
+				clock += 5000;
+				return Promise.resolve(new Response("slow", { status: 503 }));
+			},
+			[250, 500, 1000],
+			noSleep,
+			4000,
+			false,
+			() => clock
+		);
+		expect(res.status).toBe(503);
+		expect(calls).toBe(1);
+	});
+
+	test("no answer at all ends as an API that is down", async () => {
+		const error = await answerWithin(
+			new Promise<Response>(() => undefined),
+			5
+		).catch((thrown: unknown) => thrown);
+		expect(isApiUnreachable(error)).toBe(true);
+	});
+
+	test("an answer in time is passed on, a failed one too", async () => {
+		expect(await answerWithin(Promise.resolve("ok"), 1000)).toBe("ok");
+		await expect(
+			answerWithin(Promise.reject(refused("ECONNREFUSED")), 1000)
+		).rejects.toThrow("fetch failed");
 	});
 });
 

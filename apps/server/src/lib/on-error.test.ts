@@ -2,6 +2,7 @@
 // (evlog's Hono middleware logs `c.error` at error level with a stack).
 import { describe, expect, test } from "bun:test";
 import { CommitOutcomeUnknownError } from "@hype/db/lib/tx";
+import { APIError } from "better-auth/api";
 import { Hono } from "hono";
 
 import {
@@ -54,6 +55,34 @@ function buildApp() {
 	app.get("/network", () => {
 		throw Object.assign(new Error("connection 47 to 127.0.0.1 closed"), {
 			name: "MongoNetworkError",
+		});
+	});
+	app.get("/buffered", () => {
+		// What Mongoose throws after 10 s without a server to ask.
+		throw Object.assign(
+			new Error(
+				"Operation `profiles.findOne()` buffering timed out after 10000ms"
+			),
+			{ name: "MongooseError" }
+		);
+	});
+	app.get("/session", () => {
+		// What Better Auth's getSession throws when its read fails.
+		throw APIError.from(
+			"INTERNAL_SERVER_ERROR",
+			{ code: "FAILED_TO_GET_SESSION", message: "Failed to get session" },
+			{
+				cause: Object.assign(new Error("no primary"), {
+					name: "MongoServerSelectionError",
+				}),
+			}
+		);
+	});
+	app.get("/slow-query", () => {
+		throw Object.assign(new Error("operation exceeded time limit"), {
+			code: 50,
+			codeName: "MaxTimeMSExpired",
+			name: "MongoServerError",
 		});
 	});
 	app.onError(onError);
@@ -124,6 +153,34 @@ describe("onError transient database errors (chaos-01 / chaos-05)", () => {
 		);
 		expect(calls.map((c) => c.kind)).toEqual(["warn"]);
 		expect(seenErrors).toEqual([undefined]);
+	});
+
+	test("no server to ask, also while the session loads → 503 DATABASE_UNAVAILABLE", async () => {
+		const { app, calls } = buildApp();
+		for (const path of ["/buffered", "/session"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
+			const res = await app.request(path);
+			expect(res.status).toBe(503);
+			expect(res.headers.get("Retry-After")).toBe("1");
+			expect(
+				((await res.json()) as { error: { code: string } }).error.code
+			).toBe("DATABASE_UNAVAILABLE");
+		}
+		expect(calls.map((c) => c.kind)).toEqual(["warn", "warn"]);
+	});
+
+	test("a query stopped at its time limit → 503 READ_TIMEOUT, not a 500", async () => {
+		const { app, calls } = buildApp();
+		const res = await app.request("/slow-query");
+		expect(res.status).toBe(503);
+		expect(res.headers.get("Retry-After")).toBe("5");
+		expect(await res.json()).toEqual({
+			error: {
+				code: "READ_TIMEOUT",
+				message: "This took too long. Please try again.",
+			},
+		});
+		expect(calls.map((c) => c.kind)).toEqual(["warn"]);
 	});
 
 	test("classifies driver errors by name, code, label and cause", () => {

@@ -92,6 +92,7 @@ import {
 	SCALAR_SCRIPT,
 } from "./lib/openapi";
 import { keepPageCsp } from "./lib/page-csp";
+import { readDeadline } from "./lib/read-deadline";
 import { recordEconomy } from "./lib/request-log";
 import { listStaffRoutesOf } from "./lib/staff-routes";
 import { createLogDrain, type LogDrain } from "./lib/telemetry";
@@ -422,6 +423,8 @@ export function createApp() {
 			await weakEtag(c, afterHandler);
 		}
 	});
+	// A read answers in time, also with a slow or missing database.
+	app.use("/api/*", readDeadline());
 	app.use("/api/*", sessionMiddleware);
 	app.use("/api/*", csrf);
 	// 16+: a signed-in player who has not confirmed their age reaches only the

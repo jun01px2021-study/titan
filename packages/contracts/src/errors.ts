@@ -110,6 +110,8 @@ export const COMMON_ERROR_CODES = [
 	"OUTCOME_UNKNOWN",
 	"TRANSACTION_CONFLICT",
 	"DATABASE_UNAVAILABLE",
+	/** A read that took longer than `READ_LIMIT_MS` (./read-limits). */
+	"READ_TIMEOUT",
 	"INSUFFICIENT_FUNDS",
 	"INTERNAL_ERROR",
 	/** Unparsable JSON request body. */
