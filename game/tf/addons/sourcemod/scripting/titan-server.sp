@@ -35,6 +35,7 @@
 // botstuck.sp sends a bot that is wedged on a normal map back to its spawn (#2301).
 // navmarker.sp keeps the route searches of TF2's bots and CBaseNPC apart, else a server can freeze for good (#2465).
 // freezes.sp logs each frame of 100 ms or more while people play (#2505).
+// mapslots.sp keeps the "force melee" zones of maps from closing menus (#2585).
 // voicechat.sp switches voice chat between players (#1919).
 // voicelines.sp precaches a listed voice line when it first plays (#1579).
 //
@@ -55,6 +56,7 @@
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
+#include <entitylump>
 #include <tf2>
 #include <tf2_stocks>
 #include <ripext>
@@ -130,6 +132,8 @@
 #include "titan-server/botstuck-pure.sp"
 #include "titan-server/botstuck.sp"
 #include "titan-server/navmarker.sp"
+#include "titan-server/mapslots-pure.sp"
+#include "titan-server/mapslots.sp"
 #include "titan-server/freezes-pure.sp"
 #include "titan-server/freezes.sp"
 #include "titan-server/afkvotes.sp"
@@ -241,6 +245,12 @@ public void OnLibraryRemoved(const char[] name)
 	{
 		g_bApi = false;
 	}
+}
+
+/** Before the map's entities exist. */
+public void OnMapInit(const char[] mapName)
+{
+	MapSlots_OnMapInit(mapName);
 }
 
 public void OnMapStart()
