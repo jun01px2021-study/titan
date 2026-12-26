@@ -2,9 +2,9 @@
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
 use reqwest::header::{HeaderMap, CACHE_CONTROL, PRAGMA, RANGE};
@@ -18,7 +18,11 @@ use crate::api;
 use crate::error::{AppError, AppResult};
 use crate::fsutil;
 
-pub const MAX_ATTEMPTS: u32 = 5;
+/// Tries while the server answers, but wrongly. A lost connection has
+/// [`LOST_LIMIT`] instead.
+const MAX_ATTEMPTS: u32 = 5;
+/// How long a download waits for a lost connection to come back (#2478).
+const LOST_LIMIT: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 180 });
 /// A checksum mismatch is retried once, bypassing caches; a second mismatch
 /// means the server (or a CDN in front of it) serves different bytes.
 pub const MAX_CHECKSUM_ATTEMPTS: u32 = 2;
@@ -35,6 +39,8 @@ pub struct Counters {
     /// falls, and `.part` files of an earlier run don't count.
     fetched: AtomicU64,
     pub files: AtomicU64,
+    /// A download lost its connection since the ticker last looked.
+    lost: AtomicBool,
     /// The data centre that sent the latest file.
     served_from: Mutex<Option<String>>,
 }
@@ -79,6 +85,11 @@ impl Counters {
         self.fetched.load(Ordering::Relaxed)
     }
 
+    /// Whether a download lost its connection since the last call.
+    pub fn take_lost(&self) -> bool {
+        self.lost.swap(false, Ordering::Relaxed)
+    }
+
     /// Notes where an answer came from. One that doesn't say changes nothing.
     fn note_served(&self, headers: &HeaderMap) {
         let Some(code) = data_centre(headers) else { return };
@@ -100,6 +111,60 @@ pub fn backoff(attempt: u32, salt: u64) -> Duration {
         .min(MAX_BACKOFF_MS);
     let jitter = (salt.wrapping_mul(2_654_435_761) >> 7) % (exp / 4 + 1);
     Duration::from_millis(exp + jitter)
+}
+
+/// No answer, or one that was cut off halfway.
+fn is_lost(error: &AppError) -> bool {
+    match error {
+        AppError::Http(e) if e.is_decode() => true,
+        AppError::Io(e) => e.kind() == std::io::ErrorKind::UnexpectedEof,
+        _ => error.is_unreachable(),
+    }
+}
+
+/// Whether and when a failed download goes on. A connection that drops for a
+/// minute doesn't end an install of an hour, and neither do many short drops:
+/// every byte that still arrives starts the count again.
+#[derive(Default)]
+pub struct Patience {
+    /// Tries since the last new byte, for the wait between them.
+    tries: u32,
+    /// Wrong answers since the last new byte.
+    faults: u32,
+    /// The most bytes there were after a try.
+    best: u64,
+    lost_since: Option<Instant>,
+}
+
+impl Patience {
+    /// How long to wait before the next try, `None` to give up. `have`: the
+    /// bytes on disk after the one that failed.
+    pub fn again(&mut self, error: &AppError, have: u64, salt: u64) -> Option<Duration> {
+        if !error.is_retryable() {
+            return None;
+        }
+        if have > self.best {
+            *self = Self { best: have, ..Self::default() };
+        }
+        self.tries += 1;
+        if is_lost(error) {
+            if self.lost_since.get_or_insert_with(Instant::now).elapsed() >= LOST_LIMIT {
+                return None;
+            }
+        } else {
+            self.lost_since = None;
+            self.faults += 1;
+            if self.faults >= MAX_ATTEMPTS {
+                return None;
+            }
+        }
+        Some(backoff(self.tries, salt ^ u64::from(self.tries)))
+    }
+}
+
+/// Bytes of an unfinished download.
+pub async fn size_of(part: &Path) -> u64 {
+    tokio::fs::metadata(part).await.map(|meta| meta.len()).unwrap_or(0)
 }
 
 /// sha256 + size of a file (blocking).
@@ -168,32 +233,37 @@ pub async fn download_file(
     counters: &Counters,
     cancel: &CancellationToken,
 ) -> AppResult<()> {
-    let mut attempt = 0;
+    let mut patience = Patience::default();
     let mut checksum_failures = 0;
     loop {
-        attempt += 1;
         // After a checksum mismatch, ask caches for a fresh copy.
         let fresh = checksum_failures > 0;
-        match try_download(client, file, dest, counters, cancel, fresh).await {
+        let error = match try_download(client, file, dest, counters, cancel, fresh).await {
             Ok(()) => {
                 counters.files.fetch_add(1, Ordering::Relaxed);
                 return Ok(());
             }
-            Err(e @ AppError::Checksum { .. }) if checksum_failures + 1 >= MAX_CHECKSUM_ATTEMPTS => {
-                return Err(if cancel.is_cancelled() { AppError::Cancelled } else { e });
+            Err(e) => e,
+        };
+        if cancel.is_cancelled() {
+            return Err(AppError::Cancelled);
+        }
+        if matches!(error, AppError::Checksum { .. }) {
+            checksum_failures += 1;
+            if checksum_failures >= MAX_CHECKSUM_ATTEMPTS {
+                return Err(error);
             }
-            Err(e) if e.is_retryable() && attempt < MAX_ATTEMPTS && !cancel.is_cancelled() => {
-                if matches!(e, AppError::Checksum { .. }) {
-                    checksum_failures += 1;
-                }
-                let delay = backoff(attempt, file.size ^ u64::from(attempt));
-                log::warn!("{} failed (attempt {attempt}/{MAX_ATTEMPTS}): {e}; retrying in {delay:?}", file.path);
-                tokio::select! {
-                    () = tokio::time::sleep(delay) => {}
-                    () = cancel.cancelled() => return Err(AppError::Cancelled),
-                }
-            }
-            Err(e) => return Err(if cancel.is_cancelled() { AppError::Cancelled } else { e }),
+        }
+        if is_lost(&error) {
+            counters.lost.store(true, Ordering::Relaxed);
+        }
+        let Some(delay) = patience.again(&error, size_of(&part_path(dest)).await, file.size) else {
+            return Err(error);
+        };
+        log::warn!("{}: {error}; again in {delay:?}", file.path);
+        tokio::select! {
+            () = tokio::time::sleep(delay) => {}
+            () = cancel.cancelled() => return Err(AppError::Cancelled),
         }
     }
 }
@@ -278,7 +348,14 @@ async fn try_download(
                     }
                 };
                 let Some(chunk) = chunk else { break };
-                let chunk = chunk?;
+                let chunk = match chunk {
+                    Ok(chunk) => chunk,
+                    Err(e) => {
+                        // What arrived is kept for the next try.
+                        out.flush().await?;
+                        return Err(e.into());
+                    }
+                };
                 written += chunk.len() as u64;
                 if written > file.size {
                     drop(out);

@@ -326,6 +326,22 @@ export function groupMessages(items: readonly ChatMessage[]): MessageGroup[] {
 	return groups;
 }
 
+/** Whether two groups show the same: a message object never changes. */
+export const sameGroup = (a: MessageGroup, b: MessageGroup): boolean =>
+	a.own === b.own &&
+	a.sameAuthorAbove === b.sameAuthorAbove &&
+	a.items.length === b.items.length &&
+	a.items.every((item, i) => item === b.items[i]);
+
+/** `known` with the emotes of `more`; the same object when none is new. */
+export const withEmotes = (
+	known: Record<string, string>,
+	more: Record<string, string>
+): Record<string, string> =>
+	Object.entries(more).every(([name, url]) => known[name] === url)
+		? known
+		: { ...known, ...more };
+
 export function bubblePosition(index: number, count: number): BubblePosition {
 	if (count <= 1) {
 		return "single";

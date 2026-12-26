@@ -136,6 +136,9 @@ impl AppState {
             .connect_timeout(Duration::from_secs(15))
             .read_timeout(Duration::from_secs(60))
             .redirect(download_redirect_policy())
+            // Files as they are: a range of a compressed one is no use for
+            // going on with a download (#2480).
+            .no_gzip()
             .build()?;
         Ok(Self {
             offline: Offline::new(&settings_path),

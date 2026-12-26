@@ -345,3 +345,27 @@ async fn back_to_tf2s_own_deletes_only_titans_folder() {
     );
     assert!(player.in_use().await[0].mine.is_none());
 }
+
+#[test]
+fn a_part_of_a_download_stays_for_the_next_try() {
+    let staging = tempfile::tempdir().expect("tempdir");
+    let at = |name: &str| staging.path().join(name);
+    for name in ["1.part", "1.archive", "2.part", "2.archive", "old.wav"] {
+        std::fs::write(at(name), "x").expect("write");
+    }
+    std::fs::create_dir(at("unpacked")).expect("mkdir");
+    let file = ModFile {
+        id: 1,
+        name: "sound.zip".into(),
+        size: 1,
+        added: 1,
+        downloads: 0,
+        md5: String::new(),
+        clean: true,
+    };
+    install::tidy(staging.path(), &[file]).expect("tidy");
+    assert!(at("1.part").exists() && at("1.archive").exists());
+    for name in ["2.part", "2.archive", "old.wav", "unpacked"] {
+        assert!(!at(name).exists(), "{name}");
+    }
+}

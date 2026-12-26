@@ -9,14 +9,15 @@
 //!
 //! HUDs are left out on both sides: players change those files.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::hash_map::{Entry, HashMap};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
 use tauri::{AppHandle, Manager};
 
 use super::download::hash_file_blocking;
-use super::manifest::{join_safe, pack_dir_name, ManifestFile};
+use super::manifest::{join_safe, pack_dir_name, LocalFile, ManifestFile};
 use super::{job_key, local_packs, mods};
 use crate::error::AppResult;
 use crate::state::AppState;
@@ -45,17 +46,22 @@ pub(super) async fn installed_files(tf2: &Tf2Install, skip: Option<&str>) -> Vec
             continue;
         }
         let root = if disabled { tf2.disabled_dir() } else { tf2.custom_dir.clone() };
-        let dir = root.join(pack_dir_name(&local.key));
-        out.extend(local.files.into_iter().filter_map(|file| {
-            Some(InstalledFile {
-                pack: local.key.clone(),
-                path: join_safe(&dir, &file.path).ok()?,
-                size: file.size,
-                sha256: file.sha256,
-            })
-        }));
+        out.extend(files_in(&local.key, &root.join(pack_dir_name(&local.key)), &local.files));
     }
     out
+}
+
+/// `files` of `pack`, which is installed in `dir`.
+pub(super) fn files_in(pack: &str, dir: &Path, files: &[LocalFile]) -> Vec<InstalledFile> {
+    let place = |file: &LocalFile| {
+        Some(InstalledFile {
+            pack: pack.to_owned(),
+            path: join_safe(dir, &file.path).ok()?,
+            size: file.size,
+            sha256: file.sha256.clone(),
+        })
+    };
+    files.iter().filter_map(place).collect()
 }
 
 /// `files` with the place each one has in `dir`.
@@ -76,6 +82,30 @@ pub(super) fn take(pending: &mut Vec<ManifestFile>, installed: &[InstalledFile])
         None => true,
     });
     found
+}
+
+/// Takes the files out of `pending` that have the same contents as another
+/// file of the same pack, `files`, each with the path of that one (#2479): one
+/// of them is downloaded, the others are made from it.
+pub(super) fn twins(files: &[ManifestFile], pending: &mut Vec<ManifestFile>) -> Vec<(ManifestFile, String)> {
+    let waiting: HashSet<&str> = pending.iter().map(|file| file.path.as_str()).collect();
+    let mut first: HashMap<(String, u64), String> = files
+        .iter()
+        .filter(|file| !waiting.contains(file.path.as_str()))
+        .map(|file| ((file.sha256.clone(), file.size), file.path.clone()))
+        .collect();
+    let mut out = Vec::new();
+    pending.retain(|file| match first.entry((file.sha256.clone(), file.size)) {
+        Entry::Occupied(same) => {
+            out.push((file.clone(), same.get().clone()));
+            false
+        }
+        Entry::Vacant(place) => {
+            place.insert(file.path.clone());
+            true
+        }
+    });
+    out
 }
 
 /// Pairs of files with the same contents in two packs: the one to keep, and

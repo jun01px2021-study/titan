@@ -8,6 +8,7 @@
 // WebView2 when the window rests (src-tauri/src/rest.rs). Focus comes from the
 // window, TF2 running from Steam's note (game-run.ts).
 import { calmer } from "@hype/site/lib/calm-poll";
+import type { QueryClient } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
@@ -123,6 +124,22 @@ const POLLED = [
 ];
 
 /**
+ * Back in front: asks the polled queries again, and what live hints marked old
+ * meanwhile (live.ts). Each one once, whatever named it.
+ */
+export function catchUp(client: QueryClient): Promise<void> {
+	for (const queryKey of POLLED) {
+		client
+			.invalidateQueries({ queryKey, refetchType: "none" })
+			.catch(() => undefined);
+	}
+	return client.refetchQueries(
+		{ predicate: (query) => query.state.isInvalidated, type: "active" },
+		{ cancelRefetch: false }
+	);
+}
+
+/**
  * Mount once at the app root: marks the page quiet (index.css stops every
  * animation) and, back in front, asks the polled queries again.
  */
@@ -136,9 +153,7 @@ export function useQuietPage() {
 			activity !== "active"
 		);
 		if (activity === "active" && was.current !== "active") {
-			for (const queryKey of POLLED) {
-				client.invalidateQueries({ queryKey }).catch(() => undefined);
-			}
+			catchUp(client).catch(() => undefined);
 		}
 		was.current = activity;
 	}, [activity, client]);

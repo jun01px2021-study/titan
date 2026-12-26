@@ -20,6 +20,7 @@ import {
 	raidServers,
 } from "../lib/live-events";
 import { modeArt, serverArt } from "../lib/map-art";
+import { CARD_COVER, TILE_COVER } from "../lib/map-cover";
 import { useCommand, useLiveEvents, useServers } from "../lib/queries";
 import { connectTarget, serverName } from "../lib/servers";
 import { openSitePage } from "../lib/site-pages";
@@ -348,7 +349,7 @@ function RaidCard({
 }) {
 	const best = bestServer(servers, favorites);
 	const shown = best ?? servers[0] ?? null;
-	const thumb = shown ? serverArt(shown) : null;
+	const thumb = shown ? serverArt(shown, TILE_COVER) : null;
 	const under = shown ? modeArt(shown) : null;
 	const tall = beside && Boolean(thumb ?? under);
 	const bonus = raid.multiplier ? ` ${raid.multiplier}X` : "";
@@ -357,7 +358,7 @@ function RaidCard({
 			{tall ? (
 				<Thumb
 					className="@min-[40rem]:mb-3 @min-[40rem]:grid hidden h-auto min-h-24 w-full flex-1"
-					src={thumb}
+					src={shown ? serverArt(shown, CARD_COVER) : null}
 					under={under}
 				/>
 			) : null}

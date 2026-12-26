@@ -16,9 +16,11 @@ import {
 	messageParts,
 	originText,
 	presenceText,
+	sameGroup,
 	unseen,
 	unseenMaps,
 	uuidV4,
+	withEmotes,
 } from "./chat";
 
 const HAPPY = "https://media.titan.tf/emotes/happy.webp";
@@ -338,5 +340,32 @@ describe("chat helpers", () => {
 			"marker",
 			"e:named",
 		]);
+	});
+});
+
+describe("what is drawn again", () => {
+	const at = "2026-01-01T10:00:00.000Z";
+	const a = msg("a", "1", at);
+	const b = msg("b", "2", at);
+
+	test("a new message changes its own group only", () => {
+		const before = groupMessages([a, b]);
+		const after = groupMessages([a, b, msg("c", "2", at)]);
+		const same = before.map((group, i) => {
+			const next = after[i];
+			return next !== undefined && sameGroup(group, next);
+		});
+		expect(after).toHaveLength(2);
+		expect(same).toEqual([true, false]);
+	});
+
+	test("emotes that are known keep the same object", () => {
+		const known = { happy: HAPPY };
+		expect(withEmotes(known, { happy: HAPPY })).toBe(known);
+		expect(withEmotes(known, {})).toBe(known);
+		expect(withEmotes(known, { sad: HAPPY })).toEqual({
+			happy: HAPPY,
+			sad: HAPPY,
+		});
 	});
 });

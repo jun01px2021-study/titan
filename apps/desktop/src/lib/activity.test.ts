@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 
-import { activityOf, pollEvery } from "./activity";
+import { activityOf, catchUp, pollEvery } from "./activity";
+import { keys } from "./keys";
 
 describe("activityOf", () => {
 	test("hidden wins over everything", () => {
@@ -45,5 +47,51 @@ describe("pollEvery", () => {
 
 	test("hidden stops polling", () => {
 		expect(pollEvery("hidden", 2000, 15_000)).toBe(false);
+	});
+});
+
+describe("catchUp", () => {
+	/** A query on screen that counts how often it is asked. */
+	async function shown(client: QueryClient, queryKey: readonly string[]) {
+		const asked = { times: 0 };
+		const observer = new QueryObserver(client, {
+			queryFn: () => {
+				asked.times += 1;
+				return asked.times;
+			},
+			queryKey,
+			staleTime: Number.POSITIVE_INFINITY,
+		});
+		const stop = observer.subscribe(() => undefined);
+		await client.refetchQueries({ queryKey }, { cancelRefetch: false });
+		return { asked, stop };
+	}
+
+	test("asks what was polled or marked old once, and nothing else", async () => {
+		const client = new QueryClient();
+		const servers = await shown(client, keys.servers);
+		const account = await shown(client, keys.account);
+		const info = await shown(client, keys.info);
+		const before = [servers, account, info].map(({ asked }) => asked.times);
+
+		// Hints behind TF2: two for the account, one for the servers.
+		await Promise.all(
+			[keys.account, keys.servers, keys.account].map((queryKey) =>
+				client.invalidateQueries({ queryKey, refetchType: "none" })
+			)
+		);
+		expect(account.asked.times).toBe(before[1]);
+
+		await catchUp(client);
+		expect(
+			[servers, account, info].map(
+				({ asked }, i) => asked.times - (before[i] ?? 0)
+			)
+		).toEqual([1, 1, 0]);
+
+		for (const { stop } of [servers, account, info]) {
+			stop();
+		}
+		client.clear();
 	});
 });

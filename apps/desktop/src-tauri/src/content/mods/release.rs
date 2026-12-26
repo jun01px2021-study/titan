@@ -21,7 +21,8 @@ const ASSET: &str = "mysthud.zip";
 const ASSET_PREFIX: &str = "https://github.com/titantf/mysthud/releases/download/";
 const MAX_ASSET: u64 = 200 * 1024 * 1024;
 const MAX_JSON: u64 = 1024 * 1024;
-const TIMEOUT: Duration = Duration::from_secs(6);
+/// The Downloads page waits for this, so GitHub gets a moment and no more (#2475).
+const TIMEOUT: Duration = Duration::from_secs(3);
 const FRESH: Duration = Duration::from_secs(60 * 60);
 /// How long a failed lookup is remembered.
 const RETRY: Duration = Duration::from_secs(120);
@@ -76,7 +77,7 @@ async fn fetch(state: &AppState) -> AppResult<Offer> {
         .ok_or_else(|| AppError::invalid("mysthud's newest version has no download the launcher can use."))
 }
 
-/// The newest release; `None` when GitHub can't be reached.
+/// The newest release, or the last one known while GitHub can't be reached.
 pub async fn latest(state: &AppState) -> Option<Offer> {
     let mut slot = state.mod_release.lock().await;
     if let Some((at, found)) = slot.as_ref() {
@@ -102,6 +103,8 @@ pub async fn latest(state: &AppState) -> Option<Offer> {
             None
         }
     };
+    // No answer doesn't take back a version that is already known.
+    let found = found.or_else(|| slot.take().and_then(|(_, before)| before));
     *slot = Some((Instant::now(), found.clone()));
     found
 }

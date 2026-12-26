@@ -12,13 +12,16 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 
+use super::listing::list_titan_packs_in;
 use super::manifest::{PackStatus, PackTarget};
 use super::queue::{push_first, skip_updates, Item, Queue};
-use super::{job_key, list_content_packs_in, local_packs, mods, PackView};
+use super::{job_key, local_packs, mods, PackView};
+use crate::offline::Reach;
 use crate::state::AppState;
 
 /// The page waits 30 seconds for a click on Play or Join (`time-limit.ts`).
-const LOOK_LIMIT: Duration = Duration::from_secs(8);
+/// The player waits too, and the list is one small answer (#2475).
+const LOOK_LIMIT: Duration = Duration::from_secs(4);
 const TICK: Duration = Duration::from_millis(300);
 /// A skipped update gets this long to let go of its files.
 const LET_GO: Duration = Duration::from_secs(5);
@@ -70,7 +73,7 @@ async fn outdated(app: &AppHandle, state: &AppState) -> Vec<Updating> {
     if !on || local_packs(&tf2).await.iter().all(|(_, disabled)| *disabled) {
         return Vec::new();
     }
-    match list_content_packs_in(state).await {
+    match list_titan_packs_in(state).await {
         Ok(list) if list.offline_reason.is_none() => list
             .packs
             .into_iter()
@@ -109,7 +112,8 @@ pub async fn queue_outdated(app: &AppHandle, state: &AppState) -> Vec<Updating> 
 }
 
 /// Waits until each of `packs` is updated, failed or stopped; false when a
-/// newer click took over.
+/// newer click took over. Updates wait for a lost connection to come back
+/// (#2478), the player doesn't: they stop.
 pub async fn wait(app: &AppHandle, click: u32, mut packs: Vec<Updating>, newest: fn() -> u32) -> bool {
     let start = Instant::now();
     loop {
@@ -121,6 +125,23 @@ pub async fn wait(app: &AppHandle, click: u32, mut packs: Vec<Updating>, newest:
             log::info!("#{click}: the updates took {} s", start.elapsed().as_secs());
             return true;
         }
+        let state = app.state::<AppState>();
+        if state.offline.now().state == Reach::Offline {
+            log::info!("#{click}: no connection, {} updates wait until TF2 has closed", packs.len());
+            stop(app, &state, packs).await;
+            return show(click, &[], newest);
+        }
+        tokio::time::sleep(TICK).await;
+    }
+}
+
+/// Stops the updates of `packs`; they come back once TF2 has closed.
+async fn stop(app: &AppHandle, state: &AppState, packs: Vec<Updating>) {
+    let keys: Vec<String> = packs.into_iter().map(|pack| pack.key).collect();
+    let Some(key) = skip_updates(app, &keys) else { return };
+    let start = Instant::now();
+    while app.state::<Queue>().has(&key) && start.elapsed() < LET_GO {
+        state.cancel_job(&job_key(&key));
         tokio::time::sleep(TICK).await;
     }
 }
@@ -130,14 +151,7 @@ pub async fn wait(app: &AppHandle, click: u32, mut packs: Vec<Updating>, newest:
 pub async fn skip(app: &AppHandle, state: &AppState) -> bool {
     let Some((click, packs)) = board().take() else { return false };
     log::info!("#{click}: the player skips {} updates", packs.len());
-    let keys: Vec<String> = packs.into_iter().map(|pack| pack.key).collect();
-    if let Some(key) = skip_updates(app, &keys) {
-        let start = Instant::now();
-        while app.state::<Queue>().has(&key) && start.elapsed() < LET_GO {
-            state.cancel_job(&job_key(&key));
-            tokio::time::sleep(TICK).await;
-        }
-    }
+    stop(app, state, packs).await;
     true
 }
 

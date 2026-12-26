@@ -83,6 +83,8 @@ enum Mode {
     IgnoreRange,
     /// Sends headers + the first `n` bytes, then stalls.
     Stall(usize),
+    /// Every connection drops after `n` more bytes.
+    Drops(usize),
 }
 
 struct Served {
@@ -133,6 +135,12 @@ async fn serve(body: &'static [u8], mode: Mode) -> Served {
                     let (status, part) = if start > 0 { ("206 Partial Content", &body[start..]) } else { ("200 OK", body) };
                     let mut out = head(status, part.len());
                     out.extend_from_slice(part);
+                    let _ = socket.write_all(&out).await;
+                }
+                Mode::Drops(n) => {
+                    let status = if start > 0 { "206 Partial Content" } else { "200 OK" };
+                    let mut out = head(status, body.len() - start);
+                    out.extend_from_slice(&body[start..body.len().min(start + n)]);
                     let _ = socket.write_all(&out).await;
                 }
                 Mode::IgnoreRange => {
@@ -195,6 +203,41 @@ async fn downloads_with_retry_and_resume() {
     assert_eq!(counters.bytes.load(Ordering::Relaxed), BODY.len() as u64);
     assert_eq!(counters.fetched(), BODY.len() as u64 - 10, "speed excludes resumed bytes");
     assert_eq!(counters.files.load(Ordering::Relaxed), 1);
+}
+
+#[tokio::test]
+async fn a_connection_that_keeps_dropping_gets_there() {
+    let server = serve(BODY, Mode::Drops(5)).await;
+    let dir = tempfile::tempdir().expect("tempdir");
+    let dest = dir.path().join("materials/file.bin");
+    let counters = Counters::default();
+    let file = manifest_file(server.url.clone(), BODY);
+    download_file(&reqwest::Client::new(), &file, &dest, &counters, &CancellationToken::new())
+        .await
+        .expect("download");
+    assert_eq!(std::fs::read(&dest).expect("read"), BODY);
+    assert_eq!(server.hits.load(Ordering::SeqCst), 8, "five new bytes each time");
+    assert_eq!(counters.fetched(), BODY.len() as u64, "nothing was downloaded twice");
+    assert!(counters.take_lost() && !counters.take_lost());
+}
+
+#[test]
+fn a_wrong_answer_is_not_a_lost_connection() {
+    let api = |status: u16| AppError::Api { status, code: "X".into(), message: String::new() };
+    let mut patience = Patience::default();
+    for _ in 1..MAX_ATTEMPTS {
+        assert!(patience.again(&api(500), 10, 0).is_some());
+    }
+    assert!(patience.again(&api(500), 10, 0).is_none(), "the last of {MAX_ATTEMPTS} tries");
+    assert!(patience.again(&api(500), 11, 0).is_some(), "a new byte starts the count again");
+    assert!(patience.again(&api(404), 12, 0).is_none());
+
+    let mut patience = Patience::default();
+    for _ in 0..4 * MAX_ATTEMPTS {
+        assert!(patience.again(&api(503), 10, 0).is_some(), "only the time counts");
+    }
+    patience.lost_since = Instant::now().checked_sub(LOST_LIMIT);
+    assert!(patience.lost_since.is_none() || patience.again(&api(503), 10, 0).is_none());
 }
 
 #[tokio::test]

@@ -66,6 +66,31 @@ async fn a_file_in_two_packs_is_downloaded_and_stored_once() {
     assert!(player.install("maps-ctf").await.expect("check").up_to_date);
 }
 
+const RED: (&str, &str) = ("models/robot_red.vvd", "robot");
+const BLUE: (&str, &str) = ("models/robot_blue.vvd", "robot");
+const GOLD: (&str, &str) = ("models/robot_gold.vvd", "robot");
+
+#[tokio::test]
+async fn a_file_that_is_in_a_pack_twice_is_downloaded_once() {
+    let site = Site::start().await;
+    let player = Player::new(&site);
+    site.publish_as(&[("mode-mvm", "1", &[RED, BLUE, ARCTIC])], "tf");
+    let report = player.install("mode-mvm").await.expect("install");
+    assert_eq!(site.downloads(), 2);
+    assert_eq!((report.downloaded_files, report.downloaded_bytes, report.reused_files), (2, 11, 1));
+    for path in [RED.0, BLUE.0] {
+        assert_eq!(read(&player, &format!("custom/titan-mode-mvm/{path}")), "robot");
+    }
+
+    // Another name for a file that is here already needs no download.
+    site.publish_as(&[("mode-mvm", "2", &[GOLD, ARCTIC])], "tf");
+    let report = player.install("mode-mvm").await.expect("update");
+    assert_eq!((site.downloads(), report.reused_files, report.removed_files), (2, 2, 2));
+    assert_eq!(read(&player, "custom/titan-mode-mvm/models/robot_gold.vvd"), "robot");
+    assert!(!player.has("custom/titan-mode-mvm/models/robot_red.vvd"));
+    assert!(player.install("mode-mvm").await.expect("check").up_to_date);
+}
+
 #[tokio::test]
 async fn a_shared_file_that_was_changed_is_downloaded() {
     let site = Site::start().await;

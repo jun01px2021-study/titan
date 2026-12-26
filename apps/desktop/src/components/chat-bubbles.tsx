@@ -12,7 +12,7 @@ import { RoleMarks } from "@hype/site/components/social/role-mark";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "cn";
 import { Trash2Icon } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
+import { type CSSProperties, memo, useEffect, useState } from "react";
 
 import type { BubblePosition, MessageGroup, Part } from "../lib/chat";
 import {
@@ -20,6 +20,7 @@ import {
 	messageParts,
 	originText,
 	presenceText,
+	sameGroup,
 } from "../lib/chat";
 import type { FailedMessage } from "../lib/chat-store";
 import { chatMenuItems } from "../lib/element-menus";
@@ -211,27 +212,38 @@ function GroupPicture({ author }: { author: ChatAuthor }) {
 	);
 }
 
+interface BubblesProps {
+	canModerate: boolean;
+	emotes: Record<string, string>;
+	group: MessageGroup;
+	onDelete: (id: string) => void;
+	showServer: boolean;
+}
+
+/** The groups are made anew with each message, so they are compared inside. */
+const sameBubbles = (a: BubblesProps, b: BubblesProps) =>
+	a.canModerate === b.canModerate &&
+	a.emotes === b.emotes &&
+	a.onDelete === b.onDelete &&
+	a.showServer === b.showServer &&
+	sameGroup(a.group, b.group);
+
 /**
  * One author's run of messages as the website's bubbles: the player's own on
  * the right in the brand fill, others on the left in a quiet fill with their
  * avatar beside the last bubble and their name, level and role above the
  * first. The time of the last message sits under the group. Staff see a
  * delete button beside each bubble on hover. Right-click a bubble for Copy
- * text, View profile (others) and Delete (staff).
+ * text, View profile (others) and Delete (staff). A new message draws its own
+ * group again, not the whole thread (#2484).
  */
-export function MessageBubbles({
+function GroupBubbles({
 	canModerate,
 	emotes,
 	group,
 	onDelete,
 	showServer,
-}: {
-	canModerate: boolean;
-	emotes: Record<string, string>;
-	group: MessageGroup;
-	onDelete: (id: string) => void;
-	showServer: boolean;
-}) {
+}: BubblesProps) {
 	const { author, items, own } = group;
 	const menuFor = useContextMenu();
 	const zone = useTimeZone();
@@ -313,6 +325,8 @@ export function MessageBubbles({
 		</li>
 	);
 }
+
+export const MessageBubbles = memo(GroupBubbles, sameBubbles);
 
 export function FailedBubble({
 	failed,

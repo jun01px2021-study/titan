@@ -206,6 +206,9 @@ async fn run_install<R: Runtime>(
         }
     };
     let mut plan = manifest::plan(&manifest, &local_files);
+    // Unchanged files come from the current install.
+    let source = donor.map_or(&target, |d| &d.dir).clone();
+    let own = shared::files_in(key, &source, &local_files);
     if cancel.is_cancelled() {
         return Err(AppError::Cancelled);
     }
@@ -244,16 +247,20 @@ async fn run_install<R: Runtime>(
     tokio::fs::create_dir_all(&paths.staging).await?;
     let mut pending = not_staged(app, key, &plan.download, &paths.staging, cancel).await?;
 
-    // Unchanged files come from the current install, and files another
-    // installed pack has come from there (not in a clean copy).
-    let source = donor.map_or(&target, |d| &d.dir);
-    let mut reuse = shared::in_dir(&plan.keep, source)?;
+    // Files that only got another name, or that another installed pack has,
+    // come from there (not in a clean copy).
+    let mut reuse = shared::in_dir(&plan.keep, &source)?;
     let mut copied = plan.keep_bytes();
     if mode != InstallMode::Fresh {
-        let found = shared::take(&mut pending, &shared::installed_files(&tf2, Some(key)).await);
+        let mut places = shared::installed_files(&tf2, Some(key)).await;
+        places.extend(own);
+        let found = shared::take(&mut pending, &places);
         copied = found.iter().map(|(f, _)| f.size).fold(copied, u64::saturating_add);
         reuse.extend(found);
     }
+    // A file that is in the pack twice is downloaded once.
+    let twins = shared::twins(&manifest.files, &mut pending);
+    copied = twins.iter().map(|(f, _)| f.size).fold(copied, u64::saturating_add);
 
     // Disk space: pending downloads, plus the reused files when they have
     // to be copied (no hard links on exFAT / FAT32), plus a margin.
@@ -272,12 +279,24 @@ async fn run_install<R: Runtime>(
     // Stage the reused files and re-hash them: the recorded state is not
     // trusted, anything that doesn't match is fetched.
     let refetch = stage_reused(app, key, &reuse, &paths.staging, cancel).await?;
-    let reused_files = (reuse.len() - refetch.len()) as u64;
+    let mut reused_files = (reuse.len() - refetch.len()) as u64;
     pending.extend(refetch);
+    fetch::download_pending(app, state, key, &pending, &paths.staging, cancel).await?;
+
+    if !twins.is_empty() {
+        let twins = twins
+            .into_iter()
+            .map(|(file, same)| Ok((file, join_safe(&paths.staging, &same)?)))
+            .collect::<AppResult<Vec<_>>>()?;
+        let refetch = stage_reused(app, key, &twins, &paths.staging, cancel).await?;
+        reused_files += (twins.len() - refetch.len()) as u64;
+        if !refetch.is_empty() {
+            fetch::download_pending(app, state, key, &refetch, &paths.staging, cancel).await?;
+            pending.extend(refetch);
+        }
+    }
     let bytes_total: u64 = pending.iter().map(|f| f.size).fold(0, u64::saturating_add);
     let files_total = pending.len() as u64;
-
-    fetch::download_pending(app, state, key, &pending, &paths.staging, cancel).await?;
 
     // Final layout check: every manifest file present with the right size
     // (contents were hashed while downloading / staging).

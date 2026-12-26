@@ -25,7 +25,7 @@ import {
 	Trash2Icon,
 	TriangleAlertIcon,
 } from "lucide-react";
-import { useDeferredValue, useId, useState } from "react";
+import { memo, useDeferredValue, useId, useState } from "react";
 
 import { customMenuItems } from "../lib/element-menus";
 import { fileCount } from "../lib/files-tree";
@@ -44,7 +44,7 @@ import {
 	rowId,
 	toggleRow,
 	updateRow,
-	useInstallsView,
+	useOpenRow,
 } from "../lib/installs-view";
 import { useModInstall, useModUpdates } from "../lib/mod-install";
 import { goTo } from "../lib/nav-history";
@@ -311,10 +311,10 @@ function useModActions({ enabled, source }: CustomEntry) {
 const NUMBER_CELL =
 	"py-2 pr-3 text-right font-mono text-muted-foreground text-xs tabular-nums";
 
-export function InstallationRow({ entry }: { entry: CustomEntry }) {
+function EntryRow({ entry }: { entry: CustomEntry }) {
 	const { enabled, name } = entry;
 	const id = rowId(entry);
-	const row = useInstallsView().rows.get(id);
+	const row = useOpenRow(id);
 	const filesId = useId();
 	const toggle = useCommand("set_custom_entry_enabled", INVALIDATE);
 	const open = useCommand("open_custom_folder");
@@ -430,3 +430,6 @@ export function InstallationRow({ entry }: { entry: CustomEntry }) {
 		</>
 	);
 }
+
+/** Drawn again only when its entry changed: the list can have hundreds. */
+export const InstallationRow = memo(EntryRow);

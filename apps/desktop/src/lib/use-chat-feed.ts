@@ -23,6 +23,7 @@ import {
 	POLL_MS,
 	unseen,
 	unseenMaps,
+	withEmotes,
 } from "./chat";
 import type { StreamStatus } from "./chat-stream";
 import { listenToChannel } from "./chat-transport";
@@ -109,7 +110,7 @@ export function useChatFeed(channel: string) {
 			for (const item of fresh) {
 				cursor.current.after = laterId(cursor.current.after, item.id);
 			}
-			setEmotes((prev) => ({ ...prev, ...newEmotes }));
+			setEmotes((prev) => withEmotes(prev, newEmotes));
 			setItems((prev) => [...prev, ...fresh].sort(byId));
 			const theirs = fresh.find((m) => !m.mine);
 			if (theirs && away()) {
@@ -234,7 +235,7 @@ export function useChatFeed(channel: string) {
 			const data = await call("chat_messages", { before, channel });
 			cursor.current.before = data.cursor.before ?? before;
 			const older = unseen(data.items, seen.current);
-			setEmotes((prev) => ({ ...prev, ...data.emotes }));
+			setEmotes((prev) => withEmotes(prev, data.emotes));
 			setItems((prev) => [...older, ...prev]);
 			// Old lines: they say nothing about who is here now.
 			showEvents(data.events);
@@ -254,7 +255,7 @@ export function useChatFeed(channel: string) {
 	 */
 	const appendOwn = useCallback(
 		(item: ChatMessage, newEmotes: Record<string, string>) => {
-			setEmotes((prev) => ({ ...prev, ...newEmotes }));
+			setEmotes((prev) => withEmotes(prev, newEmotes));
 			if (!seen.current.has(item.id)) {
 				seen.current.add(item.id);
 				setItems((prev) => [...prev, item].sort(byId));

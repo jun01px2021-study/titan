@@ -19,6 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { useEffect, useSyncExternalStore } from "react";
 
+import { activityNow } from "./activity";
 import { noteBanned } from "./ban";
 import { liveTargetKey, liveTopics } from "./live-topics";
 import {
@@ -120,8 +121,13 @@ export function useLiveUpdates() {
 		const tellSite = () => siteLiveStatus(liveConnection.getStatus());
 		const unfollow = liveConnection.subscribe(tellSite);
 		refresh = (keys) => {
+			// Behind TF2 or hidden nobody reads the answer (#2481): what a hint
+			// names is only marked old, and read once back in front (activity.ts).
+			const refetchType = activityNow() === "active" ? "active" : "none";
 			for (const queryKey of keys) {
-				client.invalidateQueries({ queryKey }).catch(() => undefined);
+				client
+					.invalidateQueries({ queryKey, refetchType })
+					.catch(() => undefined);
 			}
 		};
 		followVisibility();

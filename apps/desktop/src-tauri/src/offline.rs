@@ -114,8 +114,14 @@ impl Offline {
             _ => !self.is_online(),
         };
         if odd {
-            self.suspect.notify_one();
+            self.suspect();
         }
+    }
+
+    /// Has the watcher check now: something else than an answer from titan.tf
+    /// says that the state changed, such as a download that was cut off.
+    pub fn suspect(&self) {
+        self.suspect.notify_one();
     }
 
     /// The file an answer is saved in. `cookie` ties account data to the

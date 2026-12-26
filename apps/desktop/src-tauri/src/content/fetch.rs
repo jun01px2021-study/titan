@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Instant;
 
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 use tokio_util::sync::CancellationToken;
 
 use super::download::Counters;
@@ -39,6 +39,13 @@ pub async fn download_pending<R: Runtime>(
         tauri::async_runtime::spawn(async move {
             let mut meter = Meter::new(tf2_running);
             loop {
+                // The page says that the connection is gone, and Play stops
+                // waiting for this pack, as soon as titan.tf doesn't answer either.
+                if counters.take_lost() {
+                    if let Some(state) = app.try_state::<AppState>().filter(|state| state.offline.is_online()) {
+                        state.offline.suspect();
+                    }
+                }
                 // What this run downloaded (resumed `.part` bytes excluded).
                 let bytes_per_sec = meter.sample(Instant::now(), counters.fetched());
                 emit(

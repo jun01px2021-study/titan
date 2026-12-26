@@ -37,6 +37,7 @@ import { banOf } from "./lib/ban";
 import { useBanWatch } from "./lib/ban-watch";
 import { useConnectionWatch } from "./lib/connection";
 import { useFavoritesListener } from "./lib/favorites";
+import { useFolderLists } from "./lib/folder-lists";
 import { useGameRunWatch } from "./lib/game-run";
 import { useLiveUpdates } from "./lib/live";
 import { pushPage, startHistory } from "./lib/nav-history";
@@ -153,6 +154,7 @@ export function App() {
 	useConnectionWatch();
 	useGameRunWatch();
 	useQuietPage();
+	useFolderLists();
 	useNavLayoutSync();
 	useNoticePage();
 	useTwoStepWatch();

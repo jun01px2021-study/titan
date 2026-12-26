@@ -3,7 +3,7 @@ import { Input } from "@hype/ui/components/input";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
 import { FolderOpenIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useDeferredValue, useMemo } from "react";
 import type { BranchedMenuSection } from "../components/branched-menu";
 import { BranchedMenu } from "../components/branched-menu";
 import { BackupBar } from "../components/custom-backup-bar";
@@ -33,12 +33,14 @@ export function CustomPage() {
 	const open = useCommand("open_custom_folder");
 	const { filter, query } = useInstallsView();
 	const { data } = custom;
+	// The box shows each letter at once; a long list follows (#2484).
+	const wanted = useDeferredValue(query);
 	// The folder could not be listed (TF2 missing, permissions): nothing to act on.
 	const unavailable = Boolean(custom.error) && !data;
 
 	const entries = useMemo(
-		() => filterEntries(data?.entries ?? [], filter, query),
-		[data, filter, query]
+		() => filterEntries(data?.entries ?? [], filter, wanted),
+		[data, filter, wanted]
 	);
 
 	// One branch per entry that ships the file. Entries come sorted the way TF2

@@ -89,3 +89,7 @@ const subscribe = (notify: () => void) => {
 
 export const useInstallsView = () =>
 	useSyncExternalStore(subscribe, installsView);
+
+/** One row, so a letter in the search doesn't draw every row again (#2484). */
+export const useOpenRow = (id: string) =>
+	useSyncExternalStore(subscribe, () => view.rows.get(id));

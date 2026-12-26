@@ -42,6 +42,8 @@ const CALLBACK_URL: &str = "titan-desktop://auth";
 const EXCHANGE_PATH: &str = "/auth/steam/desktop/exchange";
 /// How long a started sign-in accepts its callback.
 const SIGN_IN_TTL: Duration = Duration::from_secs(10 * 60);
+/// How long titan.tf gets to turn the code into a session (#2473).
+const EXCHANGE_LIMIT: Duration = Duration::from_secs(20);
 
 pub const EVENT_AUTH_CHANGED: &str = "auth://changed";
 pub const EVENT_AUTH_ERROR: &str = "auth://error";
@@ -199,10 +201,27 @@ fn rebind_moved(session: &Session) -> Option<Session> {
     Some(Session { origin, cookie: session.cookie.clone() })
 }
 
-/// True when the stored session belongs to the configured site.
-pub(crate) async fn has_session_for_site(state: &AppState) -> bool {
+/// The session, when it belongs to the configured site.
+async fn session_for_site(state: &AppState) -> Option<Session> {
     let origin = state.settings.read().await.site_origin();
-    state.session.read().await.as_ref().is_some_and(|s| s.origin == origin)
+    state.session.read().await.clone().filter(|session| session.origin == origin)
+}
+
+pub(crate) async fn has_session_for_site(state: &AppState) -> bool {
+    session_for_site(state).await.is_some()
+}
+
+/// Ends `session` on titan.tf in the background (best effort), `auto`: with its
+/// Auto idle. Nothing on this PC waits for it (#2474).
+fn revoke(app: &AppHandle, session: Session, auto: bool) {
+    let http = app.state::<AppState>().http.clone();
+    tauri::async_runtime::spawn(async move {
+        for path in auto.then_some(crate::idle::auto::STOP).into_iter().chain(["/auth/sign-out"]) {
+            if let Err(e) = api::post_as(&http, &session, path).await {
+                log::warn!("sign-out: titan.tf didn't take {path}: {e}");
+            }
+        }
+    });
 }
 
 /// Exchanges the one-time code (+ PKCE verifier) for the session cookie.
@@ -211,6 +230,7 @@ async fn exchange_code(state: &AppState, pending: &PendingSignIn, code: &str) ->
     let response = state
         .http
         .post(url)
+        .timeout(EXCHANGE_LIMIT)
         .header("origin", DEEP_LINK_ORIGIN)
         .json(&serde_json::json!({ "code": code, "codeVerifier": pending.verifier }))
         .send()
@@ -241,12 +261,7 @@ async fn complete_sign_in(app: &AppHandle, pending: PendingSignIn, code: String)
             return;
         }
     };
-    // Revoke the session being replaced (best effort).
-    if has_session_for_site(&state).await {
-        if let Err(e) = api::post_json(&state, "/auth/sign-out", &serde_json::json!({})).await {
-            log::debug!("could not revoke the previous session: {e}");
-        }
-    }
+    let replaced = session_for_site(&state).await;
     let stored = match serde_json::to_string(&session) {
         Ok(json) => store::set(json).await,
         Err(e) => Err(e.into()),
@@ -256,6 +271,9 @@ async fn complete_sign_in(app: &AppHandle, pending: PendingSignIn, code: String)
             *state.session.write().await = Some(session);
             state.offline.forget_account().await;
             log::info!("signed in");
+            if let Some(replaced) = replaced {
+                revoke(app, replaced, false);
+            }
             let _ = app.emit(EVENT_AUTH_CHANGED, true);
             crate::favorite_sync::spawn(app, true);
             crate::account_settings::spawn(app, true);
@@ -468,14 +486,13 @@ pub(crate) async fn forget_session(app: &AppHandle, state: &AppState) -> AppResu
 
 #[tauri::command]
 pub async fn sign_out(app: AppHandle, state: State<'_, AppState>) -> AppResult<()> {
-    if has_session_for_site(&state).await {
-        crate::idle::auto::leave(&state).await;
-        // Best effort: revoke server-side, always forget locally.
-        if let Err(e) = api::post_json(&state, "/auth/sign-out", &serde_json::json!({})).await {
-            log::warn!("server sign-out failed: {e}");
-        }
+    let session = session_for_site(&state).await;
+    let auto = session.is_some() && crate::idle::auto::leave();
+    let forgotten = forget_session(&app, &state).await;
+    if let Some(session) = session {
+        revoke(&app, session, auto);
     }
-    forget_session(&app, &state).await
+    forgotten
 }
 
 #[cfg(test)]

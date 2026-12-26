@@ -152,18 +152,21 @@ fn archive_name(file: &ModFile) -> String {
     format!("{}.archive", file.id)
 }
 
-/// Empties the staging folder except for finished downloads of `files`.
-fn tidy(staging: &Path, files: &[ModFile]) -> AppResult<()> {
+/// Whether `name` holds a download of `file`, finished or not: the next try
+/// goes on with half a file (#2476).
+fn is_download(name: &str, file: &ModFile) -> bool {
+    name.starts_with(&archive_name(file)) || name == format!("{}.part", file.id)
+}
+
+/// Empties the staging folder except for downloads of `files`.
+pub(super) fn tidy(staging: &Path, files: &[ModFile]) -> AppResult<()> {
     std::fs::create_dir_all(staging)?;
     for entry in std::fs::read_dir(staging)? {
         let entry = entry?;
         let name = entry.file_name().to_string_lossy().into_owned();
         if entry.file_type()?.is_dir() {
             fsutil::remove_dir_if_exists(&entry.path())?;
-        } else if !files
-            .iter()
-            .any(|file| name.starts_with(&archive_name(file)))
-        {
+        } else if !files.iter().any(|file| is_download(&name, file)) {
             fsutil::remove_file(&entry.path())?;
         }
     }

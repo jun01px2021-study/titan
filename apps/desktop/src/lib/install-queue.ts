@@ -97,6 +97,7 @@ export function useInstallQueue() {
 		(outcome: QueueOutcome) => {
 			tellOutcome(outcome);
 			client.invalidateQueries({ queryKey: keys.content });
+			client.invalidateQueries({ queryKey: keys.custom });
 		},
 		[client]
 	);

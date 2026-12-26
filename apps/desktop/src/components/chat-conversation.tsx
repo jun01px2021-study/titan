@@ -12,7 +12,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ArrowDownIcon, ArrowLeftIcon, LoaderCircleIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { toast } from "sonner";
 
 import { accountRole } from "../lib/account-role";
@@ -248,13 +255,16 @@ export function Conversation({
 	};
 
 	const { remove } = feed;
-	const deleteMessage = (id: string) => {
-		deleteChat(id)
-			.then(() => remove(id))
-			.catch((error: unknown) =>
-				toast.error(`Couldn't delete the message. ${errorMessage(error)}`)
-			);
-	};
+	const deleteMessage = useCallback(
+		(id: string) => {
+			deleteChat(id)
+				.then(() => remove(id))
+				.catch((error: unknown) =>
+					toast.error(`Couldn't delete the message. ${errorMessage(error)}`)
+				);
+		},
+		[remove]
+	);
 
 	let body: ReactNode;
 	if (feed.open.isError && !feed.ready) {

@@ -15,7 +15,7 @@ use url::Url;
 
 use super::api::{changed, down};
 use super::parse::ModFile;
-use crate::content::download::{backoff, MAX_ATTEMPTS, MAX_CHECKSUM_ATTEMPTS};
+use crate::content::download::{size_of, Patience, MAX_CHECKSUM_ATTEMPTS};
 use crate::content::TICK;
 use crate::error::{AppError, AppResult};
 use crate::fsutil;
@@ -63,9 +63,9 @@ pub async fn fetch(
     progress: Progress<'_>,
     cancel: &CancellationToken,
 ) -> AppResult<()> {
-    let (mut attempt, mut mismatches) = (0, 0);
+    let mut patience = Patience::default();
+    let mut mismatches = 0;
     loop {
-        attempt += 1;
         let error = match attempt_once(client, url, file, dest, progress, cancel).await {
             Ok(()) => return Ok(()),
             Err(e) => e,
@@ -76,11 +76,12 @@ pub async fn fetch(
         if matches!(error, AppError::Checksum { .. }) {
             mismatches += 1;
         }
-        if !error.is_retryable() || attempt >= MAX_ATTEMPTS || mismatches >= MAX_CHECKSUM_ATTEMPTS {
+        let have = size_of(&dest.with_extension("part")).await;
+        let delay = patience.again(&error, have, file.size).filter(|_| mismatches < MAX_CHECKSUM_ATTEMPTS);
+        let Some(delay) = delay else {
             // "GameBanana can't be reached", not the name of one of its servers.
             return Err(if matches!(error, AppError::Http(_)) { down(error) } else { error });
-        }
-        let delay = backoff(attempt, file.size ^ u64::from(attempt));
+        };
         log::warn!("gamebanana: file {}: {error}; again in {delay:?}", file.id);
         tokio::select! {
             () = tokio::time::sleep(delay) => {}

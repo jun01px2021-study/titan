@@ -2,7 +2,7 @@
 //!
 //! The app checks shortly after start and then every few hours. A new
 //! version downloads in the background (minisign verified) and waits in
-//! memory; the UI then shows a small "Restart to update" prompt. Restart
+//! memory, and on disk for the next start (`saved`); the UI then shows a small "Restart to update" prompt. Restart
 //! runs the installer with no window where that needs no elevation (see
 //! `install_kind`) and opens the new version.
 //!
@@ -18,6 +18,7 @@
 pub mod install_kind;
 pub mod portable;
 mod report;
+mod saved;
 mod trouble;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -167,12 +168,17 @@ async fn check_and_download<R: Runtime>(app: &AppHandle<R>) -> Phase {
     let update = match checked {
         Ok(Some(update)) => update,
         Ok(None) => {
+            saved::clear(app).await;
             set_phase(app, Phase::UpToDate);
             return Phase::UpToDate;
         }
         Err(message) => return fail(app, "check", message),
     };
     let version = update.version.clone();
+    if let Some(bytes) = saved::load(app, &update).await {
+        log::info!("update {version} was downloaded before");
+        return ready(app, update, bytes);
+    }
     log::info!("update {version} found; downloading in the background");
     set_phase(app, downloading(&version, 0, None));
     let mut downloaded = 0u64;
@@ -200,16 +206,21 @@ async fn check_and_download<R: Runtime>(app: &AppHandle<R>) -> Phase {
     match result {
         Ok(bytes) => {
             log::info!("update {version} downloaded and verified ({} bytes)", bytes.len());
-            let notes = update.body.clone();
-            if let Ok(mut ready) = slot.ready.lock() {
-                *ready = Some(Ready { update, bytes });
-            }
-            let phase = Phase::Ready { version, notes };
-            set_phase(app, phase.clone());
-            phase
+            saved::save(app, &version, &bytes).await;
+            ready(app, update, bytes)
         }
         Err(e) => fail(app, download_step(&e), e.to_string()),
     }
+}
+
+/// The update waits for the restart.
+fn ready<R: Runtime>(app: &AppHandle<R>, update: Update, bytes: Vec<u8>) -> Phase {
+    let phase = Phase::Ready { version: update.version.clone(), notes: update.body.clone() };
+    if let Ok(mut ready) = app.state::<UpdaterSlot>().ready.lock() {
+        *ready = Some(Ready { update, bytes });
+    }
+    set_phase(app, phase.clone());
+    phase
 }
 
 fn downloading(version: &str, downloaded: u64, total: Option<u64>) -> Phase {

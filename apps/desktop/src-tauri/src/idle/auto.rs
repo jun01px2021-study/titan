@@ -33,7 +33,7 @@ use crate::{api, join, ping, play};
 pub const PICK: &str = "auto";
 
 const NEXT: &str = "/servers/auto-seed/next";
-const STOP: &str = "/servers/auto-seed/stop";
+pub const STOP: &str = "/servers/auto-seed/stop";
 
 /// `AUTO_SEED_MIN_ASK_SECONDS`: never asked more often.
 const MIN_ASK: Duration = Duration::from_secs(60);
@@ -133,12 +133,14 @@ pub fn end() {
     }
 }
 
-/// Ends Auto and tells titan.tf before anything else happens (sign-out).
-pub async fn leave(state: &AppState) {
-    if run().take().is_some() {
-        tell_stop(state).await;
+/// Ends Auto at sign-out; true when it ran, so titan.tf has to hear [`STOP`].
+/// Its own task can't say it any more: the session is gone by then.
+pub fn leave() -> bool {
+    let ran = run().take().is_some();
+    if ran {
         WAKE.notify_one();
     }
+    ran
 }
 
 /// The launcher quits. TF2 stays where it is.

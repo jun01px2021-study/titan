@@ -82,8 +82,22 @@ pub(super) async fn local_packs(tf2: &Tf2Install) -> Vec<(LocalPack, bool)> {
 
 pub(super) async fn list_content_packs_in(state: &AppState) -> AppResult<ContentOverview> {
     // mysthud's release is asked for at the same time; `mods::views` uses it.
-    let list = api::get_kept::<PacksResponse>(state, LIST_PATH, api::MAX_JSON_BYTES, Keep::Public);
-    let (listed, _) = tokio::join!(list, mods::release::latest(state));
+    let (mut list, _) = tokio::join!(list_titan_packs_in(state), mods::release::latest(state));
+    if let Ok(list) = &mut list {
+        let mod_locals: Vec<_> = match state.tf2().await {
+            Ok(tf2) => local_packs(&tf2).await.into_iter().filter(|(l, _)| mods::find(&l.key).is_some()).collect(),
+            Err(_) => Vec::new(),
+        };
+        let running = state.running_jobs().into_iter().collect();
+        list.packs.extend(mods::views(state, &mod_locals, &running).await);
+    }
+    list
+}
+
+/// [`list_content_packs_in`] without mods and HUDs, which waits for titan.tf
+/// only: Play and Join need no word from GitHub (#2475).
+pub(super) async fn list_titan_packs_in(state: &AppState) -> AppResult<ContentOverview> {
+    let listed = api::get_kept::<PacksResponse>(state, LIST_PATH, api::MAX_JSON_BYTES, Keep::Public).await;
     // While titan.tf can't be reached: the last known list (#1380).
     let (remote, collections, missing) = match listed {
         Ok(kept) => (kept.value.packs, collections::valid(kept.value.collections), kept.stale),
@@ -96,9 +110,9 @@ pub(super) async fn list_content_packs_in(state: &AppState) -> AppResult<Content
     }
     let offline_reason = missing.map(|e| e.friendly());
     let tf2 = state.tf2().await.ok();
-    let (mod_locals, locals): (Vec<_>, Vec<_>) = match &tf2 {
-        Some(tf2) => local_packs(tf2).await.into_iter().partition(|(l, _)| mods::find(&l.key).is_some()),
-        None => (Vec::new(), Vec::new()),
+    let locals: Vec<_> = match &tf2 {
+        Some(tf2) => local_packs(tf2).await.into_iter().filter(|(l, _)| mods::find(&l.key).is_none()).collect(),
+        None => Vec::new(),
     };
     let running: HashSet<String> = state.running_jobs().into_iter().collect();
 
@@ -142,7 +156,6 @@ pub(super) async fn list_content_packs_in(state: &AppState) -> AppResult<Content
         });
     }
     packs.extend(pictures::unlisted(state, &remote, offline_reason.is_some(), &running).await);
-    packs.extend(mods::views(state, &mod_locals, &running).await);
     let free_space = tf2.as_ref().and_then(|t| available_space(&t.tf_dir).ok());
     Ok(ContentOverview {
         packs,

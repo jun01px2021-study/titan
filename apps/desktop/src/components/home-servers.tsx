@@ -9,6 +9,7 @@ import { formatNumber } from "../lib/format";
 import { fillOf, topServers } from "../lib/home";
 import { type ServerInterest, useServerInterest } from "../lib/interested";
 import { modeArt, serverArt } from "../lib/map-art";
+import { TILE_COVER } from "../lib/map-cover";
 import type { PingValue } from "../lib/pings";
 import { useServerPings } from "../lib/pings";
 import { useCommand, useServers } from "../lib/queries";
@@ -40,7 +41,7 @@ const placeOf = (server: Server) => {
  */
 function MapArt({ server }: { server: Server }) {
 	const [broken, setBroken] = useState<string | null>(null);
-	const first = serverArt(server);
+	const first = serverArt(server, TILE_COVER);
 	const art = first === broken ? modeArt(server) : first;
 	return art ? (
 		<Picture

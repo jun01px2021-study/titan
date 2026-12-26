@@ -4,6 +4,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
 import { pollEvery, useActivity } from "./activity";
+import { FOLDER_LIST_MS, folderChanged } from "./folder-lists";
 import { keys } from "./keys";
 import { useLivePoll } from "./live";
 import { call, errorMessage, onEvent } from "./tauri";
@@ -20,18 +21,21 @@ export const useContent = () =>
 	useQuery({
 		queryFn: () => call("list_content_packs"),
 		queryKey: keys.content,
+		staleTime: FOLDER_LIST_MS,
 	});
 export const useCustom = () =>
 	useQuery({
 		queryFn: () => call("list_custom_entries"),
 		queryKey: keys.custom,
 		retry: false,
+		staleTime: FOLDER_LIST_MS,
 	});
 export const useHuds = () =>
 	useQuery({
 		queryFn: () => call("list_huds"),
 		queryKey: keys.huds,
 		retry: false,
+		staleTime: FOLDER_LIST_MS,
 	});
 /** Out of sight behind TF2 (activity.ts, #1101): these ask this often. */
 const QUIET_POLL_MS = 5 * 60_000;
@@ -219,9 +223,17 @@ export const isActivePhase = (phase: ProgressEvent["phase"] | undefined) =>
 
 /** Mount once at the app root: records `content://progress` events. */
 export function useContentProgressListener() {
-	const record = useCallback((event: ProgressEvent) => {
-		setProgress({ ...progressState, [event.key]: event });
-	}, []);
+	const client = useQueryClient();
+	const record = useCallback(
+		(event: ProgressEvent) => {
+			setProgress({ ...progressState, [event.key]: event });
+			// Also an update that ran by itself, with no command to wait for.
+			if (TERMINAL_PHASES.has(event.phase)) {
+				folderChanged(client);
+			}
+		},
+		[client]
+	);
 	useEvent("content://progress", record);
 	// A page built while packs install (the window back from the tray, #1101)
 	// starts with their last progress; newer events win.

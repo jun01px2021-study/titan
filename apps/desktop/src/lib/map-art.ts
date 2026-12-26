@@ -3,6 +3,7 @@
 // maps database, else the cover of the server's mode, bundled (web-assets.ts).
 import { modeCover, modeOf } from "@hype/site/components/servers/modes";
 
+import { type CARD_COVER, mapCoverArt, type TILE_COVER } from "./map-cover";
 import type { Server } from "./types";
 import { bundledArt } from "./web-assets";
 
@@ -13,9 +14,13 @@ export const modeArt = (
 
 /**
  * A server's picture: its map's from the maps database (`state.mapCover`,
- * sent by the API), else its mode's (`modeArt`), which also stands in while
- * the first cannot load.
+ * sent by the API) as wide as its place needs, else its mode's (`modeArt`),
+ * which also stands in while the first cannot load.
  */
 export const serverArt = (
-	server: Pick<Server, "state" | "tags">
-): string | null => server.state?.mapCover ?? modeArt(server);
+	server: Pick<Server, "state" | "tags">,
+	width: typeof CARD_COVER | typeof TILE_COVER
+): string | null =>
+	server.state?.mapCover
+		? mapCoverArt(server.state.mapCover, width)
+		: modeArt(server);

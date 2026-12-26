@@ -2,15 +2,17 @@
 //! cookie never has to live in the webview. The cookie is only attached to
 //! requests for the origin that issued it.
 
+use std::time::Duration;
+
 use futures_util::StreamExt;
-use reqwest::header::{HeaderValue, ACCEPT, CACHE_CONTROL, COOKIE};
+use reqwest::header::{HeaderValue, ACCEPT, ACCEPT_ENCODING, CACHE_CONTROL, COOKIE};
 use reqwest::{RequestBuilder, Response, StatusCode};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 
 use crate::error::{AppError, AppResult};
 use crate::offline::Keep;
-use crate::state::AppState;
+use crate::state::{AppState, Session};
 
 #[derive(Deserialize)]
 struct ErrorBody {
@@ -126,9 +128,16 @@ pub async fn while_reachable<T>(state: &AppState, read: impl std::future::Future
     answer
 }
 
+/// How long a read may take from start to end (#2473). The client's own limits
+/// count silence, so a server that answers slowly kept a page waiting for
+/// minutes. File lists of packs are megabytes, and get longer.
+const fn read_limit(max_bytes: u64) -> Duration {
+    Duration::from_secs(if max_bytes > MAX_JSON_BYTES { 120 } else { 15 })
+}
+
 /// The body of `GET url`, at most `max_bytes`.
 async fn get_body(state: &AppState, origin: &str, url: String, max_bytes: u64) -> AppResult<Vec<u8>> {
-    let request = authed(state, origin, state.http.get(url)).await;
+    let request = authed(state, origin, state.http.get(url)).await.timeout(read_limit(max_bytes));
     while_reachable(state, async {
         let response = check(request.send().await?).await?;
         read_limited(response, max_bytes).await
@@ -186,6 +195,8 @@ pub async fn open_event_stream(state: &AppState, path: &str, last_event_id: Opti
         .http
         .get(url)
         .header(ACCEPT, "text/event-stream")
+        // Compressed, a hint could wait in a buffer on the way.
+        .header(ACCEPT_ENCODING, "identity")
         .header(CACHE_CONTROL, "no-cache");
     if let Some(id) = last_event_id.and_then(|id| HeaderValue::from_str(id).ok()) {
         request = request.header("last-event-id", id);
@@ -251,6 +262,22 @@ pub async fn post_json(state: &AppState, path: &str, body: &serde_json::Value) -
     Ok(())
 }
 
+/// An empty `POST ${origin}/api${path}` for a session the launcher itself has
+/// forgotten by now: signing out waits for no answer (#2474).
+pub async fn post_as(client: &reqwest::Client, session: &Session, path: &str) -> AppResult<()> {
+    let mut cookie = HeaderValue::from_str(&session.cookie).map_err(|e| AppError::invalid(e.to_string()))?;
+    cookie.set_sensitive(true);
+    let request = client
+        .post(format!("{}/api{path}", session.origin))
+        .timeout(WRITE_TIMEOUT)
+        .header(REQUEST_ID_HEADER, new_request_id())
+        .header("origin", crate::auth::DEEP_LINK_ORIGIN)
+        .header(COOKIE, cookie)
+        .json(&serde_json::json!({}));
+    check(request.send().await?).await?;
+    Ok(())
+}
+
 /// Whole-request deadline for every write (#804). The client's connect and
 /// read timeouts alone let a server that answers slowly, a byte at a time,
 /// keep a write (and the button waiting on it) open for good. Longer than the
@@ -258,7 +285,7 @@ pub async fn post_json(state: &AppState, path: &str, body: &serde_json::Value) -
 /// applied, so every retry is safe twice: it reuses the attempt's idempotency
 /// key (chat lines) or sets a value rather than adding to one (favourites,
 /// settings, layout).
-pub const WRITE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+pub const WRITE_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Header the API's `idempotent()` routes read: a retry with the same key is
 /// answered from the first attempt instead of running twice.
@@ -346,7 +373,9 @@ pub async fn send(
 
 #[cfg(test)]
 mod tests {
-    use super::{error_parts, get_kept, is_idempotency_key, new_idempotency_key, new_request_id, MAX_JSON_BYTES};
+    use super::{
+        error_parts, get_kept, is_idempotency_key, new_idempotency_key, new_request_id, read_limit, MAX_JSON_BYTES,
+    };
     use crate::offline::Keep;
     use crate::settings::Settings;
     use crate::state::AppState;
@@ -392,6 +421,32 @@ mod tests {
         assert_eq!(kept.value, live.value);
         assert!(kept.stale.expect("why").is_unreachable());
         assert!(read("/other").await.is_err_and(|e| e.is_unreachable()), "nothing saved for it");
+    }
+
+    #[test]
+    fn a_slow_read_ends_while_somebody_still_waits() {
+        // The page asks twice before it says so.
+        assert!(read_limit(MAX_JSON_BYTES).as_secs() * 2 <= 30);
+        assert!(read_limit(crate::content::manifest::MAX_MANIFEST_BYTES) > read_limit(MAX_JSON_BYTES));
+    }
+
+    /// A server that answers a byte at a time never goes quiet, so only a limit
+    /// on the whole answer ends it.
+    #[tokio::test]
+    async fn a_trickling_answer_counts_as_unreachable() {
+        use tokio::io::AsyncWriteExt;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
+        let url = format!("http://{}/", listener.local_addr().expect("address"));
+        tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.expect("accept");
+            let _ = socket.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 1000\r\n\r\n").await;
+            while socket.write_all(b" ").await.is_ok() {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        });
+        let request = reqwest::Client::new().get(url).timeout(std::time::Duration::from_millis(300));
+        let answer = super::read_limited(request.send().await.expect("head"), MAX_JSON_BYTES).await;
+        assert!(answer.is_err_and(|e| e.is_unreachable()));
     }
 
     #[test]
