@@ -1,5 +1,10 @@
-// titan-store: the shop's text search (!ss <name>, !buy <name>, !shop <name>):
-// one hit opens the item, several hits a list with only those.
+// titan-store: the shop's text search (!ss <name>, !buy <name>, !shop <name>, or
+// "Search" in the shop and then the name in chat, #2029): one hit opens the item,
+// several hits a list with only those.
+
+/** The player's next chat line is their search. */
+static bool s_bSearchWaits[MAXPLAYERS + 1];
+#define SEARCH_ASK_SECONDS 30
 
 /** The text after a command, without quotes and outer spaces; false when there is none. */
 bool Menus_TypedText(int args, char[] typed, int maxlen)
@@ -109,4 +114,86 @@ static ArrayList Menus_SearchNames(const char[] typed)
 	}
 	delete inside;
 	return hits;
+}
+
+/** "Search" in the shop: take the player's next chat line as the search. */
+void Menus_SearchAsk(int client)
+{
+	if (!LibraryExists("titan-chat")
+		|| !TitanChat_CaptureInput(client, Menus_OnSearchTyped, GetClientUserId(client), float(SEARCH_ASK_SECONDS)))
+	{
+		Menus_ShowMain(client);
+		Titan_PrintToChat(client, "%t", "Shop search help", "\x074BDEFF", "\x07FFFFFF");
+		return;
+	}
+	Menu menu = new Menu(Menus_SearchAskHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
+	Titan_MenuTitle(menu, "%T\n%T", "Shop search title", client, "Shop search ask", client);
+	Store_AddItem(menu, client, "cancel", "Shop search cancel");
+	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "shop search");
+	s_bSearchWaits[client] = menu.Display(client, SEARCH_ASK_SECONDS);
+	if (!s_bSearchWaits[client])
+	{
+		TitanChat_CancelCapture(client);
+	}
+}
+
+/** Stop waiting for the line: the next one is chat again. */
+static void Menus_SearchStop(int client)
+{
+	if (s_bSearchWaits[client])
+	{
+		s_bSearchWaits[client] = false;
+		TitanChat_CancelCapture(client);
+	}
+}
+
+public int Menus_SearchAskHandler(Menu menu, MenuAction action, int client, int param)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Select || (action == MenuAction_Cancel && param == MenuCancel_ExitBack))
+	{
+		Menus_SearchStop(client);
+		if (Store_IsHuman(client))
+		{
+			Menus_ShowMain(client);
+		}
+	}
+	// Closed, or another menu opened. At the timeout titan-chat stops by itself.
+	else if (action == MenuAction_Cancel && param != MenuCancel_Timeout)
+	{
+		Menus_SearchStop(client);
+	}
+	return 0;
+}
+
+public void Menus_OnSearchTyped(int client, const char[] text, any data)
+{
+	if (client < 1 || client > MaxClients || !s_bSearchWaits[client])
+	{
+		return;
+	}
+	s_bSearchWaits[client] = false;
+	if (!Store_IsHuman(client) || GetClientUserId(client) != data)
+	{
+		return;
+	}
+	char line[STORE_SEARCH_LEN];
+	strcopy(line, sizeof(line), text);
+	TrimString(line);
+	if (line[0] == '\0')
+	{
+		Titan_PrintToChat(client, "%t", "Shop search nothing");
+		return;
+	}
+	if (line[0] == '!' || line[0] == '/')
+	{
+		CancelClientMenu(client);
+		Titan_PrintToChat(client, "%t", "Shop search command");
+		return;
+	}
+	Menus_Search(client, line);
 }

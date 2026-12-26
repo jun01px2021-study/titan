@@ -14,7 +14,7 @@
 //
 // Modules (titan-store/*.sp): globals, catalog, categories (Browse Shop, the
 // website shop's list), menus, inspect, purchase, cart (!cart, #1953: cart,
-// cart_menus, cart_pay), use (chest animation +
+// cart_menus, cart_pay), bought ("Open it now" after buying, #2029), use (chest animation +
 // results; also answers titan-items' inventory "Use" button,
 // TitanItems_OnItemUse), web (MOTD hand-offs), natives.
 #pragma semicolon 1
@@ -53,6 +53,7 @@
 #include "titan-store/cart_menus.sp"
 #include "titan-store/cart_pay.sp"
 #include "titan-store/use.sp"
+#include "titan-store/bought.sp"
 #include "titan-store/reveal.sp"
 #include "titan-store/web.sp"
 #include "titan-store/natives.sp"
@@ -80,6 +81,7 @@ public void OnPluginStart()
 	Menus_Init();
 	Cart_Init();
 	Use_Init();
+	LogMessage("titan-store: menu sweep, search by typing, open what you bought, a refused purchase keeps the item open (#2029)");
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	if (g_bApi)
@@ -121,6 +123,7 @@ public void OnClientDisconnect(int client)
 {
 	Globals_ResetClient(client);
 	Use_ResetClient(client);
+	Bought_ResetClient(client);
 	Inspect_ResetClient(client);
 	Cart_ResetClient(client);
 }

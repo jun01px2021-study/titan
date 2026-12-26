@@ -100,6 +100,26 @@
 		"#format"	"{1:s},{2:s}"
 		"en"		"Type {1}/ss <item name>{2} to search for an item in the item shop."
 	}
+	"Shop search title"
+	{
+		"en"		"Search the shop"
+	}
+	"Shop search ask"
+	{
+		"en"		"Type the name of an item in chat."
+	}
+	"Shop search cancel"
+	{
+		"en"		"Cancel"
+	}
+	"Shop search nothing"
+	{
+		"en"		"Nothing was typed, so the search stopped."
+	}
+	"Shop search command"
+	{
+		"en"		"That is a command, so the search stopped. Type it again to use it."
+	}
 	"Shop search empty"
 	{
 		"#format"	"{1:s},{2:s}"
@@ -228,6 +248,10 @@
 	{
 		"en"		"The price of this item changed. Please check it again."
 	}
+	"Buy reading price"
+	{
+		"en"		"Reading the new price"
+	}
 	"Buy sold out"
 	{
 		"en"		"This item is sold out. You were not charged."
@@ -253,6 +277,28 @@
 	{
 		"#format"	"{1:s},{2:d}"
 		"en"		"New Items: {1} (x{2})"
+	}
+	"Bought title one"
+	{
+		"#format"	"{1:s}"
+		"en"		"You bought {1}"
+	}
+	"Bought title many"
+	{
+		"#format"	"{1:s},{2:d}"
+		"en"		"You bought {2}x {1}"
+	}
+	"Bought open"
+	{
+		"en"		"Open it now"
+	}
+	"Bought open one"
+	{
+		"en"		"Open one now"
+	}
+	"Bought not now"
+	{
+		"en"		"Not now"
 	}
 	"Equip ask"
 	{

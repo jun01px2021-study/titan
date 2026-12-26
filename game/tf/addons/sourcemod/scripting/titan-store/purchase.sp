@@ -87,6 +87,7 @@ void Purchase_Start(int client, const char[] id, int quantity)
 	if (Purchase_InFlight(client))
 	{
 		Titan_PrintToChat(client, "%t", "Buy still running");
+		Purchase_KeepItem(client, false);
 		return;
 	}
 	// The live wallet refuses at once what the server would refuse (INSUFFICIENT_FUNDS).
@@ -99,12 +100,13 @@ void Purchase_Start(int client, const char[] id, int quantity)
 	{
 		Store_Hud(client, 2.0, "Buy no credits");
 		Titan_PrintToChat(client, "%t", "Buy no credits");
-		Menus_Back(client);
+		Purchase_KeepItem(client, false);
 		TitanPerf_Log("buy", "cache", started);
 		return;
 	}
 	if (!Store_RequireOnline(client))
 	{
+		Purchase_KeepItem(client, false);
 		return;
 	}
 	JSONObject payload = new JSONObject();
@@ -117,6 +119,7 @@ void Purchase_Start(int client, const char[] id, int quantity)
 	if (!queued)
 	{
 		Titan_PrintToChat(client, "%t", "Not charged offline");
+		Purchase_KeepItem(client, false);
 		return;
 	}
 	g_PendingPurchases.SetValue(eventId, GetClientUserId(client));
@@ -184,10 +187,12 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 		case TitanEvent_Expired:
 		{
 			Titan_PrintToChat(client, "%t", "Not charged timeout");
+			Purchase_KeepItem(client, late);
 		}
 		case TitanEvent_Offline, TitanEvent_Dropped:
 		{
 			Titan_PrintToChat(client, "%t", "Not charged offline");
+			Purchase_KeepItem(client, late);
 		}
 		case TitanEvent_Rejected:
 		{
@@ -195,38 +200,44 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 			{
 				Store_Hud(client, 2.0, "Buy no credits");
 				Titan_PrintToChat(client, "%t", "Buy no credits");
-				Purchase_BackToShop(client, late);
+				Purchase_KeepItem(client, late);
 			}
 			else if (StrEqual(code, "PRICE_CHANGED"))
 			{
 				Titan_PrintToChat(client, "%t", "Buy price changed");
-				Catalog_Sync();
+				Purchase_KeepFresh(client, late);
 			}
 			else if (StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND"))
 			{
 				Titan_PrintToChat(client, "%t", "Item left the shop");
+				Catalog_Sync(true);
+				Purchase_BackToShop(client, late);
 			}
 			else if (StrEqual(code, "SOLD_OUT"))
 			{
 				Titan_PrintToChat(client, "%t", "Buy sold out");
-				Catalog_Sync();
+				Purchase_KeepFresh(client, late);
 			}
 			else if (StrEqual(code, "PLUS_REQUIRED"))
 			{
 				Titan_PrintToChat(client, "%t", "Buy needs plus");
+				Purchase_KeepItem(client, late);
 			}
 			else if (StrEqual(code, "BUDGET_EXCEEDED"))
 			{
 				Titan_PrintToChat(client, "%t", "Buy server limit");
+				Purchase_KeepItem(client, late);
 			}
 			else if (StrEqual(code, "RATE_LIMITED"))
 			{
 				Titan_PrintToChat(client, "%t", "Not charged busy");
+				Purchase_KeepItem(client, late);
 			}
 			else
 			{
 				LogMessage("Purchase %s of %s refused: %s", eventId, steamId64, code);
 				Titan_PrintToChat(client, "%t", "Buy failed");
+				Purchase_KeepItem(client, late);
 			}
 		}
 	}
@@ -241,6 +252,37 @@ static void Purchase_BackToShop(int client, bool late)
 	}
 }
 
+/** Nothing was bought: the item stays open, so the player can try again (#2029). */
+static void Purchase_KeepItem(int client, bool late)
+{
+	if (!late)
+	{
+		Inspect_Show(client, g_sSelected[client], g_bItemFromCart[client]);
+	}
+}
+
+static bool Purchase_IsCatalogFresh(int client)
+{
+	return !g_bCatalogSyncing;
+}
+
+static void Purchase_OpenFresh(int client, any data)
+{
+	Purchase_KeepItem(client, false);
+}
+
+/** The same after the price or the stock changed: read the catalog first, so the panel shows the new one. */
+static void Purchase_KeepFresh(int client, bool late)
+{
+	Catalog_Sync(true);
+	if (!late)
+	{
+		char text[64];
+		FormatEx(text, sizeof(text), "%T", "Buy reading price", client);
+		Titan_LoadingUntil(client, Purchase_IsCatalogFresh, Purchase_OpenFresh, 0, text);
+	}
+}
+
 static void Purchase_Done(int client, JSONObject result, bool late)
 {
 	Store_Hud(client, 2.0, "Items purchased");
@@ -251,19 +293,21 @@ static void Purchase_Done(int client, JSONObject result, bool late)
 		return;
 	}
 	JSONObject item = view_as<JSONObject>(result.Get("item"));
-	char quality[24], name[96], display[160];
+	char quality[24], name[96], func[48], display[160];
 	item.GetString("quality", quality, sizeof(quality));
 	item.GetString("name", name, sizeof(name));
+	item.GetString("function", func, sizeof(func));
 	delete item;
-	Purchase_Announce(client, quality, name, result.HasKey("quantity") ? result.GetInt("quantity") : 1);
-	if (!result.GetBool("equippable"))
+	int quantity = result.HasKey("quantity") ? result.GetInt("quantity") : 1;
+	Purchase_Announce(client, quality, name, quantity);
+	bool equippable = result.GetBool("equippable");
+	if (late && equippable)
 	{
-		Purchase_BackToShop(client, late);
+		Titan_PrintToChat(client, "%t", "Equip by hand");
 		return;
 	}
 	if (late)
 	{
-		Titan_PrintToChat(client, "%t", "Equip by hand");
 		return;
 	}
 	JSONArray ids = view_as<JSONArray>(result.Get("inventoryIds"));
@@ -273,7 +317,11 @@ static void Purchase_Done(int client, JSONObject result, bool late)
 		ids.GetString(0, inventoryId, sizeof(inventoryId));
 	}
 	delete ids;
-	if (inventoryId[0] == '\0')
+	if (inventoryId[0] != '\0' && Bought_Offer(client, inventoryId, func, name, quality, quantity))
+	{
+		return; // a chest, a fragment or a gift card: "Open it now"
+	}
+	if (inventoryId[0] == '\0' || !equippable)
 	{
 		Menus_Back(client);
 		return;
@@ -317,14 +365,11 @@ public int Purchase_EquipHandler(Menu menu, MenuAction action, int client, int p
 	{
 		char inventoryId[32];
 		menu.GetItem(param, inventoryId, sizeof(inventoryId));
-		if (inventoryId[0] == '\0')
-		{
-			Menus_Back(client);
-		}
-		else
+		if (inventoryId[0] != '\0')
 		{
 			Purchase_Equip(client, inventoryId);
 		}
+		Menus_Back(client); // Yes or No: the page of the shop the item was on (#2029)
 	}
 	else if (action == MenuAction_End)
 	{

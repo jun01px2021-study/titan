@@ -27,7 +27,7 @@ void Use_Reveal(int client, JSONObject result, bool late = false)
 		|| StrEqual(kind, "expander"))
 	{
 		Titan_PrintToChat(client, "%s", message);
-		if (g_cvReopenInventory.BoolValue && !late)
+		if (g_cvReopenInventory.BoolValue && !late && !g_bUseFromShop[client])
 		{
 			FakeClientCommandEx(client, "sm_inventory");
 		}

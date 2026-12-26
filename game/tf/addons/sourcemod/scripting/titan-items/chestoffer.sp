@@ -44,7 +44,7 @@ public any Native_CanOfferChest(Handle plugin, int numParams)
 	return ChestOffer_CanOffer(client, name);
 }
 
-/** "Open it now" of the level-up panel: the same as Yes on the question. */
+/** "Open it now" of the level-up panel, or after buying one in the shop: the same as Yes on the question. */
 public any Native_OpenOfferedChest(Handle plugin, int numParams)
 {
 	int client = GetNativeCell(1);
@@ -55,7 +55,7 @@ public any Native_OpenOfferedChest(Handle plugin, int numParams)
 		return false;
 	}
 	strcopy(g_sChestOfferName[client], sizeof(g_sChestOfferName[]), name);
-	g_bChestOfferLevelUp[client] = true;
+	g_bChestOfferLevelUp[client] = numParams < 3 || view_as<bool>(GetNativeCell(3));
 	ChestOffer_Open(client);
 	return true;
 }

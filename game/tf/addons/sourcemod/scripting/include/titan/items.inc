@@ -62,14 +62,16 @@ native void TitanItems_OfferChest(int client, const char[] name, bool levelUp = 
 native bool TitanItems_CanOfferChest(int client, const char[] name);
 
 /**
- * Open the chest of a level-up at once, the same as Yes on the prompt of
- * TitanItems_OfferChest: the 18+ question still comes first where it is due.
+ * Open a chest or supply fragment the player just got at once, the same as Yes
+ * on the prompt of TitanItems_OfferChest: the 18+ question still comes first
+ * where it is due.
  *
  * @param client Receiver (a human).
  * @param name   Item name as granted, e.g. "Rare Chest".
+ * @param levelUp The chest is from a level-up (one log line when it opened).
  * @return       false when the player can't open it on this server.
  */
-native bool TitanItems_OpenOfferedChest(int client, const char[] name);
+native bool TitanItems_OpenOfferedChest(int client, const char[] name, bool levelUp = true);
 
 /**
  * The player pressed "Use" on an inventory item that titan-items does not use

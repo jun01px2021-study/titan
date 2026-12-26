@@ -195,3 +195,56 @@ describe("rebirth, battle pass and shop", () => {
 		expect(reveal).not.toContain('"Success."');
 	});
 });
+
+describe("shop", () => {
+	const purchase = read("titan-store/purchase.sp");
+	const bought = read("titan-store/bought.sp");
+
+	test("Search takes the next chat line, and stops with its menu", () => {
+		const search = read("titan-store/menus_search.sp");
+		expect(fn(read("titan-store/menus.sp"), "Menus_MainHandler")).toContain(
+			"Menus_SearchAsk(client);"
+		);
+		expect(fn(search, "Menus_SearchAsk")).toContain(
+			"TitanChat_CaptureInput(client, Menus_OnSearchTyped"
+		);
+		expect(fn(search, "Menus_SearchStop")).toContain(
+			"TitanChat_CancelCapture(client);"
+		);
+		expect(fn(search, "Menus_OnSearchTyped")).toContain(
+			"Menus_Search(client, line);"
+		);
+	});
+
+	test("a refused purchase keeps the item open, never after a late answer", () => {
+		expect(fn(purchase, "Purchase_KeepItem")).toMatch(
+			/if \(!late\)\s*\{\s*Inspect_Show\(client, g_sSelected\[client\], g_bItemFromCart\[client\]\);/u
+		);
+		const start = fn(purchase, "Purchase_Start");
+		expect(start.split("Purchase_KeepItem(client, false);").length - 1).toBe(4);
+		expect(start).not.toContain("Menus_Back(client);");
+	});
+
+	test("what was bought opens only after a press", () => {
+		expect(fn(purchase, "Purchase_Done")).toContain("Bought_Offer(client,");
+		expect(fn(bought, "Bought_Offer")).not.toContain("Bought_Open(");
+		expect(fn(bought, "Bought_Handler")).toContain(
+			'!StrEqual(info, "open") || !Bought_Open(client)'
+		);
+		expect(fn(bought, "Bought_Offer")).toContain(
+			"!Bought_CanOpenChest(client, name)"
+		);
+	});
+
+	test("a chest from the shop is not logged as one from a level-up", () => {
+		expect(fn(bought, "Bought_Open")).toContain(
+			"TitanItems_OpenOfferedChest(client, s_Bought[client].name, false)"
+		);
+	});
+
+	test("after the equip question the shop is back on its page", () => {
+		expect(fn(purchase, "Purchase_EquipHandler")).toMatch(
+			/Purchase_Equip\(client, inventoryId\);\s*\}\s*Menus_Back\(client\);/u
+		);
+	});
+});

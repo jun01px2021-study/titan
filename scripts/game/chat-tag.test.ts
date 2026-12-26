@@ -54,7 +54,7 @@ const PLAIN: [file: string, text: string][] = [
 // Command answers and errors: "[SM]" or "[Titan]" in the old plugins.
 const TAGGED: [file: string, text: string][] = [
 	["titan-economy/wallet.sp", "Wallet Balance: "],
-	["titan-store/menus.sp", '"Shop search help"'],
+	["titan-store/menus_search.sp", '"Shop search help"'],
 	["titan-admin/plus.sp", "Your Titan Plus subscription will end on"],
 ];
 const CALL = /\b(?<name>[A-Z]\w*(?:Print|Reply)\w*|(?:Print|Reply)\w*)\(/gu;

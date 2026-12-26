@@ -113,8 +113,7 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 		}
 		else if (StrEqual(key, "Search"))
 		{
-			Menus_ShowMain(client);
-			Titan_PrintToChat(client, "%t", "Shop search help", "\x074BDEFF", "\x07FFFFFF");
+			Menus_SearchAsk(client);
 		}
 		else
 		{

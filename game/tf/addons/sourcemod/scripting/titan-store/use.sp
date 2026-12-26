@@ -48,6 +48,7 @@ char g_sUseQuality[MAXPLAYERS + 1][24];
 int g_iUseCountdown[MAXPLAYERS + 1];   // 3..1 while animating, 0 when done
 JSONObject g_UseResult[MAXPLAYERS + 1]; // applied result waiting for the animation
 Handle g_hUseTimer[MAXPLAYERS + 1];
+bool g_bUseFromShop[MAXPLAYERS + 1];   // used right after buying it: the shop stays open, not the inventory (#2029)
 
 void Use_Init()
 {
@@ -245,6 +246,7 @@ bool Use_Start(int client, const char[] inventoryId, const char[] fn, const char
 		return false;
 	}
 	g_flLastUse[client] = GetEngineTime();
+	g_bUseFromShop[client] = false;
 	strcopy(g_sUseEvent[client], sizeof(g_sUseEvent[]), eventId);
 	strcopy(g_sUseFunction[client], sizeof(g_sUseFunction[]), fn);
 	strcopy(g_sUseName[client], sizeof(g_sUseName[]), name);

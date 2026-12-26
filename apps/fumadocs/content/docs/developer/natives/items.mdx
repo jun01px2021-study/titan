@@ -106,16 +106,17 @@ bool canOfferChest = TitanItems_CanOfferChest(client, "Rare Chest");
 
 ### `TitanItems_OpenOfferedChest`
 
-Open the chest of a level-up at once, the same as Yes on the prompt of TitanItems\_OfferChest: the 18+ question still comes first where it is due.
+Open a chest or supply fragment the player just got at once, the same as Yes on the prompt of TitanItems\_OfferChest: the 18+ question still comes first where it is due.
 
 ```c
-native bool TitanItems_OpenOfferedChest(int client, const char[] name);
+native bool TitanItems_OpenOfferedChest(int client, const char[] name, bool levelUp = true);
 ```
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `client` | `int` | Receiver (a human). |
 | `name` | `const char[]` | Item name as granted, e.g. "Rare Chest". |
+| `levelUp` | `bool` | The chest is from a level-up (one log line when it opened). |
 
 Returns `bool`: false when the player can't open it on this server.
 
