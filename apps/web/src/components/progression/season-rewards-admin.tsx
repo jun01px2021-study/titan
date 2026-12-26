@@ -14,9 +14,7 @@ import {
 import { Badge } from "@hype/ui/components/badge";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -25,6 +23,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { SeasonRewardWords } from "@/components/seasons/reward-words";
 import { api } from "@/lib/api-client";
@@ -86,44 +85,47 @@ function PayoutRows({
 	preview: boolean;
 	rows: SeasonPayoutRow[];
 }) {
+	const rewardLabel = preview ? "Reward if it ended now" : "Reward";
 	return (
-		<Table>
+		<StackTable stack="xl">
 			<TableHeader>
 				<TableRow>
 					<TableHead className="w-16">Place</TableHead>
 					<TableHead>Player</TableHead>
-					<TableHead>{preview ? "Reward if it ended now" : "Reward"}</TableHead>
+					<TableHead>{rewardLabel}</TableHead>
 					{preview ? null : <TableHead className="w-40">When</TableHead>}
 				</TableRow>
 			</TableHeader>
 			<TableBody>
 				{rows.map((r) => (
 					<TableRow key={`${r.rank}-${r.player.steamId}`}>
-						<TableCell className="font-mono">{placeText(r.rank)}</TableCell>
-						<TableCell>
+						<StackCell className="font-mono" label="Place">
+							{placeText(r.rank)}
+						</StackCell>
+						<StackCell lead>
 							<Link
 								className="font-medium hover:underline"
 								href={`/u/${r.player.steamId}` as Route}
 							>
 								{r.player.name}
 							</Link>
-						</TableCell>
-						<TableCell className="whitespace-normal">
+						</StackCell>
+						<StackCell className="whitespace-normal" label={rewardLabel}>
 							{r.status === "paid" && r.reward ? (
 								<SeasonRewardWords reward={r.reward} />
 							) : (
 								<Badge variant="outline">{skipText(r, preview)}</Badge>
 							)}
-						</TableCell>
+						</StackCell>
 						{preview ? null : (
-							<TableCell className="text-muted-foreground">
+							<StackCell className="text-muted-foreground" label="When">
 								{formatDateTime(r.at)}
-							</TableCell>
+							</StackCell>
 						)}
 					</TableRow>
 				))}
 			</TableBody>
-		</Table>
+		</StackTable>
 	);
 }
 
