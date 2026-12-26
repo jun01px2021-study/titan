@@ -156,7 +156,7 @@ export function PostSide({
 			aria-label={label}
 			className={cn(
 				"min-w-0 flex-1 space-y-2 rounded-lg p-3",
-				tone === "has" ? "bg-tint" : "bg-brand/10"
+				tone === "has" ? "bg-tint md:pr-6" : "bg-brand/10 md:pl-6"
 			)}
 		>
 			{/* The section carries the name for screen readers; this is its visible label. */}

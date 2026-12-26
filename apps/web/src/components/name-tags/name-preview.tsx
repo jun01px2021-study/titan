@@ -112,7 +112,7 @@ export function NamePreview({
 								<KillFeedLine
 									name={scoreboardName(tags, self.name)}
 									team={team}
-									victim="Sawmill Sam"
+									victim="Sam"
 								/>
 							</div>
 						)}

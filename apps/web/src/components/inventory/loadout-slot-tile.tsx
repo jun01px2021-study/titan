@@ -148,7 +148,7 @@ export function SlotTile({
 			)}
 			<span
 				className={cn(
-					"w-full truncate text-center text-[11px]",
+					"line-clamp-2 w-full text-balance break-words text-center text-[11px] leading-tight",
 					isEmptyRandom(slot) ? "text-warning" : "text-muted-foreground"
 				)}
 			>

@@ -62,11 +62,13 @@ function TagText({
 	show,
 	side,
 	tag,
+	tagClassName,
 }: {
 	className?: string;
 	show: TagShow;
 	side: "front" | "back";
 	tag: NameTag;
+	tagClassName?: string;
 }) {
 	return (
 		<span
@@ -74,7 +76,7 @@ function TagText({
 			data-name-tag={side}
 		>
 			{side === "back" ? " " : null}
-			<NameTagText tag={tag} />
+			<NameTagText className={tagClassName} tag={tag} />
 			{side === "front" ? " " : null}
 		</span>
 	);
@@ -82,6 +84,9 @@ function TagText({
 
 /** A tag in a one-line row: never shrinks, keeps the space beside the name. */
 const ROW_TAG = "shrink-0 whitespace-pre";
+
+/** A tag where the name wraps: it moves to the next line whole. */
+const WHOLE_TAG = "inline-block max-w-full";
 
 /**
  * Front tag, name, back tag, in reading order. Drawn by `PlayerName`, the one
@@ -116,11 +121,21 @@ export function TaggedName({
 		return (
 			<>
 				{tags.front ? (
-					<TagText show="always" side="front" tag={tags.front} />
+					<TagText
+						show="always"
+						side="front"
+						tag={tags.front}
+						tagClassName={WHOLE_TAG}
+					/>
 				) : null}
 				{children}
 				{tags.back ? (
-					<TagText show="always" side="back" tag={tags.back} />
+					<TagText
+						show="always"
+						side="back"
+						tag={tags.back}
+						tagClassName={WHOLE_TAG}
+					/>
 				) : null}
 			</>
 		);

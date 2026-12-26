@@ -136,7 +136,7 @@ export function OffersList({ box }: { box: OfferBox }) {
 			<div className="max-w-xl space-y-2">
 				<ListSearch
 					label={t(SEARCH_LABEL[box])}
-					placeholder={t("Search by player name, SteamID or message")}
+					placeholder={t("Player name, SteamID or message")}
 				/>
 				{firstPage ? (
 					<SearchSummary

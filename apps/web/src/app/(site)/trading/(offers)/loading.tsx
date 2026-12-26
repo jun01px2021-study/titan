@@ -16,7 +16,7 @@ export default function TradingLoading() {
 				<ListSearch
 					className="max-w-xl"
 					label="Search received trade offers"
-					placeholder="Search by player name, SteamID or message"
+					placeholder="Player name, SteamID or message"
 				/>
 				<div className="space-y-3">
 					{SAMPLE_OFFERS.map((offer) => (

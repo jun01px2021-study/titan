@@ -4,7 +4,9 @@
 // on what the class wears in this preset. A chunk of its own.
 
 import type { WeaponClass } from "@hype/contracts/weapon-loadout";
+import { cn } from "@hype/ui/lib/utils";
 
+import { TOUCH_ROW } from "@/components/mvm/touch";
 import { FilmIt } from "@/components/tf2/film-it";
 import { hasTaunt } from "@/components/tf2/loadout-kit";
 import type { LoadoutLink } from "@/components/tf2/loadout-link";
@@ -53,7 +55,7 @@ export function LoadoutTools({
 				parts={PARTS}
 			/>
 			<FilmIt
-				className="flex-1 sm:flex-none"
+				className={cn("flex-1 sm:flex-none", TOUCH_ROW)}
 				disabled={Object.keys(kit).length === 0}
 				link={loadout}
 			/>

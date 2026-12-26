@@ -42,6 +42,7 @@ import {
 	toObjectId,
 	unknownUser,
 } from "./common";
+import { offerMessage } from "./trade-message";
 import { inRatingWindow, isRealTrade } from "./trade-rating-rules";
 import { offerTaxPercent } from "./trade-tax";
 
@@ -155,7 +156,7 @@ const toOfferViews = Effect.fnUntraced(function* (
 			).toISOString(),
 			...(o.gift ? { gift: true } : {}),
 			id: String(o._id),
-			message: o.message ?? "",
+			message: offerMessage(o),
 			...(mine
 				? { myRating: { comment: mine.comment ?? "", value: mine.value } }
 				: {}),

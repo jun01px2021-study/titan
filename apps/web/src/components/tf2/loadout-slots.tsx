@@ -282,7 +282,7 @@ function SlotButton({
 						{name}
 					</span>
 					<span
-						className="block truncate font-medium text-sm"
+						className="line-clamp-3 break-words font-medium text-sm leading-tight lg:line-clamp-2"
 						style={standIn ? undefined : nameColor(pick)}
 					>
 						{standIn?.name ?? picked ?? none.name}

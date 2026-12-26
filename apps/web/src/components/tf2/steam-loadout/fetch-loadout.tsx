@@ -12,6 +12,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { TOUCH_ROW } from "@/components/mvm/touch";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
@@ -22,7 +23,7 @@ import { PROBLEMS, type Trouble } from "./equipped-loadout";
 import type { SteamLoadout } from "./use-steam-loadout";
 
 /** As wide as the phone, so nothing beside it squeezes it. */
-const BUTTON = "w-full sm:w-auto";
+const BUTTON = `w-full sm:w-auto ${TOUCH_ROW}`;
 
 interface Words {
 	/** Said once the items are on; null where the message is enough. */

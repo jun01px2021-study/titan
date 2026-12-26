@@ -4,7 +4,9 @@
 // sign-in and back to this very loadout, where it can be saved and worn.
 
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 
+import { TOUCH_ROW } from "@/components/mvm/touch";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
@@ -14,7 +16,7 @@ import { loadoutHref } from "./loadout-payload";
 export function SaveLoadout({ loadout }: { loadout: LoadoutLink }) {
 	return (
 		<Button
-			className="flex-1 sm:flex-none"
+			className={cn("flex-1 sm:flex-none", TOUCH_ROW)}
 			nativeButton={false}
 			render={<a href={steamSignInUrl(loadoutHref(loadout))} />}
 		>

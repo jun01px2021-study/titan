@@ -146,7 +146,7 @@ export function LoadoutSlots({
 					search={{
 						label: "Search slots",
 						onChange: setSearch,
-						placeholder: "Search slot or item name",
+						placeholder: "Slot or item name",
 						value: search,
 					}}
 					shown={shown.length}

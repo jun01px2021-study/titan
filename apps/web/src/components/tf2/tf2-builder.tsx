@@ -19,6 +19,7 @@ import { useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useSheetView } from "@/components/inventory/saved-loadouts/use-sheet-view";
 import { WearButton } from "@/components/inventory/saved-loadouts/wear-button";
+import { TOUCH_ROW } from "@/components/mvm/touch";
 import { SkeletonOf } from "@/components/site/skullet";
 import { LOADOUT_PAGES } from "@/config/loadout-pages";
 import { toast } from "@/lib/toast";
@@ -63,6 +64,9 @@ const LoadoutSheet = dynamic(
 		),
 	{ ssr: false }
 );
+
+/** As tall as Randomize beside it. */
+const ROW_BUTTON = `flex-1 sm:flex-none ${TOUCH_ROW}`;
 
 export function Tf2Builder() {
 	const { loadout, open, reset, setClass, setHeld, setName, setSlot, setTeam } =
@@ -123,7 +127,7 @@ export function Tf2Builder() {
 						<SaveLoadout loadout={loadout} />
 						<Button
 							aria-haspopup="dialog"
-							className="flex-1 sm:flex-none"
+							className={ROW_BUTTON}
 							onClick={() => setView("mine")}
 							variant="secondary"
 						>
@@ -132,7 +136,7 @@ export function Tf2Builder() {
 						</Button>
 						<Button
 							aria-haspopup="dialog"
-							className="flex-1 sm:flex-none"
+							className={ROW_BUTTON}
 							onClick={() => setView("browse")}
 							variant="secondary"
 						>
@@ -148,7 +152,7 @@ export function Tf2Builder() {
 							open={open}
 						/>
 						<Button
-							className="flex-1 sm:flex-none"
+							className={ROW_BUTTON}
 							onClick={() => {
 								rememberLoadout(loadout);
 								giveLink({
@@ -161,9 +165,9 @@ export function Tf2Builder() {
 							<LinkIcon aria-hidden />
 							Copy link
 						</Button>
-						<FilmIt className="flex-1 sm:flex-none" link={loadout} />
+						<FilmIt className={ROW_BUTTON} link={loadout} />
 						<Button
-							className="flex-1 sm:flex-none"
+							className={ROW_BUTTON}
 							disabled={!loadout.kit}
 							onClick={() => {
 								steam.forget();
