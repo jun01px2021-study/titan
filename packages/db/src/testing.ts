@@ -172,8 +172,17 @@ async function indexState(
 	return state;
 }
 
+/**
+ * Throws only after every build has ended: `resetTestDatabase` drops the
+ * database next, and a build still running then fails with
+ * DatabaseDropPending or brings its collection back.
+ */
 async function ensureIndexes(models: readonly IndexedModel[]) {
-	await Promise.all(models.map((m) => m.createIndexes()));
+	const builds = await Promise.allSettled(models.map((m) => m.createIndexes()));
+	const failed = builds.find((b) => b.status === "rejected");
+	if (failed) {
+		throw failed.reason;
+	}
 }
 
 /**

@@ -4,6 +4,7 @@
 // the sweeper that drops only databases of exited processes of this host.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { hostname } from "node:os";
+import { sleep } from "bun";
 
 import { createDb, mongoose } from "./index";
 import { IdempotencyRecordModel } from "./models";
@@ -149,6 +150,32 @@ describe("resetTestDatabase", () => {
 			.listIndexes()
 			.toArray();
 		expect(rebuilt.some((i) => i.sparse === true)).toBe(false);
+	}, 60_000);
+
+	test("drops the database only after every index build has ended", async () => {
+		let calls = 0;
+		let slowBuildEnded = false;
+		let endedBeforeRebuild = false;
+		await resetTestDatabase(mongoose.connection, [
+			{
+				createIndexes: () => {
+					calls += 1;
+					if (calls === 1) {
+						return Promise.reject(new Error("index conflict"));
+					}
+					endedBeforeRebuild = slowBuildEnded;
+					return Promise.resolve();
+				},
+			},
+			{
+				createIndexes: async () => {
+					await sleep(100);
+					slowBuildEnded = true;
+				},
+			},
+		]);
+		expect(calls).toBe(2);
+		expect(endedBeforeRebuild).toBe(true);
 	}, 60_000);
 
 	test("clearTestDatabase keeps the owner marker", async () => {

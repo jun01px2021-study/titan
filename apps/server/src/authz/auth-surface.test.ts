@@ -11,14 +11,19 @@ import {
 } from "../testing/db";
 
 process.env.NODE_ENV = "development";
-process.env.DATABASE_URL =
+const DATABASE_URL =
 	process.env.AUTHZ_AUTH_TEST_DATABASE_URL ?? SERVER_TEST_DB_URL;
+process.env.DATABASE_URL = DATABASE_URL;
 process.env.JOBS_ENABLED = "false";
 process.env.CLIENT_IP_HEADER = "x-real-ip";
 
-const { mongoose, SessionModel, UserModel, ProfileModel } = await import(
-	"@hype/db"
-);
+// The database is ready before the app starts. As "development" the app would
+// connect with background index builds, and Better Auth builds its own equal
+// indexes: on an empty database (this file first in its shard) both met the
+// reset, which then dropped the database under them (DatabaseDropPending).
+const { createDb, mongoose } = await import("@hype/db");
+await createDb({ DATABASE_URL, NODE_ENV: "test" });
+await resetTestDatabase();
 const { createApp } = await import("../app");
 const { auth } = await import("../services");
 const { ENV } = await import("../env.server");
@@ -57,7 +62,6 @@ function authEndpoints() {
 }
 
 const EXTERNAL_RE = /^(https?:)?\/\//i;
-const INDEX_OPTIONS_CONFLICT = 85;
 
 const external = (location: string | null) =>
 	Boolean(
@@ -65,19 +69,6 @@ const external = (location: string | null) =>
 	);
 
 beforeAll(async () => {
-	await resetTestDatabase();
-	// Better Auth's adapter builds its own equal indexes (session_userId_idx,
-	// session_token_uidx) at the same time: one already there under the other
-	// name (IndexOptionsConflict) serves the same queries.
-	await Promise.all(
-		[UserModel, SessionModel, ProfileModel].map((m) =>
-			m.init().catch((error: unknown) => {
-				if ((error as { code?: number }).code !== INDEX_OPTIONS_CONFLICT) {
-					throw error;
-				}
-			})
-		)
-	);
 	userId = (await makeUser(env, "user", "authz-auth")).id;
 }, 60_000);
 
