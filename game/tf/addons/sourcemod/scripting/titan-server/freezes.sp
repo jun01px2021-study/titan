@@ -1,0 +1,164 @@
+// titan-server: a line in the log for each moment the server stood still while people played (titantf/titan#2505).
+//
+// The time between two frames is about 15 ms. While one frame takes 100 ms or more, everybody on the server stands still.
+// Nothing recorded that, so a freeze was only known when a player wrote about it. Each line has what is needed to group
+// them: how long, the map, how far into it, who was on, the entities made in that frame and the event just before.
+// The line at the end of the map has the count, the worst one and the total. A frame that never ends (the watchdog stops
+// the server) leaves no line here.
+
+#include <profiler>
+
+Profiler g_hFreezeClock;      // runs from one frame to the next; GetEngineTime() is too coarse after days of uptime
+bool g_bFreezeClock;          // the clock runs
+float g_flFreezeMapStart;     // GetEngineTime()
+int g_iFreezeCount;           // this map
+int g_iFreezeTotal;           // ms, this map
+int g_iFreezeWorst;           // ms, this map
+int g_iFreezeMade;            // entities made since the last frame
+char g_sFreezeEvent[32];      // the last event that makes the server work
+float g_flFreezeEvent;        // GetEngineTime() of it
+
+void Freezes_Init()
+{
+	g_hFreezeClock = new Profiler();
+	HookEvent("teamplay_round_start", Event_FreezeRound, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_win", Event_FreezeRoundEnd, EventHookMode_PostNoCopy);
+	HookEvent("mvm_begin_wave", Event_FreezeWave, EventHookMode_PostNoCopy);
+	HookEvent("mvm_wave_complete", Event_FreezeWaveEnd, EventHookMode_PostNoCopy);
+	HookEvent("mvm_wave_failed", Event_FreezeWaveLost, EventHookMode_PostNoCopy);
+	g_flFreezeMapStart = GetEngineTime();
+	LogMessage("Freezes: each frame of %d ms or more with players on is logged", FREEZE_MS);
+}
+
+public void Event_FreezeRound(Event event, const char[] name, bool dontBroadcast)
+{
+	Freezes_Note("round start");
+}
+
+public void Event_FreezeRoundEnd(Event event, const char[] name, bool dontBroadcast)
+{
+	Freezes_Note("round end");
+}
+
+public void Event_FreezeWave(Event event, const char[] name, bool dontBroadcast)
+{
+	Freezes_Note("wave start");
+}
+
+public void Event_FreezeWaveEnd(Event event, const char[] name, bool dontBroadcast)
+{
+	Freezes_Note("wave won");
+}
+
+public void Event_FreezeWaveLost(Event event, const char[] name, bool dontBroadcast)
+{
+	Freezes_Note("wave lost");
+}
+
+static void Freezes_Note(const char[] what)
+{
+	strcopy(g_sFreezeEvent, sizeof(g_sFreezeEvent), what);
+	g_flFreezeEvent = GetEngineTime();
+}
+
+void Freezes_OnClientPutInServer(int client)
+{
+	if (!IsFakeClient(client))
+	{
+		Freezes_Note("player joined");
+	}
+}
+
+void Freezes_OnEntityCreated()
+{
+	g_iFreezeMade++;
+}
+
+void Freezes_OnMapStart()
+{
+	g_flFreezeMapStart = GetEngineTime();
+	g_iFreezeCount = g_iFreezeTotal = g_iFreezeWorst = g_iFreezeMade = 0;
+	g_sFreezeEvent[0] = '\0';
+	Freezes_StopClock();
+}
+
+void Freezes_OnMapEnd()
+{
+	if (g_iFreezeCount > 0)
+	{
+		LogMessage("Freezes on this map: %d of %d ms or more with players on, the worst %d ms, %d ms in total",
+			g_iFreezeCount, FREEZE_MS, g_iFreezeWorst, g_iFreezeTotal);
+	}
+	g_iFreezeCount = 0;
+	Freezes_StopClock();
+}
+
+/** The change of the map is no freeze: the clock starts again on the next frame. */
+static void Freezes_StopClock()
+{
+	if (g_bFreezeClock)
+	{
+		g_hFreezeClock.Stop();
+		g_bFreezeClock = false;
+	}
+}
+
+void Freezes_OnGameFrame()
+{
+	int ms;
+	if (g_bFreezeClock)
+	{
+		g_hFreezeClock.Stop();
+		ms = RoundToNearest(g_hFreezeClock.Time * 1000.0);
+	}
+	g_hFreezeClock.Start();
+	g_bFreezeClock = true;
+	int made = g_iFreezeMade;
+	g_iFreezeMade = 0;
+	if (ms >= FREEZE_MS)
+	{
+		Freezes_Log(ms, made);
+	}
+}
+
+static void Freezes_Log(int ms, int made)
+{
+	int humans, bots;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client))
+		{
+			if (IsFakeClient(client))
+			{
+				bots++;
+			}
+			else
+			{
+				humans++;
+			}
+		}
+	}
+	float now = GetEngineTime();
+	float into = now - g_flFreezeMapStart;
+	if (!Freeze_Is(ms, into, humans))
+	{
+		return;
+	}
+	g_iFreezeCount++;
+	g_iFreezeTotal += ms;
+	if (ms > g_iFreezeWorst)
+	{
+		g_iFreezeWorst = ms;
+	}
+	if (g_iFreezeCount > FREEZE_LINES)
+	{
+		return;
+	}
+	char map[PLATFORM_MAX_PATH], before[64];
+	GetCurrentMap(map, sizeof(map));
+	// The event can be inside the slow frame itself, so the time counts from the start of that frame.
+	float ago = now - float(ms) / 1000.0 - g_flFreezeEvent;
+	Freeze_Before(g_sFreezeEvent, ago < 0.0 ? 0.0 : ago, before, sizeof(before));
+	LogMessage("Freeze: %d ms on %s, %.0f s into the map, %d players and %d bots, %d entities made in it, %d in use, %s",
+		ms, map, into, humans, bots, made, Edicts_InUse(), before);
+}

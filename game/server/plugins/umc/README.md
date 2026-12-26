@@ -13,6 +13,10 @@ The map vote, nominate and rtv of the x1000 Hub (`TITAN_HUB_PLUGINS` with `umc-c
   comes up three times as often as a map without one. Upstream needs its `umc-weight` plugin for that.
 - Workshop maps (titantf/titan#2299): `include/umc_workshop.inc` turns the map list's `workshop_<id>` into the game's
   `workshop/<id>`, and the running `workshop/<name>.ugc<id>` back. Upstream drops every Workshop map from the vote.
+- One vote no longer stops the server for one to two seconds (titantf/titan#2504): `include/umc_pass.inc` copies the map
+  list once per pass, not once per map. `UMC_<date>.log` has "The server took N ms to put the vote together" per vote.
+- Maps that are not on the server's disk can be voted, nominated and picked (titantf/titan#2544): `titan-mapfetch`
+  downloads the winner. Upstream drops them.
 - Built by `game/scripts/compile-umc.sh` (setup.sh on the server, the `game` CI job). The archive's
   copies in `plugins/disabled` are no longer used.
 - Wording: Titan's `ultimate-mapchooser.phrases.txt`; `titan-chattag` swaps the `[UMC]` and `[SM]` tags.

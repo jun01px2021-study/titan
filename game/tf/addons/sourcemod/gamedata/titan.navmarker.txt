@@ -1,0 +1,19 @@
+// titan-server/navmarker.sp (#2465): the number TF2 gives its next route search over the nav mesh. It is a static
+// member of TF2's own CNavArea; the CBaseNPC extension has a separate copy that this file does not touch. Linux keeps
+// the symbol in .symtab. Without it nothing changes and the plugin logs that once.
+"Games"
+{
+	"tf"
+	{
+		"Signatures"
+		{
+			// static unsigned int CNavArea::m_masterMarker
+			"CNavArea::m_masterMarker"
+			{
+				"library"	"server"
+				"linux"		"@_ZN8CNavArea14m_masterMarkerE"
+				"linux64"	"@_ZN8CNavArea14m_masterMarkerE"
+			}
+		}
+	}
+}

@@ -25,6 +25,8 @@ along with this plugin.  If not, see <http://www.gnu.org/licenses/>.
 #include <sourcemod>
 #include <sdktools_sound>
 #include <emitsoundany>
+#include <profiler>
+#include <umc_pass>
 
 //Some definitions
 #define NOTHING_OPTION "?nothing?"
@@ -1216,7 +1218,8 @@ public Native_UMCSetNextMap(Handle:plugin, numParams)
 		GetNativeString(3, group, len+1);
 	}
 
-	if (!UMC_IsGameMap(map))
+	//titan: it may still have to be downloaded (titantf/titan#2544)
+	if (map[0] == '\0')
 	{
 		LogError("SETMAP: Map %s is invalid!", map);
 		return;
@@ -1958,6 +1961,10 @@ UMC_BuildOptionsError:BuildMapVoteItems(Handle:voteManager, Handle:result, Handl
 		return BuildOptionsError_InvalidMapcycle;
 	}
 
+	//titan: the log says how long the server stood still for this vote (titantf/titan#2504)
+	new Handle:timer = CreateProfiler();
+	StartProfiling(timer);
+
 	//Duplicate the kv handle, because we will be deleting some keys.
 	KvRewind(okv); //rewind original
 	new Handle:kv = CreateKeyValues("umc_rotation"); //new handle
@@ -1973,6 +1980,7 @@ UMC_BuildOptionsError:BuildMapVoteItems(Handle:voteManager, Handle:result, Handl
 	if (!KvGotoFirstSubKey(kv))
 	{
 		LogError("VOTING: No map groups found in rotation. Vote menu was not built.");
+		CloseHandle(timer);
 		CloseHandle(kv);
 		return BuildOptionsError_NoMapGroups;
 	}
@@ -2355,6 +2363,10 @@ UMC_BuildOptionsError:BuildMapVoteItems(Handle:voteManager, Handle:result, Handl
 
 	//We no longer need the copy of the mapcycle
 	CloseHandle(kv);
+
+	StopProfiling(timer);
+	LogUMCMessage("VOTE MENU: The server took %.0f ms to put the vote together.", GetProfilerTime(timer) * 1000.0);
+	CloseHandle(timer);
 
 	new Handle:infoArr = BuildNumArray(voteCounter);
 
@@ -3973,17 +3985,14 @@ bool:IsValidMap(Handle:kv, Handle:mapcycle, const String:groupName[], bool:isNom
 	decl String:mapName[MAP_LENGTH];
 	KvGetSectionName(kv, mapName, sizeof(mapName));
 
-	if (!UMC_IsGameMap(mapName))
-	{
-		LogUMCMessage("WARNING: Map \"%s\" does not exist on the server. (Group: \"%s\")", mapName, groupName);
-		return false;
-	}
+	//titan: a map of the list does not have to be on the disk. titan-mapfetch downloads the winner, and mapguard.py keeps
+	//maps that cannot be downloaded off the list. Upstream drops them here (titantf/titan#2544).
 
 	if (KvJumpToKey(mapcycle, groupName) && KvJumpToKey(mapcycle, mapName))
 	{
 		KvRewind(mapcycle);
-		new Handle:new_kv = CreateKeyValues("umc_rotation"), Action:result;
-		KvCopySubkeys(mapcycle, new_kv);
+		new Action:result, bool:own;
+		new Handle:new_kv = UMC_PassTake(mapcycle, own);
 
 		Call_StartForward(exclude_forward);
 		Call_PushCell(new_kv);
@@ -3993,7 +4002,10 @@ bool:IsValidMap(Handle:kv, Handle:mapcycle, const String:groupName[], bool:isNom
 		Call_PushCell(forMapChange);
 		Call_Finish(result);
 
-		CloseHandle(new_kv);
+		if (own)
+		{
+			CloseHandle(new_kv);
+		}
 
 		return (result == Plugin_Continue);
 	}
@@ -4016,17 +4028,23 @@ bool:IsValidCat(Handle:kv, Handle:mapcycle, bool:isNom=false, bool:forMapChange=
 		return false;
 	}
 
+	KvRewind(mapcycle);
+	new bool:pass = UMC_PassOpen(mapcycle);
+
 	//Check to see if the server's player count satisfies the min/max conditions for a map in the category.
 	do
 	{
 		//Return to the category level of the mapcycle and return true if a map was found to be satisfied by the server's player count.
 		if (IsValidMap(kv, mapcycle, catName, isNom, forMapChange))
 		{
+			UMC_PassClose(pass);
 			KvGoBack(kv);
 			return true;
 		}
 	}
 	while (KvGotoNextKey(kv)); //Goto the next map in the category.
+
+	UMC_PassClose(pass);
 
 	//Return to the category level.
 	KvGoBack(kv);
@@ -4062,8 +4080,8 @@ Float:GetMapWeight(Handle:mapcycle, const String:map[], const String:group[])
 	//Get the starting weight
 	current_weight = 1.0;
 
-	new Handle:kv = CreateKeyValues("umc_rotation");
-	KvCopySubkeys(mapcycle, kv);
+	new bool:own;
+	new Handle:kv = UMC_PassTake(mapcycle, own);
 
 	//titan: a map's own "weight" in the mapcycle, 1 without one (titantf/titan#110)
 	if (KvJumpToKey(kv, group) && KvJumpToKey(kv, map))
@@ -4082,7 +4100,10 @@ Float:GetMapWeight(Handle:mapcycle, const String:map[], const String:group[])
 
 	reweight_active = false;
 
-	CloseHandle(kv);
+	if (own)
+	{
+		CloseHandle(kv);
+	}
 
 	//And return our calculated weight.
 	return (current_weight >= 0.0) ? current_weight : 0.0;
@@ -4143,6 +4164,8 @@ WeightMapGroup(Handle:kv, Handle:originalMapcycle)
 		return;
 	}
 
+	new bool:pass = UMC_PassOpen(originalMapcycle);
+
 	do
 	{
 		KvGetSectionName(kv, map, sizeof(map));
@@ -4150,6 +4173,8 @@ WeightMapGroup(Handle:kv, Handle:originalMapcycle)
 		KvSetFloat(kv, WEIGHT_KEY, GetMapWeight(originalMapcycle, map, group));
 	}
 	while (KvGotoNextKey(kv));
+
+	UMC_PassClose(pass);
 
 	KvGoBack(kv);
 }
@@ -4169,6 +4194,9 @@ FilterMapcycle(Handle:kv, Handle:originalMapcycle, bool:isNom=false, bool:forMap
 		return;
 	}
 
+	KvRewind(originalMapcycle);
+	new bool:pass = UMC_PassOpen(originalMapcycle);
+
 	decl String:group[MAP_LENGTH];
 	for ( ; ; )
 	{
@@ -4184,6 +4212,7 @@ FilterMapcycle(Handle:kv, Handle:originalMapcycle, bool:isNom=false, bool:forMap
 
 				if (KvDeleteThis(kv) == -1)
 				{
+					UMC_PassClose(pass);
 					return;
 				}
 
@@ -4198,6 +4227,8 @@ FilterMapcycle(Handle:kv, Handle:originalMapcycle, bool:isNom=false, bool:forMap
 			break;
 		}
 	}
+
+	UMC_PassClose(pass);
 
 	//Return to the root.
 	KvGoBack(kv);
@@ -4214,6 +4245,9 @@ FilterMapGroup(Handle:kv, Handle:mapcycle, bool:isNom=false, bool:forMapChange=t
 		return;
 	}
 
+	KvRewind(mapcycle);
+	new bool:pass = UMC_PassOpen(mapcycle);
+
 	decl String:mapName[MAP_LENGTH];
 
 	for ( ; ; )
@@ -4224,6 +4258,7 @@ FilterMapGroup(Handle:kv, Handle:mapcycle, bool:isNom=false, bool:forMapChange=t
 
 			if (KvDeleteThis(kv) == -1)
 			{
+				UMC_PassClose(pass);
 				return;
 			}
 		}
@@ -4232,6 +4267,8 @@ FilterMapGroup(Handle:kv, Handle:mapcycle, bool:isNom=false, bool:forMapChange=t
 			break;
 		}
 	}
+
+	UMC_PassClose(pass);
 
 	KvGoBack(kv);
 }
