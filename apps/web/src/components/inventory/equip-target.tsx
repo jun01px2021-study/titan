@@ -3,8 +3,9 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ItemTile } from "@/components/items/item-tile";
+import { useT } from "@/i18n/provider";
 import { PRESETS } from "./constants";
-import { BOTH_RAGDOLL_SLOTS, isRagdoll, loadoutName } from "./equip-words";
+import { BOTH_RAGDOLL_SLOTS, isRagdoll } from "./equip-words";
 import { EmptySlotMark, slotItem, slotText } from "./loadout-slot-tile";
 import type { LoadoutSlotDef, LoadoutSlotView } from "./types";
 
@@ -22,14 +23,17 @@ export function LoadoutChoice({
 	onPick: (preset: number) => void;
 	preset: number;
 }) {
+	const t = useT();
 	return (
 		<fieldset className="min-w-0 shrink-0">
-			<legend className={LEGEND}>Loadout</legend>
+			<legend className={LEGEND}>{t("Loadout")}</legend>
 			<div className="grid grid-cols-8 gap-1.5">
 				{PRESETS.map((letter, i) => (
 					<Button
 						aria-label={
-							i === active ? `${loadoutName(i)}, in use` : loadoutName(i)
+							i === active
+								? t("Loadout {letter}, in use", { letter })
+								: t("Loadout {letter}", { letter })
 						}
 						aria-pressed={i === preset}
 						className="relative h-10 px-0 sm:h-9"
@@ -48,7 +52,7 @@ export function LoadoutChoice({
 				))}
 			</div>
 			<p className="mt-1.5 text-muted-foreground text-xs">
-				You use {loadoutName(active)} now.
+				{t("You use Loadout {letter} now.", { letter: PRESETS[active] ?? "A" })}
 			</p>
 		</fieldset>
 	);
@@ -128,6 +132,7 @@ export function SlotChoice({
 	slots: LoadoutSlotDef[];
 	views: LoadoutSlotView[] | undefined;
 }) {
+	const t = useT();
 	const viewOf = (slot: number) => views?.find((v) => v.slot === slot);
 	const now = picked.flatMap((slot) => viewOf(slot) ?? []);
 	const groups = [...new Set(slots.map((s) => s.group))].map((name) => ({
@@ -141,7 +146,7 @@ export function SlotChoice({
 				? groups.map(({ defs, name }) => (
 						<fieldset className="min-w-0 shrink-0" key={name}>
 							<legend className={LEGEND}>
-								{groups.length > 1 ? name : "Slot"}
+								{groups.length > 1 ? name : t("Slot")}
 							</legend>
 							<div
 								className={cn(
@@ -167,7 +172,7 @@ export function SlotChoice({
 									size="sm"
 									variant={both ? "default" : "outline"}
 								>
-									Use both slots
+									{t("Use both slots")}
 								</Button>
 							) : null}
 						</fieldset>
@@ -175,7 +180,7 @@ export function SlotChoice({
 				: null}
 			{now.length > 0 ? (
 				<p className="shrink-0 text-muted-foreground text-sm" role="status">
-					Now in {now.map(slotText).join(" · ")}
+					{t("Now in {items}", { items: now.map(slotText).join(" · ") })}
 				</p>
 			) : null}
 		</>

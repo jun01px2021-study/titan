@@ -20,6 +20,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { effectItemOf } from "@/components/items/effect-art";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
@@ -103,6 +104,7 @@ function ItemTextEditor({
 	saved: string | null;
 	spec: ItemEffectSpec;
 }) {
+	const t = useT();
 	const inputId = useId();
 	const client = useQueryClient();
 	const invalidate = useInvalidateInventory();
@@ -120,7 +122,9 @@ function ItemTextEditor({
 		onError: toastError,
 		onSuccess: (view) => {
 			client.setQueryData(textKey(inventoryId), view);
-			toast.success(view.text ? "Your text is saved" : "Your text is removed");
+			toast.success(
+				view.text ? t("Your text is saved") : t("Your text is removed")
+			);
 			invalidate();
 		},
 	});
@@ -138,7 +142,7 @@ function ItemTextEditor({
 				}
 			}}
 		>
-			<Label htmlFor={inputId}>Your text</Label>
+			<Label htmlFor={inputId}>{t("Your text")}</Label>
 			<Input
 				aria-describedby={`${inputId}-hint`}
 				aria-invalid={problem ? true : undefined}
@@ -147,7 +151,9 @@ function ItemTextEditor({
 				maxLength={spec.maxLength * 2}
 				onChange={(event) => setDraft(event.target.value)}
 				placeholder={
-					spec.required.includes("name") ? "{name} is here!" : "Write it here"
+					spec.required.includes("name")
+						? t("{name} is here!")
+						: t("Write it here")
 				}
 				value={draft}
 			/>
@@ -169,7 +175,7 @@ function ItemTextEditor({
 					</>
 				) : (
 					(problem && effectTextMessage(spec, problem)) ||
-					`${textLength(text)} of ${spec.maxLength} characters. ${PLACEHOLDER_HINT[spec.type] ?? "Plain text only."}`
+					`${t("{count} of {max} characters.", { count: textLength(text), max: spec.maxLength })} ${t(PLACEHOLDER_HINT[spec.type] ?? "Plain text only.")}`
 				)}
 			</p>
 			<div className="flex gap-2">
@@ -179,7 +185,7 @@ function ItemTextEditor({
 					size="sm"
 					type="submit"
 				>
-					Save
+					{t("Save")}
 				</Button>
 				{saved ? (
 					<Button
@@ -189,7 +195,7 @@ function ItemTextEditor({
 						type="button"
 						variant="ghost"
 					>
-						Remove my text
+						{t("Remove my text")}
 					</Button>
 				) : null}
 			</div>

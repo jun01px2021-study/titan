@@ -14,10 +14,10 @@ import { LayersIcon, SparklesIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { BlueprintCraftLink } from "@/components/blueprints/craft-link";
 import { HoldButton } from "@/components/core/micro/hold-button";
 import { Credits } from "@/components/core/num";
+import { useT } from "@/i18n/provider";
 import { qualityTextColor } from "@/lib/name-color";
 
 import type { InventoryRow } from "./types";
@@ -53,6 +53,7 @@ const Quality = ({ name }: { name: string }) => (
 );
 
 function Enchant({ id, view }: { id: string; view: EnchantView }) {
+	const t = useT();
 	const { chance, closed, cost, from, to } = view;
 	const enchant = useEnchant(id);
 	return (
@@ -60,7 +61,10 @@ function Enchant({ id, view }: { id: string; view: EnchantView }) {
 			icon={<SparklesIcon aria-hidden className="size-4 shrink-0" />}
 			text={
 				closed ??
-				`${chance}% chance that it works. When it does not, the credits are gone and your item stays as it is. It keeps its number, level and history.`
+				t(
+					"{chance}% chance that it works. When it does not, the credits are gone and your item stays as it is. It keeps its number, level and history.",
+					{ chance }
+				)
 			}
 			title={
 				<span>
@@ -89,6 +93,7 @@ function UpgradePanel({
 }: {
 	item: Pick<InventoryRow, "id" | "quality" | "wrap">;
 }) {
+	const t = useT();
 	const { id, quality, wrap } = item;
 	const { data } = useUpgrades(id, isUpgradeQuality(quality) && !wrap);
 	if (!(data?.combine || data?.enchant)) {
@@ -102,8 +107,10 @@ function UpgradePanel({
 			{combine ? (
 				<UpgradePart
 					icon={<LayersIcon aria-hidden className="size-4 shrink-0" />}
-					text="Other copies of this item go into this one and give it XP. They are gone for good."
-					title="Combine duplicates"
+					text={t(
+						"Other copies of this item go into this one and give it XP. They are gone for good."
+					)}
+					title={t("Combine duplicates")}
 				>
 					<UpgradeCombine id={id} view={combine} />
 				</UpgradePart>
@@ -113,7 +120,11 @@ function UpgradePanel({
 					className="text-sm underline underline-offset-2 hover:text-foreground"
 					href={`/blueprints/${tradeUp.id}` as Route}
 				>
-					Trade up {TRADE_UP_COUNT} {tradeUp.from} items for 1 {tradeUp.to} item
+					{t("Trade up {count} {from} items for 1 {to} item", {
+						count: TRADE_UP_COUNT,
+						from: tradeUp.from,
+						to: tradeUp.to,
+					})}
 				</Link>
 			) : null}
 		</div>

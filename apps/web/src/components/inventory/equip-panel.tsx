@@ -4,14 +4,15 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CopyIcon } from "lucide-react";
 import { useState } from "react";
+import { useT } from "@/i18n/provider";
 import { toast } from "@/lib/toast";
+import { PRESETS } from "./constants";
 import { LoadoutChoice, SlotChoice } from "./equip-target";
 import {
 	equipLabel,
 	holdsItem,
 	type InGameUse,
 	inGameUse,
-	loadoutName,
 	suggestSlots,
 } from "./equip-words";
 import { copyToClipboard } from "./hooks";
@@ -20,16 +21,17 @@ import { useLoadout, useSaveSlots } from "./use-loadout";
 
 /** How to use a chat bubble, emote or battle cry in game. */
 export function InGameHint({ use }: { use: InGameUse }) {
+	const t = useT();
 	return (
 		<div className="shrink-0 space-y-1.5 rounded-lg bg-muted/50 p-3 text-sm">
 			<p>{use.text}</p>
 			<div className="flex flex-wrap items-center gap-2">
-				<span className="text-muted-foreground">Or bind a key:</span>
+				<span className="text-muted-foreground">{t("Or bind a key:")}</span>
 				<code className="rounded bg-muted px-1.5 py-0.5 text-xs">
 					{use.bind}
 				</code>
 				<Button
-					aria-label="Copy the bind"
+					aria-label={t("Copy the bind")}
 					onClick={() => copyToClipboard(use.bind, "Bind")}
 					size="icon-sm"
 					variant="ghost"
@@ -60,6 +62,7 @@ export function EquipPanel({
 	onDone: () => void;
 	slots: LoadoutSlotDef[];
 }) {
+	const t = useT();
 	const { id, itemId, serial } = copy;
 	const loadout = useLoadout();
 	const active = loadout.data?.activePreset ?? 0;
@@ -88,7 +91,11 @@ export function EquipPanel({
 				preset: vars.preset,
 			}),
 			{
-				description: inUse ? undefined : `You use ${loadoutName(active)} now.`,
+				description: inUse
+					? undefined
+					: t("You use Loadout {letter} now.", {
+							letter: PRESETS[active] ?? "A",
+						}),
 			}
 		);
 	});

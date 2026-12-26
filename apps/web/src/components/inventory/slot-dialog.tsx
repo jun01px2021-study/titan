@@ -9,13 +9,13 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { useMutation, useQuery } from "@tanstack/react-query";
-
 import {
 	ItemGrid,
 	ItemGridSkeleton,
 	ItemTile,
 } from "@/components/items/item-tile";
 import { QueryState } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -31,6 +31,7 @@ export function SlotDialog({
 	item: CollectionItem | null;
 	onClose: () => void;
 }) {
+	const t = useT();
 	const invalidate = useInvalidateInventory();
 	const copies = useQuery({
 		enabled: Boolean(item),
@@ -45,10 +46,14 @@ export function SlotDialog({
 			api.post<{ reward: number }>(`/api/inventory/items/${id}/slot`),
 		onError: toastError,
 		onSuccess: (res) => {
+			const name = `${item?.quality} ${plainText(item?.name)}`;
 			toast.success(
-				`${item?.quality} ${plainText(item?.name)} was slotted into your collection book${
-					res.reward ? ` (+${formatNumber(res.reward)} XP)` : ""
-				}.`
+				res.reward
+					? t("{item} was slotted into your collection book (+{xp} XP).", {
+							item: name,
+							xp: formatNumber(res.reward),
+						})
+					: t("{item} was slotted into your collection book.", { item: name })
 			);
 			onClose();
 			invalidate();
@@ -62,20 +67,21 @@ export function SlotDialog({
 		>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle>Select item to slot</DialogTitle>
+					<DialogTitle>{t("Select item to slot")}</DialogTitle>
 					<DialogDescription>
-						The copy you pick moves from your backpack into your collection
-						book. You can take it out again whenever you want.
+						{t(
+							"The copy you pick moves from your backpack into your collection book. You can take it out again whenever you want."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<QueryState
 					empty={
 						<p className="text-muted-foreground text-sm">
-							You do not have any items of this type to slot in.
+							{t("You do not have any items of this type to slot in.")}
 						</p>
 					}
 					error={copies.error}
-					errorTitle="Couldn't load your copies"
+					errorTitle={t("Couldn't load your copies")}
 					isEmpty={!copies.data?.items.length}
 					loading={copies.isPending}
 					onRetry={() => copies.refetch()}

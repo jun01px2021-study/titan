@@ -14,8 +14,8 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { BookUpIcon } from "lucide-react";
 import { useState } from "react";
-
 import { ItemTile } from "@/components/items/item-tile";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -34,6 +34,7 @@ export function TakeOutDialog({
 	item: CollectionItem | null;
 	onClose: () => void;
 }) {
+	const t = useT();
 	const invalidate = useInvalidateInventory();
 	// The last one stays while the dialog closes.
 	const [last, setLast] = useState(item);
@@ -46,7 +47,9 @@ export function TakeOutDialog({
 		onError: toastError,
 		onSuccess: (res) => {
 			toast.success(
-				`${res.item.quality} ${plainText(res.item.name)} is back in your backpack.`
+				t("{item} is back in your backpack.", {
+					item: `${res.item.quality} ${plainText(res.item.name)}`,
+				})
 			);
 			onClose();
 			invalidate();
@@ -62,12 +65,16 @@ export function TakeOutDialog({
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
 					<DialogTitle>
-						{slotId ? "Take it out of your book?" : "No copy to take out"}
+						{slotId ? t("Take it out of your book?") : t("No copy to take out")}
 					</DialogTitle>
 					<DialogDescription>
 						{slotId
-							? "The same copy goes back to your backpack and its place in the book is empty again. You keep the XP. Slotting this item again pays no XP."
-							: "This item was slotted when slotting still used the copy up, so there is no copy to give back. Its place in your book stays filled."}
+							? t(
+									"The same copy goes back to your backpack and its place in the book is empty again. You keep the XP. Slotting this item again pays no XP."
+								)
+							: t(
+									"This item was slotted when slotting still used the copy up, so there is no copy to give back. Its place in your book stays filled."
+								)}
 					</DialogDescription>
 				</DialogHeader>
 				{tile ? (
@@ -84,7 +91,7 @@ export function TakeOutDialog({
 						onClick={onClose}
 						variant="ghost"
 					>
-						{slotId ? "Cancel" : "Close"}
+						{slotId ? t("Cancel") : t("Close")}
 					</Button>
 					{slotId ? (
 						<Button
@@ -92,7 +99,7 @@ export function TakeOutDialog({
 							onClick={() => takeOut.mutate(slotId)}
 						>
 							<BookUpIcon />
-							Take out
+							{t("Take out")}
 						</Button>
 					) : null}
 				</DialogFooter>

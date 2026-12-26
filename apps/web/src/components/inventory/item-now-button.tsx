@@ -4,8 +4,8 @@ import type { CatalogMine } from "@hype/contracts/item-catalog-schemas";
 import { Button } from "@hype/ui/components/button";
 import { PackageOpenIcon, WandIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-
 import { useFlags } from "@/hooks/use-flags";
+import { useT } from "@/i18n/provider";
 import { itemNow, useWishBusy } from "./item-now";
 import { useMine } from "./use-mine";
 
@@ -28,6 +28,7 @@ export function ItemNowButton({
 	/** Closes the window the button is in, for one. */
 	onPress?: () => void;
 }) {
+	const t = useT();
 	const { minor } = useFlags();
 	const busy = useWishBusy(copy?.id ?? "");
 	if (!copy?.action || (minor && copy.action === "open")) {
@@ -45,7 +46,7 @@ export function ItemNowButton({
 			{...look}
 		>
 			{use ? <WandIcon /> : <PackageOpenIcon />}
-			{use ? "Use" : "Open"}
+			{use ? t("Use") : t("Open")}
 		</Button>
 	);
 }

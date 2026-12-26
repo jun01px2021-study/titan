@@ -20,13 +20,13 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { BookUpIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
-
 import { useBulkStart } from "@/components/bulk-jobs/use-bulk-jobs";
 import { ItemGrid, ItemTile } from "@/components/items/item-tile";
 import { ListSearchBox, NoMatch } from "@/components/items/picker/list-bar";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { formatNumber } from "@/lib/format";
 
-import { itemsText } from "./auto-slot-model";
 import { ChosenMark } from "./auto-slot-preview";
 import { toastError } from "./hooks";
 import { type KeptGroup, type KeptItem, keptGroups } from "./take-out-model";
@@ -43,15 +43,17 @@ function KeptTile({
 	on: boolean;
 	onToggle: (slotIds: string[], on: boolean) => void;
 }) {
+	const t = useT();
 	const level = item.copy?.level;
-	const line = typeof level === "number" ? `Level ${level}` : "No level";
+	const line =
+		typeof level === "number" ? t("Level {level}", { level }) : t("No level");
 	return (
 		<div className="w-20">
 			<ItemTile
 				badge={on ? <ChosenMark /> : null}
 				disabled={disabled}
 				item={{ ...item, ...item.copy }}
-				note={`${line}, ${on ? "will be taken out" : "stays in the book"}`}
+				note={`${line}, ${on ? t("will be taken out") : t("stays in the book")}`}
 				onClick={() => onToggle([item.slotId], !on)}
 				selected={on}
 			/>
@@ -77,6 +79,7 @@ function Group({
 	group: KeptGroup;
 	onToggle: (slotIds: string[], on: boolean) => void;
 }) {
+	const t = useT();
 	const on = items.filter(({ slotId }) => chosen.has(slotId)).length;
 	const all = on === items.length;
 	return (
@@ -84,7 +87,11 @@ function Group({
 			<div className="flex items-center justify-between gap-3 text-sm">
 				<h3 className="font-medium">{title}</h3>
 				<Button
-					aria-label={`${all ? "Clear" : "Choose all of"} ${title}`}
+					aria-label={
+						all
+							? t("Clear {title}", { title })
+							: t("Choose all of {title}", { title })
+					}
 					disabled={disabled}
 					onClick={() =>
 						onToggle(
@@ -95,9 +102,12 @@ function Group({
 					size="sm"
 					variant="ghost"
 				>
-					{all ? "Clear" : "Choose all"}
+					{all ? t("Clear") : t("Choose all")}
 					<span className="text-muted-foreground tabular-nums">
-						{formatNumber(on)} of {formatNumber(items.length)}
+						{t("{count} of {total}", {
+							count: formatNumber(on),
+							total: formatNumber(items.length),
+						})}
 					</span>
 				</Button>
 			</div>
@@ -116,6 +126,16 @@ function Group({
 	);
 }
 
+/** "Take out 3 items"; without a number while none are chosen. */
+function takeOutLabel(count: number, t: Translate): string {
+	if (count === 0) {
+		return t("Take out");
+	}
+	return count === 1
+		? t("Take out {count} item", { count })
+		: t("Take out {count} items", { count: formatNumber(count) });
+}
+
 function Picker({
 	onClose,
 	sections,
@@ -123,6 +143,7 @@ function Picker({
 	onClose: () => void;
 	sections: readonly CollectionSection[];
 }) {
+	const t = useT();
 	const [search, setSearch] = useState("");
 	const typed = useDeferredValue(search);
 	const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -166,18 +187,19 @@ function Picker({
 	return (
 		<>
 			<DialogHeader>
-				<DialogTitle>Take items out</DialogTitle>
+				<DialogTitle>{t("Take items out")}</DialogTitle>
 				<DialogDescription>
-					Pick what goes back to your backpack. Each copy comes back as it was,
-					and you keep the XP. Slotting it again pays no XP.
+					{t(
+						"Pick what goes back to your backpack. Each copy comes back as it was, and you keep the XP. Slotting it again pays no XP."
+					)}
 				</DialogDescription>
 			</DialogHeader>
 			<div className="flex items-center gap-2">
 				<div className="min-w-0 flex-1">
 					<ListSearchBox
-						label="Search items in your book"
+						label={t("Search items in your book")}
 						onChange={setSearch}
-						placeholder="Search name or rarity"
+						placeholder={t("Search name or rarity")}
 						value={search}
 					/>
 				</div>
@@ -186,7 +208,7 @@ function Picker({
 					onClick={() => toggle(everything, !all)}
 					variant="outline"
 				>
-					{all ? "Clear all" : "Choose everything"}
+					{all ? t("Clear all") : t("Choose everything")}
 				</Button>
 			</div>
 			<div className="space-y-4 p-1 sm:max-h-[45vh] sm:overflow-y-auto">
@@ -208,7 +230,7 @@ function Picker({
 					onClick={() => takeOut.mutate()}
 				>
 					<BookUpIcon />
-					{ids.length > 0 ? `Take out ${itemsText(ids.length)}` : "Take out"}
+					{takeOutLabel(ids.length, t)}
 				</Button>
 			</DialogFooter>
 		</>

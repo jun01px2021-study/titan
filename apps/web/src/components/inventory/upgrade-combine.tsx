@@ -15,17 +15,27 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { useState } from "react";
-
 import { HoldButton } from "@/components/core/micro/hold-button";
-import { countLabel, formatNumber } from "@/lib/format";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
+import { formatNumber } from "@/lib/format";
 
 import { useCombine } from "./use-upgrades";
 
 /** "Level 12, 300 of 3,450 XP", or "Level 100". */
-export const levelText = (level: number, xp: number): string =>
+export const levelText = (level: number, xp: number, t: Translate): string =>
 	level >= ITEM_MAX_LEVEL
-		? `Level ${level}, the highest`
-		: `Level ${level}, ${formatNumber(xp)} of ${formatNumber(itemXpForLevel(level))} XP`;
+		? t("Level {level}, the highest", { level })
+		: t("Level {level}, {xp} of {next} XP", {
+				level,
+				xp: formatNumber(xp),
+				next: formatNumber(itemXpForLevel(level)),
+			});
+
+const combineLabel = (count: number, t: Translate): string =>
+	count === 1
+		? t("Hold to combine {count} copy", { count })
+		: t("Hold to combine {count} copies", { count });
 
 function DuplicateRow({
 	copy,
@@ -38,6 +48,7 @@ function DuplicateRow({
 	onToggle: () => void;
 	picked: boolean;
 }) {
+	const t = useT();
 	return (
 		// biome-ignore lint/a11y/noLabelWithoutControl: the Checkbox is inside it
 		<label className="flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm hover:bg-muted/70">
@@ -47,7 +58,7 @@ function DuplicateRow({
 				onCheckedChange={onToggle}
 			/>
 			<span className="min-w-0 flex-1 truncate">
-				Level {copy.level}
+				{t("Level {level}", { level: copy.level })}
 				{copy.serial === null ? null : (
 					<span className="text-muted-foreground">
 						{" "}
@@ -56,7 +67,7 @@ function DuplicateRow({
 				)}
 			</span>
 			<span className="text-muted-foreground text-xs tabular-nums">
-				+{formatNumber(copy.gives)} XP
+				{t("+{xp} XP", { xp: formatNumber(copy.gives) })}
 			</span>
 		</label>
 	);
@@ -69,13 +80,16 @@ export function UpgradeCombine({
 	id: string;
 	view: CombineView;
 }) {
+	const t = useT();
 	const { closed, duplicates, level, xp } = view;
 	const [picks, setPicks] = useState<ReadonlySet<string>>(new Set());
 	const combine = useCombine(id, () => setPicks(new Set()));
 	const note =
 		closed ??
 		(duplicates.length === 0
-			? "You have no other copy that can go in. Copies that are equipped, a favourite, in a trade, wrapped, Shiny or changed (paint, a name, a kill count) stay out."
+			? t(
+					"You have no other copy that can go in. Copies that are equipped, a favourite, in a trade, wrapped, Shiny or changed (paint, a name, a kill count) stay out."
+				)
 			: null);
 	if (note) {
 		return <p className="text-sm">{note}</p>;
@@ -99,7 +113,7 @@ export function UpgradeCombine({
 	return (
 		<div className="grid gap-2">
 			<ul
-				aria-label="Your other copies"
+				aria-label={t("Your other copies")}
 				className="max-h-44 overflow-y-auto overscroll-contain"
 			>
 				{duplicates.map((copy) => {
@@ -118,8 +132,8 @@ export function UpgradeCombine({
 			</ul>
 			<p aria-live="polite" className="text-sm tabular-nums" role="status">
 				{used.length === 0
-					? `Now: ${levelText(level, xp)}`
-					: `After: ${levelText(after.level, after.xp)}`}
+					? t("Now: {level}", { level: levelText(level, xp, t) })
+					: t("After: {level}", { level: levelText(after.level, after.xp, t) })}
 			</p>
 			<div className="flex flex-wrap items-center gap-2">
 				<HoldButton
@@ -133,8 +147,8 @@ export function UpgradeCombine({
 					variant="outline"
 				>
 					{used.length === 0
-						? "Pick copies to combine"
-						: `Hold to combine ${countLabel(used.length, "copy", "copies")}`}
+						? t("Pick copies to combine")
+						: combineLabel(used.length, t)}
 				</HoldButton>
 				<Button
 					disabled={combine.isPending}
@@ -146,7 +160,9 @@ export function UpgradeCombine({
 					size="sm"
 					variant="ghost"
 				>
-					{used.length > 0 ? "Clear" : `Pick ${most.length}`}
+					{used.length > 0
+						? t("Clear")
+						: t("Pick {count}", { count: most.length })}
 				</Button>
 			</div>
 		</div>

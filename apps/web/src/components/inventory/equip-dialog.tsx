@@ -14,12 +14,14 @@ import { useState } from "react";
 import { ItemGridSkeleton, ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { QueryError } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import { EquipButton, type EquipItem } from "./equip-button";
 import { EquipPanel } from "./equip-panel";
 import { useLoadout, useOwnedWearables } from "./use-loadout";
 
 /** The loadout and slot of one item, once both are known. */
 function EquipStep({ item, onDone }: { item: EquipItem; onDone: () => void }) {
+	const t = useT();
 	const loadout = useLoadout();
 	const owned = useOwnedWearables()?.items.get(item.itemId);
 	if (loadout.error) {
@@ -27,13 +29,13 @@ function EquipStep({ item, onDone }: { item: EquipItem; onDone: () => void }) {
 			<QueryError
 				error={loadout.error}
 				onRetry={() => loadout.refetch()}
-				title="Couldn't load your loadout"
+				title={t("Couldn't load your loadout")}
 			/>
 		);
 	}
 	const all = loadout.data?.presets[0]?.slots;
 	if (!(all && owned)) {
-		return <ItemGridSkeleton count={8} label="Loading your loadout" />;
+		return <ItemGridSkeleton count={8} label={t("Loading your loadout")} />;
 	}
 	return (
 		<EquipPanel
@@ -76,6 +78,7 @@ export function EquipDialog({
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 }) {
+	const t = useT();
 	const [picked, setPicked] = useState<EquipItem | null>(null);
 	const several = items.length > 1;
 	const item = several ? picked : (items[0] ?? null);
@@ -89,13 +92,15 @@ export function EquipDialog({
 								Equip <ColouredText text={shownName(item)} />
 							</>
 						) : (
-							"Equip your items"
+							t("Equip your items")
 						)}
 					</DialogTitle>
 					<DialogDescription>
 						{item
-							? "Pick where it goes. You can change it any time in your Loadout."
-							: "Pick an item to equip it."}
+							? t(
+									"Pick where it goes. You can change it any time in your Loadout."
+								)
+							: t("Pick an item to equip it.")}
 					</DialogDescription>
 				</DialogHeader>
 				{several && item ? (
@@ -106,7 +111,7 @@ export function EquipDialog({
 						variant="outline"
 					>
 						<ArrowLeftIcon />
-						All items
+						{t("All items")}
 					</Button>
 				) : null}
 				{item ? (

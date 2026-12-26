@@ -21,6 +21,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useWearFlair } from "@/components/flair/wear-button";
 import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 import { toast } from "@/lib/toast";
 import { wornText } from "./equip-words";
 import { useQuickEquip } from "./quick-equip";
@@ -54,10 +55,11 @@ type Look = Pick<
 
 /** "Equip", or where the item is worn now. */
 function ButtonBody({ worn }: { worn: ReactNode }) {
+	const t = useT();
 	return worn === null ? (
 		<>
 			<ShirtIcon />
-			Equip
+			{t("Equip")}
 		</>
 	) : (
 		<>
@@ -69,10 +71,11 @@ function ButtonBody({ worn }: { worn: ReactNode }) {
 
 /** A site look (#933) has no loadout: it is worn at once. */
 function SiteLookEquip({ id, ...look }: Look & { id: string }) {
+	const t = useT();
 	const { pending, wear, worn } = useWearFlair(id);
 	return (
 		<Button busy={pending} disabled={worn} onClick={wear} {...look}>
-			<ButtonBody worn={worn ? "Equipped" : null} />
+			<ButtonBody worn={worn ? t("Equipped") : null} />
 		</Button>
 	);
 }
@@ -84,30 +87,31 @@ function WardrobeEquip({
 	kind,
 	...look
 }: Look & { id: string; kind: WardrobeKind }) {
+	const t = useT();
 	const wear = useWearWardrobe();
 	const { data } = useMyWardrobe();
 	const { data: me } = useMe();
 	const has3dAvatar = titanLook(me?.profile?.avatar) !== null;
 	const worn = data?.equipped[kind] === id;
-	let where = "It shows on your profile.";
+	let where = t("It shows on your profile.");
 	if (kind === "unusual") {
-		where = "It shows on your avatar and your profile.";
+		where = t("It shows on your avatar and your profile.");
 	} else if (isPoseKind(kind) && has3dAvatar) {
-		where = "It shows on your profile, and on your avatar in a moment.";
+		where = t("It shows on your profile, and on your avatar in a moment.");
 	}
 	const put = () =>
 		wear.mutate(
 			{ itemId: id, kind },
 			{
 				onSuccess: () =>
-					toast.success("Equipped", {
+					toast.success(t("Equipped"), {
 						description: where,
 					}),
 			}
 		);
 	return (
 		<Button disabled={worn} onClick={put} {...look}>
-			<ButtonBody worn={worn ? "Equipped" : null} />
+			<ButtonBody worn={worn ? t("Equipped") : null} />
 		</Button>
 	);
 }
@@ -128,6 +132,7 @@ function LoadoutEquip({
 	onEquip: () => void;
 	owned: OwnedWearable;
 }) {
+	const t = useT();
 	const where = wornText(owned.worn, activePreset);
 	const { busy, equip, ready } = useQuickEquip();
 	const { id, itemId, slots } = owned;
@@ -145,14 +150,14 @@ function LoadoutEquip({
 			onClick={press}
 			onFocus={where ? undefined : ready}
 			onPointerEnter={where ? undefined : ready}
-			title={where ? `Equipped · ${where}` : undefined}
+			title={where ? t("Equipped · {where}", { where }) : undefined}
 			{...look}
 		>
 			<ButtonBody
 				worn={
 					where ? (
 						<>
-							Equipped
+							{t("Equipped")}
 							<span className={cn(brief && "max-md:hidden")}> · {where}</span>
 						</>
 					) : null
@@ -246,6 +251,7 @@ export function useEquipDialog(): {
 
 /** Equip what was just bought: one item at once, several from a list. */
 export function EquipBought({ items }: { items: EquipItem[] }) {
+	const t = useT();
 	const wearables = useOwnedWearables();
 	const dialog = useEquipDialog();
 	const wearable = items.filter((item) => wearables?.items.has(item.itemId));
@@ -266,7 +272,7 @@ export function EquipBought({ items }: { items: EquipItem[] }) {
 			) : (
 				<Button onClick={() => dialog.equip(...wearable)}>
 					<ShirtIcon />
-					Equip your items
+					{t("Equip your items")}
 				</Button>
 			)}
 		</>

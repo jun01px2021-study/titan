@@ -6,6 +6,7 @@ import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
+import { useT } from "@/i18n/provider";
 
 import { api } from "@/lib/api-client";
 
@@ -14,11 +15,12 @@ import { toastError } from "./hooks";
 /** inventory.php / collection.php search form: user id, any SteamID format or username. */
 export function UserSearch({
 	basePath,
-	placeholder = "User ID, Steam ID or profile URL name",
+	placeholder,
 }: {
 	basePath: "/inventory" | "/collection";
 	placeholder?: string;
 }) {
+	const t = useT();
 	const router = useRouter();
 	const [query, setQuery] = useState("");
 	const [pending, setPending] = useState(false);
@@ -46,14 +48,14 @@ export function UserSearch({
 	return (
 		<form className="flex w-full max-w-md gap-2" onSubmit={submit}>
 			<Input
-				aria-label="Search user"
+				aria-label={t("Search user")}
 				onChange={(e) => setQuery(e.target.value)}
-				placeholder={placeholder}
+				placeholder={placeholder ?? t("User ID, Steam ID or profile URL name")}
 				value={query}
 			/>
 			<Button busy={pending} type="submit">
 				<SearchIcon />
-				Search
+				{t("Search")}
 			</Button>
 		</form>
 	);

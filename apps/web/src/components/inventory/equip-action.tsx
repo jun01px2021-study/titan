@@ -2,6 +2,7 @@
 
 import { Button } from "@hype/ui/components/button";
 import { ShirtIcon, SlidersHorizontalIcon } from "lucide-react";
+import { useT } from "@/i18n/provider";
 
 import { type EquipCopy, useQuickEquip } from "./quick-equip";
 import type { LoadoutSlotDef } from "./types";
@@ -24,6 +25,7 @@ export function EquipAction({
 	onDone: () => void;
 	slots: LoadoutSlotDef[];
 }) {
+	const t = useT();
 	const { busy, equip } = useQuickEquip();
 	const fits = slots.map(({ slot }) => slot);
 	return (
@@ -35,13 +37,13 @@ export function EquipAction({
 				variant="outline"
 			>
 				<ShirtIcon />
-				Equip
+				{t("Equip")}
 			</Button>
 			<Button
 				aria-expanded={choosing}
 				onClick={() => onChoose(!choosing)}
 				size="icon-sm"
-				title="Choose the loadout and slot"
+				title={t("Choose the loadout and slot")}
 				variant={choosing ? "secondary" : "outline"}
 			>
 				<SlidersHorizontalIcon />

@@ -3,13 +3,13 @@
 import type { InventoryOwner } from "@hype/contracts/inventory";
 import { Button } from "@hype/ui/components/button";
 import { ExpandIcon } from "lucide-react";
-
 import {
 	openBadgeWindow,
 	preloadBadgeWindow,
 } from "@/components/badges/badge-window-store";
 import { useProfileMedals } from "@/components/social/use-profile-medals";
 import { CopyLevel, CopyStyles } from "@/components/styles/copy-styles";
+import { useT } from "@/i18n/provider";
 import { toast } from "@/lib/toast";
 
 import { medalItemRequest } from "./medal-inspect";
@@ -32,17 +32,18 @@ export function MedalInspectButton({
 	onOpen: () => void;
 	owner: InventoryOwner;
 }) {
+	const t = useT();
 	const { failed, sources } = useProfileMedals(owner.steamId);
 	const inspect = () => {
 		// Without the levels, a medal the player has would read as not earned.
 		const request =
 			sources?.levels &&
-			medalItemRequest(id, sources, owner.isOwner ? "You" : owner.name, {
+			medalItemRequest(id, sources, owner.isOwner ? t("You") : owner.name, {
 				after: <CopyLevel copyId={copyId} />,
 				extra: <CopyStyles copyId={copyId} />,
 			});
 		if (!request) {
-			toast.error("This medal did not load. Open the item again to retry.");
+			toast.error(t("This medal did not load. Open the item again to retry."));
 			return;
 		}
 		onOpen();
@@ -57,7 +58,7 @@ export function MedalInspectButton({
 			size="sm"
 		>
 			<ExpandIcon />
-			Inspect
+			{t("Inspect")}
 		</Button>
 	);
 }
