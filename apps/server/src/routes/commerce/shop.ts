@@ -76,14 +76,9 @@ import {
 import { getShopFront } from "../../services/commerce/shop-front";
 import { searchRecipients } from "../../services/commerce/users";
 import { myOwnedItems } from "../../services/inventory/owned-items";
-import { purchaseLimit, requestKey } from "./common";
+import { cartLimit, purchaseLimit, requestKey } from "./common";
 import { VOUCHER_REFUSED } from "./vouchers";
 
-const cartLimit = rateLimit({
-	key: "commerce.cart",
-	max: 60,
-	windowMs: 60_000,
-});
 const bundleParam = z.object({ slug: bundleSlugSchema });
 const itemParam = z.object({ id: itemRefSchema });
 /** Titan+ only, dated and limited items (#1811): refused, nothing charged. */

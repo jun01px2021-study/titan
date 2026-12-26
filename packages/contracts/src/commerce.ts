@@ -58,6 +58,19 @@ export const cartQuantitySchema = z.object({
 	quantity: z.number().int().min(0).max(MAX_CART_ITEMS),
 });
 
+/** PUT /api/commerce/cart/items: any number of lines in one request (#2123). */
+export const cartChangesSchema = z.object({
+	changes: z
+		.array(
+			cartQuantitySchema.extend({
+				itemId: z.string().regex(/^[a-f0-9]{24}$/i, "Invalid item id"),
+			})
+		)
+		.min(1)
+		.max(MAX_CART_ITEMS),
+});
+export type CartChanges = z.infer<typeof cartChangesSchema>["changes"];
+
 export const giftRequestSchema = z.object({
 	itemId: itemRefSchema,
 	/** Keep this gift off the drops feed (#1061). */
@@ -241,6 +254,15 @@ export const cartChangeResultSchema = z.object({
 	cart: cartSchema,
 	name: z.string(),
 });
+
+/** The answer to several changes: the cart now, and the lines left as they were. */
+export const cartChangesResultSchema = z.object({
+	cart: cartSchema,
+	refused: z.array(
+		z.object({ code: z.string(), itemId: z.string(), message: z.string() })
+	),
+});
+export type CartChangesResult = z.infer<typeof cartChangesResultSchema>;
 
 /** GET /api/commerce/shop/favourites: newest star first. */
 export const storeFavouritesResponseSchema = z.object({

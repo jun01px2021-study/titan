@@ -1,6 +1,7 @@
 // Saves the cart's amounts (#1823). Pressing "+" 200 times used to send 200
 // requests and ran into the server's limit; now the presses only move the
-// number on the page, and the last one is saved once they stop.
+// number on the page, and the last one is saved once they stop. Every line
+// that waits goes in one request, so 40 lines taken out are not 40 saves (#2123).
 import { type Clock, PAGE_CLOCK } from "@/lib/amount";
 
 import type { CartChange } from "./cart-change";
@@ -39,10 +40,10 @@ export function createCartSaver({
 	now?: () => number;
 	/** How long to wait when `error` only asks to slow down, else null. */
 	retryAfter: (error: unknown) => number | null;
-	save: (change: CartChange) => Promise<void>;
+	save: (changes: readonly CartChange[]) => Promise<void>;
 }): CartSaver {
 	const listeners = new Set<() => void>();
-	const saving = new Set<string>();
+	const saving = new Set<readonly CartChange[]>();
 	let shown: CartSaverView = { drafts: new Map(), waiting: false };
 	let notBefore = 0;
 	let saves = 0;
@@ -54,10 +55,25 @@ export function createCartSaver({
 			listener();
 		}
 	};
-	const drop = (itemId: string) => {
+	const drop = (changes: readonly CartChange[]) => {
 		const drafts = new Map(shown.drafts);
-		drafts.delete(itemId);
+		for (const { itemId } of changes) {
+			drafts.delete(itemId);
+		}
 		show({ drafts });
+	};
+	/** Every number that is not saved and not on its way. */
+	const open = (): CartChange[] => {
+		const sent = [...saving].flat();
+		return [...shown.drafts]
+			.map(([itemId, quantity]) => ({ itemId, quantity }))
+			.filter(
+				(draft) =>
+					!sent.some(
+						({ itemId, quantity }) =>
+							itemId === draft.itemId && quantity === draft.quantity
+					)
+			);
 	};
 
 	const schedule = (ms: number) => {
@@ -65,30 +81,34 @@ export function createCartSaver({
 		timer = clock.later(
 			() => {
 				// One at a time: the save under way starts the next one.
-				const [next] = shown.drafts;
-				if (next && saving.size === 0) {
-					send(next[0], next[1]);
+				if (saving.size === 0) {
+					send(open());
 				}
 			},
 			Math.max(ms, notBefore - now())
 		);
 	};
 
-	const send = async (itemId: string, quantity: number) => {
-		saving.add(itemId);
+	const send = async (changes: readonly CartChange[]) => {
+		if (changes.length === 0) {
+			return;
+		}
+		saving.add(changes);
 		saves += 1;
 		notBefore = saves > QUICK_SAVES ? now() + SPACED_MS : 0;
 		try {
-			await save({ itemId, quantity });
+			await save(changes);
 			show({ waiting: false });
 			// Pressed again meanwhile: that newer number is still to be saved.
-			if (shown.drafts.get(itemId) === quantity) {
-				drop(itemId);
-			}
+			drop(
+				changes.filter(
+					({ itemId, quantity }) => shown.drafts.get(itemId) === quantity
+				)
+			);
 		} catch (error) {
 			const wait = retryAfter(error);
 			if (wait === null) {
-				drop(itemId);
+				drop(changes);
 				show({ waiting: false });
 				failed(error);
 			} else {
@@ -96,7 +116,7 @@ export function createCartSaver({
 				show({ waiting: true });
 			}
 		} finally {
-			saving.delete(itemId);
+			saving.delete(changes);
 			if (shown.drafts.size > 0) {
 				schedule(SETTLED_MS);
 			}
@@ -110,11 +130,7 @@ export function createCartSaver({
 		},
 		flush: () => {
 			clock.clear(timer);
-			for (const [itemId, quantity] of shown.drafts) {
-				if (!saving.has(itemId)) {
-					send(itemId, quantity);
-				}
-			}
+			send(open());
 		},
 		subscribe: (listener) => {
 			listeners.add(listener);

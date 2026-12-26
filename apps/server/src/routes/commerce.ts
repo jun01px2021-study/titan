@@ -22,6 +22,7 @@ import {
 import { createPolarFulfilment } from "../services/commerce/polar";
 import { commerceAdminRoutes } from "./commerce/admin";
 import { bundlesAdminRoutes } from "./commerce/bundles-admin";
+import { cartChangeRoutes } from "./commerce/cart-changes";
 import { colouredGemRoutes } from "./commerce/coloured-gems";
 import {
 	creatorCodeRoutes,
@@ -71,6 +72,7 @@ export const commerceRoutes = new Hono<AppEnv>()
 		});
 	})
 	.route("/", shopRoutes)
+	.route("/", cartChangeRoutes)
 	.route("/", shopSeasonalRoutes)
 	.route("/", favouriteRoutes)
 	.route("/", plusRoutes)

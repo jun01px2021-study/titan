@@ -13805,6 +13805,121 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"default":1,"type":"integer","minimum":1,"maximum":200},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},"required":["itemId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_commerce_cart_items",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"cart": {
+											"type": "object",
+											"properties": {
+												"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"ended": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"item": {
+																"type": "object",
+																"properties": {
+																	"colouredName": {"type":"string"},
+																	"description": {"type":"string"},
+																	"effect": {"type":["string","null"]},
+																	"failChance": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"featured": {"type":"boolean"},
+																	"id": {"type":"string"},
+																	"image": {"type":"string"},
+																	"legacyId": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"levelRange": {"anyOf":[{"type":"object","properties":{"max":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"min":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["max","min"],"additionalProperties":false},{"type":"null"}]},
+																	"name": {"type":"string"},
+																	"parentId": {"type":["string","null"]},
+																	"previewable": {"type":"boolean"},
+																	"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"quality": {"type":"string"},
+																	"sale": {"type":"number"},
+																	"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"saleRules": {"type":"object","properties":{"endsAt":{"type":["string","null"]},"left":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"limit":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"plusOnly":{"type":"boolean"},"startsAt":{"type":["string","null"]}},"required":["endsAt","left","limit","plusOnly","startsAt"],"additionalProperties":false},
+																	"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"type": {"type":"string"},
+																	"typeExplanation": {"type":["string","null"]}
+																},
+																"required": ["description","featured","id","image","legacyId","levelRange","name","parentId","previewable","price","quality","sale","salePrice","type","typeExplanation"],
+																"additionalProperties": false
+															},
+															"quantity": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["item","quantity"],
+														"additionalProperties": false
+													}
+												},
+												"lines": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"item": {
+																"type": "object",
+																"properties": {
+																	"colouredName": {"type":"string"},
+																	"description": {"type":"string"},
+																	"effect": {"type":["string","null"]},
+																	"failChance": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"featured": {"type":"boolean"},
+																	"id": {"type":"string"},
+																	"image": {"type":"string"},
+																	"legacyId": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"levelRange": {"anyOf":[{"type":"object","properties":{"max":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"min":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["max","min"],"additionalProperties":false},{"type":"null"}]},
+																	"name": {"type":"string"},
+																	"parentId": {"type":["string","null"]},
+																	"previewable": {"type":"boolean"},
+																	"price": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"quality": {"type":"string"},
+																	"sale": {"type":"number"},
+																	"salePrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"saleRules": {"type":"object","properties":{"endsAt":{"type":["string","null"]},"left":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"limit":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"plusOnly":{"type":"boolean"},"startsAt":{"type":["string","null"]}},"required":["endsAt","left","limit","plusOnly","startsAt"],"additionalProperties":false},
+																	"soldThisWeek": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"type": {"type":"string"},
+																	"typeExplanation": {"type":["string","null"]}
+																},
+																"required": ["description","featured","id","image","legacyId","levelRange","name","parentId","previewable","price","quality","sale","salePrice","type","typeExplanation"],
+																"additionalProperties": false
+															},
+															"lineTotal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"quantity": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"unitPrice": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["item","lineTotal","quantity","unitPrice"],
+														"additionalProperties": false
+													}
+												},
+												"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"voucher": {"type":"object","properties":{"expiresAt":{"type":"string"},"id":{"type":"string"},"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"kind":{"type":"string","enum":["percent","fixed"]},"name":{"type":"string"},"value":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"code":{"type":["string","null"]},"discount":{"type":"integer","minimum":0,"maximum":9007199254740991},"problem":{"anyOf":[{"type":"string","enum":["ended","expired","used-up","used","no-copy","no-match"]},{"type":"null"}]}},"required":["expiresAt","id","items","kind","name","value","code","discount","problem"],"additionalProperties":false}
+											},
+											"required": ["count","lines","total"],
+											"additionalProperties": false
+										},
+										"refused": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"itemId":{"type":"string"},"message":{"type":"string"}},"required":["code","itemId","message"],"additionalProperties":false}}
+									},
+									"required": ["cart","refused"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["commerce"],
+				"summary": "Set how many of each of these items my cart holds",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"changes":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"object","properties":{"quantity":{"type":"integer","minimum":0,"maximum":100},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["quantity","itemId"]}}},"required":["changes"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/commerce/cart/items/{id}": {

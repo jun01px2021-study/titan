@@ -11,6 +11,13 @@ export const purchaseLimit = rateLimit({
 	windowMs: 60_000,
 });
 
+/** Changes to the cart, however many lines one of them has: 60 / minute. */
+export const cartLimit = rateLimit({
+	key: "commerce.cart",
+	max: 60,
+	windowMs: 60_000,
+});
+
 /**
  * The request's Idempotency-Key, used as the purchase/order request id (the
  * unique (userId, requestId) indexes stay as a second guard behind

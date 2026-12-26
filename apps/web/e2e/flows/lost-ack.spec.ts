@@ -114,7 +114,7 @@ test("cart: a lost checkout ack refetches the cart, and a changed cart never rep
 	).toBeLessThan(300);
 	const added = page.waitForResponse(
 		(r) =>
-			r.url().endsWith(`/api/commerce/cart/items/${item.id}`) &&
+			r.url().endsWith("/api/commerce/cart/items") &&
 			r.request().method() === "PUT"
 	);
 	await page.getByRole("button", { name: "One more" }).first().click();

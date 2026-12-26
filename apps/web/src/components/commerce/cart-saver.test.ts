@@ -9,7 +9,7 @@ const LIMITED = new Error("too many requests");
 
 /** A saver on a hand-driven clock, with the server's answers in a list. */
 function setUp(answers: (Error | null)[] = []) {
-	const sent: CartChange[] = [];
+	const sent: (readonly CartChange[])[] = [];
 	const refused: unknown[] = [];
 	let time = 1000;
 	let next = 0;
@@ -28,8 +28,8 @@ function setUp(answers: (Error | null)[] = []) {
 		failed: (error) => refused.push(error),
 		now: () => time,
 		retryAfter: (error) => (error === LIMITED ? 9000 : null),
-		save: (change) => {
-			sent.push(change);
+		save: (changes) => {
+			sent.push(changes);
 			const answer = answers.shift();
 			return answer ? Promise.reject(answer) : Promise.resolve();
 		},
@@ -65,7 +65,7 @@ describe("createCartSaver", () => {
 		expect(sent).toEqual([]);
 		expect(saver.view().drafts.get("a")).toBe(200);
 		await pass(1000);
-		expect(sent).toEqual([{ itemId: "a", quantity: 200 }]);
+		expect(sent).toEqual([[{ itemId: "a", quantity: 200 }]]);
 		expect(saver.view().drafts.size).toBe(0);
 	});
 
@@ -80,7 +80,7 @@ describe("createCartSaver", () => {
 		await pass(5000);
 		expect(sent).toHaveLength(1);
 		await pass(5000);
-		expect(sent.at(-1)).toEqual({ itemId: "a", quantity: 61 });
+		expect(sent.at(-1)).toEqual([{ itemId: "a", quantity: 61 }]);
 		expect(saver.view()).toEqual({ drafts: new Map(), waiting: false });
 		expect(refused).toEqual([]);
 	});
@@ -105,14 +105,46 @@ describe("createCartSaver", () => {
 		expect(sent.length).toBeLessThan(60);
 	});
 
-	test("closing the page saves every line that is not saved", () => {
+	test("40 lines taken out quickly are a few saves, not 40 (#2123)", async () => {
+		const { pass, refused, saver, sent } = setUp();
+		for (let line = 1; line <= 40; line += 1) {
+			saver.change({ itemId: `item-${line}`, quantity: 0 });
+			// biome-ignore lint/performance/noAwaitInLoops: the presses follow each other
+			await pass(line % 10 === 0 ? 100 : 0);
+		}
+		await pass(5000);
+		expect(sent.length).toBeLessThan(40);
+		expect(new Set(sent.flat().map(({ itemId }) => itemId)).size).toBe(40);
+		expect(saver.view().drafts.size).toBe(0);
+		expect(refused).toEqual([]);
+	});
+
+	test("lines kept by a limit are saved together after the wait", async () => {
+		const { pass, saver, sent } = setUp([LIMITED]);
+		for (let line = 1; line <= 40; line += 1) {
+			saver.change({ itemId: `item-${line}`, quantity: 0 });
+		}
+		await pass(10_000);
+		expect(sent.map((changes) => changes.length)).toEqual([40, 40]);
+		expect(saver.view()).toEqual({ drafts: new Map(), waiting: false });
+	});
+
+	test("closing the page saves every open line in one request", () => {
 		const { saver, sent } = setUp();
 		saver.change({ itemId: "a", quantity: 4 });
 		saver.change({ itemId: "b", quantity: 0 });
 		saver.flush();
+		// On its way already: closing twice does not send it again.
+		saver.flush();
 		expect(sent).toEqual([
-			{ itemId: "a", quantity: 4 },
-			{ itemId: "b", quantity: 0 },
+			[
+				{ itemId: "a", quantity: 4 },
+				{ itemId: "b", quantity: 0 },
+			],
 		]);
+		// A newer number is not on its way yet.
+		saver.change({ itemId: "a", quantity: 5 });
+		saver.flush();
+		expect(sent.at(-1)).toEqual([{ itemId: "a", quantity: 5 }]);
 	});
 });
