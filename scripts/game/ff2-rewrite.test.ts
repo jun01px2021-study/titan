@@ -241,8 +241,9 @@ describe("FF2 Rewrite 1.3.319 (titantf/titan#626)", () => {
 
 	test("Valve's own VS Saxton Hale maps stay off FF2", () => {
 		for (const map of ["vsh_maul", "vsh_outburst"]) {
+			// The mode before it goes out first (#2361).
 			expect(read(`custom/hub/map-cfg/vsh/${map}.cfg`).trim()).toBe(
-				"exec sourcemod/map-cfg/vsh/officialvsh.cfg"
+				"exec sourcemod/map-cfg/unload_gamemodes.cfg\nexec sourcemod/map-cfg/vsh/officialvsh.cfg"
 			);
 		}
 	});
