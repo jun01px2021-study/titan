@@ -16,6 +16,8 @@
 // TitanConsumables_SpinWheel, near a random player. Nobody paid for that one, so
 // nothing is refunded: TitanConsumables_OnWheelFailed tells when no effect came.
 
+#include "spinwheel_gravity.sp"
+
 #define SPINWHEEL_ENTITY "wheel_of_doom"
 #define SPINWHEEL_MODEL "models/props_lakeside_event/buff_plane.mdl"
 #define SPINWHEEL_SPIRAL "models/props_lakeside_event/wof_plane2.mdl" // the entity asks for it as it spawns
@@ -27,7 +29,6 @@
 #define SPINWHEEL_LOOK 0.6       // then the look whether it does something (the dance needs a dancer by 1.5 s)
 #define SPINWHEEL_SPINS 4        // most spins of one use
 #define SPINWHEEL_BAD 1          // m_nHalloweenEffect of fire, Jarate rain and ghosts
-#define SPINWHEEL_LOW_GRAVITY 0.25
 #define SPINWHEEL_DISTANCE 220.0 // in front of the user
 #define SPINWHEEL_HEIGHT 60.0    // above their eyes
 #define SPINWHEEL_CLOUD 220.0    // how far above a player's eyes the Jarate starts
@@ -429,10 +430,7 @@ void SpinWheel_End(const char[] why)
 	}
 	SpinWheel_RemovePoints(); // after ClearAllEffects: the Jarate rain keeps using them until then
 	GameRules_SetProp("m_nHalloweenEffect", -1); // the effect on the HUD
-	if (GameRules_GetPropFloat("m_flGravityMultiplier") == SPINWHEEL_LOW_GRAVITY)
-	{
-		GameRules_SetPropFloat("m_flGravityMultiplier", 1.0);
-	}
+	SpinWheel_ResetGravity();
 	if (s_bWheelDone)
 	{
 		return;
