@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	byteLength,
 	charLength,
+	dyeColourCode,
 	fitName,
 	isBackMade,
 	NAME_TAG_SLOT,
@@ -146,6 +147,19 @@ describe("name dyes", () => {
 		expect(parseNameDye("ff6a00,")).toBeNull();
 		expect(parseNameDye("")).toBeNull();
 		expect(parseNameDye(null)).toBeNull();
+	});
+
+	test("the item views carry the colours of a dye, and only of a dye", () => {
+		expect(dyeColourCode({ function: "#CF7336", type: "Chat Dye" })).toBe(
+			"cf7336"
+		);
+		expect(dyeColourCode({ function: "B8383B,5885A2", type: "Name Dye" })).toBe(
+			"b8383b,5885a2"
+		);
+		expect(dyeColourCode({ function: "cf7336", type: "Name Dye" })).toBeNull();
+		expect(dyeColourCode({ function: "orange", type: "Chat Dye" })).toBeNull();
+		expect(dyeColourCode({ function: null, type: "Chat Dye" })).toBeNull();
+		expect(dyeColourCode({ function: "cf7336", type: "Badge" })).toBeNull();
 	});
 });
 

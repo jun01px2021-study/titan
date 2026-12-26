@@ -255,3 +255,19 @@ export function parseNameDye(
 	const b = HEX.exec((blu ?? "").trim())?.[1];
 	return r && b ? { blu: b.toLowerCase(), red: r.toLowerCase() } : null;
 }
+
+/**
+ * The colour of a Chat Dye ("rrggbb") or the two of a Name Dye ("red,blu"),
+ * for the item views the server sends (`effect`), so every picture draws the
+ * dye in it. Null for other items and for a dye without a readable colour.
+ */
+export function dyeColourCode(item: {
+	function?: string | null;
+	type?: string | null;
+}): string | null {
+	if (item.type === "Chat Dye") {
+		return HEX.exec((item.function ?? "").trim())?.[1]?.toLowerCase() ?? null;
+	}
+	const dye = item.type === "Name Dye" ? parseNameDye(item.function) : null;
+	return dye && nameDyeFunction(dye.red, dye.blu);
+}
