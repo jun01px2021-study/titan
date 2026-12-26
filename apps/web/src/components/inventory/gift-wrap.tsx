@@ -22,6 +22,7 @@ import { ItemTile } from "@/components/items/item-tile";
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import { QueryError } from "@/components/site/query-state";
 import { ToolCard } from "@/components/tool-items/tool-cards";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { INVENTORY_KEY } from "./hooks";
@@ -74,6 +75,7 @@ export function WrapOffer({
 	state: GiftWrapState;
 	wrapping: boolean;
 }) {
+	const t = useT();
 	if (state.blocked) {
 		return (
 			<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
@@ -91,12 +93,21 @@ export function WrapOffer({
 				variant="outline"
 			>
 				<GiftIcon />
-				Hold to wrap as a present
+				{t("Hold to wrap as a present")}
 			</HoldButton>
 			<span className="text-muted-foreground text-xs">
-				Uses 1 of your {state.wraps} Gift Wrap{state.wraps === 1 ? "" : "s"}. It
-				stays in your inventory as a present until you send it.
-				{state.takesOff ? " You are wearing it, so it is taken off." : null}
+				{state.wraps === 1
+					? t(
+							"Uses 1 of your {count} Gift Wrap. It stays in your inventory as a present until you send it.",
+							{ count: state.wraps }
+						)
+					: t(
+							"Uses 1 of your {count} Gift Wraps. It stays in your inventory as a present until you send it.",
+							{ count: state.wraps }
+						)}
+				{state.takesOff
+					? ` ${t("You are wearing it, so it is taken off.")}`
+					: null}
 			</span>
 		</div>
 	);
@@ -112,6 +123,7 @@ function PickedItem({
 	onWrap: () => void;
 	wrapping: boolean;
 }) {
+	const t = useT();
 	const { data, error, refetch } = useWrapState(item.id);
 	return (
 		<div className="space-y-3 rounded-lg bg-tint p-3">
@@ -128,7 +140,7 @@ function PickedItem({
 				<QueryError
 					error={error}
 					onRetry={() => refetch()}
-					title="Couldn't check this item"
+					title={t("Couldn't check this item")}
 				/>
 			) : null}
 			{data || error ? null : <Skeleton className="h-8 w-full" />}
@@ -138,9 +150,10 @@ function PickedItem({
 
 /** Like `WrapOffer`; the last Gift Wrap may be gone since the window opened. */
 function PickedOffer(props: Parameters<typeof WrapOffer>[0]) {
+	const t = useT();
 	return props.state.wraps === 0 ? (
 		<p className="text-muted-foreground text-xs">
-			You have no Gift Wraps left.
+			{t("You have no Gift Wraps left.")}
 		</p>
 	) : (
 		<WrapOffer {...props} />
@@ -152,6 +165,7 @@ function PickedOffer(props: Parameters<typeof WrapOffer>[0]) {
  * wrap it. The window closes after it, for the Gift Wrap in it may be used up.
  */
 function GiftWrapUse({ onDone }: { onDone: () => void }) {
+	const t = useT();
 	const [picking, setPicking] = useState(false);
 	const [target, setTarget] = useState<WrappableItem | null>(null);
 	const router = useRouter();
@@ -165,7 +179,7 @@ function GiftWrapUse({ onDone }: { onDone: () => void }) {
 		wrap(({ itemId, message }) => {
 			toast.success(message, {
 				action: {
-					label: "Open present",
+					label: t("Open present"),
 					onClick: () =>
 						router.push(`/inventory/me?inspect=${itemId}` as Route),
 				},
@@ -177,22 +191,26 @@ function GiftWrapUse({ onDone }: { onDone: () => void }) {
 			<ToolCard
 				busy={wrapping}
 				icon={<GiftIcon aria-hidden className="size-5 shrink-0" />}
-				name="Wraps one item"
+				name={t("Wraps one item")}
 				onUse={() => setPicking(true)}
-				text="The item becomes a present that you can send or trade."
-				use={target ? "Choose another item" : "Choose an item to wrap"}
+				text={t("The item becomes a present that you can send or trade.")}
+				use={target ? t("Choose another item") : t("Choose an item to wrap")}
 			>
 				<ItemPickerDialog
 					defaultSort="newest"
-					description="Pick one item. Nothing is used up until you hold to wrap it."
-					doneLabel="Close"
+					description={t(
+						"Pick one item. Nothing is used up until you hold to wrap it."
+					)}
+					doneLabel={t("Close")}
 					empty={
 						<p className="text-muted-foreground text-sm">
-							You have no items that can be wrapped.
+							{t("You have no items that can be wrapped.")}
 						</p>
 					}
 					error={items.error}
-					footer="Favourited, equipped and untradable items cannot be wrapped."
+					footer={t(
+						"Favourited, equipped and untradable items cannot be wrapped."
+					)}
 					items={items.data?.items}
 					loading={items.isPending}
 					onOpenChange={setPicking}
@@ -204,7 +222,7 @@ function GiftWrapUse({ onDone }: { onDone: () => void }) {
 					open={picking}
 					picked={target ? [target.id] : []}
 					remember="gift-wrap"
-					title="Choose an item to wrap"
+					title={t("Choose an item to wrap")}
 				/>
 			</ToolCard>
 			{target ? (

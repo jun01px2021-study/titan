@@ -23,6 +23,7 @@ import { GiftIcon } from "lucide-react";
 import { useState } from "react";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import type { Recipient } from "@/components/commerce/types";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
@@ -39,16 +40,17 @@ function SendProblem({
 		refetch: () => unknown;
 	};
 }) {
+	const t = useT();
 	if (check.isError) {
 		return (
 			<FieldError>
-				Couldn't check whether this player takes gifts.{" "}
+				{t("Couldn't check whether this player takes gifts.")}{" "}
 				<button
 					className="underline underline-offset-2"
 					onClick={() => check.refetch()}
 					type="button"
 				>
-					Try again
+					{t("Try again")}
 				</button>
 			</FieldError>
 		);
@@ -70,6 +72,7 @@ export function GiftSendDialog({
 	onSent: () => void;
 	open: boolean;
 }) {
+	const t = useT();
 	const [to, setTo] = useState<Recipient | null>(null);
 	const attempt = useAttemptKey();
 	const invalidate = useInvalidateInventory();
@@ -102,14 +105,16 @@ export function GiftSendDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>Send gift</DialogTitle>
+					<DialogTitle>{t("Send gift")}</DialogTitle>
 					<DialogDescription>
-						{PRESENT_NAME} goes straight to their inventory. They see it is from
-						you, and what is inside once they unwrap it. You can't take it back.
+						{t(
+							"{gift} goes straight to their inventory. They see it is from you, and what is inside once they unwrap it. You can't take it back.",
+							{ gift: PRESENT_NAME }
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="space-y-1.5">
-					<p className="font-medium text-sm">To</p>
+					<p className="font-medium text-sm">{t("To")}</p>
 					<RecipientPicker onChange={setTo} value={to} />
 					{to ? <SendProblem check={check} /> : null}
 				</div>
@@ -120,7 +125,7 @@ export function GiftSendDialog({
 						onClick={() => to && send.mutate(to.id)}
 					>
 						<GiftIcon />
-						{to ? `Send gift to ${to.name}` : "Send gift"}
+						{to ? t("Send gift to {name}", { name: to.name }) : t("Send gift")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

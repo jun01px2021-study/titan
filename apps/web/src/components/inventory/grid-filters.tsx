@@ -10,7 +10,6 @@ import { qualityColor } from "@hype/contracts/items";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
-
 import { SiteKindChips } from "@/components/commerce/site-shop-shelf";
 import { FilterField } from "@/components/items/picker/facet-select";
 import {
@@ -21,6 +20,8 @@ import {
 import { sortList } from "@/components/items/picker/list-sort";
 import { CategoryChips } from "@/components/site/category-chips";
 import { RememberedReset } from "@/components/site/remembered-list";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 
 import { ANY, type GridFilters } from "./category-url";
 import { INVENTORY_ORDERS } from "./constants";
@@ -36,7 +37,6 @@ const BOOK_NAMES: Record<string, string> = {
 	in: "In your book",
 	missing: "Not in your book yet",
 };
-const bookName = (value: string) => BOOK_NAMES[value] ?? value;
 
 const bookFacets = (book: InventoryFacets["book"]) =>
 	book
@@ -50,7 +50,6 @@ const BROKEN_NAMES: Record<string, string> = {
 	hide: "Hide broken",
 	only: "Only broken",
 };
-const brokenName = (value: string) => BROKEN_NAMES[value] ?? value;
 
 interface ItemFiltersProps {
 	/** What each filter would list; undefined until the first page is in. */
@@ -63,40 +62,39 @@ interface ItemFiltersProps {
  * Rarity, and where the server counted them the collection book, broken
  * weapons (#1599) and the maps the kept weapons dropped on (#1652).
  */
-function itemFilters({
-	facets,
-	filters,
-	onChange,
-}: ItemFiltersProps): ListFilter[] {
+function itemFilters(
+	{ facets, filters, onChange }: ItemFiltersProps,
+	t: Translate
+): ListFilter[] {
 	const shown: ListFilter[] = [
 		{
-			anyLabel: "All rarities",
+			anyLabel: t("All rarities"),
 			colorOf: qualityColor,
 			facets: facets?.qualities ?? [],
-			label: "Rarity",
+			label: t("Rarity"),
 			onChange: (quality) => onChange({ quality }),
 			value: filters.quality,
 		},
 	];
 	if (facets?.book || filters.book) {
 		shown.push({
-			anyLabel: "In the book or not",
-			display: bookName,
+			anyLabel: t("In the book or not"),
+			display: (value) => t(BOOK_NAMES[value] ?? value),
 			facets: bookFacets(facets?.book),
-			label: "Collection book",
+			label: t("Collection book"),
 			onChange: (book) => onChange({ book: book as GridFilters["book"] }),
 			value: filters.book,
 		});
 	}
 	if (facets?.broken || filters.broken) {
 		shown.push({
-			anyLabel: "Broken and working",
-			display: brokenName,
+			anyLabel: t("Broken and working"),
+			display: (value) => t(BROKEN_NAMES[value] ?? value),
 			facets: [
 				{ value: "hide" },
 				{ count: facets?.broken ?? 0, value: "only" },
 			],
-			label: "Broken weapons",
+			label: t("Broken weapons"),
 			onChange: (broken) =>
 				onChange({ broken: broken as GridFilters["broken"] }),
 			value: filters.broken,
@@ -104,9 +102,9 @@ function itemFilters({
 	}
 	if (facets?.maps || filters.map) {
 		shown.push({
-			anyLabel: "All maps",
+			anyLabel: t("All maps"),
 			facets: facets?.maps ?? [],
-			label: "Kept on map",
+			label: t("Kept on map"),
 			onChange: (map) => onChange({ map }),
 			value: filters.map,
 		});
@@ -115,30 +113,29 @@ function itemFilters({
 }
 
 /** "Tradable only", "Unusual only" and "Shiny only", where they would change the list. */
-function itemPills({
-	facets,
-	filters,
-	onChange,
-}: ItemFiltersProps): ListPill[] {
+function itemPills(
+	{ facets, filters, onChange }: ItemFiltersProps,
+	t: Translate
+): ListPill[] {
 	const mixed = facets && facets.locked > 0 && facets.tradable > 0;
 	const pills: ListPill[] = [];
 	if (mixed || filters.tradable) {
 		pills.push({
-			label: "Tradable only",
+			label: t("Tradable only"),
 			on: filters.tradable,
 			onChange: (tradable) => onChange({ tradable }),
 		});
 	}
 	if (facets?.unusual || filters.unusual) {
 		pills.push({
-			label: "Unusual only",
+			label: t("Unusual only"),
 			on: filters.unusual,
 			onChange: (unusual) => onChange({ unusual }),
 		});
 	}
 	if (facets?.shiny || filters.shiny) {
 		pills.push({
-			label: "Shiny only",
+			label: t("Shiny only"),
 			on: filters.shiny,
 			onChange: (shiny) => onChange({ shiny }),
 		});
@@ -148,6 +145,7 @@ function itemPills({
 
 /** One tile per item, with how many (#1624); this browser remembers it. */
 function GroupSwitch({ inDrawer }: { inDrawer: boolean }) {
+	const t = useT();
 	const id = useId();
 	const on = useGroupItems();
 	return (
@@ -164,7 +162,7 @@ function GroupSwitch({ inDrawer }: { inDrawer: boolean }) {
 				)}
 				htmlFor={id}
 			>
-				Group same items
+				{t("Group same items")}
 			</label>
 			<Switch checked={on} id={id} onCheckedChange={writeGroupItems} />
 		</div>
@@ -225,6 +223,7 @@ export function InventoryFilters({
 	/** Chests are a list of their own, without these filters. */
 	view: "chests" | "grid";
 }) {
+	const t = useT();
 	const grid = view === "grid";
 	const types = {
 		...countedCategories(categories, facets),
@@ -243,7 +242,7 @@ export function InventoryFilters({
 					<>
 						{groups ? <GroupSwitch inDrawer={inDrawer} /> : null}
 						{inDrawer ? (
-							<FilterField label="Type" show>
+							<FilterField label={t("Type")} show>
 								<CategoryChips
 									{...types}
 									className="flex"
@@ -256,7 +255,7 @@ export function InventoryFilters({
 					</>
 				)}
 				extraOn={category === ANY ? 0 : 1}
-				filters={grid ? itemFilters(item) : []}
+				filters={grid ? itemFilters(item, t) : []}
 				onClear={() => {
 					onCategory(ANY);
 					onChange({
@@ -269,12 +268,12 @@ export function InventoryFilters({
 						unusual: false,
 					});
 				}}
-				pills={grid ? itemPills(item) : []}
+				pills={grid ? itemPills(item, t) : []}
 				search={
 					grid
 						? {
 								onChange: (search) => onChange({ search }),
-								placeholder: "Search name or type",
+								placeholder: t("Search name or type"),
 								value: filters.search,
 							}
 						: undefined
@@ -283,8 +282,14 @@ export function InventoryFilters({
 				sort={
 					grid
 						? {
-								...SORTS,
+								labels: Object.fromEntries(
+									Object.entries(SORTS.labels).map(([order, label]) => [
+										order,
+										t(label),
+									])
+								),
 								onChange: (order) => onChange({ order: Number(order) }),
+								options: SORTS.options,
 								value: String(filters.order),
 							}
 						: undefined

@@ -57,6 +57,7 @@ import { StylePicker } from "@/components/styles/style-picker";
 import { isToolItem, ToolPanels } from "@/components/tool-items/tool-panels";
 import { useFlags } from "@/hooks/use-flags";
 import { useNow } from "@/hooks/use-now";
+import { useT } from "@/i18n/provider";
 import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
 import { ArtPieceLink } from "./art/art-piece-link";
@@ -105,6 +106,7 @@ export function InspectDialog({
 	id: string | null;
 	onOpenChange: (open: boolean) => void;
 }) {
+	const t = useT();
 	const { data } = useInspect(id);
 	const close = () => onOpenChange(false);
 	// Both live here, not in the dialog body, so they outlast it closing.
@@ -134,7 +136,7 @@ export function InspectDialog({
 						/>
 					) : (
 						<div className="space-y-3">
-							<DialogTitle className="sr-only">Loading item</DialogTitle>
+							<DialogTitle className="sr-only">{t("Loading item")}</DialogTitle>
 							<Skeleton className="h-6 w-2/3" />
 							<Skeleton className="mx-auto size-40" />
 							<Skeleton className="h-4 w-full" />
@@ -352,11 +354,12 @@ function ActionBar({
 	/** The Preview button, when the item gets a preview. */
 	previewToggle: ReactNode;
 }) {
+	const t = useT();
 	const invalidate = useInvalidateInventory();
 	const favourite = useFavourite();
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const action = useMutation({
-		mutationFn: (kind: ActionKind) => runAction(kind, item),
+		mutationFn: (kind: ActionKind) => runAction(kind, item, t),
 		onError: toastError,
 		onSuccess: ({ credits, message }, kind) => {
 			const reveal = kind === "use" ? redeemReveal(item, message) : null;
@@ -394,7 +397,7 @@ function ActionBar({
 						</HoldButton>
 					) : (
 						<Button disabled size="sm" variant="outline">
-							Cannot be sold to the shop
+							{t("Cannot be sold to the shop")}
 						</Button>
 					)}
 					<ListOnMarket
@@ -431,7 +434,7 @@ function ActionBar({
 				disabled={action.isPending}
 				onClick={() => favourite(item)}
 				size="icon-sm"
-				title={item.favourite ? "Unfavourite item" : "Favourite item"}
+				title={item.favourite ? t("Unfavourite item") : t("Favourite item")}
 				variant="ghost"
 			>
 				{item.favourite ? <HeartOffIcon /> : <HeartIcon />}
@@ -441,7 +444,7 @@ function ActionBar({
 					busy={action.isPending}
 					onClick={() => setConfirmDelete(true)}
 					size="icon-sm"
-					title="Delete item"
+					title={t("Delete item")}
 					variant="destructive"
 				>
 					<Trash2Icon />
@@ -450,14 +453,14 @@ function ActionBar({
 			<AlertDialog onOpenChange={setConfirmDelete} open={confirmDelete}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Delete this item?</AlertDialogTitle>
+						<AlertDialogTitle>{t("Delete this item?")}</AlertDialogTitle>
 						<AlertDialogDescription>
 							<ItemFullName item={item} /> will be permanently removed from your
 							inventory.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
 						<AlertDialogAction
 							onClick={() => {
 								setConfirmDelete(false);
@@ -465,7 +468,7 @@ function ActionBar({
 							}}
 							variant="destructive"
 						>
-							Delete
+							{t("Delete")}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

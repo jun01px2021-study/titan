@@ -3,6 +3,7 @@
 import { buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
+import { useT } from "@/i18n/provider";
 
 import { ItemActButton } from "./item-act-button";
 
@@ -46,6 +47,7 @@ export function GotItems({
 	onLeave?: () => void;
 	size?: "default" | "lg" | "sm";
 }) {
+	const t = useT();
 	const [only] = items;
 	if (!only) {
 		return null;
@@ -66,7 +68,7 @@ export function GotItems({
 				href={gotHref(items)}
 				onNavigate={onLeave}
 			>
-				Show in inventory
+				{t("Show in inventory")}
 			</Link>
 		</>
 	);

@@ -18,6 +18,7 @@ import {
 import { Num } from "@/components/core/num";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { useT } from "@/i18n/provider";
 import { formatNumber } from "@/lib/format";
 import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
@@ -68,6 +69,7 @@ export function KindAmount({
 	onOpen: (count: number) => void;
 	words?: KindWords;
 } & Pick<ComponentProps<typeof Button>, "size" | "variant">) {
+	const t = useT();
 	const [amount, setAmount] = useState("");
 
 	function submit(event: FormEvent) {
@@ -102,7 +104,7 @@ export function KindAmount({
 						type="button"
 						variant="ghost"
 					>
-						All {formatNumber(kind.count)}
+						{t("All {count}", { count: formatNumber(kind.count) })}
 					</Button>
 				</>
 			) : null}
@@ -114,7 +116,7 @@ export function KindAmount({
 				variant={variant}
 			>
 				{words.icon}
-				{words.verb}
+				{t(words.verb)}
 			</Button>
 		</form>
 	);
@@ -163,11 +165,12 @@ export function ChestKinds({
 	busy: boolean;
 	onOpen: (kind: ChestKind, count: number) => void;
 }) {
+	const t = useT();
 	if (kinds.length === 0) {
 		return null;
 	}
 	return (
-		<section aria-label="Open by kind">
+		<section aria-label={t("Open by kind")}>
 			<ul className="divide-y rounded-xl bg-card">
 				{kinds.map((kind) => (
 					<KindRow key={kind.itemId} kind={kind}>

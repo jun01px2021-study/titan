@@ -4,8 +4,8 @@ import { Button, buttonVariants } from "@hype/ui/components/button";
 import { BookOpenIcon, PackageOpenIcon, WandIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-
 import { docsUrl } from "@/components/core/docs-link";
+import { useT } from "@/i18n/provider";
 
 import type { ActionKind } from "./item-action";
 import type { InspectResult } from "./types";
@@ -25,11 +25,12 @@ export function PrimaryAction({
 	onOpenChest?: () => void;
 	run: (kind: ActionKind) => void;
 }) {
+	const t = useT();
 	if (primary === "open") {
 		return onOpenChest ? (
 			<Button busy={pending} onClick={onOpenChest} size="sm">
 				<PackageOpenIcon />
-				Open chest
+				{t("Open chest")}
 			</Button>
 		) : null;
 	}
@@ -37,7 +38,7 @@ export function PrimaryAction({
 		return (
 			<Button busy={pending} onClick={() => run("open-fragment")} size="sm">
 				<PackageOpenIcon />
-				Open fragment
+				{t("Open fragment")}
 			</Button>
 		);
 	}
@@ -45,7 +46,7 @@ export function PrimaryAction({
 		return (
 			<Button busy={pending} onClick={() => run("use")} size="sm">
 				<WandIcon />
-				Use item
+				{t("Use item")}
 			</Button>
 		);
 	}
@@ -56,7 +57,7 @@ export function PrimaryAction({
 				href={docsUrl("economy/inventory#using-items") as Route}
 			>
 				<BookOpenIcon />
-				Only usable in-game
+				{t("Only usable in-game")}
 			</Link>
 		);
 	}

@@ -12,11 +12,11 @@ import {
 } from "@hype/ui/components/dialog";
 import { ChevronRightIcon } from "lucide-react";
 import { useEffect } from "react";
-
 import { ItemGridSkeleton, ItemTile } from "@/components/items/item-tile";
 import { UnusualEffectLine } from "@/components/items/unusual-look";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import { formatNumber } from "@/lib/format";
 import { qualityTextColor } from "@/lib/name-color";
 import { copyFacts } from "./copy-facts";
@@ -26,6 +26,7 @@ import type { InventoryRow } from "./types";
 import { useItemPages } from "./use-item-pages";
 
 function CopyRow({ copy, onPick }: { copy: InventoryRow; onPick: () => void }) {
+	const t = useT();
 	const [title, ...rest] = copyFacts(copy);
 	return (
 		<li>
@@ -51,7 +52,7 @@ function CopyRow({ copy, onPick }: { copy: InventoryRow; onPick: () => void }) {
 							{rest.join(" · ")}
 						</span>
 					) : null}
-					{copy.unseen ? <span className="sr-only">New</span> : null}
+					{copy.unseen ? <span className="sr-only">{t("New")}</span> : null}
 				</span>
 				<ChevronRightIcon
 					aria-hidden
@@ -79,6 +80,7 @@ export function ItemCopiesDialog({
 	/** The grid's view: its filters hold here too. */
 	view: GridView;
 }) {
+	const t = useT();
 	const query = useItemPages(
 		user,
 		copiesView(view, item.itemId, {
@@ -111,21 +113,28 @@ export function ItemCopiesDialog({
 					</DialogTitle>
 					<UnusualEffectLine unusual={item.unusual} />
 					<DialogDescription>
-						{formatNumber(total ?? item.count)}{" "}
-						{(total ?? item.count) === 1 ? "copy" : "copies"}. Pick one to see
-						what you can do with it.
+						{(total ?? item.count) === 1
+							? t("{count} copy. Pick one to see what you can do with it.", {
+									count: formatNumber(total ?? item.count),
+								})
+							: t("{count} copies. Pick one to see what you can do with it.", {
+									count: formatNumber(total ?? item.count),
+								})}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="-mx-2 min-h-0 overflow-y-auto overscroll-contain md:max-h-[min(60dvh,30rem)]">
 					<QueryState
 						empty={null}
 						error={query.error}
-						errorTitle="Couldn't load the copies"
+						errorTitle={t("Couldn't load the copies")}
 						isEmpty={copies.length === 0}
 						loading={query.isPending}
 						onRetry={() => query.refetch()}
 						skeleton={
-							<ItemGridSkeleton count={4} label={`Loading ${item.name}`} />
+							<ItemGridSkeleton
+								count={4}
+								label={t("Loading {name}", { name: item.name })}
+							/>
 						}
 					>
 						<ul>

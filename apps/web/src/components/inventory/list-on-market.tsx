@@ -4,8 +4,8 @@ import { Button } from "@hype/ui/components/button";
 import { StoreIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
-
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { useT } from "@/i18n/provider";
 
 import { useInvalidateInventory } from "./hooks";
 import type { InspectResult } from "./types";
@@ -38,6 +38,7 @@ export function ListOnMarket({
 	/** The copy is on hold (#483): the details above the buttons say why. */
 	onHold?: boolean;
 }) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	const mounted = useOpenedOnce(open);
 	const invalidate = useInvalidateInventory();
@@ -47,7 +48,7 @@ export function ListOnMarket({
 	if (actions.refusals?.market) {
 		return (
 			<Button disabled size="sm" variant="outline">
-				{onHold ? "On hold" : "Cannot be sold on the Marketplace"}
+				{onHold ? t("On hold") : t("Cannot be sold on the Marketplace")}
 			</Button>
 		);
 	}
@@ -55,7 +56,7 @@ export function ListOnMarket({
 		<>
 			<Button onClick={() => setOpen(true)} size="sm" variant="outline">
 				<StoreIcon />
-				List on Market
+				{t("List on Market")}
 			</Button>
 			{mounted ? (
 				<SellItemDialog

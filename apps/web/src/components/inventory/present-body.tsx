@@ -27,6 +27,8 @@ import { HoldButton } from "@/components/core/micro/hold-button";
 import { InsideRow } from "@/components/items/inside-row";
 import { ItemTile } from "@/components/items/item-tile";
 import { insideOf } from "@/components/items/present";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import type { InventoryRow } from "./types";
 import {
 	ITEM_TITLE,
@@ -43,12 +45,14 @@ const GiftSendDialog = dynamic(
 );
 
 /** One line under the name: whose present it is and what can be done. */
-function presentLine(wrap: ItemWrapView, owned: boolean): string {
+function presentLine(wrap: ItemWrapView, owned: boolean, t: Translate): string {
 	if (wrap.self) {
-		return "You wrapped this. Send it to someone, or unwrap it yourself. The Gift Wrap stays used.";
+		return t(
+			"You wrapped this. Send it to someone, or unwrap it yourself. The Gift Wrap stays used."
+		);
 	}
 	return owned
-		? `${presentFrom(wrap)}. Unwrap it to see what is inside. It then shows who gave it to you.`
+		? `${presentFrom(wrap)}. ${t("Unwrap it to see what is inside. It then shows who gave it to you.")}`
 		: `${presentFrom(wrap)}.`;
 }
 
@@ -93,6 +97,7 @@ function SendPresent({
 	/** Next to a button that matters more. */
 	second?: boolean;
 }) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	const mounted = useOpenedOnce(open);
 	return (
@@ -103,7 +108,7 @@ function SendPresent({
 				variant={second ? "outline" : undefined}
 			>
 				<GiftIcon />
-				Send gift
+				{t("Send gift")}
 			</Button>
 			{mounted ? (
 				<GiftSendDialog
@@ -135,6 +140,7 @@ function PresentActions({
 	present: PresentControls;
 	self: boolean;
 }) {
+	const t = useT();
 	const opening = present.phase === "opening";
 	return (
 		// On a phone the sheet scrolls, and the next steps stay in view.
@@ -152,14 +158,14 @@ function PresentActions({
 						variant="outline"
 					>
 						<PackageOpenIcon />
-						Hold to unwrap
+						{t("Hold to unwrap")}
 					</HoldButton>
 				</>
 			) : (
 				<>
 					<Button busy={opening} onClick={present.unwrap} size="sm">
 						<PackageOpenIcon />
-						Unwrap
+						{t("Unwrap")}
 					</Button>
 					<SendPresent id={id} onDone={onDone} second />
 				</>
@@ -172,7 +178,7 @@ function PresentActions({
 				variant="ghost"
 			>
 				<BackpackIcon />
-				Show in inventory
+				{t("Show in inventory")}
 			</Button>
 		</div>
 	);
@@ -193,6 +199,7 @@ export function PresentBody({
 	present: PresentControls;
 	wrap: ItemWrapView;
 }) {
+	const t = useT();
 	// Drawn as the item it is, not as a present.
 	const inside = insideOf(item);
 	return (
@@ -201,7 +208,7 @@ export function PresentBody({
 				<DialogTitle className="outline-none" {...ITEM_TITLE}>
 					{PRESENT_NAME}
 				</DialogTitle>
-				<DialogDescription>{presentLine(wrap, owned)}</DialogDescription>
+				<DialogDescription>{presentLine(wrap, owned, t)}</DialogDescription>
 			</DialogHeader>
 			<PresentPicture
 				inside={present.phase === "wrapped" ? inside : null}

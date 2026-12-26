@@ -8,8 +8,8 @@ import {
 } from "@tanstack/react-query";
 import { CheckCheckIcon } from "lucide-react";
 import { useState } from "react";
-
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
@@ -95,6 +95,7 @@ export function NewItemsBar({
 }: {
 	items: ReturnType<typeof useNewItems>;
 }) {
+	const t = useT();
 	if (count === 0) {
 		return null;
 	}
@@ -107,7 +108,7 @@ export function NewItemsBar({
 				size="sm"
 				variant={only ? "default" : "secondary"}
 			>
-				{formatNumber(count)} new
+				{t("{count} new", { count: formatNumber(count) })}
 			</Button>
 			<Button
 				className="rounded-full max-md:h-10"
@@ -116,7 +117,7 @@ export function NewItemsBar({
 				variant="ghost"
 			>
 				<CheckCheckIcon />
-				Mark all as seen
+				{t("Mark all as seen")}
 			</Button>
 		</div>
 	);

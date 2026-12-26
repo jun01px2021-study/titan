@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import {
 	changeRows,
@@ -28,11 +29,16 @@ const nameOf = ({ name, quality }: InventoryRow) =>
  * list and in the item's window, and goes back when the save failed (#1533).
  */
 export function useFavourite() {
+	const t = useT();
 	const invalidate = useInvalidateInventory();
 	const { mutate } = useInstantSave<Favourite, unknown>({
-		failed: ({ row }) => `${nameOf(row)} was not changed`,
+		failed: ({ row }) => t("{item} was not changed", { item: nameOf(row) }),
 		onSaved: (_result, { on, row }) =>
-			toast.success(`${nameOf(row)} ${on ? "favourited" : "unfavourited"}.`),
+			toast.success(
+				on
+					? t("{item} favourited.", { item: nameOf(row) })
+					: t("{item} unfavourited.", { item: nameOf(row) })
+			),
 		refresh: () => {
 			invalidate();
 		},

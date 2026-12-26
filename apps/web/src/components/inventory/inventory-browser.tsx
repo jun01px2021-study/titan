@@ -34,6 +34,8 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryState } from "@/components/site/query-state";
 import { RememberedList } from "@/components/site/remembered-list";
 import { useFlags } from "@/hooks/use-flags";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { ApiError } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import {
@@ -92,6 +94,7 @@ export function InventoryBrowser({
 	 */
 	initialPage?: InventoryPage;
 }) {
+	const t = useT();
 	const isMine = user === "me";
 	const { minor } = useFlags();
 	// The address holds the category (?category=Chest) and the filters:
@@ -173,8 +176,8 @@ export function InventoryBrowser({
 		<PageContainer>
 			<PageHeader
 				actions={owner?.isOwner ? <ModeToggles mode={mode} /> : null}
-				description={inventoryCount(head)}
-				title={inventoryTitle(owner)}
+				description={inventoryCount(head, t)}
+				title={inventoryTitle(owner, t)}
 			/>
 
 			{owner?.isOwner ? <ModeAlert mode={mode} /> : null}
@@ -273,6 +276,7 @@ function ItemsView({
 	shownId: string;
 	view: GridView;
 }) {
+	const t = useT();
 	const pages = query.data?.pages;
 	const items = pages?.flatMap((page) => page.items) ?? [];
 	useScrollToShown(shownId, items, query);
@@ -290,7 +294,8 @@ function ItemsView({
 						typeFilterName(view.category),
 						view.search,
 						pages?.[0]?.total,
-						grouped
+						grouped,
+						t
 					)}
 				</span>
 				<OneItemChip
@@ -305,7 +310,7 @@ function ItemsView({
 					<NoItems looks={type === SITE_LOOK} narrowed={isNarrowed(view)} />
 				}
 				error={query.error}
-				errorTitle="Couldn't load this inventory"
+				errorTitle={t("Couldn't load this inventory")}
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={() => query.refetch()}
@@ -350,14 +355,17 @@ function useListMode(mode: InventoryMode, item: string): GridView["mode"] {
 }
 
 /** "120 items · 3 in games" under the title. */
-function inventoryCount(head: InventoryPage | undefined): string {
+function inventoryCount(head: InventoryPage | undefined, t: Translate): string {
 	if (!head) {
-		return "Browse and manage your inventory.";
+		return t("Browse and manage your inventory.");
 	}
-	const total = `${formatNumber(head.summary.total)} items`;
+	const count = formatNumber(head.summary.total);
 	return head.owner.isOwner
-		? `${total} · ${formatNumber(head.summary.held)} in games`
-		: total;
+		? t("{count} items · {held} in games", {
+				count,
+				held: formatNumber(head.summary.held),
+			})
+		: t("{count} items", { count });
 }
 
 /** The line above the grid: the type or the search, and how many. */
@@ -365,23 +373,36 @@ function resultText(
 	categoryName: string,
 	search: string,
 	total: number | undefined,
-	grouped: boolean
+	grouped: boolean,
+	t: Translate
 ): string {
 	const label = search
-		? `Results: "${search}" in ${categoryName}`
+		? t('Results: "{search}" in {category}', { category: categoryName, search })
 		: categoryName;
 	if (total === undefined) {
 		return label;
 	}
-	const kinds = total === 1 ? "different item" : "different items";
-	return `${label} · ${formatNumber(total)}${grouped ? ` ${kinds}` : ""}`;
+	const count = formatNumber(total);
+	if (!grouped) {
+		return `${label} · ${count}`;
+	}
+	const kinds =
+		total === 1
+			? t("{count} different item", { count })
+			: t("{count} different items", { count });
+	return `${label} · ${kinds}`;
 }
 
-function inventoryTitle(owner: InventoryPage["owner"] | undefined): string {
+function inventoryTitle(
+	owner: InventoryPage["owner"] | undefined,
+	t: Translate
+): string {
 	if (!owner) {
-		return "Inventory";
+		return t("Inventory");
 	}
-	return owner.isOwner ? "My Inventory" : `${owner.name}'s Inventory`;
+	return owner.isOwner
+		? t("My Inventory")
+		: t("{name}'s Inventory", { name: owner.name });
 }
 
 /** Only one item is listed (`?item=`, #1619): which one, and back to all. */
@@ -394,28 +415,32 @@ function OneItemChip({
 	onClear: () => void;
 	wanted: string;
 }) {
+	const t = useT();
 	return wanted ? (
 		<Button
-			aria-label="Show every item again"
+			aria-label={t("Show every item again")}
 			className="h-7 rounded-full px-2.5 text-xs"
 			onClick={onClear}
 			size="sm"
 			variant="secondary"
 		>
-			Only {first ? plainText(first.name) : "one item"}
+			{first
+				? t("Only {item}", { item: plainText(first.name) })
+				: t("Only one item")}
 			<XIcon aria-hidden className="size-3.5" />
 		</Button>
 	) : null;
 }
 
 function NoItems({ looks, narrowed }: { looks: boolean; narrowed: boolean }) {
+	const t = useT();
 	return (
 		<Empty className="border border-dashed">
 			<EmptyHeader>
 				<EmptyTitle>
 					{narrowed
-						? "No items match these filters."
-						: "No items found of this item type."}
+						? t("No items match these filters.")
+						: t("No items found of this item type.")}
 				</EmptyTitle>
 			</EmptyHeader>
 			{looks && !narrowed ? (
@@ -424,7 +449,7 @@ function NoItems({ looks, narrowed }: { looks: boolean; narrowed: boolean }) {
 					render={<Link href={SITE_SHELF_HREF as Route} />}
 					variant="outline"
 				>
-					Browse them in the Shop
+					{t("Browse them in the Shop")}
 				</Button>
 			) : null}
 		</Empty>
@@ -432,6 +457,7 @@ function NoItems({ looks, narrowed }: { looks: boolean; narrowed: boolean }) {
 }
 
 function InventoryUnavailable({ error }: { error: ApiError }) {
+	const t = useT();
 	const isPrivate = error.status === 403;
 	return (
 		<PageContainer>
@@ -442,8 +468,8 @@ function InventoryUnavailable({ error }: { error: ApiError }) {
 					</EmptyMedia>
 					<EmptyTitle>
 						{isPrivate
-							? "This inventory is private"
-							: "This inventory does not exist"}
+							? t("This inventory is private")
+							: t("This inventory does not exist")}
 					</EmptyTitle>
 					<EmptyDescription>{error.message}</EmptyDescription>
 				</EmptyHeader>
@@ -452,7 +478,7 @@ function InventoryUnavailable({ error }: { error: ApiError }) {
 					render={<Link href="/inventory/search" />}
 					variant="outline"
 				>
-					Search inventories
+					{t("Search inventories")}
 				</Button>
 			</Empty>
 		</PageContainer>

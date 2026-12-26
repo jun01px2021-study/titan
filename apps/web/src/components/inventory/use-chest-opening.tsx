@@ -9,7 +9,6 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-
 import {
 	isAdultGateClosed,
 	withAdultCheck,
@@ -21,6 +20,7 @@ import {
 	useBulkStart,
 	useMarkSeen,
 } from "@/components/bulk-jobs/use-bulk-jobs";
+import { useT } from "@/i18n/provider";
 import { useHoldWindows } from "@/lib/hold-windows";
 import { toast } from "@/lib/toast";
 import type { OpeningSession } from "./chest-reel/opening-dialog";
@@ -50,6 +50,7 @@ export function useChestOpening({
 	/** Runs when the chests opened, or a big opening started. */
 	onOpened?: () => void;
 }): { busy: boolean; layer: ReactNode; open: (what: ChestOpening) => void } {
+	const t = useT();
 	const invalidate = useInvalidateInventory();
 	const [session, setSession] = useState<OpeningSession | null>(null);
 	const skipRoll = useSkipRoll();
@@ -95,7 +96,9 @@ export function useChestOpening({
 			const failed = bulkFailedCount(job);
 			if (failed > 0) {
 				toast.error(
-					`${failed} ${failed === 1 ? "chest" : "chests"} could not be opened`,
+					failed === 1
+						? t("{count} chest could not be opened", { count: failed })
+						: t("{count} chests could not be opened", { count: failed }),
 					{ description: job.failed[0]?.message }
 				);
 			}

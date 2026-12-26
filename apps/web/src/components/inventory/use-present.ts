@@ -12,6 +12,7 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { unwrapDelay } from "@/components/birthday/gifts/wraps";
+import { useT } from "@/i18n/provider";
 import { announce, moveFocus, prefersReducedMotion } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 
@@ -47,6 +48,7 @@ const wrappedNow = (): ItemWrapView => ({
 
 /** Wrap and unwrap the copy with this inventory id. */
 export function usePresent(id: string) {
+	const t = useT();
 	const [phase, setPhase] = useState<PresentPhase>("still");
 	const queryClient = useQueryClient();
 	const invalidate = useInvalidateInventory();
@@ -61,7 +63,11 @@ export function usePresent(id: string) {
 				(shown) =>
 					shown && { ...shown, item: { ...shown.item, wrap: wrappedNow() } }
 			);
-			announce(`Wrapped. It is now ${PRESENT_NAME} in your inventory.`);
+			announce(
+				t("Wrapped. It is now {gift} in your inventory.", {
+					gift: PRESENT_NAME,
+				})
+			);
 			focusTitle();
 			invalidate();
 		},

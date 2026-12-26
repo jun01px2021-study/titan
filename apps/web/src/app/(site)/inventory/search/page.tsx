@@ -2,16 +2,22 @@ import type { Metadata } from "next";
 
 import { UserSearch } from "@/components/inventory/user-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { messagesFor } from "@/i18n/server";
+import { translate } from "@/i18n/translate";
 import { NOINDEX } from "@/lib/seo";
 
 export const metadata: Metadata = { ...NOINDEX, title: "Search inventories" };
 
-export default function InventorySearchPage() {
+export default async function InventorySearchPage() {
+	const messages = await messagesFor("inventory");
+	const t = (text: string) => translate(messages, text);
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Find a player by user ID, Steam ID (any format) or profile name."
-				title="Search inventories"
+				description={t(
+					"Find a player by user ID, Steam ID (any format) or profile name."
+				)}
+				title={t("Search inventories")}
 			/>
 			<UserSearch basePath="/inventory" />
 		</PageContainer>

@@ -24,6 +24,8 @@ import {
 	ItemRevealCard,
 	rolledLine,
 } from "@/components/unbox/item-reveal-card";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { qualityColor } from "@/lib/items";
 
 import { previewCommand } from "../constants";
@@ -45,17 +47,26 @@ export interface OpeningSession {
 	results: ChestResult[];
 }
 
-const chestsLabel = (count: number) =>
-	count === 1 ? "your chest" : `${count} chests`;
+const openingTitle = (count: number, t: Translate) =>
+	count === 1
+		? t("Opening your chest")
+		: t("Opening {count} chests", { count });
+
+const unboxedTitle = (count: number, t: Translate) =>
+	count === 1
+		? t("You unboxed {count} item", { count })
+		: t("You unboxed {count} items", { count });
 
 /** Under the title; the reel is only spoken of while it rolls. */
-function openingLine(many: boolean, landed: boolean): string {
+function openingLine(many: boolean, landed: boolean, t: Translate): string {
 	if (!many) {
-		return "It is already in your inventory.";
+		return t("It is already in your inventory.");
 	}
 	return landed
-		? "Everything is already in your inventory."
-		: "The reel stops on your best pull. Everything is already in your inventory.";
+		? t("Everything is already in your inventory.")
+		: t(
+				"The reel stops on your best pull. Everything is already in your inventory."
+			);
 }
 
 /**
@@ -77,6 +88,7 @@ export function OpeningDialog({
 	onClose: () => void;
 	busy: boolean;
 }) {
+	const t = useT();
 	const { fillers } = session;
 	// A Time Capsule gives two items (#935).
 	const results = session.results.flatMap((result): ChestResult[] =>
@@ -106,10 +118,10 @@ export function OpeningDialog({
 				<DialogHeader>
 					<DialogTitle>
 						{landed
-							? `You unboxed ${results.length} ${many ? "items" : "item"}`
-							: `Opening ${chestsLabel(session.results.length)}`}
+							? unboxedTitle(results.length, t)
+							: openingTitle(session.results.length, t)}
 					</DialogTitle>
-					<DialogDescription>{openingLine(many, landed)}</DialogDescription>
+					<DialogDescription>{openingLine(many, landed, t)}</DialogDescription>
 				</DialogHeader>
 
 				{/* On a phone the landed card stands beside its words, so all of it
@@ -162,7 +174,7 @@ export function OpeningDialog({
 						/>
 					) : (
 						<Button onClick={() => setSkipped(true)} variant="secondary">
-							Skip
+							{t("Skip")}
 						</Button>
 					)}
 				</OpeningFooter>
@@ -183,6 +195,7 @@ function OpeningStatus({
 	landed: boolean;
 	rolled: string;
 }) {
+	const t = useT();
 	return (
 		<div
 			aria-live="polite"
@@ -203,13 +216,15 @@ function OpeningStatus({
 						{featured.unusual ? `, ${unusualLine(featured.unusual)}` : null}
 					</p>
 					<p className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-muted-foreground text-sm max-md:flex-col max-md:items-start max-md:gap-2">
-						{count > 1 ? <span>Best pull of {count}</span> : null}
+						{count > 1 ? (
+							<span>{t("Best pull of {count}", { count })}</span>
+						) : null}
 						{rolled ? <span>{rolled}</span> : null}
 						<ResultPills result={featured} />
 					</p>
 				</>
 			) : (
-				<p className="pt-3 text-muted-foreground text-sm">Rolling</p>
+				<p className="pt-3 text-muted-foreground text-sm">{t("Rolling")}</p>
 			)}
 		</div>
 	);
@@ -217,6 +232,7 @@ function OpeningStatus({
 
 /** Every item from a multi-chest open; a tile copies its preview command. */
 function HaulGrid({ results }: { results: ChestResult[] }) {
+	const t = useT();
 	return (
 		<ItemGrid className="shrink-0 md:max-h-[38vh] md:overflow-y-auto">
 			{results.map((r) => (
@@ -224,7 +240,10 @@ function HaulGrid({ results }: { results: ChestResult[] }) {
 					badge={
 						r.upgraded ? (
 							<span className="absolute bottom-0.5 left-0.5 flex size-4 items-center justify-center rounded-full bg-success text-background">
-								<ArrowUpIcon aria-label="Rarity upgrade" className="size-3" />
+								<ArrowUpIcon
+									aria-label={t("Rarity upgrade")}
+									className="size-3"
+								/>
 							</span>
 						) : null
 					}
@@ -285,6 +304,7 @@ function LandedActions({
 	onClose: () => void;
 	onOpenAnother?: () => void;
 }) {
+	const t = useT();
 	return (
 		<>
 			{many ? null : (
@@ -297,7 +317,7 @@ function LandedActions({
 						}
 						variant="ghost"
 					>
-						Copy preview command
+						{t("Copy preview command")}
 					</Button>
 					<LandedItem onClose={onClose} result={featured} />
 				</>
@@ -305,16 +325,17 @@ function LandedActions({
 			{onOpenAnother ? (
 				<Button busy={busy} onClick={onOpenAnother} variant="secondary">
 					<PackageOpenIcon />
-					Open another
+					{t("Open another")}
 				</Button>
 			) : null}
-			<Button onClick={onClose}>Done</Button>
+			<Button onClick={onClose}>{t("Done")}</Button>
 		</>
 	);
 }
 
 /** The pills after the landed item: Shiny (#313), its Unusual effect (#1449), a rarity upgrade, a Golden Key's second roll (#1050). */
 function ResultPills({ result }: { result: ChestResult }) {
+	const t = useT();
 	return (
 		<>
 			{result.item.shiny ? <ShinyPill /> : null}
@@ -322,7 +343,7 @@ function ResultPills({ result }: { result: ChestResult }) {
 			{result.upgraded ? (
 				<span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 font-medium text-success text-xs">
 					<ArrowUpIcon aria-hidden className="size-3" />
-					Rarity upgrade
+					{t("Rarity upgrade")}
 				</span>
 			) : null}
 			{result.goldenKey ? (

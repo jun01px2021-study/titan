@@ -21,6 +21,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { INVENTORY_PAGES } from "@/config/inventory-pages";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -31,25 +32,30 @@ import { useFavourite } from "./use-favourite";
 
 const MODES: {
 	mode: InventoryMode;
+	exit: string;
 	hint: string;
 	icon: typeof HeartIcon;
 }[] = [
 	{
+		exit: "Exit quicksell",
 		hint: "Quicksell mode: click on an item to instantly sell it back to the shop",
 		icon: ShoppingCartIcon,
 		mode: "sell",
 	},
 	{
+		exit: "Exit quick delete",
 		hint: "Quick delete mode: click on an item to instantly and permanently delete it. Badges, medals, bounty heads, pets, awarded titles and rewards you earned can't be deleted",
 		icon: Trash2Icon,
 		mode: "delete",
 	},
 	{
+		exit: "Exit quick favourite",
 		hint: "Quick favourite mode: click on an item to instantly (un)favourite it",
 		icon: HeartIcon,
 		mode: "favourite",
 	},
 	{
+		exit: "Exit speed favourite",
 		hint: "Speed favourite mode: similar items are grouped together; click to (un)favourite every copy. Unusual and Shiny copies are groups of their own",
 		icon: ZapIcon,
 		mode: "group",
@@ -58,18 +64,23 @@ const MODES: {
 
 /** What a click on an item does in the quick modes. */
 export function useQuickAction(mode: InventoryMode) {
+	const t = useT();
 	const invalidate = useInvalidateInventory();
 	const favourite = useFavourite();
 	const leave = useMutation({
 		mutationFn: async (row: InventoryRow) => {
+			const item = `${row.quality} ${plainText(row.name)}`;
 			if (mode === "sell") {
 				const res = await api.post<{ payout: number }>(
 					`/api/inventory/items/${row.id}/sell`
 				);
-				return `${row.quality} ${plainText(row.name)} was successfully sold for ${formatCredits(res.payout, { unit: true })}.`;
+				return t("{item} was successfully sold for {credits}.", {
+					credits: formatCredits(res.payout, { unit: true }),
+					item,
+				});
 			}
 			await api.delete(`/api/inventory/items/${row.id}`);
-			return `${row.quality} ${plainText(row.name)} was deleted.`;
+			return t("{item} was deleted.", { item });
 		},
 		onError: toastError,
 		onSuccess: (message) => {
@@ -99,15 +110,16 @@ function useModeHref() {
 
 /** Says which quick mode is on, with the way out. */
 export function ModeAlert({ mode }: { mode: InventoryMode }) {
+	const t = useT();
 	const hrefOf = useModeHref();
 	const activeMode = MODES.find((m) => m.mode === mode);
 	const { title } = INVENTORY_PAGES[mode];
 	return activeMode ? (
 		<Alert className="mb-4">
 			<activeMode.icon />
-			<AlertTitle>{title}</AlertTitle>
+			<AlertTitle>{t(title)}</AlertTitle>
 			<AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-				{activeMode.hint}
+				{t(activeMode.hint)}
 				<Button
 					nativeButton={false}
 					render={<Link href={hrefOf("inspect")} />}
@@ -115,7 +127,7 @@ export function ModeAlert({ mode }: { mode: InventoryMode }) {
 					variant="outline"
 				>
 					<XIcon />
-					Exit {title.toLowerCase()}
+					{t(activeMode.exit)}
 				</Button>
 			</AlertDescription>
 		</Alert>
@@ -124,6 +136,7 @@ export function ModeAlert({ mode }: { mode: InventoryMode }) {
 
 /** The buttons that switch a quick mode on and off. */
 export function ModeToggles({ mode }: { mode: InventoryMode }) {
+	const t = useT();
 	const hrefOf = useModeHref();
 	return (
 		<div className="flex items-center gap-1">
@@ -132,7 +145,7 @@ export function ModeToggles({ mode }: { mode: InventoryMode }) {
 					<TooltipTrigger
 						render={
 							<Button
-								aria-label={INVENTORY_PAGES[m.mode].title}
+								aria-label={t(INVENTORY_PAGES[m.mode].title)}
 								nativeButton={false}
 								render={
 									<Link href={hrefOf(mode === m.mode ? "inspect" : m.mode)} />
@@ -144,7 +157,7 @@ export function ModeToggles({ mode }: { mode: InventoryMode }) {
 					>
 						<m.icon />
 					</TooltipTrigger>
-					<TooltipContent>{m.hint}</TooltipContent>
+					<TooltipContent>{t(m.hint)}</TooltipContent>
 				</Tooltip>
 			))}
 		</div>

@@ -1,6 +1,8 @@
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { INVENTORY_PAGES } from "@/config/inventory-pages";
+import { getT, messagesFor } from "@/i18n/server";
+import { translate } from "@/i18n/translate";
 import { apiGet } from "@/lib/api";
 import { getMe } from "@/lib/session";
 
@@ -20,17 +22,22 @@ export async function MyInventory({
 }) {
 	const [{ category }, me] = await Promise.all([searchParams, getMe()]);
 	if (!me) {
+		const [nav, messages] = await Promise.all([
+			getT(),
+			messagesFor("inventory"),
+		]);
+		const t = (text: string) => translate(messages, text);
 		return (
 			<PageContainer>
 				<PageHeader
-					description="Look up any player's public inventory."
-					title="Inventory"
+					description={t("Look up any player's public inventory.")}
+					title={nav("Inventory")}
 				/>
 				<div className="space-y-6">
 					<UserSearch basePath="/inventory" />
 					<SignInRequired
 						callbackURL={`${INVENTORY_PAGES[mode].path}${withCategory("", category || ANY)}`}
-						description="Sign in to manage your own inventory."
+						description={t("Sign in to manage your own inventory.")}
 					/>
 				</div>
 			</PageContainer>

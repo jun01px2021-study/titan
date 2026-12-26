@@ -8,11 +8,12 @@ import {
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
 import { isToolItem } from "@/components/tool-items/tool-panels";
 import { useFlags } from "@/hooks/use-flags";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { useHoldWindows } from "@/lib/hold-windows";
 import { toast } from "@/lib/toast";
@@ -52,14 +53,15 @@ function pressOf({ actions, item }: InspectResult, minor: boolean) {
 async function carryOut(
 	{ copyId, itemId, want }: ItemWish,
 	client: QueryClient,
-	minor: boolean
+	minor: boolean,
+	t: Translate
 ): Promise<Outcome> {
 	const id =
 		copyId ??
 		(await api.get<CatalogMine>(minePath(itemId ?? ""))).copy?.id ??
 		null;
 	if (id === null) {
-		throw new Error("You don't have this item to use any more.");
+		throw new Error(t("You don't have this item to use any more."));
 	}
 	if (want === "window") {
 		return { windowOf: id };
@@ -75,12 +77,13 @@ async function carryOut(
 	if (press === "open") {
 		return { chest: found.item };
 	}
-	const { message } = await runAction(press, found.item);
+	const { message } = await runAction(press, found.item, t);
 	return { message, used: found.item };
 }
 
 /** Does what `itemNow` asked: opens, uses, or shows the item's window. */
 export function ItemNowLayer({ wish }: { wish: ItemWish | null }) {
+	const t = useT();
 	const client = useQueryClient();
 	const invalidate = useInvalidateInventory();
 	const { minor } = useFlags();
@@ -99,7 +102,7 @@ export function ItemNowLayer({ wish }: { wish: ItemWish | null }) {
 	const { isPending, mutate } = useMutation({
 		mutationFn: (asked: ItemWish) => {
 			after.current = asked.onDone;
-			return carryOut(asked, client, minor);
+			return carryOut(asked, client, minor, t);
 		},
 		onError: (error) => {
 			toastError(error);

@@ -27,6 +27,8 @@ import { useState } from "react";
 import { shownItem } from "@/components/items/preview/preview-from";
 import { RewardItem } from "@/components/items/reward-item";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { useT } from "@/i18n/provider";
+import { type Translate, translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { qualityTextColor } from "@/lib/name-color";
 import { chestLabel } from "./chest-kinds";
@@ -53,10 +55,13 @@ function useChestContents(itemId: string) {
 	});
 }
 
-function poolTitle(pool: ChestContentsPool): string {
-	const count = `${pool.total} ${pool.total === 1 ? "item" : "items"}`;
+function poolTitle(pool: ChestContentsPool, t: Translate): string {
+	const count =
+		pool.total === 1
+			? t("{count} item", { count: pool.total })
+			: t("{count} items", { count: pool.total });
 	if (pool.kind === "upgrade") {
-		return `${formatChance(pool.chancePct)} chance of the next rarity · ${count}`;
+		return `${t("{chance} chance of the next rarity", { chance: formatChance(pool.chancePct) })} · ${count}`;
 	}
 	return pool.chancePct === 100
 		? count
@@ -64,14 +69,17 @@ function poolTitle(pool: ChestContentsPool): string {
 }
 
 function PoolList({ pool }: { pool: ChestContentsPool }) {
+	const t = useT();
 	const each = pool.total > 0 ? pool.chancePct / pool.total : 0;
 	return (
 		<div className="space-y-1.5">
 			<p className="font-medium text-muted-foreground text-xs">
-				{poolTitle(pool)}
+				{poolTitle(pool, t)}
 			</p>
 			{pool.items.length === 0 ? (
-				<p className="text-muted-foreground text-sm">No items right now.</p>
+				<p className="text-muted-foreground text-sm">
+					{t("No items right now.")}
+				</p>
 			) : (
 				<ul className="max-h-56 overflow-y-auto rounded-lg bg-muted py-1">
 					{pool.items.map((item) => (
@@ -99,7 +107,10 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 			)}
 			{pool.items.length < pool.total ? (
 				<p className="text-muted-foreground text-xs">
-					Showing {pool.items.length} of {pool.total}.
+					{t("Showing {count} of {total}.", {
+						count: pool.items.length,
+						total: pool.total,
+					})}
 				</p>
 			) : null}
 		</div>
@@ -107,14 +118,23 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 }
 
 const TIER_NAMES: Record<ChestRandomWeapon["tiers"][number]["tier"], string> = {
-	base: "Base",
-	exotic: "Exotic",
-	mythic: "Mythic",
+	base: "Base weapon",
+	exotic: "Exotic weapon",
+	mythic: "Mythic weapon",
 };
 
 /** "1 to 2 good stats", "4 good stats". */
-export const goodStatsText = ({ max, min }: { max: number; min: number }) =>
-	`${min === max ? max : `${min} to ${max}`} good ${max === 1 ? "stat" : "stats"}`;
+export function goodStatsText(
+	{ max, min }: { max: number; min: number },
+	t: Translate = (text, values) => translate({}, text, values)
+): string {
+	if (min !== max) {
+		return t("{min} to {max} good stats", { max, min });
+	}
+	return max === 1
+		? t("{count} good stat", { count: max })
+		: t("{count} good stats", { count: max });
+}
 
 function StatNames({
 	stats,
@@ -137,13 +157,16 @@ function StatNames({
 
 /** The weapons with random stats of a general chest: chance, tiers and stats (#1838). */
 export function RandomWeaponOdds({ odds }: { odds: ChestRandomWeapon }) {
+	const t = useT();
 	const good = odds.stats.filter((stat) => stat.good && !stat.special);
 	const special = odds.stats.filter((stat) => stat.special);
 	const bad = odds.stats.filter((stat) => !stat.good);
 	return (
 		<div className="space-y-1.5">
 			<p className="font-medium text-muted-foreground text-xs">
-				{formatChance(odds.chancePct)} chance of a weapon with random stats
+				{t("{chance} chance of a weapon with random stats", {
+					chance: formatChance(odds.chancePct),
+				})}
 			</p>
 			<div className="rounded-lg bg-muted py-1">
 				<ul>
@@ -153,10 +176,13 @@ export function RandomWeaponOdds({ odds }: { odds: ChestRandomWeapon }) {
 							key={tier}
 						>
 							<span className="min-w-0 flex-1">
-								{TIER_NAMES[tier]} weapon
+								{t(TIER_NAMES[tier])}
 								<span className="block text-muted-foreground text-xs">
-									{goodStatsText(goodStats)}
-									{tier === "exotic" ? ", one of them special" : ""}
+									{tier === "exotic"
+										? t("{stats}, one of them special", {
+												stats: goodStatsText(goodStats, t),
+											})
+										: goodStatsText(goodStats, t)}
 								</span>
 							</span>
 							<span className="shrink-0 text-right text-muted-foreground text-xs tabular-nums">
@@ -166,17 +192,19 @@ export function RandomWeaponOdds({ odds }: { odds: ChestRandomWeapon }) {
 					))}
 				</ul>
 				<details className="px-3 py-1.5 text-sm">
-					<summary className="cursor-pointer">Possible stats</summary>
+					<summary className="cursor-pointer">{t("Possible stats")}</summary>
 					<div className="mt-1.5 max-h-56 space-y-2 overflow-y-auto">
-						<StatNames stats={good} title="Good" />
-						<StatNames stats={special} title="Special, Exotic only" />
-						<StatNames stats={bad} title="Bad" />
+						<StatNames stats={good} title={t("Good")} />
+						<StatNames stats={special} title={t("Special, Exotic only")} />
+						<StatNames stats={bad} title={t("Bad")} />
 					</div>
 				</details>
 			</div>
 			<p className="text-muted-foreground text-xs">
-				Any of {odds.weapons} TF2 weapons, with stats that fit it.{" "}
-				{formatChance(odds.badChancePct)} also have one bad stat.
+				{t(
+					"Any of {count} TF2 weapons, with stats that fit it. {chance} also have one bad stat.",
+					{ count: odds.weapons, chance: formatChance(odds.badChancePct) }
+				)}
 			</p>
 		</div>
 	);
@@ -193,6 +221,7 @@ export function ChestContentsPanel({
 	itemId: string;
 	titled?: boolean;
 }) {
+	const t = useT();
 	const contents = useChestContents(itemId);
 	if (contents.isPending) {
 		return <Skeleton className="h-24 w-full" />;
@@ -200,14 +229,14 @@ export function ChestContentsPanel({
 	if (!contents.data) {
 		return contents.error ? (
 			<p className="text-muted-foreground text-sm">
-				Couldn't load what this chest can give.
+				{t("Couldn't load what this chest can give.")}
 			</p>
 		) : null;
 	}
 	return (
-		<section aria-label="Possible contents" className="min-w-0 space-y-3">
+		<section aria-label={t("Possible contents")} className="min-w-0 space-y-3">
 			{titled ? (
-				<h3 className="font-medium text-sm">Possible contents</h3>
+				<h3 className="font-medium text-sm">{t("Possible contents")}</h3>
 			) : null}
 			{contents.data.randomWeapon ? (
 				<RandomWeaponOdds odds={contents.data.randomWeapon} />
@@ -216,8 +245,9 @@ export function ChestContentsPanel({
 				<PoolList key={pool.kind} pool={pool} />
 			))}
 			<p className="text-muted-foreground text-xs">
-				One item per chest; every item in a group is equally likely. A Golden
-				Key rolls twice and keeps the better item.
+				{t(
+					"One item per chest; every item in a group is equally likely. A Golden Key rolls twice and keeps the better item."
+				)}
 			</p>
 			{contents.data.unusual ? (
 				<p className="text-muted-foreground text-xs">
@@ -266,6 +296,7 @@ const canGiveShiny = ({ pools, randomWeapon }: ChestContents): boolean =>
 
 /** "What's inside" for each kind of chest the player holds. */
 export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {
+	const t = useT();
 	const [open, setOpen] = useState<ChestKind | null>(null);
 	const listed = kinds.filter((kind) => hasChestContents(kind.function));
 	if (listed.length === 0) {
@@ -273,7 +304,9 @@ export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {
 	}
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			<span className="text-muted-foreground text-sm">What's inside:</span>
+			<span className="text-muted-foreground text-sm">
+				{t("What's inside:")}
+			</span>
 			{listed.map((chest) => (
 				<Button
 					key={chest.itemId}
@@ -300,7 +333,7 @@ export function ChestKindsBar({ kinds }: { kinds: ChestKind[] }) {
 									<ColouredText text={chestLabel(open)} />
 								</DialogTitle>
 								<DialogDescription>
-									What this chest can give, before you open it.
+									{t("What this chest can give, before you open it.")}
 								</DialogDescription>
 							</DialogHeader>
 							<ChestContentsPanel itemId={open.itemId} />

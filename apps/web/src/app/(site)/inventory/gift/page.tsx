@@ -10,6 +10,8 @@ import { GiftSendView } from "@/components/birthday/gifts/send/send-view";
 import { SentGifts } from "@/components/birthday/gifts/send/sent-gifts";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { messagesFor } from "@/i18n/server";
+import { translate } from "@/i18n/translate";
 import { apiGet } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
@@ -32,15 +34,20 @@ export default async function BirthdayGiftPage({
 }: {
 	searchParams: Promise<{ to?: string | string[] }>;
 }) {
-	const [{ to }, me] = await Promise.all([searchParams, getMe()]);
+	const [{ to }, me, messages] = await Promise.all([
+		searchParams,
+		getMe(),
+		messagesFor("inventory"),
+	]);
+	const t = (text: string) => translate(messages, text);
 	const target = typeof to === "string" && STEAMID64_RE.test(to) ? to : null;
 	if (!me) {
 		return (
 			<PageContainer>
-				<PageHeader description={DESCRIPTION} title="Birthday gifts" />
+				<PageHeader description={t(DESCRIPTION)} title={t("Birthday gifts")} />
 				<SignInRequired
 					callbackURL={target ? birthdayGiftPath(target) : BIRTHDAY_SENT_PATH}
-					description="Sign in to send a friend a birthday gift."
+					description={t("Sign in to send a friend a birthday gift.")}
 				/>
 			</PageContainer>
 		);
@@ -55,7 +62,7 @@ export default async function BirthdayGiftPage({
 	]);
 	return (
 		<PageContainer className="space-y-10">
-			<PageHeader description={DESCRIPTION} title="Birthday gifts" />
+			<PageHeader description={t(DESCRIPTION)} title={t("Birthday gifts")} />
 			<GiftSendView
 				initialFriends={friends}
 				key={target ?? "pick"}

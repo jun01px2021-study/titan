@@ -7,6 +7,7 @@ import { giftLine } from "@/components/items/gift-line";
 import { itemKindLabel } from "@/components/items/item-type-info";
 import { MvmOnlyBadge } from "@/components/items/mvm-only";
 import { useItemPlaces } from "@/components/items/places/use-item-places";
+import { useT } from "@/i18n/provider";
 import type { InventoryRow } from "./types";
 
 /**
@@ -14,22 +15,25 @@ import type { InventoryRow } from "./types";
  * effect has a line of its own above them (#1724).
  */
 export function InspectBadges({ item }: { item: InventoryRow }) {
+	const t = useT();
 	// The same question as the window's links (#1619): asked once.
 	const { data: places } = useItemPlaces(item.itemId, item.id);
 	return (
 		<>
 			<Badge variant="outline">{itemKindLabel(item)}</Badge>
 			{isBrokenWear(item.wear) ? (
-				<Badge variant="destructive">Broken</Badge>
+				<Badge variant="destructive">{t("Broken")}</Badge>
 			) : null}
 			<MvmOnlyBadge item={item} />
 			<FailChanceBadge item={item} />
-			{item.limited ? <Badge>Limited</Badge> : null}
-			{item.favourite ? <Badge variant="secondary">Favourite</Badge> : null}
+			{item.limited ? <Badge>{t("Limited")}</Badge> : null}
+			{item.favourite ? (
+				<Badge variant="secondary">{t("Favourite")}</Badge>
+			) : null}
 			{(places?.book?.collected ?? item.inBook) ? (
 				<Badge className="gap-1" variant="secondary">
 					<BookCheckIcon aria-hidden />
-					In your book
+					{t("In your book")}
 				</Badge>
 			) : null}
 			{item.gift ? (

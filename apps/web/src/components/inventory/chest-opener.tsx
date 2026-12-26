@@ -20,6 +20,7 @@ import {
 	ItemTile,
 } from "@/components/items/item-tile";
 import { QueryState } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { CapsuleBadge } from "./capsule-countdown";
@@ -46,6 +47,7 @@ export function ChestOpener({
 	/** A click on a chest: the item's inspect window. */
 	onInspect: (id: string) => void;
 }) {
+	const t = useT();
 	const [amount, setAmount] = useState("");
 	const { items, kinds, query: chests, total } = useChestList();
 	// Without the sealed Time Capsules (#935), which `kinds` leaves out.
@@ -68,11 +70,15 @@ export function ChestOpener({
 		event.preventDefault();
 		const n = Number(amount);
 		if (!Number.isInteger(n) || n <= 0) {
-			toast.error("Enter a whole number greater than 0.");
+			toast.error(t("Enter a whole number greater than 0."));
 			return;
 		}
 		if (n > ready) {
-			toast.error(`You only have ${formatNumber(ready)} chests to open.`);
+			toast.error(
+				t("You only have {count} chests to open.", {
+					count: formatNumber(ready),
+				})
+			);
 			return;
 		}
 		open({ pick: { count: n }, reelChestId: firstReady() });
@@ -84,16 +90,16 @@ export function ChestOpener({
 			{kinds.length > 1 ? (
 				<form className="flex flex-wrap items-center gap-2" onSubmit={unbox}>
 					<Input
-						aria-label="Number of chests to unbox"
+						aria-label={t("Number of chests to unbox")}
 						className="w-28"
 						inputMode="numeric"
 						onChange={(e) => setAmount(e.target.value)}
-						placeholder="Amount"
+						placeholder={t("Amount")}
 						value={amount}
 					/>
 					<Button busy={busy} disabled={ready === 0} type="submit">
 						<PackageOpenIcon />
-						Unbox
+						{t("Unbox")}
 					</Button>
 					<Button
 						disabled={ready === 0}
@@ -101,7 +107,7 @@ export function ChestOpener({
 						type="button"
 						variant="outline"
 					>
-						Select all
+						{t("Select all")}
 					</Button>
 					<Badge className="ml-auto" variant="outline">
 						<Num value={total} /> chests
@@ -131,15 +137,15 @@ export function ChestOpener({
 							<EmptyMedia variant="icon">
 								<PackageOpenIcon />
 							</EmptyMedia>
-							<EmptyTitle>You do not have any chests.</EmptyTitle>
+							<EmptyTitle>{t("You do not have any chests.")}</EmptyTitle>
 							<EmptyDescription>
-								Chests drop in-game, from supply drops and events.
+								{t("Chests drop in-game, from supply drops and events.")}
 							</EmptyDescription>
 						</EmptyHeader>
 					</Empty>
 				}
 				error={chests.error}
-				errorTitle="Couldn't load your chests"
+				errorTitle={t("Couldn't load your chests")}
 				isEmpty={items.length === 0}
 				loading={chests.isPending}
 				onRetry={() => chests.refetch()}
@@ -171,7 +177,7 @@ export function ChestOpener({
 						type="button"
 						variant="outline"
 					>
-						Show more
+						{t("Show more")}
 					</Button>
 				</div>
 			) : null}
