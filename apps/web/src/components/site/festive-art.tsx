@@ -1,8 +1,9 @@
 /*
- * The two festive nav pictures (#1334): a TF2 Smissmas gift box for Secret
- * Santa and a calendar with numbered doors for the Advent Calendar. Drawn for
- * 36px; every colour is a season token (seasonal.css), so both looks follow
- * the theme.
+ * The pictures of the nav rows on top, drawn for 36px. Two are festive
+ * (#1334): a TF2 Smissmas gift box for Secret Santa and a calendar with
+ * numbered doors for the Advent Calendar, in season tokens (seasonal.css), so
+ * they follow the theme. The Hunt's cards (#2280) show all year, so they have
+ * colours of their own, the same in the light and the dark look.
  */
 const FRAME =
 	"pointer-events-none absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-1/2";
@@ -149,6 +150,91 @@ export function CalendarArt() {
 				fill="var(--season-snow-cap)"
 				stroke="var(--season-snow-shade)"
 				strokeWidth=".7"
+			/>
+		</svg>
+	);
+}
+
+/** A hidden RED card over a BLU one, with a magnifying glass on them. */
+export function HuntArt() {
+	return (
+		<svg aria-hidden="true" className={FRAME} viewBox="0 0 40 40">
+			<g transform="rotate(-13 14 34)">
+				<rect
+					fill="#ebe2ca"
+					height="24"
+					rx="2.4"
+					stroke="#a59a86"
+					strokeWidth=".8"
+					width="17"
+					x="5.5"
+					y="8"
+				/>
+				<rect
+					fill="#5885a2"
+					height="19.8"
+					rx="1"
+					width="12.8"
+					x="7.6"
+					y="10.1"
+				/>
+				<path
+					d="M7.6 24.5 20.4 15v13.9a1 1 0 0 1-1 1H8.6a1 1 0 0 1-1-1Z"
+					fill="#3b5a70"
+				/>
+			</g>
+			<g transform="rotate(8 22 18)">
+				<rect
+					fill="#ebe2ca"
+					height="27.5"
+					rx="2.7"
+					stroke="#a59a86"
+					strokeWidth=".8"
+					width="19.5"
+					x="12"
+					y="3.5"
+				/>
+				<rect
+					fill="#b8383b"
+					height="23.1"
+					rx="1.2"
+					width="15.1"
+					x="14.2"
+					y="5.7"
+				/>
+				<path
+					d="M14.2 23 29.3 12v15.6a1.2 1.2 0 0 1-1.2 1.2H15.4a1.2 1.2 0 0 1-1.2-1.2Z"
+					fill="#7c2124"
+				/>
+				<path
+					d="M18 11.7c.2-2 1.7-3.3 3.9-3.3 2.3 0 4 1.4 4 3.5 0 2.9-3.7 3-3.7 5.9"
+					fill="none"
+					stroke="#ebe2ca"
+					strokeLinecap="round"
+					strokeWidth="2.7"
+				/>
+				<circle cx="21.7" cy="22" fill="#ebe2ca" r="1.7" />
+			</g>
+			<path
+				d="m31.6 32 4.4 4.4"
+				stroke="#8a5229"
+				strokeLinecap="round"
+				strokeWidth="4.2"
+			/>
+			<circle
+				cx="27"
+				cy="27.3"
+				fill="#dcecf2"
+				r="6.3"
+				stroke="#f0bc4a"
+				strokeWidth="2.4"
+			/>
+			<path
+				d="M23.6 26.8a3.6 3.6 0 0 1 3-3"
+				fill="none"
+				stroke="#fff"
+				strokeLinecap="round"
+				strokeWidth="1.5"
 			/>
 		</svg>
 	);

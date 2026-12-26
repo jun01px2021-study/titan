@@ -31,13 +31,15 @@ import {
 	festiveNavAt,
 } from "@/lib/festive-nav";
 
-import { CalendarArt, PresentArt } from "./festive-art";
+import { CalendarArt, HuntArt, PresentArt } from "./festive-art";
 import { IntentLink } from "./intent-link";
 import { SpokenCount } from "./nav-row-parts";
 
 interface Row {
-	/** Its own picture while the Christmas look is on. */
-	Art?: ComponentType;
+	/** Its own picture, while the Christmas look is on unless `allYear`. */
+	Art: ComponentType;
+	/** Its picture is not festive: it shows in every season and look. */
+	allYear?: boolean;
 	href: Route;
 	icon: LucideIcon;
 	title: string;
@@ -54,13 +56,15 @@ const ROWS: Record<FestiveNavId, Row> = {
 
 /** Only while a hunt runs, and for two weeks after somebody won it (#387). */
 const HUNT_ROW: Row = {
+	Art: HuntArt,
+	allYear: true,
 	href: "/hunt",
 	icon: WalletCardsIcon,
 	title: "The Hunt",
 };
 
 function FestiveRow({
-	row: { Art, href, icon, title: name },
+	row: { allYear, Art, href, icon, title: name },
 	decor,
 	mode,
 	onNavigate,
@@ -78,7 +82,7 @@ function FestiveRow({
 	const mark = useNavMarks()([{ href }]);
 	const glyph = (
 		<span className="relative grid size-6 place-items-center">
-			{decor && Art ? (
+			{decor || allYear ? (
 				<>
 					<Art />
 					<span aria-hidden="true" className="absolute -top-1.5 -right-2 flex">
@@ -139,7 +143,8 @@ export function useOnFestiveRow(pathname: string): boolean {
  * is on each has a picture of its own (festive-art.tsx), a gift box and a
  * calendar with numbered doors; plain icons with the quiet look. They render
  * after hydration, so the server HTML stays the same whatever the date.
- * The Hunt (#387) comes first while staff run one.
+ * The Hunt (#387) comes first while staff run one, with its picture in every
+ * season and look (#2280).
  */
 export function FestiveNav({
 	mode,
