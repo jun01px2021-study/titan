@@ -3,6 +3,7 @@
 import { ensureAotPacks } from "../services/challenges/aot-packs";
 import { ARCADE_PACK } from "../services/challenges/arcade-pack";
 import { startLiveSets } from "../services/challenges/auto-start";
+import { ensureCampaignPictures } from "../services/challenges/campaign-pictures";
 import { bringChristmasBackOnce } from "../services/challenges/christmas-wonderland";
 import {
 	completeCommunityChallenge,
@@ -224,6 +225,23 @@ const ensureAotPacksJob = defineJob({
 });
 
 /**
+ * The old campaigns' own pictures (#2397), where staff set none, and groups
+ * whose picture came from another website. A no-op once all is in place.
+ */
+const ensureCampaignPicturesJob = defineJob({
+	name: "challenges-ensure-campaign-pictures",
+	async run(ctx) {
+		const result = await ensureCampaignPictures();
+		if (result.campaigns.length + result.groups.length > 0) {
+			ctx.log("campaign pictures", { ...result });
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "*/10 * * * *",
+});
+
+/**
  * The campaigns of the special game modes (#1977): makes the missing ones, and
  * hides or shows each one with its mode as the servers' rotations change.
  */
@@ -400,6 +418,7 @@ export const challengesJobs: Job[] = [
 	ensureMvmPacksJob,
 	ensureTitlePacksJob,
 	ensureAotPacksJob,
+	ensureCampaignPicturesJob,
 	ensureModePacksJob,
 	santaHatToPackJob,
 	ensureModeModulesJob,
