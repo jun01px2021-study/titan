@@ -6,6 +6,7 @@
 import type { PlayerSettingKey } from "@hype/contracts/player-settings";
 import { Skeleton } from "@hype/ui/components/skeleton";
 
+import { useT } from "@/i18n/provider";
 import { patchOf, settingOf } from "@/lib/player-settings";
 
 import { PlayerSettingRow } from "./player-setting-rows";
@@ -20,6 +21,7 @@ export function TradeOfferChoice({
 }: {
 	name: Extract<PlayerSettingKey, "tradeOffersSteam" | "tradeOffersTitan">;
 }) {
+	const t = useT();
 	const { data, error } = usePlayerSettings({ onFocus: true });
 	const save = useSavePlayerSettings();
 	const setting = settingOf(name);
@@ -28,10 +30,10 @@ export function TradeOfferChoice({
 			<SettingRow
 				description={
 					error
-						? "Couldn't load this setting. Reload the page to try again."
-						: setting.description
+						? t("Couldn't load this setting. Reload the page to try again.")
+						: setting.description && t(setting.description)
 				}
-				label={setting.label}
+				label={t(setting.label)}
 			>
 				{error ? null : <Skeleton className="h-8 w-32" />}
 			</SettingRow>

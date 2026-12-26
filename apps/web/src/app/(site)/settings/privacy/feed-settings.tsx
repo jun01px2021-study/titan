@@ -18,6 +18,7 @@ import {
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
 import { QueryError } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import {
 	patchOf,
 	type SettingValue,
@@ -44,19 +45,20 @@ function GroupHeading({
 	onChange: (on: boolean) => void;
 	values: Values;
 }) {
+	const t = useT();
 	const on = group.settings.filter(({ key }) => values[key] === true).length;
 	const all = group.settings.length;
 	return (
 		<div className="flex items-center justify-between gap-3 py-3">
-			<h3 className="font-semibold">{group.label}</h3>
+			<h3 className="font-semibold">{t(group.label)}</h3>
 			<div className="flex shrink-0 items-center gap-3">
 				{on > 0 && on < all ? (
 					<span className="text-muted-foreground text-xs tabular-nums">
-						{on} of {all} on
+						{t("{count} of {total} on", { count: on, total: all })}
 					</span>
 				) : null}
 				<Switch
-					aria-label={`All of ${group.label}`}
+					aria-label={t("All of {group}", { group: t(group.label) })}
 					checked={on > 0}
 					onCheckedChange={onChange}
 				/>
@@ -66,6 +68,7 @@ function GroupHeading({
 }
 
 export function FeedCard() {
+	const t = useT();
 	const { data, error, isPending, refetch } = usePlayerSettings({
 		onFocus: true,
 	});
@@ -78,16 +81,18 @@ export function FeedCard() {
 			<QueryError
 				error={error}
 				onRetry={refetch}
-				title="Couldn't load your activity feed settings"
+				title={t("Couldn't load your activity feed settings")}
 			/>
 		);
 	}
 	return (
 		<SettingsCard
 			action={<SaveNote keys={FEED_KEYS} />}
-			description="What the activity feed may post about you. Turning one off also removes the posts already there. A private profile posts none of these."
+			description={t(
+				"What the activity feed may post about you. Turning one off also removes the posts already there. A private profile posts none of these."
+			)}
 			id="feed"
-			title="Activity feed"
+			title={t("Activity feed")}
 		>
 			{FEED_SETTING_GROUPS.map((group) => (
 				<section className="divide-y py-3 first:pt-0 last:pb-0" key={group.id}>

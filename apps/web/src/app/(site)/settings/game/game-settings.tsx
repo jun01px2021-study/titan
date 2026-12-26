@@ -19,6 +19,7 @@ import {
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
 import { QueryError } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import {
 	gameSections,
 	isOffered,
@@ -53,14 +54,21 @@ function LevelHudReset({
 	onReset: () => void;
 	pending: boolean;
 }) {
+	const t = useT();
 	const moved = PLACE_KEYS.some(
 		(key) => data.values[key] !== PLAYER_SETTING_DEFAULTS[key]
 	);
 	const locked = PLACE_KEYS.some((key) => data.lockedSettings.includes(key));
 	return (
 		<SettingRow
-			description={`Moves the level HUD back to ${PLAYER_SETTING_DEFAULTS.levelHudX}% from the left and ${PLAYER_SETTING_DEFAULTS.levelHudY}% from the top.`}
-			label="Reset Level Hud Position"
+			description={t(
+				"Moves the level HUD back to {left}% from the left and {top}% from the top.",
+				{
+					left: PLAYER_SETTING_DEFAULTS.levelHudX,
+					top: PLAYER_SETTING_DEFAULTS.levelHudY,
+				}
+			)}
+			label={t("Reset Level Hud Position")}
 		>
 			<Button
 				disabled={!moved || locked || pending}
@@ -68,13 +76,14 @@ function LevelHudReset({
 				size="sm"
 				variant="outline"
 			>
-				Reset
+				{t("Reset")}
 			</Button>
 		</SettingRow>
 	);
 }
 
 export function GameSettings() {
+	const t = useT();
 	const { data, error, isPending, refetch } = usePlayerSettings({
 		onFocus: true,
 	});
@@ -87,7 +96,7 @@ export function GameSettings() {
 			<QueryError
 				error={error}
 				onRetry={refetch}
-				title="Couldn't load your settings"
+				title={t("Couldn't load your settings")}
 			/>
 		);
 	}
@@ -104,10 +113,10 @@ export function GameSettings() {
 			{CARDS.map((card) => (
 				<SettingsCard
 					action={<SaveNote keys={card.keys} />}
-					description={"description" in card ? card.description : undefined}
+					description={"description" in card ? t(card.description) : undefined}
 					id={card.id}
 					key={card.id}
-					title={card.title}
+					title={t(card.title)}
 				>
 					{card.settings
 						.filter((setting) => isOffered(setting, data.values))

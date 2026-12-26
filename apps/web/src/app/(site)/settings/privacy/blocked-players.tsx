@@ -23,6 +23,7 @@ import {
 import { PlayerLink } from "@/components/social/profile-hover";
 import { SAMPLE_FOLLOWS } from "@/components/social/social-samples";
 import { TimeAgo } from "@/components/social/time-ago";
+import { useT } from "@/i18n/provider";
 
 /** Layout only, for the loading skeleton. */
 const SAMPLE: BlockRow[] = SAMPLE_FOLLOWS.map(({ player, since }) => ({
@@ -31,6 +32,7 @@ const SAMPLE: BlockRow[] = SAMPLE_FOLLOWS.map(({ player, since }) => ({
 }));
 
 function Row({ row }: { row: BlockRow }) {
+	const t = useT();
 	const { player } = row;
 	const status = useBlockStatus(player.steamId, { seeded: true });
 	const setBlock = useSetBlock(player.steamId, player.name);
@@ -55,24 +57,29 @@ function Row({ row }: { row: BlockRow }) {
 							Blocked <TimeAgo date={row.since} />
 						</>
 					) : (
-						"Unblocked"
+						t("Unblocked")
 					)}
 				</p>
 			</div>
 			<Button
-				aria-label={`${blocked ? "Unblock" : "Block again"} ${player.name}`}
+				aria-label={
+					blocked
+						? t("Unblock {name}", { name: player.name })
+						: t("Block again {name}", { name: player.name })
+				}
 				busy={setBlock.isPending}
 				onClick={() => setBlock.mutate(!blocked)}
 				size="sm"
 				variant="outline"
 			>
-				{blocked ? "Unblock" : "Block again"}
+				{blocked ? t("Unblock") : t("Block again")}
 			</Button>
 		</li>
 	);
 }
 
 export function BlockedPlayersList() {
+	const t = useT();
 	const list = useBlockList();
 	const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
 	return (
@@ -81,20 +88,21 @@ export function BlockedPlayersList() {
 			empty={
 				<Empty className="py-6">
 					<EmptyHeader>
-						<EmptyTitle>You haven't blocked anyone</EmptyTitle>
+						<EmptyTitle>{t("You haven't blocked anyone")}</EmptyTitle>
 						<EmptyDescription>
-							Block a player from the … menu on their profile, or by
-							right-clicking their name. They show up here.
+							{t(
+								"Block a player from the … menu on their profile, or by right-clicking their name. They show up here."
+							)}
 						</EmptyDescription>
 					</EmptyHeader>
 				</Empty>
 			}
 			error={list.data ? null : list.error}
-			errorTitle="Couldn't load your blocked players"
+			errorTitle={t("Couldn't load your blocked players")}
 			// A page can come back without rows (deleted accounts) and still have
 			// a next one: then "Load more" shows, not the empty state.
 			isEmpty={(loaded) => loaded.length === 0 && !list.hasNextPage}
-			label="Loading blocked players"
+			label={t("Loading blocked players")}
 			loading={list.isPending}
 			onRetry={() => list.refetch()}
 			sample={SAMPLE}
@@ -118,7 +126,7 @@ export function BlockedPlayersList() {
 								size="sm"
 								variant="outline"
 							>
-								Load more
+								{t("Load more")}
 							</Button>
 						</div>
 					) : null}

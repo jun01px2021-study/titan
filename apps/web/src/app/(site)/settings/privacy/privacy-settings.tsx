@@ -39,6 +39,7 @@ import {
 import { QueryError } from "@/components/site/query-state";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useInGame } from "@/hooks/use-in-game";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { needsFullSignIn } from "@/lib/full-sign-in";
 import { patchOf, sentenceLabel, settingsIn } from "@/lib/player-settings";
@@ -67,13 +68,16 @@ const TITAN_LINK_NOTES: Record<string, string> = {
 };
 
 export function PrivacySettings() {
+	const t = useT();
 	return (
 		<>
 			<TradingSettings />
 			<SettingsCard
-				description="They can't follow you, reply to you, mention you or send you private messages, gifts or trade offers, and you don't see their posts, comments or chat messages."
+				description={t(
+					"They can't follow you, reply to you, mention you or send you private messages, gifts or trade offers, and you don't see their posts, comments or chat messages."
+				)}
 				id="blocked-players"
-				title="Blocked players"
+				title={t("Blocked players")}
 			>
 				<BlockedPlayersList />
 			</SettingsCard>
@@ -82,6 +86,7 @@ export function PrivacySettings() {
 }
 
 function TradingSettings() {
+	const t = useT();
 	const { data, error, isPending, refetch } = useSettings();
 	if (isPending) {
 		// As tall as a screen, like the cards it stands for: the card under it
@@ -93,7 +98,7 @@ function TradingSettings() {
 			<QueryError
 				error={error}
 				onRetry={refetch}
-				title="Couldn't load your settings"
+				title={t("Couldn't load your settings")}
 			/>
 		);
 	}
@@ -108,13 +113,14 @@ function TradingSettings() {
 }
 
 function TradingCard({ data }: { data: SettingsResponse }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const regenerate = useMutation({
 		mutationFn: () =>
 			api.post<{ tradeSecret: string }>("/api/core/settings/trade-secret"),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: ({ tradeSecret }) => {
-			toast.success("New trade URL generated — the old one no longer works");
+			toast.success(t("New trade URL generated — the old one no longer works"));
 			// The old link must not stay on screen to be copied.
 			queryClient.setQueryData<TradeUrl>(
 				TRADE_URL_KEY,
@@ -135,9 +141,11 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 	return (
 		<SettingsCard
 			action={<SaveNote keys={TRADING_KEYS} />}
-			description="Used for trade offers on the site and the gems exchange."
+			description={t(
+				"Used for trade offers on the site and the gems exchange."
+			)}
 			id="trading"
-			title="Trading"
+			title={t("Trading")}
 		>
 			{fullSignIn ? null : (
 				<SteamTradeUrlForm
@@ -148,16 +156,18 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 			)}
 			<TradeOfferChoice name="tradeOffersSteam" />
 			<SettingRow
-				description={`${TITAN_LINK_NOTES[choice] ?? "Anyone with this link can send you Titan trade offers."} Regenerating invalidates the previous link.`}
+				description={`${t(TITAN_LINK_NOTES[choice] ?? "Anyone with this link can send you Titan trade offers.")} ${t("Regenerating invalidates the previous link.")}`}
 				id="setting-titan-trade-url"
-				label={fullSignIn ? "Titan and Steam trade URL" : "Titan trade URL"}
+				label={
+					fullSignIn ? t("Titan and Steam trade URL") : t("Titan trade URL")
+				}
 			>
 				{url ? (
 					<>
 						<span className="max-w-56 truncate font-mono text-muted-foreground text-xs">
 							{url}
 						</span>
-						<CopyButton label="Copy trade URL" value={url} />
+						<CopyButton label={t("Copy trade URL")} value={url} />
 					</>
 				) : null}
 				{link.isPending && !fullSignIn ? (
@@ -165,7 +175,7 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 				) : null}
 				{link.error && !(url || fullSignIn) ? (
 					<Button onClick={() => link.refetch()} size="sm" variant="ghost">
-						Couldn't load it. Retry
+						{t("Couldn't load it. Retry")}
 					</Button>
 				) : null}
 				{fullSignIn ? (
@@ -173,14 +183,16 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 				) : (
 					<ConfirmButton
 						busy={regenerate.isPending}
-						confirmLabel="Regenerate"
-						description="Your current Titan trade URL will stop working immediately. This cannot be undone."
+						confirmLabel={t("Regenerate")}
+						description={t(
+							"Your current Titan trade URL will stop working immediately. This cannot be undone."
+						)}
 						destructive
 						onConfirm={() => regenerate.mutate()}
-						title="Regenerate trade URL?"
+						title={t("Regenerate trade URL?")}
 					>
 						<RefreshCwIcon />
-						Regenerate
+						{t("Regenerate")}
 					</ConfirmButton>
 				)}
 			</SettingRow>
@@ -191,6 +203,7 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 }
 
 function WebsiteCard() {
+	const t = useT();
 	const { data, error, isPending, refetch } = usePlayerSettings({
 		onFocus: true,
 	});
@@ -203,7 +216,7 @@ function WebsiteCard() {
 			<QueryError
 				error={error}
 				onRetry={refetch}
-				title="Couldn't load your privacy settings"
+				title={t("Couldn't load your privacy settings")}
 			/>
 		);
 	}
@@ -211,7 +224,7 @@ function WebsiteCard() {
 		<SettingsCard
 			action={<SaveNote keys={PRIVACY_KEYS} />}
 			id="website"
-			title="Website"
+			title={t("Website")}
 		>
 			{PRIVACY_SETTINGS.map((setting) => (
 				<PlayerSettingRow
@@ -228,14 +241,14 @@ function WebsiteCard() {
 				/>
 			))}
 			<SettingRow
-				description="Devices that are signed in to your account."
-				label="Sessions"
+				description={t("Devices that are signed in to your account.")}
+				label={t("Sessions")}
 			>
 				<Link
 					className={buttonVariants({ size: "sm", variant: "outline" })}
 					href="/settings/sessions"
 				>
-					Manage
+					{t("Manage")}
 				</Link>
 			</SettingRow>
 		</SettingsCard>

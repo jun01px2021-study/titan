@@ -11,6 +11,7 @@ import {
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
 import { profileViewKey } from "@/components/social/profile-hover-body";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { patchOf, sentenceLabel, settingsIn } from "@/lib/player-settings";
 
@@ -26,6 +27,7 @@ const BADGE_KEYS = BADGE_SETTINGS.map(({ key }) => key);
  * anyone else.
  */
 export function BadgesCard({ steamId }: { steamId: string }) {
+	const t = useT();
 	const { data } = usePlayerSettings();
 	const save = useSavePlayerSettings();
 	// The own profile, as the hover card reads it: is there a Contributor badge?
@@ -58,9 +60,11 @@ export function BadgesCard({ steamId }: { steamId: string }) {
 	return (
 		<SettingsCard
 			action={<SaveNote keys={BADGE_KEYS} />}
-			description="What other players see of your role. You and staff always see it all."
+			description={t(
+				"What other players see of your role. You and staff always see it all."
+			)}
 			id="badges"
-			title="Badges"
+			title={t("Badges")}
 		>
 			{shown.map((setting) => (
 				<PlayerSettingRow

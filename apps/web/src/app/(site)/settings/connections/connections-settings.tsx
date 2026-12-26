@@ -30,6 +30,8 @@ import { DiscordIcon, GitHubIcon } from "@/components/site/brand-icons";
 import { QueryView } from "@/components/site/query-state";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { ContributorBadge } from "@/components/social/contributor-badge";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { instantView, useInstantSave } from "@/lib/instant-save";
@@ -70,14 +72,21 @@ const SAMPLE_CONNECTIONS: Connections = {
 	steam: { linkedAt: null, steamId: "76561197984957085" },
 };
 
-function linkedText(provider: LinkedAccountProvider, account: LinkedAccount) {
-	const since = `Connected ${formatDate(account.linkedAt)}`;
+function linkedText(
+	t: Translate,
+	provider: LinkedAccountProvider,
+	account: LinkedAccount
+) {
+	const date = formatDate(account.linkedAt);
 	if (account.username) {
-		return `${since} as ${account.username}.`;
+		return t("Connected {date} as {name}.", { date, name: account.username });
 	}
 	return provider === "discord"
-		? `${since}. Disconnect and connect again to show your Discord username on your profile.`
-		: `${since}.`;
+		? t(
+				"Connected {date}. Disconnect and connect again to show your Discord username on your profile.",
+				{ date }
+			)
+		: t("Connected {date}.", { date });
 }
 
 /** The Contributor line of the GitHub row. */
@@ -86,15 +95,17 @@ function ContributorStatus({
 }: {
 	github: NonNullable<Connections["github"]>;
 }) {
+	const t = useT();
 	if (github.contributions.length > 0) {
 		return (
 			<span className="mt-1.5 flex flex-wrap items-center gap-2">
 				<ContributorBadge contributor={{ repos: github.contributions }} label />
 				<span>
 					{github.contributions
-						.map(
-							(r) =>
-								`${r.repo} (${r.commits} ${r.commits === 1 ? "commit" : "commits"})`
+						.map(({ commits: count, repo }) =>
+							count === 1
+								? t("{repo} ({count} commit)", { count, repo })
+								: t("{repo} ({count} commits)", { count, repo })
 						)
 						.join(", ")}
 				</span>
@@ -103,13 +114,17 @@ function ContributorStatus({
 	}
 	if (!github.syncedAt) {
 		return (
-			<span className="mt-1 block">Checking your commits to titantf.</span>
+			<span className="mt-1 block">
+				{t("Checking your commits to titantf.")}
+			</span>
 		);
 	}
 	return (
 		<span className="mt-1 block">
-			No commits to a public titantf repository yet (checked{" "}
-			{formatDate(github.syncedAt)}). Checked again every 6 hours.
+			{t(
+				"No commits to a public titantf repository yet (checked {date}). Checked again every 6 hours.",
+				{ date: formatDate(github.syncedAt) }
+			)}
 		</span>
 	);
 }
@@ -142,11 +157,12 @@ function ContributorTitleRow({
 }: {
 	github: NonNullable<Connections["github"]>;
 }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const save = useInstantSave<ContributorTitleMode, unknown>({
-		failed: () => "Contributor title was not changed",
+		failed: () => t("Contributor title was not changed"),
 		onSaved: (_result, contributorTitle) => {
-			toast.success(TITLE_SAVED[contributorTitle]);
+			toast.success(t(TITLE_SAVED[contributorTitle]));
 		},
 		refresh: () => {
 			queryClient.invalidateQueries({ queryKey: KEY });
@@ -163,16 +179,21 @@ function ContributorTitleRow({
 		<SettingRow
 			description={
 				github.showOnProfile
-					? "Your Contributor badge on your profile and beside your name in game chat."
-					: "Your Contributor badge is hidden with your GitHub account."
+					? t(
+							"Your Contributor badge on your profile and beside your name in game chat."
+						)
+					: t("Your Contributor badge is hidden with your GitHub account.")
 			}
-			label="Contributor title"
+			label={t("Contributor title")}
 		>
 			<OptionSelect
-				aria-label="Contributor title"
+				aria-label={t("Contributor title")}
 				className="min-w-64"
 				onChange={(next) => save.mutate(contributorTitleMode(String(next)))}
-				options={TITLE_OPTIONS}
+				options={TITLE_OPTIONS.map((option) => ({
+					...option,
+					label: t(option.label),
+				}))}
 				value={github.contributorTitle}
 			/>
 		</SettingRow>
@@ -208,6 +229,7 @@ function LinkedAccountRow({
 	enabled: boolean;
 	provider: LinkedAccountProvider;
 }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const switchId = useId();
 	const name = LINKED_ACCOUNT_NAMES[provider];
@@ -216,7 +238,7 @@ function LinkedAccountRow({
 		mutationFn: () => api.delete(`/api/core/settings/connections/${provider}`),
 		onError: (failure) => toast.error(errorMessage(failure)),
 		onSuccess: () => {
-			toast.success(`${name} disconnected`);
+			toast.success(t("{name} disconnected", { name }));
 			queryClient.setQueryData<Connections>(
 				KEY,
 				(old) => old && { ...old, [provider]: null }
@@ -225,12 +247,12 @@ function LinkedAccountRow({
 		},
 	});
 	const visibility = useInstantSave<Visibility, unknown>({
-		failed: () => `${name} was not changed`,
+		failed: () => t("{title} was not changed", { title: name }),
 		onSaved: (_result, { showOnProfile }) => {
 			toast.success(
 				showOnProfile
-					? `${name} is shown on your profile`
-					: `${name} is hidden from your profile`
+					? t("{name} is shown on your profile", { name })
+					: t("{name} is hidden from your profile", { name })
 			);
 		},
 		refresh: () => {
@@ -253,7 +275,7 @@ function LinkedAccountRow({
 		<SettingRow
 			description={
 				<>
-					{account ? linkedText(provider, account) : HINTS[provider]}
+					{account ? linkedText(t, provider, account) : t(HINTS[provider])}
 					{children}
 				</>
 			}
@@ -277,17 +299,17 @@ function LinkedAccountRow({
 								visibility.mutate({ provider, showOnProfile })
 							}
 						/>
-						Show on profile
+						{t("Show on profile")}
 					</label>
 					<ConfirmButton
 						busy={unlink.isPending}
-						confirmLabel="Disconnect"
-						description={UNLINK_NOTES[provider]}
+						confirmLabel={t("Disconnect")}
+						description={t(UNLINK_NOTES[provider])}
 						destructive
 						onConfirm={() => unlink.mutate()}
-						title={`Disconnect ${name}?`}
+						title={t("Disconnect {name}?", { name })}
 					>
-						Disconnect
+						{t("Disconnect")}
 					</ConfirmButton>
 				</>
 			) : (
@@ -297,7 +319,7 @@ function LinkedAccountRow({
 					size="sm"
 					variant="outline"
 				>
-					Connect
+					{t("Connect")}
 				</Button>
 			)}
 		</SettingRow>
@@ -305,6 +327,7 @@ function LinkedAccountRow({
 }
 
 export function ConnectionsSettings() {
+	const t = useT();
 	useLinkErrorToast();
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () => api.get<Connections>("/api/core/settings/connections"),
@@ -312,14 +335,16 @@ export function ConnectionsSettings() {
 	});
 	return (
 		<SettingsCard
-			description="Accounts linked to your titan.tf profile. Only the GitHub login and Discord username you choose to show appear on your profile, never an account ID."
-			title="Connections"
+			description={t(
+				"Accounts linked to your titan.tf profile. Only the GitHub login and Discord username you choose to show appear on your profile, never an account ID."
+			)}
+			title={t("Connections")}
 		>
 			<QueryView
 				data={data}
 				error={error}
-				errorTitle="Couldn't load your connections"
-				label="Loading your connections"
+				errorTitle={t("Couldn't load your connections")}
+				label={t("Loading your connections")}
 				loading={isPending}
 				onRetry={() => refetch()}
 				sample={SAMPLE_CONNECTIONS}
@@ -327,14 +352,14 @@ export function ConnectionsSettings() {
 				{(value) => (
 					<div className="divide-y">
 						<SettingRow
-							description={`Steam is how you sign in and cannot be disconnected. ${value.steam.steamId ?? ""}`}
+							description={`${t("Steam is how you sign in and cannot be disconnected.")} ${value.steam.steamId ?? ""}`}
 							label={
 								<span className="inline-flex items-center gap-2">
 									<SteamIcon className="size-4" /> Steam
 								</span>
 							}
 						>
-							<Badge variant="secondary">Connected</Badge>
+							<Badge variant="secondary">{t("Connected")}</Badge>
 						</SettingRow>
 						<LinkedAccountRow
 							account={value.discord}

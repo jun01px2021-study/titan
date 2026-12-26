@@ -8,6 +8,7 @@ import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { useT } from "@/i18n/provider";
 import { isColour } from "@/lib/hex-colour";
 import type { ListedSetting, SettingValue } from "@/lib/player-settings";
 import { hasPreview } from "@/lib/setting-previews";
@@ -28,6 +29,7 @@ const SAVED_FOR_MS = 3000;
 
 /** A card's "Saving…", "Saved" or "Not saved" for the settings it holds. */
 export function SaveNote({ keys }: { keys: readonly PlayerSettingKey[] }) {
+	const t = useT();
 	const last = useLastSave(keys);
 	const [seen, setSeen] = useState(0);
 	const savedAt = last?.status === "success" ? last.at : 0;
@@ -40,11 +42,11 @@ export function SaveNote({ keys }: { keys: readonly PlayerSettingKey[] }) {
 	}, [savedAt]);
 	let text = "";
 	if (last?.status === "pending") {
-		text = "Saving…";
+		text = t("Saving…");
 	} else if (last?.status === "error") {
-		text = `Not saved. ${errorMessage(last.error)}`;
+		text = t("Not saved. {problem}", { problem: errorMessage(last.error) });
 	} else if (savedAt > seen) {
-		text = "Saved";
+		text = t("Saved");
 	}
 	return (
 		<p
@@ -75,6 +77,7 @@ function DraftControl({
 	setting: DraftSetting;
 	value: string;
 }) {
+	const t = useT();
 	// Kept until the save is through, so a refused text is not lost.
 	const [draft, setDraft] = useState<string | null>(null);
 	const shown = draft ?? value;
@@ -111,7 +114,7 @@ function DraftControl({
 				size="sm"
 				type="submit"
 			>
-				Save
+				{t("Save")}
 			</Button>
 		</form>
 	);
@@ -208,15 +211,19 @@ export function PlayerSettingRow({
 	setting: ListedSetting;
 	value: SettingValue;
 }) {
+	const t = useT();
 	const [moving, setMoving] = useState<number | null>(null);
-	const name = label ?? setting.label;
+	const name = t(label ?? setting.label);
+	const about = description ?? setting.description;
 	const seasonal = setting.type === "boolean" && setting.seasonal;
 	return (
 		<SettingRow
 			badge={
 				locked || seasonal ? (
 					<>
-						{seasonal ? <Badge variant="secondary">Seasonal</Badge> : null}
+						{seasonal ? (
+							<Badge variant="secondary">{t("Seasonal")}</Badge>
+						) : null}
 						{locked ? <LockBadge access={setting.access} /> : null}
 					</>
 				) : undefined
@@ -227,7 +234,7 @@ export function PlayerSettingRow({
 					"flex-row items-center justify-between gap-3",
 				className
 			)}
-			description={description ?? setting.description}
+			description={typeof about === "string" ? t(about) : about}
 			id={settingAnchor(setting.key)}
 			label={name}
 			preview={

@@ -27,6 +27,8 @@ import { TeamPicker } from "@/components/site/team-picker";
 import { useLook } from "@/hooks/use-look";
 import { useMode } from "@/hooks/use-mode";
 import { openCustomise } from "@/hooks/use-nav-layout";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import {
 	type Accent,
 	accentToAccount,
@@ -62,13 +64,14 @@ const LITE_OPTIONS = [
 ];
 
 /** What the mode does, and what "Auto" chose for this device. */
-function liteNote(look: Look): string {
-	const does =
-		"For slow phones and PCs: still pictures instead of 3D, no moving effects, no blur, and videos wait for you. Saved on this device.";
+function liteNote(t: Translate, look: Look): string {
+	const does = t(
+		"For slow phones and PCs: still pictures instead of 3D, no moving effects, no blur, and videos wait for you. Saved on this device."
+	);
 	if (look.lite !== "auto") {
 		return does;
 	}
-	return `${does} ${isLiteLook(look) ? "On now, because this device looks slow." : "Off now."}`;
+	return `${does} ${isLiteLook(look) ? t("On now, because this device looks slow.") : t("Off now.")}`;
 }
 
 const accentName = (accent: Accent) =>
@@ -137,6 +140,7 @@ function ModeTile({
 	onPick: () => void;
 	disabled?: boolean;
 }) {
+	const t = useT();
 	return (
 		<button
 			aria-pressed={active}
@@ -166,7 +170,7 @@ function ModeTile({
 				)}
 			</PreviewFrame>
 			<span className="px-1 pb-0.5 font-semibold text-sm">
-				{optionLabel("appearance", mode.id)}
+				{t(optionLabel("appearance", mode.id))}
 			</span>
 		</button>
 	);
@@ -174,10 +178,11 @@ function ModeTile({
 
 /** A small slice of the site in the current look: it changes as you pick. */
 function Preview() {
+	const t = useT();
 	const { look } = useLook();
 	return (
 		<div
-			aria-label="Preview"
+			aria-label={t("Preview")}
 			className="flex gap-3 overflow-hidden rounded-2xl bg-background p-3 sm:p-4"
 			role="img"
 		>
@@ -195,7 +200,7 @@ function Preview() {
 						Payload race
 					</p>
 					<span className="font-semibold text-brand-text text-sm">
-						{accentName(look.accent)}
+						{t(accentName(look.accent))}
 					</span>
 				</div>
 				<div className="rounded-xl bg-card p-3">
@@ -210,10 +215,10 @@ function Preview() {
 					</div>
 					<div className="mt-3 flex items-center gap-3">
 						<span className="inline-flex h-8 items-center rounded-full bg-brand px-3.5 font-bold text-brand-foreground text-xs">
-							Join server
+							{t("Join server")}
 						</span>
 						<span className="font-semibold text-brand-text text-xs underline underline-offset-4">
-							View players
+							{t("View players")}
 						</span>
 					</div>
 				</div>
@@ -223,6 +228,7 @@ function Preview() {
 }
 
 export function CustomizationSettings() {
+	const t = useT();
 	const { data, error, isPending, refetch } = usePlayerSettings({
 		onFocus: true,
 	});
@@ -237,37 +243,44 @@ export function CustomizationSettings() {
 			<QueryError
 				error={error}
 				onRetry={refetch}
-				title="Couldn't load your settings"
+				title={t("Couldn't load your settings")}
 			/>
 		);
 	}
 	return (
 		<SettingsCard
 			action={<SaveNote keys={LOOK_KEYS} />}
-			description="Make the site yours. Changes show at once and follow you to every device you sign in on."
+			description={t(
+				"Make the site yours. Changes show at once and follow you to every device you sign in on."
+			)}
 			id="theme"
-			title="Theme"
+			title={t("Theme")}
 		>
 			<div className="pt-1 pb-4">
 				<Preview />
 			</div>
 			<div className="space-y-3 py-4" id={settingAnchor("accent")}>
 				<div className="space-y-0.5">
-					<p className="font-medium text-sm">{nameOf("accent")}</p>
+					<p className="font-medium text-sm">{t(nameOf("accent"))}</p>
 					<p className="text-muted-foreground text-xs">
-						Buttons, links, badges and highlights. The first four are the TF2
-						team colours.
+						{t(
+							"Buttons, links, badges and highlights. The first four are the TF2 team colours."
+						)}
 					</p>
 				</div>
-				<TeamPicker className="-mx-1.5" nameOf={accentName} set="all" />
+				<TeamPicker
+					className="-mx-1.5"
+					nameOf={(accent) => t(accentName(accent))}
+					set="all"
+				/>
 			</div>
 			<div className="space-y-3 py-4" id={settingAnchor("appearance")}>
 				<div className="space-y-0.5">
-					<p className="font-medium text-sm">{nameOf("appearance")}</p>
+					<p className="font-medium text-sm">{t(nameOf("appearance"))}</p>
 					<p className="text-muted-foreground text-xs">
-						Dark is a soft graphite. Lights out is pure black, best on OLED
-						screens. Navy is a deep dark blue. Classic Titan is the blue slate
-						of the old site.
+						{t(
+							"Dark is a soft graphite. Lights out is pure black, best on OLED screens. Navy is a deep dark blue. Classic Titan is the blue slate of the old site."
+						)}
 					</p>
 				</div>
 				<div className="-mx-1.5 grid grid-cols-3 gap-1 sm:grid-cols-6">
@@ -283,9 +296,11 @@ export function CustomizationSettings() {
 			</div>
 			<NavbarPicker />
 			<SettingRow
-				description="Put the menu in your own order and hide the pages you do not use."
+				description={t(
+					"Put the menu in your own order and hide the pages you do not use."
+				)}
 				id="setting-menu"
-				label="Menu"
+				label={t("Menu")}
 			>
 				<Button
 					className="rounded-full"
@@ -293,7 +308,7 @@ export function CustomizationSettings() {
 					size="sm"
 					variant="secondary"
 				>
-					Customise
+					{t("Customise")}
 				</Button>
 			</SettingRow>
 			{THEME_ROWS.map((setting) =>
@@ -324,18 +339,22 @@ export function CustomizationSettings() {
 				)
 			)}
 			<SettingRow
-				description={liteNote(look)}
+				description={liteNote(t, look)}
 				id="setting-lite"
-				label="Low performance mode"
+				label={t("Low performance mode")}
 				preview={<SettingPreview id="lite" value={isLiteLook(look)} />}
 			>
 				<OptionSelect
-					aria-label="Low performance mode"
+					aria-label={t("Low performance mode")}
 					onChange={(value) =>
 						// "Auto" looks at the device again.
 						setLook({ lite: parseLite(String(value)), liteAuto: false })
 					}
-					options={LITE_OPTIONS}
+					options={LITE_OPTIONS.map((option) => ({
+						...option,
+						label: t(option.label),
+						note: option.note && t(option.note),
+					}))}
 					value={look.lite}
 				/>
 			</SettingRow>

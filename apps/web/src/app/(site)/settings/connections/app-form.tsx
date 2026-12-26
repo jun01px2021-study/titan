@@ -20,24 +20,29 @@ import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
 import { type FormEvent, useId, useState } from "react";
 
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
+
 const linesOf = (text: string): string[] =>
 	text
 		.split("\n")
 		.map((line) => line.trim())
 		.filter(Boolean);
 
-function redirectsProblem(list: string[]): string | null {
+function redirectsProblem(t: Translate, list: string[]): string | null {
 	if (list.length === 0) {
-		return "Add at least one address.";
+		return t("Add at least one address.");
 	}
 	if (list.length > OAUTH_APP_REDIRECTS_MAX) {
-		return `At most ${OAUTH_APP_REDIRECTS_MAX} addresses.`;
+		return t("At most {count} addresses.", { count: OAUTH_APP_REDIRECTS_MAX });
 	}
 	if (new Set(list).size !== list.length) {
-		return "Each address only once.";
+		return t("Each address only once.");
 	}
 	if (list.some((uri) => uri.length > OAUTH_APP_URL_MAX)) {
-		return `At most ${OAUTH_APP_URL_MAX} characters for each address.`;
+		return t("At most {count} characters for each address.", {
+			count: OAUTH_APP_URL_MAX,
+		});
 	}
 	for (const uri of list) {
 		const problem = redirectUriProblem(uri);
@@ -63,6 +68,7 @@ export function AppForm({
 	onCancel: () => void;
 	onSubmit: (input: OauthAppCreate) => void;
 }) {
+	const t = useT();
 	const id = useId();
 	const [name, setName] = useState(app?.name ?? "");
 	const [website, setWebsite] = useState(app?.website ?? "");
@@ -79,9 +85,9 @@ export function AppForm({
 	const problems = {
 		name:
 			input.name.length < OAUTH_APP_NAME_MIN
-				? `At least ${OAUTH_APP_NAME_MIN} characters.`
+				? t("At least {count} characters.", { count: OAUTH_APP_NAME_MIN })
 				: null,
-		redirects: redirectsProblem(input.redirectUris),
+		redirects: redirectsProblem(t, input.redirectUris),
 		website: appWebsiteProblem(input.website),
 	};
 	const submit = (event: FormEvent) => {
@@ -95,7 +101,7 @@ export function AppForm({
 	return (
 		<form className="space-y-4 py-3" noValidate onSubmit={submit}>
 			<Field>
-				<FieldLabel htmlFor={`${id}-name`}>App name</FieldLabel>
+				<FieldLabel htmlFor={`${id}-name`}>{t("App name")}</FieldLabel>
 				<Input
 					aria-invalid={Boolean(shown(problems.name))}
 					autoComplete="off"
@@ -104,11 +110,13 @@ export function AppForm({
 					onChange={(event) => setName(event.target.value)}
 					value={name}
 				/>
-				<FieldDescription>Players see it before they agree.</FieldDescription>
+				<FieldDescription>
+					{t("Players see it before they agree.")}
+				</FieldDescription>
 				<FieldError>{shown(problems.name)}</FieldError>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={`${id}-website`}>Website</FieldLabel>
+				<FieldLabel htmlFor={`${id}-website`}>{t("Website")}</FieldLabel>
 				<Input
 					aria-invalid={Boolean(shown(problems.website))}
 					autoComplete="off"
@@ -122,7 +130,9 @@ export function AppForm({
 				<FieldError>{shown(problems.website)}</FieldError>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={`${id}-redirects`}>Redirect addresses</FieldLabel>
+				<FieldLabel htmlFor={`${id}-redirects`}>
+					{t("Redirect addresses")}
+				</FieldLabel>
 				<Textarea
 					aria-invalid={Boolean(shown(problems.redirects))}
 					autoCapitalize="off"
@@ -135,16 +145,17 @@ export function AppForm({
 					value={redirects}
 				/>
 				<FieldDescription>
-					Where players return after they sign in. One full address per line, at
-					most {OAUTH_APP_REDIRECTS_MAX}. A sign-in must use one of them
-					exactly.
+					{t(
+						"Where players return after they sign in. One full address per line, at most {count}. A sign-in must use one of them exactly.",
+						{ count: OAUTH_APP_REDIRECTS_MAX }
+					)}
 				</FieldDescription>
 				<FieldError>{shown(problems.redirects)}</FieldError>
 			</Field>
 			{error ? <FieldError>{error}</FieldError> : null}
 			<div className="flex gap-2">
 				<Button busy={busy} size="sm" type="submit">
-					{app ? "Save" : "Register app"}
+					{app ? t("Save") : t("Register app")}
 				</Button>
 				<Button
 					disabled={busy}
@@ -153,7 +164,7 @@ export function AppForm({
 					type="button"
 					variant="outline"
 				>
-					Cancel
+					{t("Cancel")}
 				</Button>
 			</div>
 		</form>

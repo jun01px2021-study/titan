@@ -6,6 +6,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { SettingRow } from "@/components/core/setting-controls";
 import { SettingPreview } from "@/components/core/setting-preview/setting-preview";
 import { useLook } from "@/hooks/use-look";
+import { useT } from "@/i18n/provider";
 import {
 	DEFAULT_NAVBAR_NAME,
 	DEFAULT_NAVBAR_SHADE,
@@ -33,6 +34,7 @@ const ACTIVE_SWATCH = "ring-2 ring-foreground ring-offset-2 ring-offset-muted";
  * rail (or the phone's bottom bar) at once and saves to the account.
  */
 export function NavbarPicker() {
+	const t = useT();
 	const { look } = useLook();
 	const { setNavbar } = useSetNavbar();
 	const current = look.navbar;
@@ -47,16 +49,17 @@ export function NavbarPicker() {
 			<div className="flex min-w-0 items-center gap-3 sm:gap-4">
 				<SettingPreview id="navbar" value={current !== null} />
 				<div className="min-w-0 space-y-0.5">
-					<p className="font-medium text-sm">Navigation bar</p>
+					<p className="font-medium text-sm">{t("Navigation bar")}</p>
 					<p className="text-muted-foreground text-xs">
-						The menu down the side, and the bar at the bottom on a phone. Its
-						words and icons turn light or dark to stay readable on the colour.
+						{t(
+							"The menu down the side, and the bar at the bottom on a phone. Its words and icons turn light or dark to stay readable on the colour."
+						)}
 					</p>
 				</div>
 			</div>
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own box and legend layout into the grid. */}
 			<div
-				aria-label="Navigation bar colour"
+				aria-label={t("Navigation bar colour")}
 				className="-mx-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4"
 				role="group"
 			>
@@ -75,7 +78,7 @@ export function NavbarPicker() {
 						)}
 					/>
 					<span className="min-w-0 truncate">
-						{optionLabel("navbar", DEFAULT_NAVBAR_NAME)}
+						{t(optionLabel("navbar", DEFAULT_NAVBAR_NAME))}
 					</span>
 				</button>
 				{NAVBAR_COLOURS.map((colour) => {
@@ -100,7 +103,7 @@ export function NavbarPicker() {
 								style={{ backgroundColor: navbarHex(colour.id, shade) }}
 							/>
 							<span className="min-w-0 truncate">
-								{optionLabel("navbar", colour.id)}
+								{t(optionLabel("navbar", colour.id))}
 							</span>
 						</button>
 					);
@@ -109,10 +112,10 @@ export function NavbarPicker() {
 			{current ? (
 				<>
 					<div className="space-y-2 pt-2">
-						<p className="font-medium text-sm">Shade</p>
+						<p className="font-medium text-sm">{t("Shade")}</p>
 						{/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own box and legend layout into the row. */}
 						<div
-							aria-label="Shade"
+							aria-label={t("Shade")}
 							className="-mx-1.5 grid grid-cols-4 gap-1 sm:grid-cols-8"
 							role="group"
 						>
@@ -120,7 +123,7 @@ export function NavbarPicker() {
 								const active = value === current.shade;
 								return (
 									<button
-										aria-label={`Shade ${value}`}
+										aria-label={t("Shade {number}", { number: value })}
 										aria-pressed={active}
 										className="group/nav flex flex-col items-center gap-1.5 rounded-2xl p-1.5 font-semibold text-muted-foreground text-xs tabular-nums outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-muted aria-pressed:text-foreground"
 										key={value}
@@ -141,11 +144,13 @@ export function NavbarPicker() {
 						</div>
 					</div>
 					<SettingRow
-						description="Keep the bar the page's own colour and paint its words and icons in this colour instead."
-						label="Inverse"
+						description={t(
+							"Keep the bar the page's own colour and paint its words and icons in this colour instead."
+						)}
+						label={t("Inverse")}
 					>
 						<Switch
-							aria-label="Inverse navigation bar"
+							aria-label={t("Inverse navigation bar")}
 							checked={current.inverse}
 							onCheckedChange={(inverse) => pick({ inverse })}
 						/>

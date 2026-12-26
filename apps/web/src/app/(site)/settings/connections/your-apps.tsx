@@ -18,6 +18,7 @@ import { CopyButton } from "@/components/core/copy-button";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { errorMessage } from "@/components/core/use-settings";
 import { QueryView } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -48,12 +49,20 @@ const useShow = () => {
 	};
 };
 
-function Value({ label, value }: { label: string; value: string }) {
+function Value({
+	copy,
+	label,
+	value,
+}: {
+	copy: string;
+	label: string;
+	value: string;
+}) {
 	return (
 		<div className="flex min-w-0 items-center gap-2 text-xs">
 			<span className="shrink-0 text-muted-foreground">{label}</span>
 			<code className="min-w-0 break-all">{value}</code>
-			<CopyButton label={`Copy the ${label.toLowerCase()}`} value={value} />
+			<CopyButton label={copy} value={value} />
 		</div>
 	);
 }
@@ -66,19 +75,29 @@ function NewSecret({
 	onDone: () => void;
 	secret: OauthAppSecret;
 }) {
+	const t = useT();
 	return (
 		<div className="my-3 space-y-2 rounded-lg bg-tint p-3" role="status">
 			<p className="font-medium text-sm">
-				Save the client secret of {secret.app.name} now
+				{t("Save the client secret of {name} now", { name: secret.app.name })}
 			</p>
 			<p className="text-muted-foreground text-xs">
-				You can't see it again. Keep it on your server, never in a web page or a
-				public repository.
+				{t(
+					"You can't see it again. Keep it on your server, never in a web page or a public repository."
+				)}
 			</p>
-			<Value label="Client ID" value={secret.app.clientId} />
-			<Value label="Client secret" value={secret.clientSecret} />
+			<Value
+				copy={t("Copy the client id")}
+				label={t("Client ID")}
+				value={secret.app.clientId}
+			/>
+			<Value
+				copy={t("Copy the client secret")}
+				label={t("Client secret")}
+				value={secret.clientSecret}
+			/>
 			<Button onClick={onDone} size="sm" variant="outline">
-				I saved it
+				{t("I saved it")}
 			</Button>
 		</div>
 	);
@@ -91,6 +110,7 @@ function AppRow({
 	app: OauthApp;
 	onSecret: (secret: OauthAppSecret) => void;
 }) {
+	const t = useT();
 	const [editing, setEditing] = useState(false);
 	const refresh = useRefresh();
 	const show = useShow();
@@ -103,7 +123,7 @@ function AppRow({
 				apps.map((row) => (row.clientId === saved.clientId ? saved : row))
 			);
 			setEditing(false);
-			toast.success("App saved");
+			toast.success(t("App saved"));
 		},
 	});
 	const rotate = useMutation({
@@ -117,7 +137,7 @@ function AppRow({
 		onSettled: refresh,
 		onSuccess: () => {
 			show((apps) => apps.filter((row) => row.clientId !== app.clientId));
-			toast.success(`${app.name} deleted`);
+			toast.success(t("{name} deleted", { name: app.name }));
 		},
 	});
 	if (editing) {
@@ -131,19 +151,24 @@ function AppRow({
 			/>
 		);
 	}
+	const sharing =
+		app.players === 1
+			? t("{count} player shares with it.", { count: app.players })
+			: t("{count} players share with it.", { count: app.players });
+	const status = app.disabled
+		? t("Titan turned this app off. Nobody can sign in with it.")
+		: sharing;
 	return (
 		<SettingRow
-			badge={app.disabled ? <Badge variant="destructive">Off</Badge> : null}
+			badge={
+				app.disabled ? <Badge variant="destructive">{t("Off")}</Badge> : null
+			}
 			description={
 				<>
-					<span className="block">
-						{app.disabled
-							? "Titan turned this app off. Nobody can sign in with it."
-							: `${app.players} ${app.players === 1 ? "player shares" : "players share"} with it.`}
-					</span>
+					<span className="block">{status}</span>
 					<span className="flex min-w-0 items-center gap-1">
 						<code className="min-w-0 break-all">{app.clientId}</code>
-						<CopyButton label="Copy the client ID" value={app.clientId} />
+						<CopyButton label={t("Copy the client ID")} value={app.clientId} />
 					</span>
 				</>
 			}
@@ -158,26 +183,30 @@ function AppRow({
 					size="sm"
 					variant="outline"
 				>
-					Edit
+					{t("Edit")}
 				</Button>
 				<ConfirmButton
 					busy={rotate.isPending}
-					confirmLabel="Make a new secret"
-					description="The old secret and the app's tokens stop working at once. Sign-ins fail until your server uses the new one."
+					confirmLabel={t("Make a new secret")}
+					description={t(
+						"The old secret and the app's tokens stop working at once. Sign-ins fail until your server uses the new one."
+					)}
 					onConfirm={() => rotate.mutate()}
-					title={`New secret for ${app.name}?`}
+					title={t("New secret for {name}?", { name: app.name })}
 				>
-					New secret
+					{t("New secret")}
 				</ConfirmButton>
 				<ConfirmButton
 					busy={remove.isPending}
-					confirmLabel="Delete app"
-					description="Nobody can sign in with it any more and its tokens stop at once. You can't undo this."
+					confirmLabel={t("Delete app")}
+					description={t(
+						"Nobody can sign in with it any more and its tokens stop at once. You can't undo this."
+					)}
 					destructive
 					onConfirm={() => remove.mutate()}
-					title={`Delete ${app.name}?`}
+					title={t("Delete {name}?", { name: app.name })}
 				>
-					Delete
+					{t("Delete")}
 				</ConfirmButton>
 			</div>
 		</SettingRow>
@@ -186,6 +215,7 @@ function AppRow({
 
 /** The apps this player registered for Login with Titan and the API (#539). */
 export function YourApps() {
+	const t = useT();
 	const [adding, setAdding] = useState(false);
 	const [secret, setSecret] = useState<OauthAppSecret | null>(null);
 	const refresh = useRefresh();
@@ -209,17 +239,18 @@ export function YourApps() {
 		<SettingsCard
 			description={
 				<>
-					For developers: let players sign in to your site with Titan, and read
-					the public API.{" "}
+					{t(
+						"For developers: let players sign in to your site with Titan, and read the public API."
+					)}{" "}
 					<Link
 						className="underline underline-offset-4"
 						href={"/docs/api/login-with-titan" as Route}
 					>
-						How it works
+						{t("How it works")}
 					</Link>
 				</>
 			}
-			title="Your apps"
+			title={t("Your apps")}
 		>
 			{secret ? (
 				<NewSecret onDone={() => setSecret(null)} secret={secret} />
@@ -227,8 +258,8 @@ export function YourApps() {
 			<QueryView
 				data={data}
 				error={error}
-				errorTitle="Couldn't load your apps"
-				label="Loading your apps"
+				errorTitle={t("Couldn't load your apps")}
+				label={t("Loading your apps")}
 				loading={isPending}
 				onRetry={() => refetch()}
 				sample={SAMPLE}
@@ -245,7 +276,7 @@ export function YourApps() {
 					}
 					return adding ? null : (
 						<p className="py-2 text-muted-foreground text-sm">
-							You have not registered an app.
+							{t("You have not registered an app.")}
 						</p>
 					);
 				}}
@@ -270,11 +301,13 @@ export function YourApps() {
 						size="sm"
 						variant="outline"
 					>
-						Register an app
+						{t("Register an app")}
 					</Button>
 					{full ? (
 						<span className="text-muted-foreground text-xs">
-							You have {data?.max} apps, the most one account can have.
+							{t("You have {count} apps, the most one account can have.", {
+								count: data?.max ?? 0,
+							})}
 						</span>
 					) : null}
 				</div>

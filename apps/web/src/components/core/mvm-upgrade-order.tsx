@@ -15,6 +15,9 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { type ReactNode, useState } from "react";
 
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
+
 import { OptionSelect, SettingRow } from "./setting-controls";
 
 const NO_ORDER: Order = { groups: [], picks: [] };
@@ -26,13 +29,13 @@ const SKIPPED =
 	"Skipped ones are only bought if you pick them. Extended ones are only on maps that have them.";
 
 /** What the numbers below mean for the order the class has now. */
-function hintOf(order: Order): string {
+function hintOf(t: Translate, order: Order): string {
 	if (order.groups.length > 0) {
-		return `Bought from the top. In each group, the numbers come first. ${SKIPPED}`;
+		return `${t("Bought from the top. In each group, the numbers come first.")} ${t(SKIPPED)}`;
 	}
 	return order.picks.length > 0
-		? `The numbers are bought first, then the rest in Titan's order. ${SKIPPED}`
-		: `Titan's order. Press an upgrade to buy it first, or put a whole group first. ${SKIPPED}`;
+		? `${t("The numbers are bought first, then the rest in Titan's order.")} ${t(SKIPPED)}`
+		: `${t("Titan's order. Press an upgrade to buy it first, or put a whole group first.")} ${t(SKIPPED)}`;
 }
 
 /**
@@ -55,6 +58,7 @@ export function MvmUpgradeOrder({
 	onChange: (value: string) => void;
 	value: string;
 }) {
+	const t = useT();
 	const [classId, setClassId] = useState(MVM_CLASSES[0]?.id ?? 1);
 	const order = readUpgradeOrder(value, classId);
 	const upgrades = upgradesOf(classId);
@@ -65,11 +69,11 @@ export function MvmUpgradeOrder({
 		<div className="pb-3">
 			<SettingRow description={description} id={id} label={label}>
 				<OptionSelect
-					aria-label={`${label}: class`}
+					aria-label={t("{setting}: class", { setting: label })}
 					onChange={(next) => setClassId(Number(next))}
 					options={MVM_CLASSES.map((entry) => ({
 						label: isOwn(readUpgradeOrder(value, entry.id))
-							? `${entry.label} (your order)`
+							? t("{name} (your order)", { name: entry.label })
 							: entry.label,
 						value: entry.id,
 					}))}
@@ -80,8 +84,11 @@ export function MvmUpgradeOrder({
 				<div className="flex items-center justify-between gap-3">
 					<p className="text-muted-foreground text-xs" role="status">
 						{full
-							? `All ${MVM_UPGRADE_PICKS} picks are used. Press a number to take it back.`
-							: hintOf(order)}
+							? t(
+									"All {count} picks are used. Press a number to take it back.",
+									{ count: MVM_UPGRADE_PICKS }
+								)
+							: hintOf(t, order)}
 					</p>
 					<Button
 						disabled={disabled || !isOwn(order)}
@@ -89,13 +96,14 @@ export function MvmUpgradeOrder({
 						size="xs"
 						variant="ghost"
 					>
-						Titan's order
+						{t("Titan's order")}
 					</Button>
 				</div>
 				{groupsOf(order).map((group, place) => {
-					const title = MVM_UPGRADE_GROUPS.find(
-						({ id: groupId }) => groupId === group
-					)?.label;
+					const title = t(
+						MVM_UPGRADE_GROUPS.find(({ id: groupId }) => groupId === group)
+							?.label ?? ""
+					);
 					const first = place === 0 && order.groups.length > 0;
 					return (
 						<fieldset className="space-y-1.5" key={group}>
@@ -106,14 +114,18 @@ export function MvmUpgradeOrder({
 									{title}
 								</span>
 								<Button
-									aria-label={`${first ? "First" : "Put first"}: ${title}`}
+									aria-label={
+										first
+											? t("First: {group}", { group: title })
+											: t("Put first: {group}", { group: title })
+									}
 									aria-pressed={first}
 									disabled={disabled || first}
 									onClick={() => save(groupFirst(order, group))}
 									size="xs"
 									variant="ghost"
 								>
-									{first ? "First" : "Put first"}
+									{first ? t("First") : t("Put first")}
 								</Button>
 							</div>
 							<div className="flex flex-wrap gap-1.5">

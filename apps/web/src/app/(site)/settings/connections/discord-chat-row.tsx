@@ -6,6 +6,7 @@ import { useId } from "react";
 
 import { SettingRow } from "@/components/core/setting-controls";
 import type { Connections } from "@/components/core/types";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
@@ -18,15 +19,16 @@ export function DiscordChatRow({
 	discord: NonNullable<Connections["discord"]>;
 	queryKey: readonly string[];
 }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const switchId = useId();
 	const save = useInstantSave<boolean, unknown>({
-		failed: () => "Your name in chat was not changed",
+		failed: () => t("Your name in chat was not changed"),
 		onSaved: (_result, showInChat) => {
 			toast.success(
 				showInChat
-					? "Your new Discord messages show your Titan player"
-					: "Your new Discord messages show your Discord name"
+					? t("Your new Discord messages show your Titan player")
+					: t("Your new Discord messages show your Discord name")
 			);
 		},
 		refresh: () => {
@@ -47,9 +49,13 @@ export function DiscordChatRow({
 	});
 	return (
 		<SettingRow
-			description="On messages you write in our Discord chat channel, in game and on the website. When off, or with a private profile, they show your Discord name and username."
+			description={t(
+				"On messages you write in our Discord chat channel, in game and on the website. When off, or with a private profile, they show your Discord name and username."
+			)}
 			label={
-				<label htmlFor={switchId}>Show me as my Titan player in chat</label>
+				<label htmlFor={switchId}>
+					{t("Show me as my Titan player in chat")}
+				</label>
 			}
 		>
 			<Switch

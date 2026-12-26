@@ -6,6 +6,7 @@ import { useId } from "react";
 
 import { SettingRow } from "@/components/core/setting-controls";
 import type { Connections } from "@/components/core/types";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
@@ -18,15 +19,16 @@ export function DiscordMessagesRow({
 	discord: NonNullable<Connections["discord"]>;
 	queryKey: readonly string[];
 }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const switchId = useId();
 	const save = useInstantSave<boolean, unknown>({
-		failed: () => "Discord messages were not changed",
+		failed: () => t("Discord messages were not changed"),
 		onSaved: (_result, messageMe) => {
 			toast.success(
 				messageMe
-					? "Titan may message you on Discord"
-					: "Titan no longer messages you on Discord"
+					? t("Titan may message you on Discord")
+					: t("Titan no longer messages you on Discord")
 			);
 		},
 		refresh: () => {
@@ -47,8 +49,12 @@ export function DiscordMessagesRow({
 	});
 	return (
 		<SettingRow
-			description="The bot sends you a guild invite with Accept and Decline buttons. It can only reach you if you are on the community Discord server or added the bot to your account."
-			label={<label htmlFor={switchId}>Titan may message me on Discord</label>}
+			description={t(
+				"The bot sends you a guild invite with Accept and Decline buttons. It can only reach you if you are on the community Discord server or added the bot to your account."
+			)}
+			label={
+				<label htmlFor={switchId}>{t("Titan may message me on Discord")}</label>
+			}
 		>
 			<Switch
 				checked={discord.messageMe}

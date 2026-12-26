@@ -3,6 +3,7 @@
 import { Switch } from "@hype/ui/components/switch";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { SettingRow } from "@/components/core/setting-controls";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
@@ -26,18 +27,23 @@ const VIEWS = [
  * still has to be accepted.
  */
 export function OpenGiftsSetting() {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const { data, error } = useQuery({
 		queryFn: () => api.get<GiftSetting>("/api/commerce/gift-setting"),
 		queryKey: KEY,
 	});
 	const save = useInstantSave<boolean, GiftSetting>({
-		failed: () => "Gift setting was not changed",
+		failed: () => t("Gift setting was not changed"),
 		onSaved: (res) => {
 			toast.success(
 				res.openGifts
-					? "Anyone can now send you gifts. You still choose whether to accept each one."
-					: "Gifts now follow your choice of who can send you offers on Titan."
+					? t(
+							"Anyone can now send you gifts. You still choose whether to accept each one."
+						)
+					: t(
+							"Gifts now follow your choice of who can send you offers on Titan."
+						)
 			);
 		},
 		refresh: () => {
@@ -52,14 +58,16 @@ export function OpenGiftsSetting() {
 		<SettingRow
 			description={
 				error
-					? "Couldn't load this setting. Reload the page to try again."
-					: "Players can send you credits, gems or items without your trade link. A gift asks for nothing in return and you accept or decline each one. Offers that ask for something follow your choice for Titan above."
+					? t("Couldn't load this setting. Reload the page to try again.")
+					: t(
+							"Players can send you credits, gems or items without your trade link. A gift asks for nothing in return and you accept or decline each one. Offers that ask for something follow your choice for Titan above."
+						)
 			}
 			id="setting-open-gifts"
-			label="Let anyone send me gifts"
+			label={t("Let anyone send me gifts")}
 		>
 			<Switch
-				aria-label="Let anyone send me gifts"
+				aria-label={t("Let anyone send me gifts")}
 				checked={data?.openGifts ?? false}
 				disabled={!data}
 				onCheckedChange={(openGifts) => save.mutate(openGifts)}

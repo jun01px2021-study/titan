@@ -26,10 +26,14 @@ export default async function SettingsLayout({
 		const back = settingsReturnPath((await headers()).get("x-request-path"));
 		redirect(`/login?callbackURL=${encodeURIComponent(back)}`);
 	}
-	const [t, messages] = await Promise.all([getT(), messagesFor("settings")]);
+	const [t, settings, options] = await Promise.all([
+		getT(),
+		messagesFor("settings"),
+		messagesFor("options"),
+	]);
 	return (
 		<PageContainer>
-			<MoreMessages messages={messages}>
+			<MoreMessages messages={{ ...settings, ...options }}>
 				<SettingsSubNav />
 				<PageHeader
 					description={<SettingsDescription />}

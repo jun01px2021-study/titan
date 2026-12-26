@@ -10,6 +10,8 @@ import { Slider } from "@hype/ui/components/slider";
 import { LockIcon } from "lucide-react";
 import { useState } from "react";
 
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { isColour, opacityOf, withOpacity } from "@/lib/hex-colour";
 import { type ListedSetting, lockReason } from "@/lib/player-settings";
 
@@ -17,10 +19,11 @@ import { OptionSelect } from "./setting-controls";
 
 /** The reason a setting is locked, beside its name. */
 export function LockBadge({ access }: Pick<ListedSetting, "access">) {
+	const t = useT();
 	return (
 		<Badge variant="secondary">
 			<LockIcon aria-hidden="true" />
-			{lockReason(access)}
+			{t(lockReason(access))}
 		</Badge>
 	);
 }
@@ -44,6 +47,7 @@ export function ColourInput({
 	onChange: (value: string) => void;
 	value: string;
 }) {
+	const t = useT();
 	const rgb = value.slice(0, 6);
 	const hasRgb = rgb !== "" && isColour(rgb) && isColour(value, alpha);
 	const opacity = opacityOf(value);
@@ -80,7 +84,7 @@ export function ColourInput({
 		<div className="min-w-0 flex-1 space-y-1">
 			{boxes}
 			<div className="flex items-center gap-3">
-				<span className="text-muted-foreground text-xs">Opacity</span>
+				<span className="text-muted-foreground text-xs">{t("Opacity")}</span>
 				<Slider
 					className="min-w-0 flex-1 py-2"
 					disabled={disabled || !hasRgb}
@@ -90,7 +94,7 @@ export function ColourInput({
 						onChange(withOpacity(rgb, thumbValue(next, opacity)))
 					}
 					step={5}
-					thumbLabel={`${label} opacity`}
+					thumbLabel={t("{setting} opacity", { setting: label })}
 					value={[opacity]}
 				/>
 				<span
@@ -115,6 +119,7 @@ export type OnMoving = (value: number | null) => void;
  * staff switched off for everyone too, unless it is the saved one.
  */
 function optionsOf(
+	t: Translate,
 	setting: Extract<ListedSetting, { type: "choice" }>,
 	lockedOptions: readonly (number | string)[],
 	current: number | string
@@ -128,11 +133,11 @@ function optionsOf(
 			lockedOptions.includes(value)
 				? {
 						disabled: true,
-						label,
-						note: needs ? "You have none now" : lockReason(access),
+						label: t(label),
+						note: needs ? t("You have none now") : t(lockReason(access)),
 						value,
 					}
-				: { label, value }
+				: { label: t(label), value }
 		);
 }
 
@@ -216,6 +221,7 @@ export function SettingSelect({
 	setting: ChoiceSetting;
 	value: number | string;
 }) {
+	const t = useT();
 	if (setting.type === "integer") {
 		return (
 			<SettingSlider
@@ -233,7 +239,7 @@ export function SettingSelect({
 			aria-label={label}
 			disabled={disabled}
 			onChange={onChange}
-			options={optionsOf(setting, lockedOptions, value)}
+			options={optionsOf(t, setting, lockedOptions, value)}
 			value={value}
 		/>
 	);

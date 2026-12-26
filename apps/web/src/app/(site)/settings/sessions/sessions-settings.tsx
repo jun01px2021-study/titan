@@ -21,6 +21,7 @@ import type { SessionItem } from "@/components/core/types";
 import { errorMessage } from "@/components/core/use-settings";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { changeRows } from "@/lib/instant-save";
@@ -76,17 +77,21 @@ function useChangeSessions() {
 }
 
 function DeviceIcon({ session }: { session: SessionItem }) {
+	const t = useT();
 	if (session.browser === "Steam MOTD") {
-		return <Gamepad2Icon aria-label="In-game browser" className="size-4" />;
+		return (
+			<Gamepad2Icon aria-label={t("In-game browser")} className="size-4" />
+		);
 	}
 	return session.mobile ? (
-		<SmartphoneIcon aria-label="Mobile" className="size-4" />
+		<SmartphoneIcon aria-label={t("Mobile")} className="size-4" />
 	) : (
-		<MonitorIcon aria-label="Desktop" className="size-4" />
+		<MonitorIcon aria-label={t("Desktop")} className="size-4" />
 	);
 }
 
 export function SessionsSettings() {
+	const t = useT();
 	const change = useChangeSessions();
 	const router = useRouter();
 	const list = useQuery({
@@ -102,7 +107,7 @@ export function SessionsSettings() {
 				router.push("/login");
 				return;
 			}
-			toast.success("Session revoked");
+			toast.success(t("Session revoked"));
 			change((row) => (row.id === id ? null : row));
 		},
 	});
@@ -112,7 +117,9 @@ export function SessionsSettings() {
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: (result) => {
 			toast.success(
-				`Signed out of ${result.revoked} other device${result.revoked === 1 ? "" : "s"}`
+				result.revoked === 1
+					? t("Signed out of {count} other device", { count: result.revoked })
+					: t("Signed out of {count} other devices", { count: result.revoked })
 			);
 			change((row) => (row.current ? row : null));
 		},
@@ -123,24 +130,27 @@ export function SessionsSettings() {
 			action={
 				<ConfirmButton
 					busy={revokeOthers.isPending}
-					confirmLabel="Sign out others"
-					description="Every device except this one will be signed out."
+					confirmLabel={t("Sign out others")}
+					description={t("Every device except this one will be signed out.")}
 					destructive
 					disabled={items.length <= 1}
 					onConfirm={() => revokeOthers.mutate()}
-					title="Clear sessions?"
+					title={t("Clear sessions?")}
 				>
-					Clear sessions
+					{t("Clear sessions")}
 				</ConfirmButton>
 			}
-			description={`Devices signed in to your account. Ideally keep fewer than ${list.data?.recommendedMax ?? 5}. In-game browser sessions are revoked when you disconnect.`}
-			title="Sessions"
+			description={t(
+				"Devices signed in to your account. Ideally keep fewer than {count}. In-game browser sessions are revoked when you disconnect.",
+				{ count: list.data?.recommendedMax ?? 5 }
+			)}
+			title={t("Sessions")}
 		>
 			<QueryView
 				data={list.data}
 				error={list.error}
-				errorTitle="Couldn't load your sessions"
-				label="Loading your sessions"
+				errorTitle={t("Couldn't load your sessions")}
+				label={t("Loading your sessions")}
 				loading={list.isPending}
 				onRetry={() => list.refetch()}
 				sample={SAMPLE_SESSIONS}
@@ -171,6 +181,7 @@ function SessionRow({
 	onRevoke: () => void;
 	revoking: boolean;
 }) {
+	const t = useT();
 	const change = useChangeSessions();
 	const [editing, setEditing] = useState(false);
 	const [name, setName] = useState(session.name);
@@ -179,9 +190,13 @@ function SessionRow({
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: () => {
 			setEditing(false);
-			toast.success("Device name saved");
+			toast.success(t("Device name saved"));
 			change((row) => (row.id === session.id ? { ...row, name } : row));
 		},
+	});
+	const device = t("{browser} on {os}", {
+		browser: session.browser,
+		os: session.os,
 	});
 	return (
 		<div className="flex flex-wrap items-center gap-3 py-3">
@@ -198,7 +213,7 @@ function SessionRow({
 						}}
 					>
 						<Input
-							aria-label="Device nickname"
+							aria-label={t("Device nickname")}
 							autoFocus
 							className="h-7"
 							maxLength={64}
@@ -207,7 +222,7 @@ function SessionRow({
 							value={name}
 						/>
 						<Button
-							aria-label="Save"
+							aria-label={t("Save")}
 							busy={rename.isPending}
 							size="icon-sm"
 							type="submit"
@@ -216,7 +231,7 @@ function SessionRow({
 							<CheckIcon />
 						</Button>
 						<Button
-							aria-label="Cancel"
+							aria-label={t("Cancel")}
 							onClick={() => {
 								setName(session.name);
 								setEditing(false);
@@ -230,16 +245,14 @@ function SessionRow({
 					</form>
 				) : (
 					<div className="flex items-center gap-2 font-medium text-sm">
-						<span className="truncate">
-							{session.name || `${session.browser} on ${session.os}`}
-						</span>
+						<span className="truncate">{session.name || device}</span>
 						{session.current ? (
-							<Badge variant="secondary">Current</Badge>
+							<Badge variant="secondary">{t("Current")}</Badge>
 						) : null}
 					</div>
 				)}
 				<p className="truncate text-muted-foreground text-xs">
-					{session.browser} on {session.os}
+					{device}
 					{session.ip ? ` · ${session.ip}` : ""}
 					{session.country ? (
 						<>
@@ -258,7 +271,7 @@ function SessionRow({
 			<div className="flex shrink-0 items-center gap-1">
 				{editing ? null : (
 					<Button
-						aria-label="Rename device"
+						aria-label={t("Rename device")}
 						onClick={() => setEditing(true)}
 						size="icon-sm"
 						variant="ghost"
@@ -267,21 +280,23 @@ function SessionRow({
 					</Button>
 				)}
 				<ConfirmButton
-					confirmLabel="Revoke"
+					confirmLabel={t("Revoke")}
 					description={
 						session.current
-							? "This is the device you are using now — you will be signed out."
-							: "This device will be signed out."
+							? t(
+									"This is the device you are using now — you will be signed out."
+								)
+							: t("This device will be signed out.")
 					}
 					destructive
 					disabled={revoking}
 					onConfirm={onRevoke}
 					size="icon-sm"
-					title="Revoke session?"
+					title={t("Revoke session?")}
 					variant="ghost"
 				>
 					<XIcon />
-					<span className="sr-only">Revoke session</span>
+					<span className="sr-only">{t("Revoke session")}</span>
 				</ConfirmButton>
 			</div>
 		</div>

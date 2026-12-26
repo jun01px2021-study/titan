@@ -7,6 +7,7 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { errorMessage } from "@/components/core/use-settings";
 import { QueryView } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -19,6 +20,7 @@ const KEY = ["oauth-apps", "connected"] as const;
 const SAMPLE: ConnectedAppList = { apps: [] };
 
 function AppRow({ app }: { app: App }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const disconnect = useMutation({
 		mutationFn: () => api.delete(`/api/oauth-apps/connected/${app.clientId}`),
@@ -27,7 +29,7 @@ function AppRow({ app }: { app: App }) {
 			queryClient.invalidateQueries({ queryKey: KEY });
 		},
 		onSuccess: () => {
-			toast.success(`Stopped sharing with ${app.name}`);
+			toast.success(t("Stopped sharing with {name}", { name: app.name }));
 			queryClient.setQueryData<ConnectedAppList>(
 				KEY,
 				(old) =>
@@ -38,14 +40,14 @@ function AppRow({ app }: { app: App }) {
 			);
 		},
 	});
-	const shared = app.sharesProfile
-		? "your Steam ID, name and avatar"
-		: "your Steam ID";
+	const since = { date: formatDate(app.connectedAt) };
 	return (
 		<SettingRow
 			description={
 				<>
-					Reads {shared} since {formatDate(app.connectedAt)}.{" "}
+					{app.sharesProfile
+						? t("Reads your Steam ID, name and avatar since {date}.", since)
+						: t("Reads your Steam ID since {date}.", since)}{" "}
 					<a
 						className="break-all underline underline-offset-4"
 						href={app.website}
@@ -60,13 +62,15 @@ function AppRow({ app }: { app: App }) {
 		>
 			<ConfirmButton
 				busy={disconnect.isPending}
-				confirmLabel="Stop sharing"
-				description="It can't read anything about you any more, and has to ask again before you can sign in to it with Titan. It keeps what it already received."
+				confirmLabel={t("Stop sharing")}
+				description={t(
+					"It can't read anything about you any more, and has to ask again before you can sign in to it with Titan. It keeps what it already received."
+				)}
 				destructive
 				onConfirm={() => disconnect.mutate()}
-				title={`Stop sharing with ${app.name}?`}
+				title={t("Stop sharing with {name}?", { name: app.name })}
 			>
-				Stop sharing
+				{t("Stop sharing")}
 			</ConfirmButton>
 		</SettingRow>
 	);
@@ -74,20 +78,23 @@ function AppRow({ app }: { app: App }) {
 
 /** The sites this player signed in to with Titan (#539). */
 export function ConnectedApps() {
+	const t = useT();
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () => api.get<ConnectedAppList>("/api/oauth-apps/connected"),
 		queryKey: KEY,
 	});
 	return (
 		<SettingsCard
-			description="Other sites and apps you signed in to with Titan. They never get your email and can't do anything in your name."
-			title="Connected apps"
+			description={t(
+				"Other sites and apps you signed in to with Titan. They never get your email and can't do anything in your name."
+			)}
+			title={t("Connected apps")}
 		>
 			<QueryView
 				data={data}
 				error={error}
-				errorTitle="Couldn't load your connected apps"
-				label="Loading your connected apps"
+				errorTitle={t("Couldn't load your connected apps")}
+				label={t("Loading your connected apps")}
 				loading={isPending}
 				onRetry={() => refetch()}
 				sample={SAMPLE}
@@ -95,7 +102,7 @@ export function ConnectedApps() {
 				{(value) =>
 					value.apps.length === 0 ? (
 						<p className="py-2 text-muted-foreground text-sm">
-							You have not signed in to another site with Titan.
+							{t("You have not signed in to another site with Titan.")}
 						</p>
 					) : (
 						<div className="divide-y">

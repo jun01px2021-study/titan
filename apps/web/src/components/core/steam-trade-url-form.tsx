@@ -9,6 +9,7 @@ import { useId, useState } from "react";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useInGame } from "@/hooks/use-in-game";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 
 import { TradeOfferChoice } from "./trade-offer-choice";
 import { isForeignTradeUrl, TRADE_URL_RE } from "./trade-url";
@@ -31,6 +32,7 @@ export function SteamTradeUrlForm({
 	id?: string;
 	saved: string;
 }) {
+	const t = useT();
 	const ownId = useId();
 	const fieldId = id ?? ownId;
 	const queryClient = useQueryClient();
@@ -50,7 +52,7 @@ export function SteamTradeUrlForm({
 	if (inGame) {
 		return (
 			<div className="flex items-center justify-between gap-2 py-3">
-				<p className="font-medium text-sm">Steam trade URL</p>
+				<p className="font-medium text-sm">{t("Steam trade URL")}</p>
 				<SteamSignInButton />
 			</div>
 		);
@@ -59,7 +61,7 @@ export function SteamTradeUrlForm({
 		return (
 			<div className="space-y-2 py-3">
 				<p className="font-medium text-sm" role="status">
-					Steam trade URL saved
+					{t("Steam trade URL saved")}
 				</p>
 				<TradeOfferChoice name="tradeOffersSteam" />
 				<Button
@@ -69,7 +71,7 @@ export function SteamTradeUrlForm({
 					}}
 					size="sm"
 				>
-					Done
+					{t("Done")}
 				</Button>
 			</div>
 		);
@@ -98,7 +100,7 @@ export function SteamTradeUrlForm({
 		>
 			<div className="flex items-center justify-between gap-2">
 				<label className="font-medium text-sm" htmlFor={fieldId}>
-					Steam trade URL
+					{t("Steam trade URL")}
 				</label>
 				<a
 					className="relative inline-flex items-center gap-1 text-muted-foreground text-xs after:absolute after:-inset-3 hover:underline"
@@ -106,7 +108,7 @@ export function SteamTradeUrlForm({
 					rel="noopener noreferrer"
 					target="_blank"
 				>
-					Find my trade URL <ExternalLinkIcon className="size-3" />
+					{t("Find my trade URL")} <ExternalLinkIcon className="size-3" />
 				</a>
 			</div>
 			<div className="flex gap-2">
@@ -122,28 +124,30 @@ export function SteamTradeUrlForm({
 					disabled={!valid || tradeUrl === saved}
 					type="submit"
 				>
-					Save
+					{t("Save")}
 				</Button>
 			</div>
 			<p className="text-muted-foreground text-xs">
 				{valid ? (
 					<>
-						Required to get items from the Bank.{" "}
+						{t("Required to get items from the Bank.")}{" "}
 						{token ? (
 							<button
 								className="underline"
 								onClick={() => setReveal(!reveal)}
 								type="button"
 							>
-								token: {reveal ? token : "••••••••"}
+								{t("token: {token}", { token: reveal ? token : "••••••••" })}
 							</button>
 						) : null}
 					</>
 				) : (
 					<span className="text-destructive">
 						{foreign
-							? "This is the trade URL of another Steam account. Save your own."
-							: "Invalid Steam trade offer URL."}
+							? t(
+									"This is the trade URL of another Steam account. Save your own."
+								)
+							: t("Invalid Steam trade offer URL.")}
 					</span>
 				)}
 			</p>

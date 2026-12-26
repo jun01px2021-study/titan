@@ -17,6 +17,7 @@ import { DownloadStatus, useDownload } from "@/components/core/file-download";
 import { SettingsCard } from "@/components/core/setting-controls";
 import { errorMessage } from "@/components/core/use-settings";
 import { QueryView } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import { ApiError, api } from "@/lib/api-client";
 import { downloads, isRunning } from "@/lib/file-downloads";
 import { formatDate } from "@/lib/format";
@@ -38,26 +39,25 @@ const SAMPLE_STATUS: AccountDataStatus = {
 const needsSignIn = (error: unknown) =>
 	error instanceof ApiError && error.code === "REAUTH_REQUIRED";
 
-function SignInAgain({ action }: { action: string }) {
+function SignInAgain({ text }: { text: string }) {
+	const t = useT();
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-3 py-3">
-			<p className="text-muted-foreground text-sm">
-				To {action}, sign in with Steam again first. This keeps someone using a
-				device you left signed in from doing it.
-			</p>
+			<p className="text-muted-foreground text-sm">{text}</p>
 			<Button
 				nativeButton={false}
 				render={<a href={steamSignInUrl(HERE)} />}
 				size="sm"
 				variant="outline"
 			>
-				Sign in with Steam again
+				{t("Sign in with Steam again")}
 			</Button>
 		</div>
 	);
 }
 
 export function DataSettings() {
+	const t = useT();
 	const status = useQuery({
 		queryFn: () => api.get<AccountDataStatus>("/api/core/account"),
 		queryKey: KEY,
@@ -66,8 +66,8 @@ export function DataSettings() {
 		<QueryView
 			data={status.data}
 			error={status.error}
-			errorTitle="Couldn't load your account data settings"
-			label="Loading your account data settings"
+			errorTitle={t("Couldn't load your account data settings")}
+			label={t("Loading your account data settings")}
 			loading={status.isPending}
 			onRetry={() => status.refetch()}
 			sample={SAMPLE_STATUS}
@@ -88,6 +88,7 @@ const exportFile = (link: AccountExportLink) => ({
 });
 
 function ExportCard({ status }: { status: AccountDataStatus }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const exportData = useMutation({
 		mutationFn: () => api.post<AccountExportLink>("/api/core/account/export"),
@@ -105,15 +106,18 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 	const download = useDownload(file?.href ?? "");
 	return (
 		<SettingsCard
-			description="Download a JSON file of the data Titan holds about your account: your profile, settings, inventory, trades, posts and the rest. Secrets such as keys and tokens are left out."
-			title="Export my data"
+			description={t(
+				"Download a JSON file of the data Titan holds about your account: your profile, settings, inventory, trades, posts and the rest. Secrets such as keys and tokens are left out."
+			)}
+			title={t("Export my data")}
 		>
 			{status.freshSignIn ? (
 				<div className="flex flex-wrap items-center justify-between gap-3 py-3">
 					<p className="text-muted-foreground text-sm">
-						The file is made when you download it and is not stored. For{" "}
-						{EXPORT_LINK_MINUTES} minutes you can download it again here. The
-						download works only for you.
+						{t(
+							"The file is made when you download it and is not stored. For {minutes} minutes you can download it again here. The download works only for you.",
+							{ minutes: EXPORT_LINK_MINUTES }
+						)}
 					</p>
 					<Button
 						busy={exportData.isPending}
@@ -122,23 +126,28 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 						size="sm"
 						variant="outline"
 					>
-						Export my data
+						{t("Export my data")}
 					</Button>
 					{file ? (
 						<DownloadStatus
 							file={file}
-							waitingText="Collecting your data into one file"
+							waitingText={t("Collecting your data into one file")}
 						/>
 					) : null}
 				</div>
 			) : (
-				<SignInAgain action="export your data" />
+				<SignInAgain
+					text={t(
+						"To export your data, sign in with Steam again first. This keeps someone using a device you left signed in from doing it."
+					)}
+				/>
 			)}
 		</SettingsCard>
 	);
 }
 
 function DeleteCard({ status }: { status: AccountDataStatus }) {
+	const t = useT();
 	if (status.pending) {
 		return (
 			<PendingDeletion
@@ -149,23 +158,30 @@ function DeleteCard({ status }: { status: AccountDataStatus }) {
 	}
 	return (
 		<SettingsCard
-			description={`Deleting your account removes your profile, inventory, coins, trades, messages and settings, and signs you out everywhere. It runs ${status.waitDays} days after you confirm, and you can cancel until then. Posts and items other players rely on stay, with your name removed. Payment and coin records and bans are kept. A record that the deletion happened is kept for ${status.keepYears} years. Once it has run it cannot be undone, and we tell you it is done by email (your verified address) and by Discord message (if linked).`}
-			title="Delete my account"
+			description={t(
+				"Deleting your account removes your profile, inventory, coins, trades, messages and settings, and signs you out everywhere. It runs {days} days after you confirm, and you can cancel until then. Posts and items other players rely on stay, with your name removed. Payment and coin records and bans are kept. A record that the deletion happened is kept for {years} years. Once it has run it cannot be undone, and we tell you it is done by email (your verified address) and by Discord message (if linked).",
+				{ days: status.waitDays, years: status.keepYears }
+			)}
+			title={t("Delete my account")}
 		>
 			{status.blockers.length > 0 ? (
 				<div className="space-y-2 py-3">
 					<p className="font-medium text-sm">
-						Before you can delete your account:
+						{t("Before you can delete your account:")}
 					</p>
 					<ul className="list-disc space-y-1 pl-5 text-muted-foreground text-sm">
 						{status.blockers.map((b) => (
-							<li key={b.code}>{BLOCKER_TEXT[b.code]}</li>
+							<li key={b.code}>{t(BLOCKER_TEXT[b.code])}</li>
 						))}
 					</ul>
 				</div>
 			) : null}
 			{status.blockers.length === 0 && !status.freshSignIn ? (
-				<SignInAgain action="delete your account" />
+				<SignInAgain
+					text={t(
+						"To delete your account, sign in with Steam again first. This keeps someone using a device you left signed in from doing it."
+					)}
+				/>
 			) : null}
 			{status.blockers.length === 0 && status.freshSignIn ? (
 				<DeleteForm waitDays={status.waitDays} />
@@ -175,6 +191,7 @@ function DeleteCard({ status }: { status: AccountDataStatus }) {
 }
 
 function DeleteForm({ waitDays }: { waitDays: number }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const [typed, setTyped] = useState("");
 	const request = useMutation({
@@ -189,7 +206,9 @@ function DeleteForm({ waitDays }: { waitDays: number }) {
 		onSuccess: (pending) => {
 			setTyped("");
 			toast.success(
-				`Your account will be deleted on ${formatDate(pending.runAfter)}`
+				t("Your account will be deleted on {date}", {
+					date: formatDate(pending.runAfter),
+				})
 			);
 			queryClient.setQueryData<AccountDataStatus>(
 				KEY,
@@ -214,12 +233,15 @@ function DeleteForm({ waitDays }: { waitDays: number }) {
 				/>
 			</label>
 			<ConfirmDialog
-				confirmLabel="Delete my account"
-				description={`Your account will be deleted in ${waitDays} days. Until then you can keep using Titan and cancel here at any time.`}
+				confirmLabel={t("Delete my account")}
+				description={t(
+					"Your account will be deleted in {days} days. Until then you can keep using Titan and cancel here at any time.",
+					{ days: waitDays }
+				)}
 				destructive
 				hold
 				onConfirm={() => request.mutate()}
-				title="Delete your account?"
+				title={t("Delete your account?")}
 				trigger={
 					<Button
 						busy={request.isPending}
@@ -229,7 +251,7 @@ function DeleteForm({ waitDays }: { waitDays: number }) {
 					/>
 				}
 			>
-				Delete my account
+				{t("Delete my account")}
 			</ConfirmDialog>
 		</div>
 	);
@@ -242,13 +264,14 @@ function PendingDeletion({
 	requestedAt: string;
 	runAfter: string;
 }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const cancel = useMutation({
 		mutationFn: () =>
 			api.delete<{ cancelled: true }>("/api/core/account/deletion"),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: () => {
-			toast.success("Deletion cancelled. Your account stays.");
+			toast.success(t("Deletion cancelled. Your account stays."));
 			queryClient.setQueryData<AccountDataStatus>(
 				KEY,
 				(old) => old && { ...old, pending: null }
@@ -258,16 +281,18 @@ function PendingDeletion({
 	});
 	return (
 		<SettingsCard
-			description="You asked for your account to be deleted. Until it runs everything works as usual, and you can cancel here."
-			title="Delete my account"
+			description={t(
+				"You asked for your account to be deleted. Until it runs everything works as usual, and you can cancel here."
+			)}
+			title={t("Delete my account")}
 		>
 			<div className="flex flex-wrap items-center justify-between gap-3 py-3">
 				<div className="space-y-0.5 text-sm">
 					<p className="font-medium">
-						Deletion scheduled for {formatDate(runAfter)}
+						{t("Deletion scheduled for {date}", { date: formatDate(runAfter) })}
 					</p>
 					<p className="text-muted-foreground text-xs">
-						Requested {formatDate(requestedAt)}
+						{t("Requested {date}", { date: formatDate(requestedAt) })}
 					</p>
 				</div>
 				<Button
@@ -276,7 +301,7 @@ function PendingDeletion({
 					size="sm"
 					variant="outline"
 				>
-					Cancel deletion
+					{t("Cancel deletion")}
 				</Button>
 			</div>
 		</SettingsCard>
