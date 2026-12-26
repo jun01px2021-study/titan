@@ -259,10 +259,11 @@ def _held_role(entry, item, slot, worn):
 
 def equip_regions(item, conflicts):
     """Where a cosmetic sits on the body: its own regions first (items_game's
-    equip_regions, or the one equip_region), then the regions those take up as
-    well (equip_conflicts: a whole_head also covers the hat and the face). Two
-    items whose lists share a region can't be worn together."""
-    many = child(item, "equip_regions")
+    equip_regions, or equip_region: one, or a list of them as on the War Dog),
+    then the regions those take up as well (equip_conflicts: a whole_head also
+    covers the hat and the face). Two items whose lists share a region can't be
+    worn together."""
+    many = child(item, "equip_regions") or child(item, "equip_region")
     one = (text(item, "equip_region") or "").strip().lower()
     own = [region.lower() for region in ordered_keys(many)] if many else [one] if one else []
     taken = {region.lower() for name in own for region in (child(conflicts, name) or {})}

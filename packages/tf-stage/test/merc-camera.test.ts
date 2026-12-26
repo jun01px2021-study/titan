@@ -15,7 +15,14 @@ const ON = { scale: 1, yaw: 0 };
 const OPTIONS = { cutout: false, grounded: false, still: false, turns: true };
 
 const STANDING: MercSubject = {
-	built: { foot: 0.3, height: 1, soles: 0.1, width: 0.6 },
+	built: {
+		crown: 1,
+		foot: 0.3,
+		height: 1,
+		soles: 0.1,
+		top: 1,
+		width: 0.6,
+	},
 	head: null,
 	reach: null,
 	robot: null,
@@ -87,6 +94,21 @@ describe("createMercCamera", () => {
 		const stood = next(STANDING).away;
 		expect(next(JUMPING).away).toBeGreaterThan(stood);
 		expect(view.step(1)).toBe(false);
+	});
+
+	test("moves back for a sword over his head, but not on a podium", () => {
+		const armed: MercSubject = {
+			...STANDING,
+			built: { ...STANDING.built, top: 1.3 },
+		};
+		expect(stage().next(armed).away).toBeGreaterThan(
+			stage().next(STANDING).away
+		);
+		for (const kept of [{ grounded: true }, { cutout: true }]) {
+			expect(stage(kept).next(armed).away).toBe(
+				stage(kept).next(STANDING).away
+			);
+		}
 	});
 
 	test("on a podium and in a cut-out a taunt is not measured", () => {

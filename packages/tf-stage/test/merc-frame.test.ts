@@ -228,13 +228,33 @@ describe("mercFrame loadout", () => {
 
 describe("closerFrame", () => {
 	/** The loadout's frame of a class this tall, `near` of the way in. */
-	const closer = (aspect: number, height: number, near: number) =>
+	const closer = (
+		aspect: number,
+		height: number,
+		near: number,
+		crown?: number
+	) =>
 		closerFrame(mercFrame({ aspect, fov: FOV, height: HEIGHT, width: 1.2 }), {
 			aspect,
+			crown,
 			fov: FOV,
 			height,
 			near,
 		});
+
+	test("keeps the top of a tall hat in view, and one that fits as it was", () => {
+		for (const aspect of ASPECTS) {
+			for (const tall of Object.values(CLASS_HEIGHTS)) {
+				const crown = tall * 1.35;
+				const frame = closer(aspect, tall, 1, crown);
+				expect(onCanvas(frame, aspect, [0, crown, 0]).y).toBeLessThan(0.97);
+				expect(onCanvas(frame, aspect, [0, tall * 0.7, 0]).y).toBeGreaterThan(
+					-0.9
+				);
+				expect(closer(aspect, tall, 1, tall)).toEqual(closer(aspect, tall, 1));
+			}
+		}
+	});
 
 	test("all the way out it is the frame itself", () => {
 		const whole = mercFrame({

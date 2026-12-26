@@ -2,6 +2,7 @@
 // from worn-figure.ts, which every tile brings. No React here.
 
 import {
+	type CatalogEntry,
 	type ClassCatalog,
 	catalogItem,
 	type MercSpec,
@@ -42,12 +43,26 @@ export const tauntSpec = (
 	unusual: pick.unusual,
 });
 
+/** The body groups of a class that are on his head. */
+const HEAD_GROUPS = ["hat", "head", "headphones"];
+
+/** Whether an item, or a style of it, sets what is on his head: TF2 names no
+ * region for some hats (The Horrible Horns). */
+const setsHead = ({ b, st = {} }: CatalogEntry): boolean =>
+	[b, ...Object.values(st).map((style) => style.b)].some((groups = {}) =>
+		HEAD_GROUPS.some((group) => group in groups)
+	);
+
 /** Whether the item is on the head or the face: the view goes in on it. */
-export const onHead = (
+export function onHead(
 	catalog: ClassCatalog,
 	{ pick, slot }: WornFigure
-): boolean =>
-	slot === "cosmetic" &&
-	(catalogItem(catalog, pick.defindex)?.r ?? []).some((region) =>
-		["face", "head"].includes(partOf(region))
-	);
+): boolean {
+	const entry = catalogItem(catalog, pick.defindex);
+	if (slot !== "cosmetic" || !entry) {
+		return false;
+	}
+	return entry.r
+		? entry.r.some((region) => ["face", "head"].includes(partOf(region)))
+		: setsHead(entry);
+}

@@ -99,26 +99,31 @@ export function floorSpot(
 	};
 }
 
-/** The close-up over his height: what it shows of him from top to bottom
- * and across, and where its middle is. */
-const CLOSE_TALL = 0.64;
+/** The close-up over his height: its bottom and top edge, and what it shows
+ * of him across. */
+const CLOSE_LOW = 0.51;
+const CLOSE_HIGH = 1.15;
 const CLOSE_ACROSS = 0.5;
-const CLOSE_MIDDLE = 0.83;
+/** The room it leaves over a hat that is taller than that. */
+const HAT_ROOM = 0.05;
 
 /**
  * The frame on its way in to his face and chest: `near` 0 is the frame
- * itself, 1 the close-up, level with his chin and with room over a tall hat.
+ * itself, 1 the close-up, level with his chin and with room over his hat.
  * Never further away than the frame.
  */
 export function closerFrame(
 	{ position, target }: MercFrame,
 	{
 		aspect,
+		crown = 0,
 		fov,
 		height,
 		near,
 	}: {
 		aspect: number;
+		/** The top of what he wears, in world units. */
+		crown?: number;
 		fov: number;
 		/** How tall he himself stands, in world units. */
 		height: number;
@@ -127,11 +132,13 @@ export function closerFrame(
 ): MercFrame {
 	const tall = Math.tan((fov * Math.PI) / 360);
 	const [, eye, distance] = position;
+	const low = height * CLOSE_LOW;
+	const high = Math.max(height * CLOSE_HIGH, crown + height * HAT_ROOM);
 	const close = Math.min(
 		distance,
-		(height * Math.max(CLOSE_TALL, CLOSE_ACROSS / aspect)) / 2 / tall
+		Math.max(high - low, (height * CLOSE_ACROSS) / aspect) / 2 / tall
 	);
-	const middle = height * CLOSE_MIDDLE;
+	const middle = (low + high) / 2;
 	const toward = (from: number, to: number) => from + (to - from) * near;
 	return {
 		position: [0, toward(eye, middle), toward(distance, close)],

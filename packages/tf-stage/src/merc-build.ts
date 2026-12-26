@@ -55,6 +55,9 @@ export interface BuiltMerc {
 	 * `last`: maybe the last step for long, so the sheen stands still where it
 	 * can be seen, not where its band is off the weapon. */
 	animate: (delta: number, seconds: number, last?: boolean) => void;
+	/** The top of what he wears, in model units from the floor: a tall hat.
+	 * The weapon in his hands and what hangs on his back are left out. */
+	crown: number;
 	/** Where his feet stand, in model units from under his hips, for the
 	 * shadow (floorSpot); null when the model has no foot bones. */
 	floor: FloorSpot | null;
@@ -89,6 +92,9 @@ export interface BuiltMerc {
 	soles: number | null;
 	/** The killstreak of the weapon in his hands; null while they are empty. */
 	streak: Killstreaked | null;
+	/** The top of all that shows, the weapon in his hands in, in model units
+	 * from the floor. */
+	top: number;
 	/** The widest the merc gets as it turns, items in, in model units. */
 	width: number;
 }
@@ -236,6 +242,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			swapProp();
 			breath?.step(seconds);
 		},
+		crown: 0,
 		floor: null,
 		foot: 0,
 		gaze,
@@ -316,6 +323,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 				swapProp();
 			}
 		},
+		top: 0,
 		width: 0,
 	};
 
@@ -393,6 +401,8 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		const size = body.getSize(new THREE.Vector3());
 		const reach = all.getSize(new THREE.Vector3());
 		merc.height = height;
+		merc.crown = worn.max.y - feet;
+		merc.top = all.max.y - feet;
 		merc.width = Math.hypot(reach.x, reach.z);
 		if (wide) {
 			const x = Math.max(center.x - all.min.x, all.max.x - center.x);

@@ -166,4 +166,17 @@ describe("what the viewer draws", () => {
 		expect(onHead(CATALOG, figure({ defindex: 381 }))).toBe(false);
 		expect(onHead(CATALOG, figure({ defindex: 18 }))).toBe(false);
 	});
+
+	test("a hat TF2 names no region for is known by the hair it hides", () => {
+		const horns = (entry: Pick<CatalogEntry, "b" | "st">): ClassCatalog => ({
+			...CATALOG,
+			items: { "378": { m: "horns", n: "Horns", s: "cosmetic", ...entry } },
+		});
+		expect(onHead(horns({ b: { hat: 1 } }), figure(HAT))).toBe(true);
+		expect(onHead(horns({ st: { "1": { b: { hat: 1 } } } }), figure(HAT))).toBe(
+			true
+		);
+		expect(onHead(horns({ b: { bullets: 1 } }), figure(HAT))).toBe(false);
+		expect(onHead(horns({}), figure(HAT))).toBe(false);
+	});
 });

@@ -4,7 +4,14 @@ import unittest
 
 from item_catalog import build, equip_regions
 
-TOKENS = {"hat": "Batter's Helmet", "mask": "Horace", "beard": "Bearded Bombardier", "medal": "First Place", "bat": "Bat"}
+TOKENS = {
+    "hat": "Batter's Helmet",
+    "mask": "Horace",
+    "beard": "Bearded Bombardier",
+    "medal": "First Place",
+    "bat": "Bat",
+    "dog": "War Dog",
+}
 
 
 def cosmetic(token, **more):
@@ -21,6 +28,7 @@ SCHEMA = {
         "100": cosmetic("mask", equip_region="Whole_Head", holiday_restriction="halloween_or_fullmoon"),
         "101": cosmetic("beard", prefab="hat", equip_regions={"beard": "1", "Glasses": "1"}),
         "102": cosmetic("medal"),
+        "103": cosmetic("dog", equip_region={"Whole_Head": "1", "head_skin": "1"}),
     },
 }
 
@@ -38,6 +46,9 @@ class EquipRegionsTest(unittest.TestCase):
     def test_own_regions_come_first_then_what_they_cover(self):
         self.assertEqual(self.items["100"]["r"], ["whole_head", "face", "hat"])
         self.assertEqual(self.items["101"]["r"], ["beard", "glasses", "face", "lenses"])
+
+    def test_the_one_region_can_be_a_list(self):
+        self.assertEqual(self.items["103"]["r"], ["whole_head", "head_skin", "face", "hat"])
 
     def test_a_holiday_item_names_its_holiday(self):
         self.assertEqual(self.items["100"]["h"], "halloween_or_fullmoon")
