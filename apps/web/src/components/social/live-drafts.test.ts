@@ -13,7 +13,13 @@ import { NO_WORDS } from "@/lib/post-draft-session";
 
 const ME = "ann";
 const HOME: BoxPlace = { box: "home", guestbook: null, kind: "post" };
-const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Waits in turns of 1 ms: a machine that hangs loses one turn, not all of them. */
+const settle = async (turns = 1): Promise<void> => {
+	await new Promise((resolve) => setTimeout(resolve, 1));
+	if (turns > 1) {
+		await settle(turns - 1);
+	}
+};
 
 /** An account and a browser; `open()` is a new page of the same browser. */
 function setup() {
