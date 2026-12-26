@@ -72,7 +72,7 @@ MUTED='Bob hears Alice 0, Alice hears Bob 1, Alice muted 1, flag 1'
 
 if smlog | grep -qE 'Voice chat: titan_voice_chat 1, sv_voiceenable 1, sv_voicecodec steam$'; then result ok "voice chat is on, with Steam's codec"; else result FAIL "voice chat is on, with Steam's codec"; fi
 sleep 10
-send 'tf_bot_add 1 heavyweapons red expert Alice'; send 'tf_bot_add 1 heavyweapons red expert Bob'
+send 'tf_bot_add 1 heavyweapons red normal Alice noquota'; send 'tf_bot_add 1 heavyweapons red normal Bob noquota'
 sleep 10
 report "both hear each other" "$OPEN"
 send 'sm_mute Alice'
