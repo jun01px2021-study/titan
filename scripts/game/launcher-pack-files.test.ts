@@ -14,7 +14,7 @@ import {
 
 const GIT_SHA = "a".repeat(40);
 const SHA256 = "b".repeat(64);
-const MODEL = "models/titan/gold2/scout.mdl";
+const MODEL = "models/titan/statue/scout.mdl";
 const held = (over: Partial<PackFile> = {}): PackFile => ({
 	path: MODEL,
 	sha256: SHA256,
@@ -69,7 +69,7 @@ describe("launcher packs hold the servers' files (#2074)", () => {
 	});
 
 	test("a known gap is no problem until its files are published", () => {
-		const gaps = [{ issue: "#1", paths: "models/titan/gold2/" }];
+		const gaps = [{ issue: "#1", paths: "models/titan/statue/" }];
 		expect(problemsOf("core", [{ path: MODEL }], [], gaps)).toEqual([]);
 	});
 

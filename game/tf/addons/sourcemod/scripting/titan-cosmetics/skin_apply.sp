@@ -224,10 +224,14 @@ void SkinApply_Put(int client)
 	SkinViewers_Check(client);
 }
 
-/** Gives the skin wearable (the item definition `item`, merged onto the player's bones) showing `modelIndex`; -1 when it cannot. */
-int SkinApply_GiveWearable(int client, int modelIndex, int item = SKIN_WEARABLE_ITEM)
+/**
+ * Gives the skin wearable (the item definition `item`, merged onto the player's bones) showing `modelIndex`; -1 when it
+ * cannot. A game shows the skin number of `item`, for most the team's (skin_statue.sp needs another one). `asHat`: see
+ * SkinApply_GiveItem.
+ */
+int SkinApply_GiveWearable(int client, int modelIndex, int item = SKIN_WEARABLE_ITEM, bool asHat = false)
 {
-	int wearable = SkinApply_GiveItem(client, item);
+	int wearable = SkinApply_GiveItem(client, item, _, asHat);
 	if (wearable != -1)
 	{
 		// Vision mode 0 (none); the client falls back to it in Pyro, Halloween and Romevision (#890).
@@ -261,7 +265,7 @@ void SkinApply_HideName(int wearable)
  * Puts a plain wearable of the item definition `item` on the player; -1 when it cannot.
  * `tf_wearable` goes on the body, `tf_wearable_vm` on the view model (first person).
  *
- * `asHat`: for an item that is a weapon (titantf/titan#1594). Rafmod notes the newest wearable of each
+ * `asHat`: for an item that is a weapon, or not the plain hat (titantf/titan#1594). Rafmod notes the newest wearable of each
  * loadout slot when it is put on, by its definition, and takes it for the player's own weapon there: after
  * the next upgrade of that slot it listed the wearable's name ("Golden Wrench" for any melee weapon),
  * whatever its level. So the item is put on as a plain hat, and is itself again before any client sees it.

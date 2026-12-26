@@ -125,7 +125,7 @@ static int DisguiseSkin_Body(int spy)
 	{
 		return -1;
 	}
-	int body = SkinApply_GiveWearable(spy, PrecacheModel(model, true));
+	int body = SkinStatue_GiveBody(spy, s_iKind[spy], model);
 	if (body == -1)
 	{
 		return -1;

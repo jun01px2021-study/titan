@@ -31,7 +31,9 @@ const APPLY = read("titan-cosmetics", "skin_apply.sp");
 const GLOBALS = read("titan-cosmetics", "globals.sp");
 const MENU = read("titan-cosmetics", "skin_menu.sp");
 const SKIN = read("titan-cosmetics", "skin.sp");
-const STATUE = read("titan-cosmetics", "skin_statue.sp");
+const STATUE =
+	read("titan-cosmetics", "skin_statue.sp") +
+	read("titan-cosmetics", "skin_statue_check.sp");
 const WEAPONS =
 	read("titan-cosmetics", "skin_weapons.sp") +
 	read("titan-cosmetics", "skin_weapons_check.sp");

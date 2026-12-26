@@ -2,9 +2,8 @@
 // (#1487): a gold or ice body, hats and weapons the whole time, a gold or ice
 // statue on death.
 //
-// Alive: the class's statue model (the stock class model pointed at a gold
-// or ice statue material; models/titan/gold2/, a gold of our own (#1659), and
-// models/titan/ice2/, our bluer ice; made by scripts/game/golden-models.py, on disk from
+// Alive: the class's statue model (the stock class model pointed at our gold
+// and ice statue materials; made by scripts/game/golden-models.py, on disk from
 // game/server/setup-golden.sh, in the downloads table while somebody here
 // has it, skin_offered.sp) is a wearable merged onto the hidden class model, the
 // way the robot skins show (skin_apply.sp), and it hides the body parts a hat
@@ -13,10 +12,16 @@
 // cosmetics: skin_covers.sp. Weapons (#1549), with a switch of their own:
 // skin_weapons.sp. Off while disguised or cloaked.
 //
+// Gold and ice are one model, models/titan/statue/, so a player downloads each
+// body once (#1659): skin 8 is ice, every other one gold. A game takes the skin
+// of a wearable from its item: SKIN_WEARABLE_ITEM has none, which is 0 on RED and
+// 1 on BLU, both gold; STATUE_ICE_ITEM has skin 8 for both teams.
+//
 // Death: covers off, the statue model becomes the custom model, which the
 // ragdoll is made from, and the ragdoll is swapped for the gold or ice statue
 // (include/titan/common/ragdoll.inc), which covers the hats too. The next
-// spawn takes it off and puts the skin on again.
+// spawn takes it off and puts the skin on again. Ice keeps the class's own model
+// there: a ragdoll has its team's skin, gold on ours, and the game's ice covers any model.
 //
 // Silver (#1677): the same with models/titan/silver/. TF2 has no silver statue,
 // so the body falls as a normal ragdoll in the silver model; its hats have their
@@ -24,19 +29,19 @@
 //
 // Log: what a living statue player really wears, read back from the player 1
 // and 10 seconds after it goes on, once per class and map; an error when that
-// is not the statue model. `sm_golden_check`, `sm_ice_check` and
-// `sm_silver_check` (server console) put the skin and a hat on the living bots for 3 seconds, log the
-// same, take it off and look that hats and weapons are normal again.
+// is not the statue model. The console commands that try it on bots: skin_statue_check.sp.
 
 #include <titan/gold-body>
 
-#define SKIN_STATUE_CHECK_SECONDS 3.0
-/** Into the check the bots taunt: after the look at one second, and still at it when the skin comes off. */
-#define SKIN_STATUE_CHECK_TAUNT 1.5
-/** Ghastly Gibus, a hat of every class: bots wear none. */
-#define SKIN_STATUE_TEST_HAT 116
+/**
+ * "Israphel's Eleemosynary Expression", a medal for every class: the ice body is a wearable of this item for
+ * its skin, 8 on both teams. Its own model never shows. Not one of the medals we give (medal_data.sp).
+ */
+#define STATUE_ICE_ITEM 9722
+/** The same as ICE_SKIN in scripts/game/golden-models.py. */
+#define STATUE_ICE_SKIN 8
 
-static const char s_sDir[][] = { "models/titan/gold2/", "models/titan/ice2/", "models/titan/silver/" };
+static const char s_sDir[][] = { "models/titan/statue/", "models/titan/statue/", "models/titan/silver/" };
 static const char s_sVmt[][] = {
 	"materials/models/titan/gold2/gold2.vmt", "materials/models/titan/ice2/ice2.vmt", "materials/models/titan/silver/silver.vmt",
 };
@@ -44,7 +49,9 @@ static const char s_sVmt[][] = {
 static bool s_bReady[sizeof(s_sDir)][10];
 /** Classes whose living statue body is logged already, one bit per class and kind (this map). */
 static int s_iLogged[MAXPLAYERS + 1];
-static int s_iTestHat[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+/** The player's own model has the ice skin forced by us, and what was forced before that. */
+static bool s_bForced[MAXPLAYERS + 1];
+static int s_iForcedBefore[MAXPLAYERS + 1][2];
 
 void SkinStatue_Init()
 {
@@ -56,7 +63,8 @@ void SkinStatue_Init()
 void SkinStatue_Reset(int client)
 {
 	s_iLogged[client] = 0;
-	s_iTestHat[client] = INVALID_ENT_REFERENCE;
+	SkinStatueCheck_Reset(client);
+	s_bForced[client] = false;
 	SkinCopy_Reset(client);
 	SkinWeapons_Reset(client);
 }
@@ -156,6 +164,29 @@ static void SkinStatue_SetModel(int client, const char[] model)
 	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", model[0] != '\0' ? 1 : 0);
 }
 
+/** The player's own model in the ice skin, for the ice body without a wearable; or as it was before that. */
+static void SkinStatue_ForceIce(int client, bool on)
+{
+	if (on == s_bForced[client])
+	{
+		return;
+	}
+	s_bForced[client] = on;
+	if (on)
+	{
+		s_iForcedBefore[client][0] = GetEntProp(client, Prop_Send, "m_bForcedSkin");
+		s_iForcedBefore[client][1] = GetEntProp(client, Prop_Send, "m_nForcedSkin");
+	}
+	SetEntProp(client, Prop_Send, "m_bForcedSkin", on ? 1 : s_iForcedBefore[client][0]);
+	SetEntProp(client, Prop_Send, "m_nForcedSkin", on ? STATUE_ICE_SKIN : s_iForcedBefore[client][1]);
+}
+
+/** Puts the statue `model` on the player's bones, in the skin of `kind`; -1 when it cannot. */
+int SkinStatue_GiveBody(int client, int kind, const char[] model)
+{
+	return SkinApply_GiveWearable(client, PrecacheModel(model, true), kind == STATUE_ICE ? STATUE_ICE_ITEM : SKIN_WEARABLE_ITEM, kind == STATUE_ICE);
+}
+
 /** The statue body hides the same parts as the class model under it (a helmet below a hat). */
 void SkinStatue_CopyBody(int client)
 {
@@ -178,7 +209,7 @@ void SkinStatue_Put(int client, int kind)
 	if (SkinStatue_Model(client, kind, model, sizeof(model)))
 	{
 		// Made after the tint: the statue material is the gold or ice already.
-		int wearable = SkinApply_GiveWearable(client, PrecacheModel(model, true));
+		int wearable = SkinStatue_GiveBody(client, kind, model);
 		if (wearable != -1)
 		{
 			g_iSkinWearable[client] = EntIndexToEntRef(wearable);
@@ -189,6 +220,7 @@ void SkinStatue_Put(int client, int kind)
 		else
 		{
 			SkinStatue_SetModel(client, model);
+			SkinStatue_ForceIce(client, kind == STATUE_ICE);
 			SkinStatue_Shade(client, kind);
 		}
 	}
@@ -210,6 +242,7 @@ void SkinStatue_Remove(int client)
 	{
 		SkinStatue_SetModel(client, "");
 	}
+	SkinStatue_ForceIce(client, false);
 	SkinCovers_Remove(client, SKIN_END_SKIN);
 	SkinWeapons_Remove(client);
 	SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
@@ -232,7 +265,7 @@ void SkinStatue_OnDeath(int client, bool feign)
 		char model[PLATFORM_MAX_PATH];
 		if (SkinStatue_Model(client, kind, model, sizeof(model)) && !SkinApply_ForeignModel(client))
 		{
-			if (SkinViewers_MayOwn(model))
+			if (kind != STATUE_ICE && SkinViewers_MayOwn(model))
 			{
 				SkinStatue_SetModel(client, model);
 			}
@@ -285,7 +318,7 @@ public void Frame_SkinStatueRagdoll(int data)
 /**
  * The model the living player shows, into `model`, read back from the player:
  * the skin wearable's while it hides the class model, else the custom model.
- * True when that is the statue model of the skin that is on.
+ * True when that is the statue model of the skin that is on, in its gold or its ice.
  */
 bool SkinStatue_Shows(int client, char[] model, int maxlen)
 {
@@ -306,7 +339,19 @@ bool SkinStatue_Shows(int client, char[] model, int maxlen)
 	{
 		GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, maxlen);
 	}
-	return StrContains(model, s_sDir[SkinStatue_Kind(client)], false) == 0;
+	int kind = SkinStatue_Kind(client);
+	return StrContains(model, s_sDir[kind], false) == 0 && SkinStatue_ShowsIce(client) == (kind == STATUE_ICE);
+}
+
+/** The body takes the ice skin in every game: by the item of its wearable, or forced on the player's own model. */
+static bool SkinStatue_ShowsIce(int client)
+{
+	int wearable = EntRefToEntIndex(g_iSkinWearable[client]);
+	if (wearable > MaxClients && IsValidEntity(wearable))
+	{
+		return GetEntProp(wearable, Prop_Send, "m_iItemDefinitionIndex") == STATUE_ICE_ITEM;
+	}
+	return GetEntProp(client, Prop_Send, "m_bForcedSkin") != 0 && GetEntProp(client, Prop_Send, "m_nForcedSkin") == STATUE_ICE_SKIN;
 }
 
 /** Looks at the living player 1 and 10 seconds from now, once per class, kind and map. */
@@ -321,6 +366,12 @@ static void SkinStatue_Watch(int client, int kind)
 	int data = GetClientUserId(client) * sizeof(g_sStatueSkin) + kind;
 	CreateTimer(1.0, Timer_SkinStatueWatch, data, TIMER_FLAG_NO_MAPCHANGE);
 	CreateTimer(10.0, Timer_SkinStatueWatch, data, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+/** The living body of the player is logged again when a statue skin goes on. */
+void SkinStatue_LogAgain(int client)
+{
+	s_iLogged[client] = 0;
 }
 
 static int SkinStatue_LogBit(int cls, int kind)
@@ -353,118 +404,24 @@ public Action Timer_SkinStatueWatch(Handle timer, int data)
 	int done = SkinCovers_Count(client, kind, hats);
 	bool armed = SkinWeapons_Shows(client, kind, weapon, sizeof(weapon));
 	char look[24];
+	char skin[24];
+	strcopy(skin, sizeof(skin), SkinStatue_ShowsIce(client) ? "in skin 8, ice" : "in the team's skin");
 	strcopy(look, sizeof(look), kind == STATUE_SILVER ? "in silver" : kind == STATUE_ICE ? "in ice or tinted" : SkinStock_On() ? "in the gold tint" : "in gold");
 	if (shows)
 	{
-		LogMessage("%s skin: living %s, %s on %s, shows %s (%s, colour %d %d %d), %d of %d hats %s (%d with our own model), weapon %s: %s.", g_sStatueSkin[kind],
-			IsFakeClient(client) ? "bot" : "player", g_sClassNames[cls], map, model, worn ? "merged on the hidden class model" : "custom model",
+		LogMessage("%s skin: living %s, %s on %s, shows %s %s (%s, colour %d %d %d), %d of %d hats %s (%d with our own model), weapon %s: %s.", g_sStatueSkin[kind],
+			IsFakeClient(client) ? "bot" : "player", g_sClassNames[cls], map, model, skin, worn ? "merged on the hidden class model" : "custom model",
 			r, g, b, done, hats, look, kind == STATUE_SILVER ? 0 : SkinCovers_CountCast(client),
 			armed ? "as chosen" : "NOT as chosen", weapon);
 	}
 	else
 	{
-		LogError("%s skin: living %s, %s on %s, does NOT show it: shows \"%s\", skin wearable %s, class model render effect %d, statue model %s.",
-			g_sStatueSkin[kind], IsFakeClient(client) ? "bot" : "player", g_sClassNames[cls], map, model, worn ? "on" : "missing",
+		LogError("%s skin: living %s, %s on %s, does NOT show it: shows \"%s\" %s, skin wearable %s, class model render effect %d, statue model %s.",
+			g_sStatueSkin[kind], IsFakeClient(client) ? "bot" : "player", g_sClassNames[cls], map, model, skin, worn ? "on" : "missing",
 			GetEntProp(client, Prop_Send, "m_nRenderFX"), s_bReady[kind][cls] ? "ready" : "not on this server");
 	}
 	return Plugin_Stop;
 }
 
-/** Bots wear no cosmetics: gives one a hat for a check. */
-void SkinStatue_TestHat(int client)
-{
-	int hats = 0;
-	SkinCovers_Count(client, STATUE_GOLD, hats);
-	if (hats == 0)
-	{
-		int hat = SkinApply_GiveItem(client, SKIN_STATUE_TEST_HAT);
-		s_iTestHat[client] = hat != -1 ? EntIndexToEntRef(hat) : INVALID_ENT_REFERENCE;
-	}
-}
-
-public Action Command_SkinStatueCheck(int args)
-{
-	char command[32];
-	GetCmdArg(0, command, sizeof(command));
-	int kind = StrEqual(command, "sm_ice_check", false) ? STATUE_ICE : StrEqual(command, "sm_silver_check", false) ? STATUE_SILVER : STATUE_GOLD;
-	int put = 0;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!IsClientInGame(client) || !IsFakeClient(client) || !SkinApply_Allowed(client))
-		{
-			continue;
-		}
-		if (TF2_GetPlayerClass(client) == TFClass_Spy)
-		{
-			// A bot Spy disguises and cloaks on its own, which would hide the skin.
-			TF2_RemovePlayerDisguise(client);
-			TF2_RemoveCondition(client, TFCond_Cloaked);
-		}
-		if (SkinApply_SpyHides(client) || g_eSkinMode[client] != SkinMode_None || SkinApply_ForeignModel(client))
-		{
-			continue;
-		}
-		SkinStatue_TestHat(client);
-		if (kind == STATUE_GOLD && SkinStock_On() && TF2_GetPlayerClass(client) == TFClass_Sniper)
-		{
-			// The one weapon bots carry whose gold is skin 2 and 3 (skin_stock.sp).
-			FakeClientCommand(client, "use tf_weapon_smg");
-		}
-		s_iLogged[client] = 0;
-		strcopy(g_sSkinLive[client], SKIN_VALUE_MAX, g_sStatueSkin[kind]);
-		SkinApply_Put(client);
-		CreateTimer(SKIN_STATUE_CHECK_TAUNT, Timer_SkinTauntTest, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-		CreateTimer(SKIN_STATUE_CHECK_SECONDS, Timer_SkinStatueCheckOff, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
-		put++;
-	}
-	LogMessage("%s skin check: on %d living bots for %.0f seconds.", g_sStatueSkin[kind], put, SKIN_STATUE_CHECK_SECONDS);
-	return Plugin_Handled;
-}
-
-/** End of the check: off and on again, then with nobody playing the bot dies too, to see its statue ragdoll. */
-public Action Timer_SkinStatueCheckOff(Handle timer, int userid)
-{
-	int client = GetClientOfUserId(userid);
-	if (client == 0 || !IsClientInGame(client))
-	{
-		return Plugin_Stop;
-	}
-	if (IsPlayerAlive(client) && SkinApply_LeavesStatue(client))
-	{
-		int kind = SkinStatue_Kind(client);
-		SkinApply_Remove(client);
-		LogMessage("%s skin: off a bot, %s: class model visible %s, hats normal %s, weapons normal %s.", g_sStatueSkin[kind], g_sClassNames[Skin_ClassIndex(client)],
-			GetEntProp(client, Prop_Send, "m_nRenderFX") == 0 ? "yes" : "no", SkinCovers_Clean(client) ? "yes" : "no",
-			SkinWeapons_Clean(client) ? "yes" : "no");
-		SkinApply_Put(client);
-	}
-	bool empty = true;
-	for (int other = 1; other <= MaxClients && empty; other++)
-	{
-		empty = !Cosmetics_IsHuman(other);
-	}
-	if (empty && IsPlayerAlive(client))
-	{
-		ForcePlayerSuicide(client);
-		CreateTimer(1.0, Timer_SkinStatueCheckEnd, userid, TIMER_FLAG_NO_MAPCHANGE);
-		return Plugin_Stop;
-	}
-	return Timer_SkinStatueCheckEnd(timer, userid);
-}
-
-public Action Timer_SkinStatueCheckEnd(Handle timer, int userid)
-{
-	int client = GetClientOfUserId(userid);
-	if (client != 0 && IsClientInGame(client))
-	{
-		g_sSkinLive[client][0] = '\0';
-		SkinApply_Remove(client);
-		int hat = EntRefToEntIndex(s_iTestHat[client]);
-		s_iTestHat[client] = INVALID_ENT_REFERENCE;
-		if (hat > MaxClients && IsValidEntity(hat) && GetEntPropEnt(hat, Prop_Send, "m_hOwnerEntity") == client)
-		{
-			TF2_RemoveWearable(client, hat);
-		}
-	}
-	return Plugin_Stop;
-}
+// Here and not in titan-cosmetics.sp, which is at the line limit.
+#include "titan-cosmetics/skin_statue_check.sp"

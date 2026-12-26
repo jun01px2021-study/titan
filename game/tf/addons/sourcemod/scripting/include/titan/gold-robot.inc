@@ -5,8 +5,9 @@
 //
 // On a Halloween mission the robots are zombies (#1846): TF2 leaves them the plain player model in
 // its zombie skin and puts the class's Voodoo-Cursed Soul on them, the bones and rags of a zombie.
-// Their gold body is the Golden skin's model of the class, which titan-cosmetics (skin_statue.sp)
-// offers to every player anyway: all its skins are gold, the zombie one too.
+// Their gold body is the statue model of the class (Golden and Ice skin), which titan-cosmetics
+// (skin_statue.sp) offers to every player anyway: all its skins but 8 are gold, the zombie ones (4 to 7,
+// a Spy's 22 to 25) and a body's on the ground (0 and 1) too.
 //
 // Code that asks which robot a model is, or keeps the model for later, turns it back first
 // (Titan_StockRobotOf, Titan_StockZombieOf). Rules only; tests in tests/test-titan-gold-robot.sp.
@@ -17,7 +18,7 @@
 
 #define TITAN_GOLD_ROBOT_DIR "models/titan/goldbots2/"
 #define TITAN_GOLD_ROBOTS 6
-#define TITAN_GOLD_ZOMBIE_DIR "models/titan/gold2/"
+#define TITAN_GOLD_ZOMBIE_DIR "models/titan/statue/"
 #define TITAN_GOLD_ZOMBIE_MATERIAL "materials/models/titan/gold2/gold2.vmt"
 /** The nine Voodoo-Cursed Souls, "Zombie Scout" and on. */
 #define TITAN_SOUL_FIRST 5617

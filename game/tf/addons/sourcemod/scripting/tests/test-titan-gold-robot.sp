@@ -75,9 +75,9 @@ void Test_Other()
 	strcopy(model, sizeof(model), "models/bots/heavy/bot_heavy.mdl");
 	AssertFalse("a stock robot", Titan_StockRobotOf(model, sizeof(model), true));
 	AssertStrEq("stays", model, "models/bots/heavy/bot_heavy.mdl");
-	strcopy(model, sizeof(model), "models/titan/gold2/heavy.mdl");
-	AssertFalse("the Golden skin's body", Titan_StockRobotOf(model, sizeof(model), false));
-	AssertStrEq("stays too", model, "models/titan/gold2/heavy.mdl");
+	strcopy(model, sizeof(model), "models/titan/statue/heavy.mdl");
+	AssertFalse("the Golden and Ice skin's body", Titan_StockRobotOf(model, sizeof(model), false));
+	AssertStrEq("stays too", model, "models/titan/statue/heavy.mdl");
 }
 
 /** A Halloween mission's robot, normal or giant (a giant is the same model, only bigger): its gold body and the way back. */
@@ -88,7 +88,7 @@ void Test_Zombie()
 	for (int class = 1; class < sizeof(files); class++)
 	{
 		AssertTrue(files[class], Titan_GoldZombieModel(class, model, sizeof(model)));
-		FormatEx(want, sizeof(want), "models/titan/gold2/%s.mdl", files[class]);
+		FormatEx(want, sizeof(want), "models/titan/statue/%s.mdl", files[class]);
 		AssertStrEq(files[class], model, want);
 		AssertTrue(files[class], Titan_StockZombieOf(model, sizeof(model)));
 		FormatEx(want, sizeof(want), "models/player/%s.mdl", files[class]);
@@ -117,8 +117,8 @@ void Test_ZombieOther()
 	strcopy(model, sizeof(model), "models/titan/goldbots2/bot_heavy.mdl");
 	AssertFalse("a gold robot", Titan_StockZombieOf(model, sizeof(model)));
 	AssertStrEq("stays", model, "models/titan/goldbots2/bot_heavy.mdl");
-	strcopy(model, sizeof(model), "models/titan/ice2/heavy.mdl");
-	AssertFalse("the Ice skin", Titan_StockZombieOf(model, sizeof(model)));
+	strcopy(model, sizeof(model), "models/titan/silver/heavy.mdl");
+	AssertFalse("the Silver skin", Titan_StockZombieOf(model, sizeof(model)));
 	model[0] = '\0';
 	AssertFalse("no model", Titan_StockZombieOf(model, sizeof(model)));
 	AssertStrEq("stays none", model, "");

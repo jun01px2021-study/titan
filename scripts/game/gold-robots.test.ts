@@ -98,7 +98,7 @@ describe("gold Australium robots (#1711)", () => {
 		const offered = read("game/server/golden-files.txt");
 		for (const name of ZOMBIES) {
 			for (const part of PARTS) {
-				expect(offered).toContain(`models/titan/gold2/${name}${part}\n`);
+				expect(offered).toContain(`models/titan/statue/${name}${part}\n`);
 			}
 		}
 		// Only what titan-cosmetics put in the downloads table: this plugin adds none of them itself.
