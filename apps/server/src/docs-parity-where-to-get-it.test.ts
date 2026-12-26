@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { ART_DROPS, ART_PIECES_EACH } from "@hype/contracts/art-pieces";
 import {
 	BLUEPRINT_DROPS,
 	BLUEPRINT_ITEMS,
@@ -18,6 +19,7 @@ import {
 	NEVER_DROPPED_QUALITIES,
 	qualityHex,
 } from "@hype/contracts/items";
+import { PET_FOODS } from "@hype/contracts/pets/care";
 import { RANDOM_WEAPON_DEFAULTS } from "@hype/contracts/random-weapons";
 import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 import {
@@ -30,6 +32,7 @@ import {
 import { CONTAINERS } from "@/services/game/economy/loot-containers";
 import { TIMER_ODDS } from "@/services/game/economy/loot-rolls";
 import { CHEST_UPGRADE_CHANCE_PCT } from "@/services/inventory/chest-reel";
+import { PET_ITEMS } from "@/services/inventory/pet-items";
 import { STREAK_CHEST } from "@/services/progression/streak-chest";
 import { doc, usd } from "@/testing/docs";
 
@@ -249,6 +252,34 @@ describe("where to get it: chests, sets and seeds", () => {
 		expect(chanceOf("Hat or misc item", "Harvest a crop")).toBe(
 			`${Math.min(...items)}% to ${Math.max(...items)}%, by crop. One in ten of these is an EXP pack`
 		);
+	});
+});
+
+describe("where to get it: pets and art", () => {
+	test("pet food and pet titles", () => {
+		const foods = new Set<string>(
+			Object.values(PET_FOODS).map(({ name }) => name)
+		);
+		const prices = PET_ITEMS.filter(({ name }) => foods.has(name)).map(
+			({ price }) => price
+		);
+		expect(prices).toHaveLength(foods.size);
+		expect(chanceOf("Pet food", "Buy it")).toBe(
+			`${usd(Math.min(...prices))} to ${usd(Math.max(...prices))} credits`
+		);
+		expect(chanceOf("Pet Title", "open a chest")).toEndWith(
+			`in ${UNUSUAL_TITLE_CHANCE_PCT}%`
+		);
+	});
+
+	test("art pieces", () => {
+		const { minutesPerPiece, mission, roundMinutesMax } = ART_DROPS;
+		expect(chanceOf("Art piece", "Play a round")).toBe(
+			`One every ${minutesPerPiece} minutes of finished rounds on average. A round counts for ${roundMinutesMax} minutes at most`
+		);
+		expect(chanceOf("Art piece", "MvM mission")).toBe(oneIn(mission));
+		expect(ART_PIECES_EACH).toBe(9);
+		expect(chanceOf("Finished artwork", "its nine")).toBe("Always");
 	});
 });
 
