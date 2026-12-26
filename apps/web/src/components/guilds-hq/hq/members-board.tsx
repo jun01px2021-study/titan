@@ -8,6 +8,8 @@ import { ClockIcon, FlameIcon } from "lucide-react";
 import { Fragment, useState } from "react";
 import { Num } from "@/components/core/num";
 import { PlayerLevel } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { Panel, PlayerFace } from "../parts";
 import { CountedFigures } from "../rules-drawn/figures";
 import type { WeekMember } from "../types";
@@ -66,12 +68,20 @@ function Row({
 			</span>
 			<span className="flex min-w-0 items-center gap-2">
 				<PlayerFace player={member.player} />
-				<span className="truncate font-medium text-sm">
-					{member.player.name}
+				<PlayerLink
+					className="truncate font-medium text-sm hover:underline"
+					steamId={member.player.steamId}
+				>
+					<ReadFlairName
+						nameColor={member.player.nameColor}
+						steamId={member.player.steamId}
+					>
+						{member.player.name}
+					</ReadFlairName>
 					{isViewer ? (
 						<span className="text-muted-foreground"> (you)</span>
 					) : null}
-				</span>
+				</PlayerLink>
 				<PlayerLevel marks="contributor" steamId={member.player.steamId} />
 				{place === 1 ? (
 					<span className="rounded bg-[#f2c14e] px-1 font-display font-extrabold text-[#3d2c05] text-[11px] uppercase leading-4">
@@ -181,7 +191,17 @@ export function MembersBoard({
 							key={m.player.userId}
 						>
 							<PlayerFace player={m.player} />
-							<span className="font-medium">{m.player.name}</span>
+							<PlayerLink
+								className="truncate font-medium hover:underline"
+								steamId={m.player.steamId}
+							>
+								<ReadFlairName
+									nameColor={m.player.nameColor}
+									steamId={m.player.steamId}
+								>
+									{m.player.name}
+								</ReadFlairName>
+							</PlayerLink>
 							<PlayerLevel marks="contributor" steamId={m.player.steamId} />
 							<span className="inline-flex items-center gap-1 text-muted-foreground text-xs">
 								<ClockIcon aria-hidden="true" className="size-3.5" />

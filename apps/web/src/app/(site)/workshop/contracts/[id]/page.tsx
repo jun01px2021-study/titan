@@ -16,6 +16,7 @@ import { cache, type ReactNode } from "react";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import {
 	CancelJobButton,
 	ReportJobButton,
@@ -214,7 +215,16 @@ export default async function PlayerJobPage({ params }: Props) {
 							</p>
 						) : null}
 						<p className="text-muted-foreground text-xs">
-							Posted by {job.author.name}.{" "}
+							Posted by{" "}
+							<PlayerLink
+								className="hover:underline"
+								steamId={job.author.steamId}
+							>
+								<ReadFlairName steamId={job.author.steamId}>
+									{job.author.name}
+								</ReadFlairName>
+							</PlayerLink>
+							.{" "}
 							{job.endsAt ? (
 								<>
 									Leaves the board <RelativeTime date={job.endsAt} />.
@@ -233,7 +243,9 @@ export default async function PlayerJobPage({ params }: Props) {
 										key={`${c.steamId}-${c.paidAt}`}
 									>
 										<PlayerLink className="hover:underline" steamId={c.steamId}>
-											{c.name}
+											<ReadFlairName steamId={c.steamId}>
+												{c.name}
+											</ReadFlairName>
 										</PlayerLink>
 										<span className="text-right text-muted-foreground">
 											<CurrencyText>

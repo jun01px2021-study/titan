@@ -21,7 +21,7 @@ const member = (
 	joinedAt: iso(joinedMs),
 	level: 10,
 	name: `Player ${userId}`,
-	nameColor: "",
+	nameColor: userId === "1" ? "ef8141" : "",
 	rank,
 	steamId: `7656119800000000${userId}`,
 	userId,
@@ -128,13 +128,14 @@ describe("the HQ from a real guild, with no weekly parts", () => {
 		expect(hqFromDetail(detail(), {}, NOW, 24).totals.of).toBe(24);
 	});
 
-	test("members keep name, ids, rank, join date and numbers in API order", () => {
+	test("members keep name, name colour, ids, rank, join date and numbers in API order", () => {
 		expect(hq.members).toEqual(
 			detail().members.map((m) => ({
 				joinedAt: m.joinedAt,
 				player: {
 					avatar: m.avatar,
 					name: m.name,
+					nameColor: m.nameColor,
 					steamId: m.steamId,
 					userId: m.userId,
 				},

@@ -9,6 +9,7 @@ import { GuildEmblem } from "@/components/guilds/emblem";
 import { GuildActions } from "@/components/guilds/guild-actions";
 import { GuildMembers } from "@/components/guilds/guild-members";
 import { PlayerRole } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -93,7 +94,9 @@ export default async function GuildManagePage({ params }: Props) {
 											className="hover:underline"
 											steamId={guild.owner.steamId}
 										>
-											{guild.owner.name}
+											<ReadFlairName steamId={guild.owner.steamId}>
+												{guild.owner.name}
+											</ReadFlairName>
 										</PlayerLink>
 										<PlayerRole
 											className="ms-1 align-[-0.125em]"

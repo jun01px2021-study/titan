@@ -12,6 +12,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { dollars, runLimitLabel, STATUS_LABEL } from "./format";
@@ -68,7 +69,12 @@ export function JobCard({
 					</h2>
 					<div className="flex items-center gap-1.5 text-muted-foreground text-xs">
 						<PlayerPicture className="size-4" player={job.author} />
-						<span className="truncate">by {job.author.name}</span>
+						<span className="truncate">
+							by{" "}
+							<ReadFlairName steamId={job.author.steamId}>
+								{job.author.name}
+							</ReadFlairName>
+						</span>
 						<PlayerLevel steamId={job.author.steamId} />
 					</div>
 				</div>

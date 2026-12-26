@@ -6,12 +6,12 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 import { Num } from "@/components/core/num";
+import { UserChip } from "@/components/core/user-chip";
 import { QueryError } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { challengeBoardKey } from "@/lib/live/query-keys";
 import { LIVE_PAUSED_META } from "@/lib/live/topics";
 
-import { UserChip } from "../user-chip";
 import { formatDateTime, formatDuration } from "../utils";
 
 /** "0d 0h 12m 4s" without the empty parts in front. */
@@ -88,7 +88,11 @@ export function FinishersList({
 							<Num value={row.rank} />
 						</span>
 						<span className="flex min-w-0 flex-1">
-							<UserChip user={row.user} />
+							{row.user ? (
+								<UserChip user={row.user} />
+							) : (
+								<span className="text-muted-foreground">Unknown player</span>
+							)}
 						</span>
 						<span className="shrink-0 text-right text-muted-foreground text-xs tabular-nums">
 							{row.completedAt

@@ -17,6 +17,8 @@ import { HourglassIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { PlayerLevel } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { useNow } from "@/hooks/use-now";
 
 import { PlayerFace } from "../parts";
@@ -105,7 +107,14 @@ function MemberRows({ contract }: { contract: GuildPickedContract }) {
 					<PlayerFace className="size-8" player={member.player} />
 					<div className="min-w-0 flex-1">
 						<p className="flex items-center gap-1.5">
-							<span className="truncate font-medium">{member.player.name}</span>
+							<PlayerLink
+								className="truncate font-medium hover:underline"
+								steamId={member.player.steamId}
+							>
+								<ReadFlairName steamId={member.player.steamId}>
+									{member.player.name}
+								</ReadFlairName>
+							</PlayerLink>
 							<PlayerLevel
 								marks="contributor"
 								steamId={member.player.steamId}

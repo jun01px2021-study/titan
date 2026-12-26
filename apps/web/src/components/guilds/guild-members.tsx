@@ -35,13 +35,13 @@ import { useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { PlayerLevel, PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { RelativeTime } from "@/components/site/relative-time";
 import { TodoMark } from "@/components/site/section-count";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
-import { nameColorStyle } from "@/lib/name-color";
 import { useGuildAction } from "./use-guild-action";
 
 const RANK_LABELS = GUILD_RANK_LABELS;
@@ -68,12 +68,13 @@ function Player({
 			steamId={steamId}
 		>
 			<PlayerPicture className="size-7" player={{ avatar, name, steamId }} />
-			<span
+			<ReadFlairName
 				className="truncate font-medium"
-				style={nameColorStyle(nameColor ?? "")}
+				nameColor={nameColor}
+				steamId={steamId}
 			>
 				{name}
-			</span>
+			</ReadFlairName>
 			{showLevel ? (
 				<PlayerLevel marks="contributor" steamId={steamId} />
 			) : (

@@ -58,6 +58,8 @@ export interface GuildFlag {
 export interface HqPlayer {
 	avatar: string;
 	name: string;
+	/** Titan+ name colour, where the data has it (the member list). */
+	nameColor?: string;
 	steamId: string;
 	userId: string;
 }

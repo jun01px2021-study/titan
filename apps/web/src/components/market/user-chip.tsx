@@ -4,6 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerLink } from "@/components/social/profile-hover";
 import type { MarketUser } from "./types";
 
@@ -32,7 +33,13 @@ export function UserChip({
 				className={size === "sm" ? "size-5" : "size-8"}
 				player={{ ...user, avatar: avatarSrc(user.avatar) }}
 			/>
-			<span className="truncate">{user.name}</span>
+			<ReadFlairName
+				className="truncate"
+				nameColor={user.nameColor}
+				steamId={user.steamId}
+			>
+				{user.name}
+			</ReadFlairName>
 			<PlayerLevel
 				marks={size === "sm" ? "icon" : true}
 				steamId={user.steamId}

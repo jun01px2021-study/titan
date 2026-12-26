@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { ItemTile } from "@/components/items/item-tile";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { api } from "@/lib/api-client";
 
 import { BOARD_HREF } from "./board-query";
@@ -33,7 +34,14 @@ function StripRow({ post }: { post: TradePost }) {
 				prefetch={false}
 			>
 				<span className="min-w-0 flex-1 truncate">
-					<span className="font-medium">{post.user.name}</span>
+					<ReadFlairName
+						className="font-medium"
+						flair={post.user.flair}
+						nameColor={post.user.nameColor}
+						steamId={post.user.steamId}
+					>
+						{post.user.name}
+					</ReadFlairName>
 					<span className="text-muted-foreground"> has</span>
 				</span>
 				<span className="flex shrink-0 items-center gap-1">

@@ -3,8 +3,9 @@
 import dynamic from "next/dynamic";
 import { type ComponentProps, Suspense } from "react";
 
+import type { UserChip } from "@/components/core/user-chip";
+
 import type { RewardTile } from "../reward-tile";
-import type { UserChip } from "../user-chip";
 
 /*
  * The reward pictures and the player chip bring the item preview card and the
@@ -15,7 +16,9 @@ import type { UserChip } from "../user-chip";
  * and the page is thrown back to its top (titan#2081).
  */
 const Tile = dynamic(() => import("../reward-tile").then((m) => m.RewardTile));
-const Chip = dynamic(() => import("../user-chip").then((m) => m.UserChip));
+const Chip = dynamic(() =>
+	import("@/components/core/user-chip").then((m) => m.UserChip)
+);
 
 /** A reward's tile, 48 px unless told otherwise. */
 export function LaterRewardTile({
@@ -37,7 +40,7 @@ export function LaterRewardTile({
 /** Avatar, name and level of a player. */
 export function LaterUserChip(props: ComponentProps<typeof UserChip>) {
 	return (
-		<span className="inline-flex min-h-6 min-w-0">
+		<span className="inline-flex min-h-7 min-w-0">
 			<Suspense>
 				<Chip {...props} />
 			</Suspense>

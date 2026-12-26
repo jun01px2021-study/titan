@@ -9,6 +9,7 @@ import { useState } from "react";
 import { avatarSrc } from "@/components/market/user-chip";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import type { InviteCandidate, TradePlayer } from "./types";
@@ -162,7 +163,13 @@ export function LiveTradeLobby({
 										/>
 										<div className="min-w-0">
 											<p className="flex items-center gap-1.5 font-medium text-sm">
-												<span className="truncate">{user.name}</span>
+												<ReadFlairName
+													className="truncate"
+													nameColor={user.nameColor}
+													steamId={user.steamId}
+												>
+													{user.name}
+												</ReadFlairName>
 												<PlayerLevel steamId={user.steamId} />
 											</p>
 											<p className="truncate text-muted-foreground text-xs">

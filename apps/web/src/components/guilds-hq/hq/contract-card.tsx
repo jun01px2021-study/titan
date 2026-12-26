@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { Num } from "@/components/core/num";
 import { PlayerLevel } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { PlayerFace } from "../parts";
 import type { ContractMetric, GuildContract } from "../types";
 import { amount, contractSentence, MEDAL_NAMES } from "../words";
@@ -58,7 +60,14 @@ function Contributors({
 				{contract.top.map(({ amount: added, player }) => (
 					<li className="flex items-center gap-1.5" key={player.userId}>
 						<PlayerFace className="size-5" player={player} />
-						<span className="font-medium">{player.name}</span>
+						<PlayerLink
+							className="truncate font-medium hover:underline"
+							steamId={player.steamId}
+						>
+							<ReadFlairName steamId={player.steamId}>
+								{player.name}
+							</ReadFlairName>
+						</PlayerLink>
 						<PlayerLevel marks="contributor" steamId={player.steamId} />
 						<span className="text-muted-foreground tabular-nums">
 							{amount(added)}

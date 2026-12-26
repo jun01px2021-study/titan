@@ -7,6 +7,8 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
 import { PlayerLevel } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerLink } from "@/components/social/profile-hover";
 import { formatNumber } from "@/lib/format";
 
 import { GuildBanner } from "../banner/guild-banner";
@@ -190,7 +192,14 @@ export function BestMemberTile({
 						</span>
 					</span>
 					<p className="flex items-center gap-1.5 font-semibold">
-						{best.player.name}
+						<PlayerLink
+							className="hover:underline"
+							steamId={best.player.steamId}
+						>
+							<ReadFlairName steamId={best.player.steamId}>
+								{best.player.name}
+							</ReadFlairName>
+						</PlayerLink>
 						{best.player.userId === viewerId ? " (you)" : ""}
 						<PlayerLevel marks="contributor" steamId={best.player.steamId} />
 					</p>

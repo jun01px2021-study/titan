@@ -36,6 +36,7 @@ export function hqFromDetail(
 			player: {
 				avatar: m.avatar,
 				name: m.name,
+				nameColor: m.nameColor,
 				steamId: m.steamId,
 				userId: m.userId,
 			},

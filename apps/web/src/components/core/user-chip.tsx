@@ -1,9 +1,9 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import type { UserHit } from "@/components/core/types";
-import { PlayerName } from "@/components/flair/player-name";
 import { PlayerLevel, PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 export const profileHref = (steamId: string) => `/u/${steamId}` as Route;
@@ -19,13 +19,17 @@ export function UserAvatar({
 	return <PlayerPicture className={cn("size-7", className)} player={user} />;
 }
 
+/** What a chip needs; flair and level it was not given are read by `steamId`. */
+type ChipUser = Partial<UserHit> &
+	Pick<UserHit, "avatar" | "name" | "nameColor" | "steamId">;
+
 /** Avatar, name and level, linking to the profile. Name colours only apply to valid hex values. */
 export function UserChip({
 	user,
 	showLevel = true,
 	className,
 }: {
-	user: UserHit;
+	user: ChipUser;
 	showLevel?: boolean;
 	className?: string;
 }) {
@@ -38,7 +42,7 @@ export function UserChip({
 			steamId={user.steamId}
 		>
 			<UserAvatar user={user} />
-			<PlayerName
+			<ReadFlairName
 				birthday={user.birthday}
 				className="truncate font-medium text-sm"
 				flair={user.flair}
@@ -48,7 +52,7 @@ export function UserChip({
 				title={user.title}
 			>
 				{user.name || user.steamId}
-			</PlayerName>
+			</ReadFlairName>
 			{showLevel ? (
 				<PlayerLevel
 					level={user.level}

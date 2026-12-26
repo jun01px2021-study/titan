@@ -27,6 +27,7 @@ import { useState } from "react";
 import { OnlineDot } from "@/components/core/presence-dot";
 import { PlayerFace } from "@/components/guilds-hq/parts";
 import { PlayerLevel } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api, errorMessage } from "@/lib/api-client";
 
@@ -51,7 +52,12 @@ function CandidateRow({
 			<PlayerFace className="size-8" player={player} />
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="flex min-w-0 items-center gap-1.5">
-					<span className="truncate font-medium text-sm">{player.name}</span>
+					<ReadFlairName
+						className="truncate font-medium text-sm"
+						steamId={player.steamId}
+					>
+						{player.name}
+					</ReadFlairName>
 					<PlayerLevel steamId={player.steamId} />
 					{player.online ? <OnlineDot away={player.away} /> : null}
 				</span>

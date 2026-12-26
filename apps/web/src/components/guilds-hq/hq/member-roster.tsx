@@ -6,6 +6,7 @@ import { useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
 import { PlayerRole } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { Panel, PlayerFace } from "../parts";
@@ -47,7 +48,12 @@ function Row({
 							className="truncate font-medium text-sm hover:underline"
 							steamId={player.steamId}
 						>
-							{player.name}
+							<ReadFlairName
+								nameColor={player.nameColor}
+								steamId={player.steamId}
+							>
+								{player.name}
+							</ReadFlairName>
 							{isViewer ? (
 								<span className="text-muted-foreground"> (you)</span>
 							) : null}

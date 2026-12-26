@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import { LevelNum, Num } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { PlayerLevel } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { qualityTextColor } from "@/lib/name-color";
 
@@ -23,7 +24,15 @@ const ICON = "size-6 shrink-0 rounded-full bg-tint-strong p-1";
 
 /** A player in a line: the name, with the profile behind it, and the level. */
 function Who({ player }: { player: HqPlayer }) {
-	const name = <b className="font-semibold">{player.name}</b>;
+	const name = (
+		<ReadFlairName
+			className="font-semibold"
+			nameColor={player.nameColor}
+			steamId={player.steamId}
+		>
+			{player.name}
+		</ReadFlairName>
+	);
 	return player.steamId ? (
 		<>
 			<PlayerLink className="hover:underline" steamId={player.steamId}>

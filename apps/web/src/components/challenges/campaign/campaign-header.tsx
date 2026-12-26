@@ -180,7 +180,14 @@ export function CampaignHeader({
 						Event
 					</span>
 				) : null}
-				{set.host ? <LaterUserChip prefix="Hosted by" user={set.host} /> : null}
+				{set.host ? (
+					<span className="inline-flex min-w-0 items-center gap-2">
+						<span className="shrink-0 text-muted-foreground text-xs">
+							Hosted by
+						</span>
+						<LaterUserChip user={set.host} />
+					</span>
+				) : null}
 				<Button
 					className="ml-auto"
 					onClick={onLeaderboard}
