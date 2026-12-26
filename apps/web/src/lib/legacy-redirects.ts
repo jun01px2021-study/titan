@@ -150,6 +150,8 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/couples", "/leaderboards/couples"],
 	["/couples/:path*", "/leaderboards/couples"],
 	["/server", "/servers"],
+	// The page is called Play everywhere on the site (#2138).
+	["/play", "/servers"],
 	["/server/:region", "/servers/:region"],
 	["/disconnects", "/servers/disconnects"],
 	// Random server is a card on the one Play page (13 Dec 2026).
