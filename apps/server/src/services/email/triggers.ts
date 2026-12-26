@@ -2,12 +2,9 @@
 // code changes by one line after its transaction commits. Every helper is
 // fire and forget (never throws, never delays the response); the pipeline
 // decides whether the player gets mail (address, preferences, suppression).
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainPlayerName, plainText } from "@hype/contracts/colour-codes";
 import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
-import { itemImageUrl } from "@hype/contracts/items";
-import { siteFlairOfImage } from "@hype/contracts/site-items";
-import { tf2WardrobeOfImage } from "@hype/contracts/wardrobe-tf2";
 import {
 	PaymentOrderModel,
 	ProfileModel,
@@ -16,11 +13,11 @@ import {
 	TradeOfferModel,
 } from "@hype/db";
 
-import { copyDetail, copyName, type WordedCopy } from "../inventory/copy-words";
 import { inventoryCopies, withCopy } from "../inventory/item-copies";
 import { hidesItem } from "../inventory/present-view";
 import { amountsFor } from "../market/trade-tax";
 import { type OfferLean, tradeRef } from "../market/trade-views";
+import { mailItem, type StoreItemLike } from "./mail-item";
 import { queueEmail } from "./queue";
 import type { EnqueueEmailInput } from "./types";
 
@@ -41,28 +38,6 @@ export async function settleEmailTriggers(): Promise<void> {
 }
 
 const send = (input: EnqueueEmailInput) => fire(() => queueEmail(input));
-
-/** A store item; one copy of it brings what the copy has (#1621). */
-interface StoreItemLike extends WordedCopy {
-	readonly image?: string | null;
-	readonly quality?: string | null;
-}
-
-/**
- * An item as the mail shows it: clean name, icon path (none when unset, or for
- * a look only the website can draw), quality, the copy's level and effect.
- */
-export function mailItem(item: StoreItemLike) {
-	const drawn =
-		siteFlairOfImage(item.image) !== null ||
-		tf2WardrobeOfImage(item.image) !== null;
-	return {
-		detail: copyDetail(item),
-		imageUrl: item.image && !drawn ? itemImageUrl(item.image) : null,
-		name: copyName(item).slice(0, 200),
-		quality: item.quality ? item.quality.slice(0, 40) : null,
-	};
-}
 
 type ItemLean = StoreItemLike & { _id: Id };
 
@@ -128,9 +103,9 @@ export function emailReceipt(order: {
 	});
 }
 
-/** A player's name as mail shows it: without in-game colour codes. */
+/** A player's name as mail shows it: without in-game colour codes and tags. */
 const senderName = (name: string | undefined): string =>
-	plainText(name ?? "").slice(0, 64);
+	plainPlayerName(name).slice(0, 64);
 
 /**
  * A shop gift (cart, gift card or Titan+ gift) reached another player. A
@@ -320,9 +295,7 @@ async function loadTrade(offerId: Id, viewer: "partner" | "sender") {
 		data: {
 			offerId: String(offer._id),
 			partnerAvatarUrl: other?.avatar || null,
-			partnerName: plainText(other?.name ?? "")
-				.trim()
-				.slice(0, 64),
+			partnerName: senderName(other?.name),
 			partnerSteamId:
 				other?.steamId && STEAM_ID64.test(other.steamId) ? other.steamId : null,
 			sentAt: iso(offer.createdAt),
@@ -390,12 +363,14 @@ export function emailTradeAccepted(trade: { offerId: Id }): void {
 	});
 }
 
-/** A Black Market listing sold: tell the seller (market/listings.ts). */
+/** A Market listing sold: tell the seller (market/listings.ts, listing-trade.ts). */
 export function emailListingSold(sale: {
 	feeCents: number;
 	/** The sold copy (market ItemView); null when it could not be loaded. */
 	item: StoreItemLike | null;
 	itemLabel: string;
+	/** How many items the buyer gave for it (a listing that asks for items). */
+	itemsReceived?: number;
 	listingId: Id;
 	netCents: number;
 	priceCents: number;
@@ -409,6 +384,7 @@ export function emailListingSold(sale: {
 			feeCents: sale.feeCents,
 			imageUrl: item?.imageUrl ?? null,
 			itemLabel: item?.name ?? (sale.itemLabel.slice(0, 200) || "item"),
+			itemsReceived: sale.itemsReceived ?? 0,
 			listingId: String(sale.listingId),
 			netCents: sale.netCents,
 			priceCents: sale.priceCents,

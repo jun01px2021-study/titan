@@ -204,12 +204,16 @@ function recapStats(
 	return cells;
 }
 
+/** "1,200 players", "1 player". */
+const playerCount = (n: number, locale: string): string =>
+	`${formatNumber(n, locale)} ${n === 1 ? "player" : "players"}`;
+
 function seasonSoFar(season: SeasonBlockData, locale: string): Block[] {
 	return [
 		label(`${season.name} so far`),
 		statTable([
 			{
-				hint: `of ${formatNumber(season.players, locale)} players`,
+				hint: `of ${playerCount(season.players, locale)}`,
 				label: "Rank",
 				value: `#${formatNumber(season.rank, locale)}`,
 			},
@@ -288,13 +292,11 @@ export const seasonResult: Template = (data, ctx) => {
 	const d = parse("season-result", seasonBlockData, data);
 	const num = (n: number) => formatNumber(n, ctx.locale);
 	const rank = `#${num(d.rank)}`;
+	const players = playerCount(d.players, ctx.locale);
 	return renderLayout({
 		blocks: [
-			rich(
-				`${d.name} is over, and you finished {b}.`,
-				`${rank} of ${num(d.players)} players`
-			),
-			rankHero(rank, `of ${num(d.players)} players`),
+			rich(`${d.name} is over, and you finished {b}.`, `${rank} of ${players}`),
+			rankHero(rank, `of ${players}`),
 			stats([
 				{ label: "Season level", value: num(d.level) },
 				{ label: "Season XP", value: num(d.xp) },
@@ -305,7 +307,7 @@ export const seasonResult: Template = (data, ctx) => {
 		ctx,
 		kicker: { label: d.name, tone: "yellow" },
 		reason: REASONS.recap,
-		preheader: `You finished ${d.name} at ${rank} of ${num(d.players)} players.`,
+		preheader: `You finished ${d.name} at ${rank} of ${players}.`,
 		subject: `${d.name}: you finished ${rank}`,
 		title: `${d.name} results`,
 	});

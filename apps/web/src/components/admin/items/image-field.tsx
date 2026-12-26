@@ -5,11 +5,11 @@
 // An upload field that also takes an address (a path under /assets or a full
 // https address), with a live check that the picture loads. The editor only
 // knows `value` (what is stored in StoreItem.image) and `onChange`.
+import { generatedArtKind } from "@hype/contracts/item-art";
 import { CircleAlertIcon, CircleCheckIcon, LoaderIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { PictureField } from "@/components/core/picture-field";
-import { generatedArtKind } from "@/components/items/generated-art";
 import { itemImageUrl } from "@/lib/items";
 
 type Check = "empty" | "drawn" | "loading" | "ok" | "failed";

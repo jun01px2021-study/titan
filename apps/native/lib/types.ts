@@ -24,11 +24,17 @@ export interface ItemView {
 }
 
 export interface InventoryRow extends ItemView {
+	/** `name` with its colour codes, when it has any. */
+	colouredName?: string;
 	count: number;
 	favourite: boolean;
+	/** A dye's or title's colour, for its drawn picture. */
+	function?: string | null;
 	id: string;
 	itemId: string;
 	limited: boolean;
+	/** The paint on the copy. */
+	paint?: { spec: string } | null;
 }
 
 export interface InventoryPage {

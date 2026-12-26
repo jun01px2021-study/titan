@@ -4,9 +4,8 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import type { ActivityItem } from "@hype/contracts/core";
-
 import { DESCRIBED_ACTIVITY_TYPES, describeActivity } from "./activity-text";
+import type { ActivityItem } from "./core";
 
 const item = (
 	type: string,
@@ -74,7 +73,7 @@ const CASINO = /ACTIVITY_TYPES = \{([\s\S]*?)\}/;
 const VALUE = /:\s*"([a-z_.]+)"/g;
 /** Every activity type the API writes has feed copy (no raw keys on Home). */
 describe("server activity types", () => {
-	const SERVICES = join(import.meta.dir, "../../../server/src/services");
+	const SERVICES = join(import.meta.dir, "../../../apps/server/src/services");
 	const walk = (dir: string, out: string[] = []): string[] => {
 		for (const name of readdirSync(dir)) {
 			const path = join(dir, name);

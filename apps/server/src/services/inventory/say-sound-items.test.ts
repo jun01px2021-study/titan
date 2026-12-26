@@ -2,8 +2,9 @@
 
 /** The Say Sound shop items (#1697): every sound on sale once. */
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { generatedArtKind, ITEM_PROPS } from "@hype/contracts/item-art";
 import { SAY_SOUNDS } from "@hype/contracts/say-sounds";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
 
@@ -11,11 +12,6 @@ import { slotsForType } from "./loadout-slots";
 import { SAY_SOUND_ITEMS } from "./say-sound-items";
 
 const WEB = join(import.meta.dir, "..", "..", "..", "..", "..", "apps", "web");
-/** The site's list of pictures it draws itself, and what each is drawn as. */
-const DRAWN = readFileSync(
-	join(WEB, "src", "components", "items", "generated-art.tsx"),
-	"utf8"
-);
 
 describe("Say Sound items", () => {
 	test("one item per sound, of the kind the game reads", () => {
@@ -44,9 +40,9 @@ describe("Say Sound items", () => {
 
 	test("the site draws their picture: a horn", () => {
 		for (const { image } of SAY_SOUND_ITEMS) {
-			expect(DRAWN).toContain(`"${image}": "sound"`);
+			expect(generatedArtKind(image)).toBe("sound");
 		}
-		expect(DRAWN).toContain('<Prop name="horn" paints=');
+		expect(ITEM_PROPS.sound).toBe("horn");
 		for (const file of ["horn.webp", "horn-a.webp"]) {
 			expect(existsSync(join(WEB, "public", "art", "drawn", file))).toBe(true);
 		}

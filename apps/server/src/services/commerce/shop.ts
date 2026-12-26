@@ -83,6 +83,12 @@ export function buyItem(
 	});
 }
 
+/** Read out with a vowel first: "Epic", "Uncommon", "$8", "$11.50", not "Unique". */
+const VOWEL_START = /^(?:[aeio]|u(?!ni)|\$?(?:8|1[18](?!\d|,)))/i;
+
+const withArticle = (thing: string): string =>
+	`${VOWEL_START.test(thing) ? "an" : "a"} ${thing}`;
+
 function giftPurchase(
 	kind: "giftcard" | "plus",
 	userId: Id,
@@ -103,7 +109,9 @@ function giftPurchase(
 			throw new CommerceError(404, "ITEM_NOT_FOUND", "Item not found");
 		}
 		const recipient = await getRecipient(recipientId);
-		const article = kind === "plus" ? "a" : "an";
+		const gift = [item.quality, cleanItemName(item.name)]
+			.filter(Boolean)
+			.join(" ");
 		return executePurchase(buyer, req, {
 			currency: kind === "plus" ? "gems" : "credits",
 			kind,
@@ -111,7 +119,7 @@ function giftPurchase(
 			lines: [{ item, price: item.price ?? 0 }],
 			offFeed,
 			giftNotice: () => ({
-				message: `${buyer.name ?? "Someone"} has gifted you ${article} ${item.quality ?? ""} ${cleanItemName(item.name)}.`,
+				message: `${buyer.name ?? "Someone"} has gifted you ${withArticle(gift)}.`,
 				payload: { from: String(buyer.userId), itemId: String(item._id) },
 				title: "New Gift",
 				type: kind === "plus" ? "shop.gift.plus" : "shop.gift.giftcard",

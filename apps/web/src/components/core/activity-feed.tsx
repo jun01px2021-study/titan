@@ -1,5 +1,6 @@
 "use client";
 
+import { describeActivity } from "@hype/contracts/activity-text";
 import {
 	Empty,
 	EmptyDescription,
@@ -12,7 +13,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ActivityItem } from "@/components/core/types";
 import { RelativeTime } from "@/components/site/relative-time";
-import { describeActivity } from "@/lib/activity-text";
 import { api } from "@/lib/api-client";
 import { activitiesAfterKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";

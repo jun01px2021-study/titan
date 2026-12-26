@@ -225,13 +225,16 @@ export default function LotteryScreen() {
 						onChange={setAmount}
 						value={amount}
 					/>
+					<Text className="text-muted text-xs">
+						First ticket number (leave empty for a random one)
+					</Text>
 					<Input
 						accessibilityHint="Leave empty for a random number"
 						accessibilityLabel="First ticket number"
 						inputMode="numeric"
 						keyboardType="number-pad"
 						onChangeText={(text) => setStart(text.replace(/\D/g, ""))}
-						placeholder={`First number (1–${rules.maxTicket}), empty = random`}
+						placeholder={`1–${rules.maxTicket}`}
 						value={start}
 					/>
 					<Button
@@ -277,7 +280,7 @@ export default function LotteryScreen() {
 								className="flex-row items-center gap-3 border-border border-b px-4 py-2.5"
 								key={key}
 							>
-								<ItemThumb size={36} uri={item.image} />
+								<ItemThumb item={item} size={36} />
 								<Text
 									className="flex-1 text-foreground text-sm"
 									numberOfLines={1}

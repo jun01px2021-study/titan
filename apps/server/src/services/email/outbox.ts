@@ -3,6 +3,7 @@
 // (the email-send job, and right after an enqueue) claims due rows, renders
 // them with the templates and hands them to useSend. Delivery is at least
 // once to useSend, which drops a repeat of the same idempotency key.
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import {
 	EmailAddressModel,
 	EmailOutboxModel,
@@ -206,7 +207,7 @@ async function render(row: OutboxRow) {
 	const links = target ? unsubscribeUrls(userId, target) : null;
 	const mail = renderEmail(row.kind, row.data, {
 		locale: "en",
-		name: (profile?.name ?? "").slice(0, 64),
+		name: plainPlayerName(profile?.name).slice(0, 64),
 		unsubscribeUrl: links?.page ?? null,
 	});
 	const headers: Record<string, string> = links

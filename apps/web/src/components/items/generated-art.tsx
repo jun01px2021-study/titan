@@ -1,12 +1,18 @@
-import { NAMED_ITEM_ART } from "@hype/contracts/named-item-art";
 import {
-	parseTitleGradient,
-	type TitleGradient,
-} from "@hype/contracts/title-gradient-spec";
+	channels,
+	type GeneratedArtKind,
+	ITEM_PROPS,
+	inkOn,
+	itemPaintwork,
+	RECORD_LABEL,
+	songInitials,
+	TAG_FACE,
+	tagWords,
+} from "@hype/contracts/item-art";
+import type { TitleGradient } from "@hype/contracts/title-gradient-spec";
 import { type ReactNode, useId } from "react";
 
 import { FadeLayer, FlowLayer } from "./paint-flow-layer";
-import { fitTagText } from "./tag-fit";
 
 /**
  * Item art built from the item's own data, for the item types that share one
@@ -25,121 +31,10 @@ import { fitTagText } from "./tag-fit";
  * tag painted with a gradient (#1357) gets the gradient flowing over its
  * paint layer instead, and one whose words change colour (#1534) shows those
  * colours side by side (paint-flow-layer.tsx).
+ *
+ * Which items are drawn, their colours and their words are in
+ * @hype/contracts/item-art: the phone app draws the same pictures (#2245).
  */
-export type GeneratedArtKind =
-	| "chat-dye"
-	| "music"
-	| "name-dye"
-	| "sound"
-	| "tag";
-
-/** The legacy generic pictures, and what each one is drawn as. */
-const GENERIC_ART: Record<string, GeneratedArtKind> = {
-	"images/items/battle_cry.png": "sound",
-	"images/items/chat_paint.png": "chat-dye",
-	"images/items/death_sound.png": "sound",
-	"images/items/dispenser_music.png": "music",
-	"images/items/dispenser_music_2.png": "music",
-	"images/items/medic_call.png": "sound",
-	"images/items/name_paint.png": "name-dye",
-	"images/items/name_tag.png": "tag",
-	"images/items/rem.png": "music",
-};
-
-/** "/assets/images/…", "assets/images/…" and "images/…" all match. */
-const LEADING = /^\/*(?:assets\/)?/;
-const WORD_SPLIT = /[\s\-–:]+/;
-const HAS_LETTER = /[a-z0-9]/i;
-
-/** The drawn kind for a legacy image path, or null when it has its own art. */
-export function generatedArtKind(
-	image: string | null | undefined
-): GeneratedArtKind | null {
-	if (!image) {
-		return null;
-	}
-	return GENERIC_ART[image.replace(LEADING, "")] ?? null;
-}
-
-const INK = "#2a241e";
-const PAPER = "#fbf6ea";
-/** TF2's own paint colours, for items that carry no colour of their own. */
-const PALETTE = [
-	"#b8383b",
-	"#5885a2",
-	"#e7b53b",
-	"#729e42",
-	"#cf7336",
-	"#7d4071",
-	"#2f9e8f",
-	"#c0566e",
-];
-
-function hash(text: string): number {
-	let h = 7;
-	for (const char of text) {
-		h = (h * 31 + (char.codePointAt(0) ?? 0)) % 2_147_483_647;
-	}
-	return h;
-}
-
-const HEX = /^#?([0-9a-f]{6})$/i;
-const RGB = /^rgb\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*\)$/i;
-
-/** "#aabbcc", "aabbcc" or "rgb(r g b)" to "#aabbcc"; anything else to null. */
-function parseHex(value: string | undefined): string | null {
-	const text = value?.trim() ?? "";
-	const hex = text.match(HEX);
-	if (hex) {
-		return `#${hex[1]}`;
-	}
-	const rgb = text.match(RGB);
-	if (!rgb) {
-		return null;
-	}
-	return `#${rgb
-		.slice(1, 4)
-		.map((part) => Math.min(255, Number(part)).toString(16).padStart(2, "0"))
-		.join("")}`;
-}
-
-/** The three channels of a #rrggbb colour, each 0..1. */
-function channels(hex: string): [number, number, number] {
-	return [
-		Number.parseInt(hex.slice(1, 3), 16) / 255,
-		Number.parseInt(hex.slice(3, 5), 16) / 255,
-		Number.parseInt(hex.slice(5, 7), 16) / 255,
-	];
-}
-
-/** Perceived lightness 0..1 of a #rrggbb colour. */
-function lightness(hex: string): number {
-	const [r, g, b] = channels(hex);
-	return 0.299 * r + 0.587 * g + 0.114 * b;
-}
-
-/** The ink that reads on `fills`, by their average lightness. */
-const inkOn = (...fills: string[]) =>
-	fills.reduce((sum, fill) => sum + lightness(fill), 0) / fills.length > 0.56
-		? INK
-		: PAPER;
-
-/** "Name Tag: ", also behind a rarity and a kind: "Legendary Limited Name Tag: ". */
-const TAG_PREFIX = /^(?:\S+ ){0,3}Name Tag: /;
-
-/** "Name Tag: Esquire" → "Esquire"; "REM: a-ha - Take On Me" → "a-ha - Take On Me". */
-export function bareName(name: string): string {
-	if (TAG_PREFIX.test(name)) {
-		return name.replace(TAG_PREFIX, "");
-	}
-	const colon = name.indexOf(": ");
-	return colon > 0 && colon < 22 ? name.slice(colon + 2) : name;
-}
-
-function pick(name: string, offset = 0): string {
-	return PALETTE[(hash(name) + offset) % PALETTE.length] ?? PALETTE[0] ?? INK;
-}
-
 const ART = "/art/drawn";
 
 type PaintLayer = "a" | "b";
@@ -246,9 +141,6 @@ export function Frame({
 	);
 }
 
-/** Where the blank face of the tag render sits, in the 128 unit frame. */
-const TAG_FACE = { angle: -4.8, width: 70, x: 79, y: 74 };
-
 function Tag({
 	fade,
 	name,
@@ -262,8 +154,7 @@ function Tag({
 	/** A gradient paint (#1357): it flows over the tag, `fill` its first stop. */
 	gradient?: TitleGradient | null;
 }) {
-	// Shrunk to fit the face, then cut with "…" (tag-fit.ts, #1305).
-	const { lines, size } = fitTagText(bareName(name), TAG_FACE.width);
+	const { lines, size } = tagWords(name);
 	return (
 		<>
 			<Prop
@@ -283,17 +174,10 @@ function Tag({
 				textAnchor="middle"
 				transform={`rotate(${TAG_FACE.angle} ${TAG_FACE.x} ${TAG_FACE.y})`}
 				x={TAG_FACE.x}
-				y={
-					lines.length > 1 ? TAG_FACE.y - size * 0.18 : TAG_FACE.y + size * 0.36
-				}
 			>
-				{lines.map((line, index) => (
-					<tspan
-						dy={index === 0 ? 0 : size * 1.05}
-						key={index === 0 ? "first" : "second"}
-						x={TAG_FACE.x}
-					>
-						{line}
+				{lines.map(({ text, y }) => (
+					<tspan key={y} x={TAG_FACE.x} y={y}>
+						{text}
 					</tspan>
 				))}
 			</text>
@@ -301,17 +185,7 @@ function Tag({
 	);
 }
 
-/** The centre of the record's paper label, in the 128 unit frame. */
-const LABEL = { x: 64, y: 60.5 };
-
 function Music({ name, fill }: { name: string; fill: string }) {
-	const initials =
-		bareName(name)
-			.split(WORD_SPLIT)
-			.filter((word) => HAS_LETTER.test(word))
-			.slice(0, 2)
-			.map((word) => word[0]?.toUpperCase())
-			.join("") || "♪";
 	return (
 		<>
 			<Prop name="record" paints={{ a: fill }} />
@@ -319,27 +193,18 @@ function Music({ name, fill }: { name: string; fill: string }) {
 			<text
 				fill={inkOn(fill)}
 				fontFamily="var(--font-mona-sans), ui-sans-serif, system-ui"
-				fontSize="15"
+				fontSize={RECORD_LABEL.size}
 				fontStretch="88%"
 				fontWeight="800"
 				opacity="0.92"
 				textAnchor="middle"
-				x={LABEL.x}
-				y={LABEL.y - 7}
+				x={RECORD_LABEL.x}
+				y={RECORD_LABEL.y}
 			>
-				{initials}
+				{songInitials(name)}
 			</text>
 		</>
 	);
-}
-
-/** The colours of a tag that has two or more, else undefined. */
-function tagFade(color: string | null | undefined): string[] | undefined {
-	const colours = (color ?? "").split(",").flatMap((part) => {
-		const hex = parseHex(part);
-		return hex ? [hex] : [];
-	});
-	return colours.length > 1 ? [...new Set(colours)] : undefined;
 }
 
 export function GeneratedItemArt({
@@ -359,88 +224,30 @@ export function GeneratedItemArt({
 	/** The item's quality colour, used when it carries no colour of its own. */
 	qualityColor?: string | null;
 }) {
-	const gradient = kind === "tag" ? parseTitleGradient(color) : null;
-	const [firstHex, secondHex] = (color ?? "").split(",");
-	const fade = kind === "tag" && !gradient ? tagFade(color) : undefined;
-	const own = gradient ? `#${gradient.stops[0]}` : parseHex(firstHex);
-	const fallback = parseHex(qualityColor ?? undefined) ?? pick(name);
-	const fill = own ?? (kind === "tag" ? fallback : pick(name));
-	switch (kind) {
-		case "tag":
-			return (
-				<Frame label={name}>
-					<Tag fade={fade} fill={fill} gradient={gradient} name={name} />
-				</Frame>
-			);
-		case "name-dye":
-			// Two cans, like TF2's team paints: one per colour of the dye.
-			return (
-				<Frame label={name}>
-					<Prop
-						name="cans"
-						paints={{
-							a: fill,
-							b: parseHex(secondHex) ?? (own ? fill : pick(name, 3)),
-						}}
-					/>
-				</Frame>
-			);
-		case "chat-dye":
-			return (
-				<Frame label={name}>
-					<Prop name="bubble" paints={{ a: fill }} />
-				</Frame>
-			);
-		case "sound":
-			return (
-				<Frame label={name}>
-					<Prop name="horn" paints={{ a: fill }} />
-				</Frame>
-			);
-		default:
-			return (
-				<Frame label={name}>
-					<Music fill={fill} name={name} />
-				</Frame>
-			);
+	const { fade, fill, gradient, second } = itemPaintwork({
+		color,
+		kind,
+		name,
+		qualityColor,
+	});
+	if (kind === "tag") {
+		return (
+			<Frame label={name}>
+				<Tag fade={fade} fill={fill} gradient={gradient} name={name} />
+			</Frame>
+		);
 	}
-}
-
-const ITEM_ART_BY_IMAGE: Record<string, string> = {
-	"images/items/credits.png": "/art/currency/credits.webp",
-	// Juggernaut Disc (titan#946), redrawn in apps/web/scripts/item-art.
-	"images/items/consumables/juggernaut.png": "/art/items/juggernaut-disc.webp",
-	"images/items/credits_large.png": "/art/currency/credits.webp",
-	"images/items/credits_medium.png": "/art/currency/credits.webp",
-	"images/items/gems.png": "/art/currency/gems.webp",
-	"images/items/purpleorb.png": "/art/currency/battlepass-xp.webp",
-	"images/items/xp2.png": "/art/currency/xp.webp",
-};
-
-/**
- * The default picture, and the old site's "?" for an item with no picture. The
- * server resolves an empty picture to the first before sending the item (itemImageUrl), so it counts
- * as no picture here: the painted art by name still applies (#1041).
- */
-const NO_PICTURE = new Set([
-	"art/items/no-picture.webp",
-	"images/items/unknown.gif",
-	"images/items/unknown.png",
-]);
-
-/** A painted replacement for an item's legacy picture, when there is one. */
-export function paintedArt(
-	image: string | null | undefined,
-	name: string | null | undefined
-): string | null {
-	const path = image ? image.replace(LEADING, "") : "";
-	const byImage = path ? ITEM_ART_BY_IMAGE[path] : null;
-	if (byImage) {
-		return byImage;
+	if (kind === "music") {
+		return (
+			<Frame label={name}>
+				<Music fill={fill} name={name} />
+			</Frame>
+		);
 	}
-	if ((!path || NO_PICTURE.has(path)) && name) {
-		const named = NAMED_ITEM_ART[name];
-		return named ? `/${named}` : null;
-	}
-	return null;
+	// A name dye is two cans, like TF2's team paints: one per colour.
+	return (
+		<Frame label={name}>
+			<Prop name={ITEM_PROPS[kind]} paints={{ a: fill, b: second }} />
+		</Frame>
+	);
 }

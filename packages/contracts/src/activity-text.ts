@@ -1,7 +1,10 @@
-import type { ActivityItem } from "@hype/contracts/core";
+// The sentence of each entry in the activity feed, for the home page of the
+// website and of the phone app.
+import type { ActivityItem } from "./core";
+import { compactCents, compactNumber } from "./number-format";
 
-import { COUPLES_HREF } from "@/config/leaderboard-pages";
-import { formatCredits, formatNumber } from "@/lib/format";
+/** The leaderboard of couples (web config/leaderboard-pages.ts COUPLES_HREF). */
+const COUPLES_HREF = "/leaderboards/couples";
 
 export interface ActivityText {
 	href: string | null;
@@ -18,12 +21,12 @@ const num = (value: unknown): number | null =>
 /** "#12" when the payload carries a number, else "". */
 const numbered = (value: unknown): string => {
 	const n = num(value);
-	return n === null ? "" : ` #${formatNumber(n)}`;
+	return n === null ? "" : ` #${compactNumber(n)}`;
 };
 /** " ($1,234.00 pot)" for a pot in credit cents, else "". */
 const pot = (value: unknown): string => {
 	const n = num(value);
-	return n === null ? "" : ` (${formatCredits(n)} pot)`;
+	return n === null ? "" : ` (${compactCents(n)} pot)`;
 };
 
 type Describe = (

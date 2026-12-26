@@ -1,4 +1,9 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
+import {
+	type DrawableItem,
+	itemArtKind,
+	paintedArt,
+} from "@hype/contracts/item-art";
 import { Button } from "heroui-native/button";
 import { useThemeColor } from "heroui-native/hooks";
 import { Spinner } from "heroui-native/spinner";
@@ -15,6 +20,7 @@ import {
 	View,
 } from "react-native";
 
+import { DrawnItemArt } from "@/components/item-art";
 import { LightImage } from "@/components/light-image";
 import { SteamSignInButton } from "@/components/steam-sign-in";
 import { useSessionStatus } from "@/hooks/use-me";
@@ -168,10 +174,10 @@ export function SectionTitle({
 	children: ReactNode;
 }) {
 	return (
-		<View className="flex-row items-center justify-between px-4 pt-5 pb-2">
+		<View className="flex-row items-center justify-between gap-3 px-4 pt-5 pb-2">
 			<Text
 				accessibilityRole="header"
-				className="font-semibold text-muted text-xs uppercase tracking-wider"
+				className="shrink font-semibold text-muted text-xs uppercase tracking-wider"
 			>
 				{children}
 			</Text>
@@ -228,21 +234,31 @@ export function Separator() {
 	return <View className="h-px bg-border" />;
 }
 
-/** Item image in a bordered square (inventory, market, trades). */
+/**
+ * Item image in a bordered square (inventory, market, trades): the picture the
+ * website shows, also for the items it draws itself (#2245).
+ */
 export function ItemThumb({
+	item,
 	size = 48,
-	uri,
 }: {
+	item: (DrawableItem & { quality?: string | null }) | null | undefined;
 	size?: number;
-	uri: string | null | undefined;
 }) {
-	const art = itemArt(uri, size);
 	const inner = Math.round(size * 0.83);
+	const kind = item ? itemArtKind(item) : null;
+	const art =
+		item && !kind
+			? itemArt(paintedArt(item.image, item.name) ?? item.image, size)
+			: null;
 	return (
 		<View
 			className="items-center justify-center rounded-md border border-border bg-surface"
 			style={{ height: size, width: size }}
 		>
+			{item && kind ? (
+				<DrawnItemArt item={item} kind={kind} size={inner} />
+			) : null}
 			{art ? (
 				<LightImage
 					art={art}

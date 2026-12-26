@@ -21,22 +21,11 @@ import { useLiveRefresh } from "@/hooks/use-live";
 import { useUserId } from "@/hooks/use-me";
 import { formatNumber } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
-import type { LivePlayer, ServerDetailResponse, ServerView } from "@/lib/types";
+import { placeOf } from "@/lib/servers";
+import type { LivePlayer, ServerDetailResponse } from "@/lib/types";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
-
-const PLACE_CODE = /^[A-Z]{2,3}$/;
-
-/**
- * Where the server's machine runs ("VA", "DE", "HK"): its registry country
- * code, else its region. The rule of `serverPlaceCode`
- * (@hype/game-contract/server-places), which this app does not depend on.
- */
-function placeOf(server: Pick<ServerView, "countryId" | "region">): string {
-	const country = server.countryId.trim().toUpperCase();
-	return PLACE_CODE.test(country) ? country : server.region;
-}
 
 const TEAM_ORDER: Record<LivePlayer["team"], number> = {
 	blu: 1,

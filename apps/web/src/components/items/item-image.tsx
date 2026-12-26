@@ -1,10 +1,12 @@
 "use client";
 
-import { isBuildingTitleItemType } from "@hype/contracts/building-titles";
+import {
+	generatedArtKind,
+	itemArtKind,
+	paintedArt,
+} from "@hype/contracts/item-art";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { isTintedItemType, parsePaintSpec } from "@hype/contracts/item-paint";
-import { isPetTitleItemType } from "@hype/contracts/pets/title-item";
-import { isTitleItemType } from "@hype/contracts/player-titles";
 import { siteFlairOfImage } from "@hype/contracts/site-items";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { tf2WardrobeOfImage } from "@hype/contracts/wardrobe-tf2";
@@ -36,11 +38,7 @@ import {
 	effectItemOf,
 	namedEffectArt,
 } from "./effect-art";
-import {
-	GeneratedItemArt,
-	generatedArtKind,
-	paintedArt,
-} from "./generated-art";
+import { GeneratedItemArt } from "./generated-art";
 import { noPicture } from "./no-picture";
 import { PaintCanArt } from "./paint-can-art";
 import { InItemHover, ItemHover } from "./preview/item-hover";
@@ -250,17 +248,8 @@ function useItemArt({
 	effect?: EffectItem;
 	turning?: boolean;
 }): ReactElement {
-	// A title is drawn as a tag with its words in its colour (#1171), also
-	// before the server has given an old title item its name tag picture; a
-	// building title (#1346) and a pet title (#1949) too. A dye's function is
-	// its colour.
-	const drawn =
-		isTitleItemType(effect?.type) ||
-		isBuildingTitleItemType(effect?.type) ||
-		isPetTitleItemType(effect?.type)
-			? "tag"
-			: generatedArtKind(image);
-	const kind = alt ? drawn : null;
+	const kind = alt ? itemArtKind({ image, type: effect?.type }) : null;
+	// A dye's function is its colour.
 	const ownColour = kind !== null && COLOURED_ART.has(kind);
 	const tagColor = color ?? (ownColour ? effect?.fn : null);
 	const src = paintedArt(image, alt) ?? itemImageUrl(image);

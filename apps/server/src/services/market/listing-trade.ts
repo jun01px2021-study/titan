@@ -161,6 +161,7 @@ export async function tradeForListing(
 				feeCents: fee,
 				item,
 				itemLabel: label,
+				itemsReceived: given.length,
 				listingId: listing._id,
 				netCents: listing.price - fee,
 				priceCents: listing.price,

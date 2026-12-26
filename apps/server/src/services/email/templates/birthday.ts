@@ -130,7 +130,7 @@ function statBlocks(
 		? [
 				{
 					hint: map.rounds
-						? `${n(map.hours)} h, ${n(map.rounds)} rounds`
+						? `${n(map.hours)} h, ${n(map.rounds)} ${map.rounds === 1 ? "round" : "rounds"}`
 						: `${n(map.hours)} h`,
 					label: "Most played map",
 					value: map.name,

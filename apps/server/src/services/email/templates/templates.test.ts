@@ -244,7 +244,7 @@ describe("email copy", () => {
 	test("titan birthday: Titan's age from 10 November 2015, and its hat", () => {
 		const mail = render("titan-birthday");
 		expect(mail.text).toContain(
-			"Titan started on November 10, 2015. Today it turns 12, so we made a hat for the day, and one for you."
+			"Titan started on November 10, 2015. This week it turns 12, so we made a hat for the birthday, and one for you."
 		);
 		expect(mail.text).toContain(
 			"12 Years of Titan\nFounded November 10, 2015."
@@ -295,7 +295,7 @@ describe("email copy", () => {
 
 	test("ban notice gives the end date or says it is permanent", () => {
 		const timed = render("ban-notice");
-		expect(timed.text).toContain("(UTC)");
+		expect(timed.text).toContain("December 14, 2026 at 18:30 (UTC)");
 		const forever = renderEmail(
 			"ban-notice",
 			{ expiresAt: null, reason: "Cheating" },
@@ -303,6 +303,68 @@ describe("email copy", () => {
 		);
 		expect(forever.text).not.toContain("(UTC)");
 		expect(forever.text).toContain("Cheating");
+	});
+
+	test("a long offer shows its credits and gems, and says it is not all there", () => {
+		const hats = Array.from({ length: 9 }, (_, i) => ({ name: `Hat ${i}` }));
+		const { text } = renderEmail(
+			"trade-offer",
+			{
+				...SAMPLE_DATA["trade-offer"],
+				asked: [...hats, { amount: 5000, currency: "credits" }],
+				offered: [...hats, { amount: 70, currency: "gems" }],
+			},
+			SAMPLE_CONTEXT
+		);
+		expect(text).toContain("- Credits: $50.00");
+		expect(text).toContain("- Gems: 70");
+		expect(text).toContain("And 4 more.");
+		expect(text).not.toContain("the whole offer");
+		expect(text).toContain("the full list of items is on the site");
+		expect(render("trade-offer").text).toContain("Here is the whole offer");
+	});
+
+	test("a sale for items says the items are there", () => {
+		const sold = (data: object) =>
+			renderEmail(
+				"market-sold",
+				{
+					itemLabel: "Space Warp",
+					listingId: "000000000000000000000001",
+					priceCents: 0,
+					...data,
+				},
+				SAMPLE_CONTEXT
+			).text;
+		expect(sold({ itemsReceived: 3 })).toContain(
+			"The 3 items you asked for are in your inventory."
+		);
+		expect(sold({ itemsReceived: 1, priceCents: 200 })).toContain(
+			"The item you asked for is in your inventory, and the credits are in your account."
+		);
+		expect(sold({ itemsReceived: 1 })).toContain(linkUrl("/inventory"));
+		expect(sold({ priceCents: 200 })).toContain(linkUrl("/market"));
+	});
+
+	test("one player and one round are not plural", () => {
+		const season = renderEmail(
+			"season-result",
+			{ ...SAMPLE_DATA["season-result"], players: 1, rank: 1 },
+			SAMPLE_CONTEXT
+		);
+		expect(season.text).toContain("#1 of 1 player.");
+		expect(season.text).not.toContain("1 players");
+		const birthday = renderEmail(
+			"birthday",
+			{
+				hatName: "Candle Cone",
+				stats: { topMap: { hours: 1, name: "pl_upward", rounds: 1 } },
+				year: 2027,
+				yearsOnTitan: 1,
+			},
+			SAMPLE_CONTEXT
+		);
+		expect(birthday.text).toContain("(1 h, 1 round)");
 	});
 
 	test("a sign-in link names the page to go back to", () => {

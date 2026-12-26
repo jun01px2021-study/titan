@@ -80,8 +80,9 @@ export async function digestData(
 	for (const category of EMAIL_TOPICS) {
 		const mine = rows.filter((r) => r.category === category);
 		const items = mine
+			// The message says who and what; the title is the kind ("New Reply").
 			.map((r) =>
-				(r.title?.trim() || r.message?.trim() || "")
+				(r.message?.trim() || r.title?.trim() || "")
 					.replace(WHITESPACE, " ")
 					.slice(0, ITEM_TEXT_MAX)
 			)

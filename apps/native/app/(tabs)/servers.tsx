@@ -10,6 +10,7 @@ import { useLiveRefresh } from "@/hooks/use-live";
 import { useUserId } from "@/hooks/use-me";
 import { formatNumber, timeAgo } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
+import { placeOf } from "@/lib/servers";
 import type { PlayerCount, ServersResponse, ServerView } from "@/lib/types";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -22,7 +23,7 @@ const toRow = (server: ServerView): ServerRowData => ({
 	map: server.state?.mapName || server.state?.map || "",
 	name: server.state?.hostname || server.alias || server.address,
 	players: server.state ? server.state.players : null,
-	region: server.region,
+	region: placeOf(server),
 	seeding: server.state?.seeding,
 	serverId: server.serverId,
 	slots: server.state ? server.state.slots : null,

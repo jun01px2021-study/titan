@@ -23,7 +23,7 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 		"account-deleted": { deletedAt: "2026-12-25T03:00:00.000Z" },
 		"appeal-result": { ticketNumber: 1042 },
 		"ban-notice": {
-			expiresAt: "2026-12-14T00:00:00.000Z",
+			expiresAt: "2026-12-14T18:30:00.000Z",
 			reason: "Mic spam after two warnings",
 		},
 		birthday: {
@@ -63,19 +63,19 @@ export const SAMPLE_DATA: Readonly<Record<EmailKind, Record<string, unknown>>> =
 					category: "trading",
 					count: 2,
 					items: [
-						"Another Player sent you a trade offer",
-						"Your trade with Another Player went through",
+						"Another Player sent you a trade offer.",
+						"Another Player accepted your trade offer.",
 					],
 				},
 				{
 					category: "forum",
 					count: 7,
 					items: [
-						"New reply in Winter update feedback",
-						"Another Player quoted you in Best maps of 2026",
-						"New reply in Looking for a trade partner",
-						"Another Player liked your post",
-						"New reply in Winter update feedback",
+						'Another Player replied to your comment: "Same here, the new maps run fine."',
+						"Another Player has mentioned you in a forum comment.",
+						"Another Player has mentioned you in a forum thread.",
+						'Another Player replied to your comment: "Still looking for one."',
+						'Another Player replied to your comment: "See you on Friday."',
 					],
 				},
 			],

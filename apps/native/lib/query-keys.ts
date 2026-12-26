@@ -44,6 +44,7 @@ const enc = encodeURIComponent;
 export const paths = {
 	battlepass: (slug: string) => `/api/progression/battlepass/${enc(slug)}`,
 	battlepasses: "/api/progression/battlepass",
+	browse: "/api/market/browse",
 	contractsMine: "/api/progression/contracts/mine",
 	dailies: "/api/progression/dailies",
 	dailyClaim: (task: string) => `/api/progression/dailies/${enc(task)}/claim`,
@@ -97,6 +98,8 @@ export const paths = {
 /** Keys of the reads that mutations update or invalidate. */
 export const keys = {
 	all: ["api"] as const,
+	/** Every page, sort and search of the market list. */
+	browse: () => apiKey(paths.browse),
 	dailies: () => apiKey(paths.dailies),
 	event: (id: string) => apiKey(paths.event(id)),
 	events: () => apiKey(paths.events),
@@ -111,7 +114,6 @@ export const keys = {
 	inventory: () => apiKey(paths.inventory),
 	inventoryItem: (id: string) => apiKey(paths.inventoryItem(id)),
 	itemListings: (ref: string) => apiKey(paths.itemListings(ref)),
-	listings: () => apiKey(paths.listings),
 	lottery: () => apiKey(paths.lottery),
 	marketInventory: () => apiKey(paths.marketInventory),
 	me: () => apiKey(paths.me),

@@ -46,6 +46,18 @@ function listingPriceError(
 	return null;
 }
 
+/** What the seller may ask for the item, in one line under the price field. */
+function capHint(item: InventoryEntry["item"], cap: number | null): string {
+	if (cap !== null) {
+		return `The most you can ask is ${formatCreditsFull(cap)}: ${LISTING_PRICE_MULTIPLIER} times the shop price of ${formatCreditsFull(item.price)}.`;
+	}
+	// The shop price of a Titanium item is that of the item it was made from,
+	// which this answer does not carry; the server checks it.
+	return item.quality === "Titanium"
+		? `A Titanium item can be listed for at most ${LISTING_PRICE_MULTIPLIER} times the shop price of the item it was made from.`
+		: "This item is not sold in the shop, so its price has no upper limit.";
+}
+
 function useCreateListing() {
 	const queryClient = useQueryClient();
 	return useApiMutation<
@@ -56,7 +68,7 @@ function useCreateListing() {
 		invalidate: () => [
 			keys.marketInventory(),
 			keys.myListings(),
-			keys.listings(),
+			keys.browse(),
 			keys.inventory(),
 		],
 		onError: (_error, _body, saved) => rollback(queryClient, saved),
@@ -115,7 +127,7 @@ function PriceForm({
 	return (
 		<View className="gap-3 rounded-lg border border-border bg-surface p-3">
 			<View className="flex-row items-center gap-3">
-				<ItemThumb uri={entry.item.image} />
+				<ItemThumb item={entry.item} />
 				<View className="flex-1">
 					<Text className="font-medium text-foreground" numberOfLines={1}>
 						{entry.item.name}
@@ -146,7 +158,9 @@ function PriceForm({
 				<Text accessibilityLiveRegion="polite" className="text-danger text-xs">
 					{priceError}
 				</Text>
-			) : null}
+			) : (
+				<Text className="text-muted text-xs">{capHint(entry.item, cap)}</Text>
+			)}
 			<Button
 				accessibilityLabel={
 					cents ? `List for ${formatCreditsFull(cents)} credits` : "List item"
@@ -187,7 +201,7 @@ function EntryRow({
 			disabled={!listable}
 			onPress={onSelect}
 		>
-			<ItemThumb size={40} uri={entry.item.image} />
+			<ItemThumb item={entry.item} size={40} />
 			<View className="flex-1">
 				<Text className="text-foreground text-sm" numberOfLines={1}>
 					{entry.favourite ? "★ " : ""}

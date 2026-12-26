@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { textEm } from "@hype/contracts/tag-fit";
 
 import { fitBlock, LINE } from "./block-fit";
-import { textEm } from "./tag-fit";
 
 const WIDTH = 74;
 const HEIGHT = 57;

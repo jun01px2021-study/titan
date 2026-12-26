@@ -18,9 +18,10 @@ import {
 	SERVER_TEST_SCOPE,
 	testDatabaseName,
 } from "../../testing/db";
+import { mailItem } from "./mail-item";
 import { registerEmailEnqueue } from "./queue";
 import { tradeOfferData } from "./templates/commerce";
-import { emailTradeOffer, mailItem, settleEmailTriggers } from "./triggers";
+import { emailTradeOffer, settleEmailTriggers } from "./triggers";
 
 const newId = () => new mongoose.Types.ObjectId();
 
@@ -56,6 +57,17 @@ describe("items in mail", () => {
 			name: "Unusual Founder",
 		});
 		expect(mailItem(item)).toMatchObject({ detail: null, name: "Founder" });
+	});
+
+	test("a copy with a long description still fits in the mail", () => {
+		const { detail } = mailItem({
+			name: "Founder",
+			quality: "Legendary",
+			type: "Title",
+			customText: "a long story ".repeat(20),
+		});
+		expect(detail?.length).toBeLessThanOrEqual(200);
+		expect(detail?.endsWith("\u2026")).toBe(true);
 	});
 
 	test("a trade offer shows its copies, and a present as a present", async () => {

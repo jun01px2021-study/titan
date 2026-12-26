@@ -3,8 +3,7 @@
 // #1925: which item pictures are a 3D coin.
 
 import { expect, test } from "bun:test";
-
-import { paintedArt } from "@/components/items/generated-art";
+import { paintedArt } from "@hype/contracts/item-art";
 
 import { coin3dOf } from "./coin-art";
 

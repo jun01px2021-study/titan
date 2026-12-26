@@ -67,14 +67,14 @@ const RULES: Rule[] = [
 	// servers
 	fixed("/servers", "/servers"),
 	rule(`/servers/(${OBJECT_ID})`, (m) => `/servers/${m[1]}`),
-	// casino
-	fixed("/casino/giveaways", "/giveaways"),
+	// arcade ("/casino" is its old address)
+	fixed("/(?:arcade|casino)/giveaways", "/giveaways"),
 	fixed("/giveaways", "/giveaways"),
 	rule(
-		`/(?:casino/)?giveaways/(${OBJECT_ID}|${NUMBER})`,
+		`/(?:(?:arcade|casino)/)?giveaways/(${OBJECT_ID}|${NUMBER})`,
 		(m) => `/giveaways/${m[1]}`
 	),
-	fixed("/casino/lottery(?:/history)?", "/lottery"),
+	fixed("/(?:arcade|casino)/lottery(?:/history)?", "/lottery"),
 	fixed("/lottery", "/lottery"),
 	// forum
 	fixed("/forum", "/forum"),

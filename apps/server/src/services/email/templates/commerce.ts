@@ -1,4 +1,4 @@
-// Money and item mail: receipts, gifts, trade offers, trades and Black Market
+// Money and item mail: receipts, gifts, trade offers, trades and Market
 // sales. Round 2
 // (Shared/design/titan-emails-1212.md, section 3): every one of these shows
 // the thing itself (card art, item icons, the price as a big number), from the
@@ -25,7 +25,7 @@ import {
 	type StatRow,
 	statTable,
 } from "./layout";
-import { partyLine } from "./media";
+import { ITEMS_SHOWN, partyLine } from "./media";
 import { parseData, type Template } from "./registry";
 
 const isoDate = z.string().refine((s) => !Number.isNaN(Date.parse(s)), {
@@ -259,14 +259,34 @@ function partner(
 	});
 }
 
+/**
+ * One side as rows. Credits and gems come first: a long list is cut ("And 9
+ * more."), and the money must never be in the part that is cut.
+ */
 const tradeGroup = (
 	title: string,
 	entries: readonly TradeEntry[],
 	locale: string
-) =>
-	entries.length > 0
-		? [label(title), ...items(entries.map((e) => tradeRow(e, locale)))]
+) => {
+	const money = entries.filter((e) => "currency" in e);
+	const rest = entries.filter((e) => !("currency" in e));
+	return entries.length > 0
+		? [
+				label(title),
+				...items([...money, ...rest].map((e) => tradeRow(e, locale))),
+			]
 		: [];
+};
+
+/** The first line of an offer: "the whole offer" only when every row is shown. */
+function offerLead(asked: number, offered: number): string {
+	if (asked === 0) {
+		return "{b} sent you an offer that asks for nothing back.";
+	}
+	return Math.max(asked, offered) > ITEMS_SHOWN
+		? "{b} wants to trade with you. It is a big offer: the full list of items is on the site."
+		: "{b} wants to trade with you. Here is the whole offer, both sides.";
+}
 
 const dateRow = (rowLabel: string, iso: string | null, locale: string) =>
 	iso ? [{ label: rowLabel, value: formatDate(iso, locale) }] : [];
@@ -290,12 +310,7 @@ export const tradeOffer: Template = (data, ctx) => {
 	const asked = sideSummary(d.asked, ctx.locale);
 	return renderLayout({
 		blocks: [
-			rich(
-				d.asked.length > 0
-					? "{b} wants to trade with you. Here is the whole offer, both sides."
-					: "{b} sent you an offer that asks for nothing back.",
-				name
-			),
+			rich(offerLead(d.asked.length, d.offered.length), name),
 			partner(d, name, "From"),
 			...tradeGroup("They offer", d.offered, ctx.locale),
 			...tradeGroup("They want", d.asked, ctx.locale),
@@ -368,11 +383,13 @@ export const tradeCompleted: Template = (data, ctx) => {
 
 export const marketSoldData = z.object({
 	detail,
-	/** Black Market fee in cents; null or 0 when none applied. */
+	/** Market fee in cents; null or 0 when none applied. */
 	feeCents: cents.nullable().default(null),
 	imageUrl: url,
 	/** The item's name ("Rocket Launcher"; older rows: "Strange Rocket Launcher"). */
 	itemLabel: label200,
+	/** Items the buyer gave for it; 0 for a sale for credits (and older rows). */
+	itemsReceived: z.number().int().min(0).default(0),
 	listingId: label200,
 	/** Credits the seller got; defaults to price minus fee. */
 	netCents: cents.nullable().default(null),
@@ -380,6 +397,19 @@ export const marketSoldData = z.object({
 	quality: z.string().trim().max(40).nullable().default(null),
 	soldAt: isoDate.nullable().default(null),
 });
+
+/** What the sale brought: credits, the items asked for, or both. */
+function soldLead(paid: boolean, received: number): string {
+	const found = "Your {b} found a buyer on the Market.";
+	if (received > 0) {
+		const got =
+			received === 1
+				? "The item you asked for is in your inventory"
+				: `The ${received} items you asked for are in your inventory`;
+		return `${found} ${got}${paid ? ", and the credits are in your account" : ""}.`;
+	}
+	return paid ? `${found} The credits are already in your account.` : found;
+}
 
 export const marketSold: Template = (data, ctx) => {
 	const d = parseData("market-sold", marketSoldData, data);
@@ -398,12 +428,7 @@ export const marketSold: Template = (data, ctx) => {
 	];
 	return renderLayout({
 		blocks: [
-			rich(
-				paid
-					? "Your {b} found a buyer on the Black Market. The credits are already in your account."
-					: "Your {b} found a buyer on the Black Market.",
-				d.itemLabel
-			),
+			rich(soldLead(paid, d.itemsReceived), d.itemLabel),
 			...items([
 				{
 					detail: d.detail,
@@ -414,10 +439,12 @@ export const marketSold: Template = (data, ctx) => {
 			]),
 			...(paid ? [bigNumber("Sold for", money(d.priceCents))] : []),
 			statTable(rows),
-			button("Open the Black Market", "/market"),
+			d.itemsReceived > 0
+				? button("Open your inventory", "/inventory")
+				: button("Open the Market", "/market"),
 		],
 		ctx,
-		kicker: { label: "Black Market", tone: "green" },
+		kicker: { label: "Market", tone: "green" },
 		preheader: paid
 			? `${money(net)} in credits is in your account.`
 			: `Your ${d.itemLabel} found a buyer.`,

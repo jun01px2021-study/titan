@@ -113,6 +113,13 @@ export function formatDate(iso: string | Date, locale: string): string {
 	}).format(date);
 }
 
+/** "December 26, 2026 at 14:30 (UTC)", for a moment that matters to the minute. */
+export function formatDateTime(iso: string | Date, locale: string): string {
+	const date = iso instanceof Date ? iso : new Date(iso);
+	const day = formatDate(date, locale);
+	return day ? `${day} at ${date.toISOString().slice(11, 16)} (UTC)` : "";
+}
+
 /* -------------------------------------------------------------------------- */
 /* Document                                                                   */
 /* -------------------------------------------------------------------------- */

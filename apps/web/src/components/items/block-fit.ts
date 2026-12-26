@@ -5,7 +5,7 @@
  * ends in "…". Widths are estimated as on the name tag (tag-fit.ts), because
  * the art is drawn on the server too.
  */
-import { textEm } from "./tag-fit";
+import { textEm } from "@hype/contracts/tag-fit";
 
 /** Line height, in em. */
 export const LINE = 1.1;

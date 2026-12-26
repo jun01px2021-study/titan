@@ -39,12 +39,6 @@ export function timeAgo(date: string | number | Date): string {
 	return "just now";
 }
 
-/** "coinflip.won" → "Coinflip won" */
-export const humanize = (type: string): string => {
-	const text = type.replace(/[._-]+/g, " ").trim();
-	return text.charAt(0).toUpperCase() + text.slice(1);
-};
-
 const ENTITIES: Record<string, string> = {
 	amp: "&",
 	apos: "'",

@@ -162,6 +162,21 @@ describe("paged lists (native-inventory-truncated-200, native-forum-pagination-b
 		expect(flattenPages(data).map((i) => i.id)).toEqual(["a", "b", "c"]);
 	});
 
+	test("rows without their own id are known by their item", () => {
+		const data = {
+			pageParams: [null, { page: 2 }],
+			pages: [
+				{ items: [{ item: { id: "a" } }, { item: { id: "b" } }] },
+				{ items: [{ item: { id: "b" } }, { item: { id: "c" } }] },
+			],
+		};
+		expect(flattenPages(data).map((row) => row.item.id)).toEqual([
+			"a",
+			"b",
+			"c",
+		]);
+	});
+
 	test("optimistic edits reach both cached shapes of a list", () => {
 		const fav = (row: { favourite: boolean; id: string }) =>
 			row.id === "a" ? { ...row, favourite: true } : row;

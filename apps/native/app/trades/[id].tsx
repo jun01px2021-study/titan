@@ -56,7 +56,7 @@ function SideList({
 						className="flex-row items-center gap-3 border-border border-b px-4 py-2.5"
 						key={inventoryItemId}
 					>
-						<ItemThumb size={40} uri={item?.image} />
+						<ItemThumb item={item} size={40} />
 						<View className="flex-1">
 							<Text className="text-foreground text-sm" numberOfLines={1}>
 								{item?.name ?? "Unknown item"}

@@ -189,7 +189,7 @@ export default function InventoryItemScreen() {
 		>
 			<Stack.Screen options={{ title: name }} />
 			<View className="items-center gap-2 px-4 pt-6">
-				<ItemThumb size={120} uri={item.image} />
+				<ItemThumb item={item} size={120} />
 				<Text className="text-center font-semibold text-foreground text-xl">
 					{name}
 				</Text>

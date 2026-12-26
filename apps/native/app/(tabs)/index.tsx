@@ -1,3 +1,4 @@
+import { describeActivity } from "@hype/contracts/activity-text";
 import { router, useIsFocused } from "expo-router";
 import { FlatList, Text, View } from "react-native";
 
@@ -11,25 +12,14 @@ import {
 } from "@/components/ui";
 import { UpdateNotice } from "@/components/update-notice";
 import { useApi } from "@/hooks/use-api";
-import { formatCompact, formatNumber, humanize, timeAgo } from "@/lib/format";
+import { formatCompact, formatNumber, timeAgo } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
 import type { ActivityItem, HomeResponse, PlayerCount } from "@/lib/types";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
-function describe(item: ActivityItem): string {
-	const payload = item.payload ?? {};
-	if (typeof payload.title === "string") {
-		return payload.title;
-	}
-	if (typeof payload.message === "string") {
-		return payload.message;
-	}
-	return humanize(item.type);
-}
-
-function ActivityRow({ item }: { item: ActivityItem }) {
+function ActivityRow({ item, text }: { item: ActivityItem; text: string }) {
 	return (
 		<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
 			<Avatar size={28} uri={item.actor?.avatar} />
@@ -43,7 +33,7 @@ function ActivityRow({ item }: { item: ActivityItem }) {
 					</Text>
 				) : null}
 				<Text className="text-muted text-sm" numberOfLines={2}>
-					{describe(item)}
+					{text}
 				</Text>
 			</View>
 			<Text className="text-muted text-xs">{timeAgo(item.createdAt)}</Text>
@@ -59,6 +49,11 @@ export default function HomeScreen() {
 	});
 	const count = useApi<PlayerCount>(paths.playerCount, undefined, {
 		subscribed,
+	});
+	// The website's sentences; a kind without one is not shown to players.
+	const activities = (home.data?.activities ?? []).flatMap((item) => {
+		const text = describeActivity(item)?.text;
+		return text ? [{ item, text }] : [];
 	});
 	const refresh = async () => {
 		await Promise.all([home.refresh(), count.refresh()]);
@@ -133,8 +128,8 @@ export default function HomeScreen() {
 	return (
 		<FlatList
 			className="flex-1 bg-background"
-			data={home.data?.activities ?? []}
-			keyExtractor={(item) => item.id}
+			data={activities}
+			keyExtractor={({ item }) => item.id}
 			ListEmptyComponent={
 				<StateView
 					empty={{
@@ -151,7 +146,9 @@ export default function HomeScreen() {
 			refreshControl={
 				<Refresh onRefresh={refresh} refreshing={home.refreshing} />
 			}
-			renderItem={({ item }) => <ActivityRow item={item} />}
+			renderItem={({ item: row }) => (
+				<ActivityRow item={row.item} text={row.text} />
+			)}
 		/>
 	);
 }

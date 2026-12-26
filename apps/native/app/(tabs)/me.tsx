@@ -257,7 +257,7 @@ export default function MeScreen() {
 				/>
 			</View>
 			<AppearanceSection />
-			<View className="border-border border-t">
+			<View className="mt-4 border-border border-t">
 				<LicensesRow />
 			</View>
 			<View className="p-4">

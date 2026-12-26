@@ -37,7 +37,7 @@ function useRemoveListing() {
 	>({
 		invalidate: () => [
 			keys.myListings(),
-			keys.listings(),
+			keys.browse(),
 			keys.inventory(),
 			keys.marketInventory(),
 		],
@@ -105,7 +105,7 @@ export default function MyListingsScreen() {
 			}
 			renderItem={({ item: listing }) => (
 				<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
-					<ItemThumb uri={listing.item?.image} />
+					<ItemThumb item={listing.item} />
 					<View className="flex-1">
 						<Text
 							className="font-medium text-foreground text-sm"
@@ -115,7 +115,7 @@ export default function MyListingsScreen() {
 						</Text>
 						<View className="flex-row items-center gap-1">
 							<CurrencyAmount amount={listing.price} currency="credits" />
-							<Text className="text-muted text-xs">
+							<Text className="shrink text-muted text-xs" numberOfLines={1}>
 								· listed {timeAgo(listing.createdAt)}
 							</Text>
 						</View>

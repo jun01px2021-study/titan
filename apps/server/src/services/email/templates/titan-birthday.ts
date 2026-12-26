@@ -142,7 +142,7 @@ export const titanBirthday: Template = (data, ctx) => {
 	return renderLayout({
 		blocks: [
 			paragraph(
-				`Titan started on ${founded}. Today it turns ${age}, so we made a hat for the day, and one for you.`
+				`Titan started on ${founded}. This week it turns ${age}, so we made a hat for the birthday, and one for you.`
 			),
 			ageBadge(age, founded),
 			...statBlocks(d.stats, age, ctx.locale),

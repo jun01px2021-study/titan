@@ -1,5 +1,5 @@
 /**
- * Fits a name onto the drawn name tag (generated-art.tsx): one line, or two
+ * Fits a name onto the drawn name tag (item-art.ts): one line, or two
  * when the name has words and two lines print larger, at the biggest font
  * that keeps every line on the tag face. Below the smallest readable size a
  * line is cut with "…" (#1305: "SLAAAAAAAAAAAAAAAA" ran off the tag). The art

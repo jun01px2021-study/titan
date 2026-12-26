@@ -42,7 +42,7 @@ function useBuyListing(ref: string) {
 	>({
 		invalidate: () => [
 			keys.itemListings(ref),
-			keys.listings(),
+			keys.browse(),
 			keys.me(),
 			keys.inventory(),
 			keys.marketInventory(),
@@ -121,7 +121,7 @@ export default function ItemListingsScreen() {
 					<View>
 						<Stack.Screen options={{ title: item.name }} />
 						<View className="flex-row gap-4 px-4 pt-5">
-							<ItemThumb size={72} uri={item.image} />
+							<ItemThumb item={item} size={72} />
 							<View className="flex-1 gap-1">
 								<Text className="font-semibold text-foreground text-lg">
 									{item.name}

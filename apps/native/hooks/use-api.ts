@@ -7,7 +7,7 @@ import {
 import { useCallback, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
-import { flattenPages, type ItemsPage } from "@/lib/cache";
+import { flattenPages, type ItemsPage, type ListRow } from "@/lib/cache";
 import { isOfflineWithoutData, readError } from "@/lib/offline";
 import { apiKey, infiniteKey } from "@/lib/query-keys";
 import { nextPageParam, type QueryValue } from "@/lib/request";
@@ -99,11 +99,11 @@ export interface UseInfiniteApiOptions<P> {
 /**
  * Paged list with "load more" (cursor lists by default; `nextPage` for page
  * numbers). Items of all loaded pages are flattened and de-duplicated by
- * `id`; every page stays in the (persisted) query cache, so a refetch keeps
+ * `id` (or that of their item); every page stays in the (persisted) query cache, so a refetch keeps
  * them instead of dropping back to page 1.
  */
 export function useInfiniteApi<
-	T extends { id: string },
+	T extends ListRow,
 	P extends { items: T[] } = ItemsPage<T>,
 >(
 	path: string | null,

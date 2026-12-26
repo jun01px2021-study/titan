@@ -1,5 +1,9 @@
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import type { Items, ListingGroup } from "@hype/contracts/market";
+import type { BrowseGroup, BrowsePage } from "@hype/contracts/market-browse";
+import {
+	BROWSE_MAX_LIMIT,
+	BROWSE_SEARCH_MAX,
+} from "@hype/contracts/market-browse-limits";
 import { router, useIsFocused } from "expo-router";
 import { Button } from "heroui-native/button";
 import { Input } from "heroui-native/input";
@@ -7,20 +11,28 @@ import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
 import { CurrencyAmount } from "@/components/currency-amount";
-import { ItemThumb, Refresh, StateView } from "@/components/ui";
-import { useApi } from "@/hooks/use-api";
+import { ItemThumb, LoadMore, Refresh, StateView } from "@/components/ui";
+import { useInfiniteApi } from "@/hooks/use-api";
 import { useUserId } from "@/hooks/use-me";
+import { nextPageNumber } from "@/lib/cache";
 import { formatCredits } from "@/lib/format";
 import { paths } from "@/lib/query-keys";
+import { debounce } from "@/lib/serial";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
 export { ErrorFallback as ErrorBoundary } from "@/components/error-fallback";
 
-function ListingRow({ group }: { group: ListingGroup }) {
+/** The search waits this long after the last letter. */
+const SEARCH_DELAY_MS = 300;
+
+function ListingRow({ group }: { group: BrowseGroup }) {
+	// Null: every seller asks for other items instead of credits.
+	const price = group.minPrice;
+	const count = `${group.count} ${group.count === 1 ? "listing" : "listings"}`;
 	return (
 		<Pressable
 			accessibilityHint="Shows every listing of this item"
-			accessibilityLabel={`${group.item.name}, from ${formatCredits(group.minPrice)} credits, ${group.count} listings`}
+			accessibilityLabel={`${group.item.name}, ${price === null ? "for items" : `from ${formatCredits(price)} credits`}, ${count}`}
 			accessibilityRole="button"
 			className="flex-row items-center gap-3 border-border border-b px-4 py-3 active:opacity-60"
 			onPress={() =>
@@ -30,7 +42,7 @@ function ListingRow({ group }: { group: ListingGroup }) {
 				})
 			}
 		>
-			<ItemThumb uri={group.item.image} />
+			<ItemThumb item={group.item} />
 			<View className="flex-1">
 				<Text className="font-medium text-foreground text-sm" numberOfLines={1}>
 					{group.item.name}
@@ -40,14 +52,16 @@ function ListingRow({ group }: { group: ListingGroup }) {
 				</Text>
 			</View>
 			<View className="items-end">
-				<CurrencyAmount
-					amount={group.minPrice}
-					className="font-mono text-foreground text-sm"
-					currency="credits"
-				/>
-				<Text className="text-muted text-xs">
-					{group.count} {group.count === 1 ? "listing" : "listings"}
-				</Text>
+				{price === null ? (
+					<Text className="text-foreground text-sm">For items</Text>
+				) : (
+					<CurrencyAmount
+						amount={price}
+						className="font-mono text-foreground text-sm"
+						currency="credits"
+					/>
+				)}
+				<Text className="text-muted text-xs">{count}</Text>
 			</View>
 		</Pressable>
 	);
@@ -56,25 +70,34 @@ function ListingRow({ group }: { group: ListingGroup }) {
 export default function MarketScreen() {
 	const userId = useUserId();
 	const [search, setSearch] = useState("");
-	const listings = useApi<Items<ListingGroup>>(paths.listings, undefined, {
-		subscribed: useIsFocused(),
-	});
-	const needle = search.trim().toLowerCase();
-	const items = (listings.data?.items ?? []).filter(
-		(group) => !needle || group.item.name.toLowerCase().includes(needle)
+	// The server searches: the phone holds only the pages it has loaded.
+	const [query, setQuery] = useState("");
+	const [sendSoon] = useState(() => debounce(setQuery, SEARCH_DELAY_MS));
+	const listings = useInfiniteApi<BrowseGroup, BrowsePage>(
+		paths.browse,
+		{ limit: BROWSE_MAX_LIMIT, q: query || undefined, sort: "count" },
+		{ nextPage: nextPageNumber, subscribed: useIsFocused() }
 	);
+	const onSearch = (text: string) => {
+		setSearch(text);
+		const needle = text.trim();
+		sendSoon(needle);
+		if (!needle) {
+			sendSoon.flush();
+		}
+	};
 
 	return (
 		<FlatList
 			className="flex-1 bg-background"
-			data={items}
+			data={listings.items}
 			keyboardShouldPersistTaps="handled"
 			keyExtractor={(item) => item.item.id}
 			ListEmptyComponent={
 				<StateView
 					empty={
-						needle
-							? { icon: "search-outline", title: `No listings for "${search}"` }
+						query
+							? { icon: "search-outline", title: `No listings for "${query}"` }
 							: {
 									description: "Nobody is selling anything right now.",
 									icon: "pricetags-outline",
@@ -84,6 +107,13 @@ export default function MarketScreen() {
 					error={listings.error}
 					loading={listings.loading}
 					onRetry={listings.refresh}
+				/>
+			}
+			ListFooterComponent={
+				<LoadMore
+					hasMore={listings.hasMore}
+					loading={listings.fetchingMore}
+					onPress={listings.loadMore}
 				/>
 			}
 			ListHeaderComponent={
@@ -112,7 +142,9 @@ export default function MarketScreen() {
 						autoCapitalize="none"
 						autoCorrect={false}
 						clearButtonMode="while-editing"
-						onChangeText={setSearch}
+						maxLength={BROWSE_SEARCH_MAX}
+						onChangeText={onSearch}
+						onSubmitEditing={sendSoon.flush}
 						placeholder="Search items"
 						returnKeyType="search"
 						value={search}
@@ -122,6 +154,8 @@ export default function MarketScreen() {
 					</Text>
 				</View>
 			}
+			onEndReached={listings.loadMore}
+			onEndReachedThreshold={0.5}
 			refreshControl={
 				<Refresh
 					onRefresh={listings.refresh}

@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { bareName, paintedArt } from "@hype/contracts/item-art";
 import { ITEM_IMAGE_UNKNOWN, itemImageUrl } from "@hype/contracts/items";
-
-import { bareName, paintedArt } from "./generated-art";
 
 describe("paintedArt", () => {
 	test("an item with no picture gets its painted art by name", () => {

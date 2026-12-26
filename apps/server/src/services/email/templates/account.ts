@@ -10,6 +10,7 @@ import {
 	button,
 	codeBlock,
 	formatDate,
+	formatDateTime,
 	note,
 	paragraph,
 	quote,
@@ -131,9 +132,7 @@ export const banNoticeData = z.object({
 
 export const banNotice: Template = (data, ctx) => {
 	const d = parse("ban-notice", banNoticeData, data);
-	const until = d.expiresAt
-		? `${formatDate(d.expiresAt, ctx.locale)} (UTC)`
-		: null;
+	const until = d.expiresAt ? formatDateTime(d.expiresAt, ctx.locale) : null;
 	return renderLayout({
 		blocks: [
 			until

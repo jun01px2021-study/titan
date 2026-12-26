@@ -49,7 +49,7 @@ function ItemRow({
 					router.push({ params: { id: item.id }, pathname: "/inventory/[id]" })
 				}
 			>
-				<ItemThumb uri={item.image} />
+				<ItemThumb item={item} />
 				<View className="flex-1">
 					<Text
 						className="font-medium text-foreground text-sm"

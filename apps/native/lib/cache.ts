@@ -109,16 +109,22 @@ export function mapItems<R extends { items: unknown[] }>(
 	};
 }
 
-/** Every item of an infinite list, in order (deduplicated by `id`). */
-export function flattenPages<T extends { id: string }>(
+/** A row of a paged list: known by its own id, or by that of its item. */
+export type ListRow = { id: string } | { item: { id: string } };
+
+const rowId = (row: ListRow): string => ("id" in row ? row.id : row.item.id);
+
+/** Every row of an infinite list, in order (each one once). */
+export function flattenPages<T extends ListRow>(
 	data: InfiniteData<{ items: T[] }> | undefined
 ): T[] {
 	const seen = new Set<string>();
 	const out: T[] = [];
 	for (const page of data?.pages ?? []) {
 		for (const item of page.items) {
-			if (!seen.has(item.id)) {
-				seen.add(item.id);
+			const id = rowId(item);
+			if (!seen.has(id)) {
+				seen.add(id);
 				out.push(item);
 			}
 		}
