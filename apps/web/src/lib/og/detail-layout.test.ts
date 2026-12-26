@@ -54,9 +54,13 @@ describe("detail card layout", () => {
 			size: 38,
 		});
 		const wide = { label: "Best time", value: "1:12:04 (x1000, extended)" };
-		const fitted = fitFacts([wide, runs, waves]);
-		expect(fitted.size).toBe(32);
-		expect(fitted.facts).toEqual([wide]);
+		expect(fitFacts([wide, runs, waves])).toEqual({ facts: [wide], size: 38 });
+		// Alone and still wider than the column: set smaller.
+		const wider = { ...wide, value: "1:12:04 (x1000, extended run)" };
+		expect(fitFacts([wider, runs, waves])).toEqual({
+			facts: [wider],
+			size: 32,
+		});
 		expect(fitFacts([]).facts).toEqual([]);
 	});
 

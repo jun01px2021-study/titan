@@ -131,7 +131,7 @@ describe("workshop", () => {
 				title: "Name Tag: Bonk",
 				type: "Name Tag",
 			},
-		} as WorkshopDetail;
+		} as unknown as WorkshopDetail;
 		expect(schema.workshopDescription(tag, "")).toStartWith(
 			"Name Tag: Bonk by Scout in the titan.tf workshop"
 		);
