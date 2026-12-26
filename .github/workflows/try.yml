@@ -9,9 +9,11 @@ run-name: "Try ${{ inputs.patch }} | ${{ inputs.parts }} | ${{ inputs.groups }}"
 #   gh workflow run try.yml -f patch=<base commit>:<blob>
 # After a fix, only the parts that failed:
 #   -f parts="types tests" -f groups="[2,5]"
-# Main's checks get the machines first: at most two of these runs go at once, and their jobs
-# take turns in the lines side-3 to side-8 (list in ci.yml). A run that only
-# repeats the failed parts and groups is through sooner. Restores caches, saves none.
+# Main's checks get the machines first: the jobs of these runs take turns in the lines
+# side-3 to side-7 (list in ci.yml), one job per line, about 13 minutes of work in each.
+# There is no limit on whole runs: with one, a run that waited for its last job held
+# up every run behind it while lines stood empty. A run that only repeats the failed
+# parts and groups is through sooner. Restores caches, saves none.
 on:
   workflow_dispatch:
     inputs:
@@ -30,10 +32,6 @@ on:
 
 permissions:
   contents: read
-
-concurrency:
-  group: try-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '2') || endsWith(github.run_number, '4') || endsWith(github.run_number, '6') || endsWith(github.run_number, '8')) && 1 || 2 }}
-  queue: max
 
 env:
   # Same non-secret values as ci.yml, for the server's varlock schemas.
@@ -56,7 +54,7 @@ jobs:
   types:
     name: Type check (${{ matrix.part }})
     if: ${{ contains(inputs.parts, 'types') }}
-    concurrency: { group: "side-${{ fromJSON('[6,7]')[strategy.job-index] }}", queue: max }
+    concurrency: { group: side-7, queue: max }
     runs-on: ubuntu-latest
     timeout-minutes: 19
     strategy: { fail-fast: false, matrix: { part: [packages, web] } }
@@ -79,19 +77,19 @@ jobs:
       - run: bun install --frozen-lockfile
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
-        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-try", restore-keys: "turbo-types-${{ runner.os }}-${{ matrix.part }}-" }
+        # The paths must be those of ci.yml, or its caches are never found.
+        with: { path: ".turbo/cache\napps/web/tsconfig.tsbuildinfo", key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-try", restore-keys: "turbo-types-${{ runner.os }}-${{ matrix.part }}-" }
       - name: Type check
         run: bash scripts/ci/check-types.sh ${{ matrix.part }}
 
   tests:
     name: Tests (${{ matrix.group }})
     if: ${{ contains(inputs.parts, 'tests') }}
-    concurrency: { group: "side-${{ fromJSON('[3,4,5,6,7,8,3,4,5]')[strategy.job-index] || 3 }}", queue: max }
+    concurrency: { group: "side-${{ fromJSON('[6,6,7,3,5,4,4,5,3]')[matrix.group] || 3 }}", queue: max }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 3
       matrix:
         group: ${{ fromJSON(inputs.groups) }}
     steps:
@@ -121,7 +119,7 @@ jobs:
   lint:
     name: Lint
     if: ${{ contains(inputs.parts, 'lint') }}
-    concurrency: { group: side-8, queue: max }
+    concurrency: { group: side-6, queue: max }
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -150,7 +148,7 @@ jobs:
   build:
     name: Build
     if: ${{ contains(inputs.parts, 'build') }}
-    concurrency: { group: side-8, queue: max }
+    concurrency: { group: side-6, queue: max }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -188,7 +186,7 @@ jobs:
   plugins:
     name: Game plugins and their contract
     if: ${{ contains(inputs.parts, 'plugins') }}
-    concurrency: { group: side-7, queue: max }
+    concurrency: { group: side-3, queue: max }
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -15,11 +15,12 @@ name: CI
 # is `true`.
 #
 # A push to main gets its machines first (#966). Its jobs never wait in a line;
-# the other regular heavy work takes turns in ten lines shared by all workflows,
+# the other regular heavy work takes turns in eleven lines shared by all workflows,
 # one job each, so about half of the 20 machines are left for the jobs of a push:
 #   side-1                         web-shots alone, so a proof picture never waits for art
 #   side-2                         web-speed, native-speed, theme-art
-#   side-3 to side-8               tests: hand-started runs of this file, try, e2e-one
+#   side-3 to side-7               tests: try, hand-started runs of this file
+#   side-8, side-9                 one browser suite (e2e-one), so a slow one never holds up a trial
 #   game-server-tests-1, -2        the tests on a real game server
 # A new heavy workflow joins one of these lines (`concurrency` with `queue: max`).
 #
