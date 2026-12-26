@@ -15,17 +15,13 @@ import { Countdown } from "../shared/countdown";
 import { utcDayLabel, utcDayRange } from "../shared/season";
 import { PLAY_MINUTES } from "./copy";
 
-const DAY_MS = 86_400_000;
-
 /** "1 month", "3 months". */
 const plusSpan = (months: number): string =>
 	months === 1 ? "1 month" : `${months} months`;
 
-/** The UTC day before a moment, as "15 January". */
+/** The last UTC day before a moment, as "15 January" for 16 January 00:00. */
 export const lastShownDay = (closesAt: string): string =>
-	utcDayLabel(
-		new Date(Date.parse(closesAt) - DAY_MS).toISOString().slice(0, 10)
-	);
+	utcDayLabel(new Date(Date.parse(closesAt) - 1).toISOString().slice(0, 10));
 
 /** The countdown to the next door (00:00 UTC), or to the opening. */
 export function NextDoor({

@@ -8,6 +8,7 @@ import {
 	campaignOf,
 	campaignsOf,
 	endedEarly,
+	endingFirst,
 	endWords,
 	hidesLinked,
 	inShow,
@@ -89,6 +90,51 @@ const eventSet = (patch: Partial<HubSet> = {}) =>
 /** The campaigns of the page, top to bottom. */
 const opened = (groups: CampaignGroup[]) =>
 	campaignsOf(playableFirst(groups), "live").map((c) => c.set.id);
+
+describe("a campaign about to end", () => {
+	const nowMs = Date.parse("2027-01-01T04:00:00Z");
+	const open = { challenges: [challenge("Play")] };
+	const names = (groups: CampaignGroup[]) =>
+		campaignsOf(playableFirst(endingFirst(groups, nowMs)), "live").map(
+			(c) => c.set.id
+		);
+	const group = (...sets: HubSet[]): CampaignGroup => ({
+		category: category(sets),
+		sets,
+	});
+	const newYear = set("new year", {
+		...open,
+		expiresAt: "2027-01-02T16:00:00.000Z",
+	});
+
+	test("leads with its group, the soonest end first", () => {
+		const sooner = set("sooner", {
+			...open,
+			expiresAt: "2027-01-01T10:00:00.000Z",
+		});
+		expect(
+			names([
+				group(set("a", open), set("b", open)),
+				group(set("c", open), newYear),
+				group(sooner),
+			])
+		).toEqual(["sooner", "new year", "c", "a", "b"]);
+	});
+
+	test("stays in its place when it is done or ends much later", () => {
+		const done = {
+			...newYear,
+			challenges: [{ ...challenge("Play", 10), status: "completed" as const }],
+		};
+		const later = { ...newYear, expiresAt: "2027-02-28T15:59:00.000Z" };
+		for (const other of [done, later]) {
+			expect(names([group(set("a", open)), group(other)])).toEqual([
+				"a",
+				"new year",
+			]);
+		}
+	});
+});
 
 const statesOf = (s: HubSet) =>
 	campaignOf(category([s]), s, "live").steps.map((step) => step.state);

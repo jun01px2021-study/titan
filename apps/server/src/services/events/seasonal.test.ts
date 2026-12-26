@@ -20,6 +20,7 @@ import {
 } from "@hype/contracts/seasonal-events";
 import { mongoose, SeasonalEventModel, ServerLogModel } from "@hype/db";
 
+import { NEW_YEAR_2027 } from "../challenges/new-year-pack";
 import { clearGameDb, setupGameTests } from "../game/testing/setup";
 import {
 	createSeasonalEvent,
@@ -29,10 +30,15 @@ import {
 	updateSeasonalEvent,
 } from "./seasonal";
 import {
+	addNewYearEventOnce,
+	dateSmissmasSnowOnce,
 	linkSmissmasCampaignOnce,
+	NEW_YEAR_EVENT,
+	NEW_YEAR_MIGRATION_ID,
 	SEASONAL_SEED,
 	SEASONAL_SEED_MIGRATION_ID,
 	SMISSMAS_CAMPAIGN_MIGRATION_ID,
+	SMISSMAS_SNOW_MIGRATION_ID,
 	seedSeasonalEventsOnce,
 } from "./seasonal-seed";
 
@@ -58,7 +64,12 @@ const forgetSeed = () =>
 		.collection<{ _id: string }>("data_migrations")
 		.deleteMany({
 			_id: {
-				$in: [SEASONAL_SEED_MIGRATION_ID, SMISSMAS_CAMPAIGN_MIGRATION_ID],
+				$in: [
+					NEW_YEAR_MIGRATION_ID,
+					SEASONAL_SEED_MIGRATION_ID,
+					SMISSMAS_CAMPAIGN_MIGRATION_ID,
+					SMISSMAS_SNOW_MIGRATION_ID,
+				],
 			},
 		});
 
@@ -126,7 +137,7 @@ describe("seasonal events", () => {
 
 describe("the seed", () => {
 	test("every entry is one staff could have saved", () => {
-		for (const event of SEASONAL_SEED) {
+		for (const event of [...SEASONAL_SEED, NEW_YEAR_EVENT]) {
 			const result = seasonalEventInputSchema.safeParse({
 				...event,
 				endsAt: event.endsAt.toISOString(),
@@ -140,6 +151,15 @@ describe("the seed", () => {
 		const event = SEASONAL_SEED.find((e) => e.kind === "lunar-new-year");
 		expect(event?.startsAt.getTime()).toBe(lunarNewYearStart(2027) ?? 0);
 		expect(event?.endsAt.getTime()).toBe(lunarNewYearEnd(2027) ?? 0);
+	});
+
+	test("New Year has the dates and the name of its campaign", () => {
+		expect(NEW_YEAR_EVENT.startsAt).toEqual(NEW_YEAR_2027.unlockAt);
+		expect(NEW_YEAR_EVENT.endsAt.getTime()).toBe(
+			NEW_YEAR_2027.expiresAt?.getTime() ?? 0
+		);
+		expect(NEW_YEAR_EVENT.title).toBe(NEW_YEAR_2027.name);
+		expect(NEW_YEAR_EVENT.banner).toBe(NEW_YEAR_2027.image ?? "");
 	});
 
 	test("runs once: what staff delete stays deleted", async () => {
@@ -167,5 +187,33 @@ describe("the seed", () => {
 		await SeasonalEventModel.updateOne(saved, { $set: { links: old } });
 		expect(await linkSmissmasCampaignOnce()).toBeNull();
 		expect(await links()).toEqual(["/advent"]);
+	});
+
+	test("New Year is on now while its campaign runs, added once", async () => {
+		expect(await addNewYearEventOnce()).toEqual({ changed: 1 });
+		const [event] = await listSeasonalEvents(new Date("2027-01-01T00:00:00Z"));
+		expect(event).toMatchObject({
+			endsAt: "2027-01-02T16:00:00.000Z",
+			startsAt: "2026-12-30T16:00:00.000Z",
+			status: "current",
+			title: "New Year 2027",
+		});
+		await SeasonalEventModel.deleteMany({});
+		expect(await addNewYearEventOnce()).toBeNull();
+		expect(await SeasonalEventModel.countDocuments({})).toBe(0);
+	});
+
+	test("Smissmas says when its snow stops and keeps staff's words", async () => {
+		await seedSeasonalEventsOnce();
+		const saved = { kind: "smissmas" } as const;
+		await SeasonalEventModel.updateOne(saved, {
+			$set: { summary: "Snow on the site, a calendar and five challenges." },
+		});
+		expect(await dateSmissmasSnowOnce()).toEqual({ changed: 1 });
+		const event = await SeasonalEventModel.findOne(saved).lean();
+		expect(event?.summary).toBe(
+			"Snow on the site until 15 January, a calendar and five challenges."
+		);
+		expect(await dateSmissmasSnowOnce()).toBeNull();
 	});
 });

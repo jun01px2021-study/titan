@@ -28,7 +28,11 @@ import {
 	readFilters,
 } from "./campaign/campaign-filters";
 import type { BoardCampaign } from "./campaign/campaign-leaderboard";
-import { campaignsOf, playableFirst } from "./campaign/campaign-model";
+import {
+	campaignsOf,
+	endingFirst,
+	playableFirst,
+} from "./campaign/campaign-model";
 import { CampaignView } from "./campaign/campaign-view";
 import { RewardLimitNote } from "./campaign/reward-limit-note";
 import { ChallengesFaq } from "./faq";
@@ -156,8 +160,8 @@ export function ChallengesHub({
 		[data, filters, nowMs]
 	);
 	const flat = sort !== NO_FILTERS.sort;
-	// New campaigns first, and the groups that hold them (#1559), but one to
-	// play leads. An order that the player chose stays as it is.
+	// One about to end leads, then new campaigns, and the groups that hold them
+	// (#1559), but one to play comes first. An order that the player chose stays as it is.
 	const groups = useMemo(() => {
 		if (flat) {
 			return filtered.groups;
@@ -166,10 +170,11 @@ export function ChallengesHub({
 			...group,
 			sets: newFirst(group.sets, (set) => newIds.has(set.id)),
 		}));
-		return playableFirst(
-			newFirst(sorted, ({ sets }) => sets.some((set) => newIds.has(set.id)))
+		const fresh = newFirst(sorted, ({ sets }) =>
+			sets.some((set) => newIds.has(set.id))
 		);
-	}, [flat, newIds, filtered.groups]);
+		return playableFirst(endingFirst(fresh, nowMs));
+	}, [flat, newIds, filtered.groups, nowMs]);
 	const campaigns = useMemo(() => campaignsOf(groups, show), [groups, show]);
 	const changeFilters = (next: CampaignFilters) =>
 		pushParams({

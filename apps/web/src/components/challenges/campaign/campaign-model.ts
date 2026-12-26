@@ -351,6 +351,28 @@ export const endsSoon = (iso: string | null, nowMs: number): boolean => {
 	return ms > 0 && ms < 3 * DAY;
 };
 
+/**
+ * A campaign that is about to end leads the page, the soonest first, with the
+ * group it is in: a three day event would sit under a hundred campaigns that
+ * never end. Only one the player can still play counts.
+ */
+export function endingFirst(
+	groups: readonly CampaignGroup[],
+	nowMs: number
+): CampaignGroup[] {
+	const endOf = (set: HubSet): number =>
+		set.expiresAt && endsSoon(set.expiresAt, nowMs) && isPlayable(set)
+			? new Date(set.expiresAt).getTime()
+			: Number.MAX_SAFE_INTEGER;
+	const firstEnd = (group: CampaignGroup) => Math.min(...group.sets.map(endOf));
+	return groups
+		.map((group) => ({
+			...group,
+			sets: group.sets.toSorted((a, b) => endOf(a) - endOf(b)),
+		}))
+		.sort((a, b) => firstEnd(a) - firstEnd(b));
+}
+
 const UNIQUE = /^(\d[\d,]*\s+)?Unique\s+/;
 
 /**

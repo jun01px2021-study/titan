@@ -18,6 +18,9 @@ import { mongoose, SeasonalEventModel } from "@hype/db";
 export const SEASONAL_SEED_MIGRATION_ID = "seasonal-events-144";
 export const SMISSMAS_CAMPAIGN_MIGRATION_ID = "seasonal-smissmas-campaign-1892";
 
+export const NEW_YEAR_MIGRATION_ID = "seasonal-new-year-2027";
+export const SMISSMAS_SNOW_MIGRATION_ID = "seasonal-smissmas-snow";
+
 const SMISSMAS_CAMPAIGN = {
 	href: "/contracts/campaign",
 	label: "Smissmas campaign",
@@ -41,7 +44,7 @@ export const SEASONAL_SEED: readonly SeasonalEventValues[] = [
 		],
 		startsAt: new Date(CHRISTMAS_2026.from),
 		summary:
-			"Snow on the site, an Advent calendar, a gift exchange and five Smissmas goals to finish on our servers.",
+			"Snow on the site until 15 January, an Advent calendar, a gift exchange and five Smissmas goals to finish on our servers.",
 		title: "Smissmas 2026",
 	},
 	{
@@ -115,6 +118,30 @@ export const SEASONAL_SEED: readonly SeasonalEventValues[] = [
 	},
 ];
 
+/**
+ * New Year 2027 (#1684), with the dates and rewards of its campaign. It came
+ * after the first events were added, so it has a step of its own.
+ */
+export const NEW_YEAR_EVENT: SeasonalEventValues = {
+	banner: "/landing/scenes/winter-trio.webp",
+	endsAt: new Date(Date.UTC(2027, 0, 2, 16)),
+	kind: "other",
+	links: [
+		{
+			href: "/contracts/campaign?show=all&q=New%20Year%202027",
+			label: "New Year campaign",
+		},
+	],
+	published: true,
+	rewards: [
+		"Confetti for your profile, 3 Party Poppers, a Party Pack, 20,000 XP and 1,000 Gems for finishing the New Year campaign.",
+	],
+	startsAt: new Date(Date.UTC(2026, 11, 30, 16)),
+	summary:
+		"Midnight goes round the world one time zone at a time, with fireworks on our servers every hour from 10:00 UTC on 31 December to 12:00 UTC on 1 January.",
+	title: "New Year 2027",
+};
+
 interface MigrationMarker {
 	_id: string;
 	at: Date;
@@ -180,3 +207,63 @@ export async function linkSmissmasCampaignOnce(): Promise<{
 	);
 	return { changed };
 }
+
+/** Runs a data step once, ever. Null when it ran before. */
+async function once(
+	_id: string,
+	step: () => Promise<number>
+): Promise<{ changed: number } | null> {
+	if (await markers().findOne({ _id })) {
+		return null;
+	}
+	const changed = await step();
+	await markers().updateOne(
+		{ _id },
+		{ $setOnInsert: { at: new Date(), changed } },
+		{ upsert: true }
+	);
+	return { changed };
+}
+
+/** Adds New Year 2027 once: staff may change or delete it after that. */
+export const addNewYearEventOnce = () =>
+	once(NEW_YEAR_MIGRATION_ID, async () => {
+		const { startsAt, title, ...rest } = NEW_YEAR_EVENT;
+		const onInsert: Record<string, unknown> = { ...rest };
+		const { upsertedCount } = await SeasonalEventModel.updateOne(
+			{ startsAt, title },
+			{ $setOnInsert: onInsert },
+			{ upsert: true }
+		);
+		return upsertedCount;
+	});
+
+const UNDATED_SNOW = /^Snow on the site, /;
+
+/**
+ * Smissmas runs to the end of February, but its snow stops on 15 January
+ * (site/lib/seasonal-theme.ts): the saved text says so, once. The rest of what
+ * staff wrote stays.
+ */
+export const dateSmissmasSnowOnce = () =>
+	once(SMISSMAS_SNOW_MIGRATION_ID, async () => {
+		const event = await SeasonalEventModel.findOne(
+			{
+				startsAt: new Date(CHRISTMAS_2026.from),
+				summary: UNDATED_SNOW,
+			},
+			{ summary: 1 }
+		).lean();
+		if (!event) {
+			return 0;
+		}
+		const summary = event.summary.replace(
+			UNDATED_SNOW,
+			"Snow on the site until 15 January, "
+		);
+		const { modifiedCount } = await SeasonalEventModel.updateOne(
+			{ _id: event._id, summary: event.summary },
+			{ $set: { summary } }
+		);
+		return modifiedCount;
+	});

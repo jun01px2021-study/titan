@@ -7,6 +7,8 @@ import {
 import { fixLegacyEventsOnce } from "../services/events/legacy-fix";
 import { reportStartingSoon, startDailyRaid } from "../services/events/reports";
 import {
+	addNewYearEventOnce,
+	dateSmissmasSnowOnce,
 	linkSmissmasCampaignOnce,
 	seedSeasonalEventsOnce,
 } from "../services/events/seasonal-seed";
@@ -96,8 +98,13 @@ const seedSeasonalEvents = defineJob({
 		if (result) {
 			ctx.log("added the first seasonal events", { ...result });
 		}
-		const linked = await linkSmissmasCampaignOnce();
-		return { changed: (result?.changed ?? 0) + (linked?.changed ?? 0) };
+		const steps = [
+			await linkSmissmasCampaignOnce(),
+			await addNewYearEventOnce(),
+			await dateSmissmasSnowOnce(),
+		];
+		const changed = steps.reduce((sum, step) => sum + (step?.changed ?? 0), 0);
+		return { changed: (result?.changed ?? 0) + changed };
 	},
 	runOnStart: true,
 	schedule: "11 * * * *",
