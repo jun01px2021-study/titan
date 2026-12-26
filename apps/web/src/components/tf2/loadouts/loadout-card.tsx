@@ -44,7 +44,7 @@ export function LoadoutCard({
 			<LoadoutFace name={row.name} payload={row.payload} slug={row.slug} />
 			{wear}
 			<footer className="mt-auto flex min-w-0 items-center gap-2 pl-1">
-				<OwnerChip owner={row.owner} />
+				<OwnerChip level={false} owner={row.owner} />
 				<SaveToggle
 					backTo={backTo}
 					className="ml-auto"

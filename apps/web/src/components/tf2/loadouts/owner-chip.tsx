@@ -13,9 +13,12 @@ const CHIP = "inline-flex min-w-0 items-center gap-1.5";
 
 export function OwnerChip({
 	className,
+	level = true,
 	owner,
 }: {
 	className?: string;
+	/** False on a narrow card, where the level and marks leave the name no room. */
+	level?: boolean;
 	owner: LoadoutSummary["owner"];
 }) {
 	if (owner.name === null) {
@@ -32,7 +35,7 @@ export function OwnerChip({
 				}}
 			/>
 			<span className="truncate font-medium text-sm">{owner.name}</span>
-			<PlayerLevel steamId={owner.steamId} />
+			{level ? <PlayerLevel steamId={owner.steamId} /> : null}
 		</>
 	);
 	return owner.steamId ? (
