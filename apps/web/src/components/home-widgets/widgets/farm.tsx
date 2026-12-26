@@ -14,6 +14,8 @@ import { formatClock } from "@/components/arcade/farm/farm-scene-hooks";
 import { FARM_KEY } from "@/components/arcade/farm/use-farm";
 import { countdown, useSecondsSince } from "@/hooks/use-countdown";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
@@ -31,22 +33,39 @@ import {
  * is the next drip for the tank (`nextDripInSeconds`, null when the tank is
  * full), not a growth clock.
  */
-export function dripLine(drips: number, nextDrip: number | null): string {
-	const tank = `${formatNumber(drips)} ${drips === 1 ? "drip" : "drips"}`;
-	return nextDrip === null
-		? `${tank}, tank full`
-		: `${tank}, next in ${formatClock(nextDrip)}`;
+export function dripLine(
+	t: Translate,
+	drips: number,
+	nextDrip: number | null
+): string {
+	const count = formatNumber(drips);
+	if (nextDrip === null) {
+		return drips === 1
+			? t("{count} drip, tank full", { count })
+			: t("{count} drips, tank full", { count });
+	}
+	const time = formatClock(nextDrip);
+	return drips === 1
+		? t("{count} drip, next in {time}", { count, time })
+		: t("{count} drips, next in {time}", { count, time });
 }
 
 /** "3 of 5 beds in use", and how many crops wait to be collected. */
-export function bedsLine(beds: number, crops: readonly FarmCropState[]) {
+export function bedsLine(
+	t: Translate,
+	beds: number,
+	crops: readonly FarmCropState[]
+) {
 	const ready = crops.filter((crop) => crop.need === 0).length;
-	const used = `${crops.length} of ${beds} beds in use`;
-	return ready > 0 ? `${used}, ${ready} ready` : used;
+	const used = crops.length;
+	return ready > 0
+		? t("{used} of {beds} beds in use, {ready} ready", { beds, ready, used })
+		: t("{used} of {beds} beds in use", { beds, used });
 }
 
 /** One growing crop: its picture over a small water bar. */
 function CropCell({ crop }: { crop: FarmCropState }) {
+	const t = useT();
 	const percent = Math.round(Math.min(1, Math.max(0, crop.progress)) * 100);
 	return (
 		<li className="space-y-1" title={`${crop.name}, ${crop.stageName}`}>
@@ -58,7 +77,10 @@ function CropCell({ crop }: { crop: FarmCropState }) {
 				/>
 			</div>
 			<div
-				aria-label={`${crop.name}: ${percent}% watered`}
+				aria-label={t("{name}: {percent}% watered", {
+					name: crop.name,
+					percent,
+				})}
 				aria-valuemax={100}
 				aria-valuemin={0}
 				aria-valuenow={percent}
@@ -83,6 +105,7 @@ function FarmBody({
 	fetching: boolean;
 	updatedAt: number;
 }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const elapsed = useSecondsSince(updatedAt);
 	const nextDrip = countdown(farm.nextDripInSeconds, elapsed);
@@ -93,13 +116,17 @@ function FarmBody({
 		}
 	}, [nextDrip, fetching, queryClient]);
 	const { beds, crops } = farm;
-	const open = <WidgetButton href="/arcade/farm">Open farm</WidgetButton>;
+	const open = (
+		<WidgetButton href="/arcade/farm">{t("Open farm")}</WidgetButton>
+	);
 	if (crops.length === 0) {
 		return (
 			<div className="flex items-center gap-3">
 				<WidgetThumb icon={SproutIcon} />
 				<div className="min-w-0 flex-1">
-					<WidgetEmpty icon={SproutIcon}>Nothing planted yet.</WidgetEmpty>
+					<WidgetEmpty icon={SproutIcon}>
+						{t("Nothing planted yet.")}
+					</WidgetEmpty>
 				</div>
 				{open}
 			</div>
@@ -115,11 +142,11 @@ function FarmBody({
 			<div className="flex items-center justify-between gap-3">
 				<div className="min-w-0 text-xs tabular-nums">
 					<p className={farm.canHarvest ? "font-semibold" : undefined}>
-						{bedsLine(beds, crops)}
+						{bedsLine(t, beds, crops)}
 					</p>
 					<p className="truncate text-muted-foreground">
-						{dripLine(farm.drips, nextDrip)}
-						{farm.checkIn.done ? null : ". Daily check-in is open"}
+						{dripLine(t, farm.drips, nextDrip)}
+						{farm.checkIn.done ? null : `. ${t("Daily check-in is open")}`}
 					</p>
 				</div>
 				{open}
@@ -135,6 +162,7 @@ function FarmBody({
  * and path). Signed in only.
  */
 export function FarmWidget() {
+	const t = useT();
 	const me = useMe();
 	const signedIn = Boolean(me.data);
 	const farm = useQuery({
@@ -168,9 +196,9 @@ export function FarmWidget() {
 	} else {
 		body = (
 			<WidgetEmpty icon={SproutIcon}>
-				Your farm could not be loaded.
+				{t("Your farm could not be loaded.")}
 			</WidgetEmpty>
 		);
 	}
-	return <WidgetCard title={HOME_WIDGET_TITLES.farm}>{body}</WidgetCard>;
+	return <WidgetCard title={t(HOME_WIDGET_TITLES.farm)}>{body}</WidgetCard>;
 }

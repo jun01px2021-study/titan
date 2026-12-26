@@ -16,6 +16,7 @@ import { guildVars } from "@/components/guilds-hq/parts";
 import { MEDAL_NAMES } from "@/components/guilds-hq/words";
 import type { BrowserResponse } from "@/components/servers/types";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { myGuildPartKey, serverBrowserKey } from "@/lib/live/query-keys";
@@ -110,6 +111,7 @@ export function currentContract(
 
 /** The guild contract of the week and its bar (#797). */
 export function ContractLine({ guild }: { guild: GuildSummary }) {
+	const t = useT();
 	const { data, isError, isPending } = useContractWeek(guild.tag);
 	if (isPending) {
 		return <WidgetLoading rows={1} />;
@@ -119,8 +121,8 @@ export function ContractLine({ guild }: { guild: GuildSummary }) {
 		return (
 			<p className="mb-3 text-muted-foreground text-xs">
 				{isError
-					? "Could not load the guild contract."
-					: "No guild contract picked this week."}
+					? t("Could not load the guild contract.")
+					: t("No guild contract picked this week.")}
 			</p>
 		);
 	}
@@ -137,12 +139,15 @@ export function ContractLine({ guild }: { guild: GuildSummary }) {
 			<span className="flex items-baseline justify-between gap-2 text-xs">
 				<span className="truncate font-semibold">{contract.name}</span>
 				<span className="shrink-0 text-muted-foreground tabular-nums">
-					{contract.medal ? `${MEDAL_NAMES[contract.medal]} · ` : null}
+					{contract.medal ? `${t(MEDAL_NAMES[contract.medal])} · ` : null}
 					{done}%
 				</span>
 			</span>
 			<span
-				aria-label={`${contract.name}: ${done}% done`}
+				aria-label={t("{name}: {percent}% done", {
+					name: contract.name,
+					percent: done,
+				})}
 				aria-valuemax={100}
 				aria-valuemin={0}
 				aria-valuenow={done}
@@ -156,8 +161,10 @@ export function ContractLine({ guild }: { guild: GuildSummary }) {
 			</span>
 			<span className="block text-muted-foreground text-xs tabular-nums">
 				{formatNumber(Math.min(contract.progress, contract.goal))} /{" "}
-				{formatNumber(contract.goal)} · {contract.contributors}{" "}
-				{contract.contributors === 1 ? "member" : "members"} helping
+				{formatNumber(contract.goal)} ·{" "}
+				{contract.contributors === 1
+					? t("{count} member helping", { count: contract.contributors })
+					: t("{count} members helping", { count: contract.contributors })}
 			</span>
 		</Link>
 	);
@@ -165,6 +172,7 @@ export function ContractLine({ guild }: { guild: GuildSummary }) {
 
 /** The newest log lines, drawn as on the guild's own log (logLine), with time ago. */
 export function Activity({ guild }: { guild: GuildSummary }) {
+	const t = useT();
 	const { data, isError, isPending } = useLatestActivity(guild.tag);
 	if (isPending) {
 		return <WidgetLoading rows={ACTIVITY_ROWS} />;
@@ -174,8 +182,8 @@ export function Activity({ guild }: { guild: GuildSummary }) {
 		return (
 			<WidgetEmpty>
 				{isError
-					? "Could not load the guild log."
-					: "Nothing has happened in the guild yet."}
+					? t("Could not load the guild log.")
+					: t("Nothing has happened in the guild yet.")}
 			</WidgetEmpty>
 		);
 	}

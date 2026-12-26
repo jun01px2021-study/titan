@@ -19,6 +19,7 @@ import {
 } from "react";
 
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import {
 	type ArrangedWidgets,
@@ -75,6 +76,7 @@ export function HomeWidgetsProvider({
 	initial: NavLayout | null;
 	signedIn: boolean;
 }) {
+	const t = useT();
 	const { data: me } = useMe();
 	const owner = me?.user.id ?? null;
 	const client = useQueryClient();
@@ -113,7 +115,9 @@ export function HomeWidgetsProvider({
 					);
 				} catch {
 					toast.error(
-						"Your widgets did not save on your account. Try again in a moment."
+						t(
+							"Your widgets did not save on your account. Try again in a moment."
+						)
 					);
 				}
 			}, PUSH_DELAY_MS);

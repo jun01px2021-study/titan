@@ -18,6 +18,8 @@ import { describeRule } from "@/components/contracts-hub/law-words";
 import { useContractsHub } from "@/components/contracts-hub/use-contracts-hub";
 import { ItemTile } from "@/components/items/item-tile";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { formatNumber } from "@/lib/format";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 
@@ -48,7 +50,7 @@ export function trackedName(c: HubContract): string {
 }
 
 /** "120 / 500 CP" (score), "3 / 10" (one task) or "1 / 3 tasks". */
-export function trackedCount(c: HubContract): string {
+export function trackedCount(t: Translate, c: HubContract): string {
 	if (c.mode === "score") {
 		return `${formatNumber(c.score)} / ${formatNumber(c.scoreGoal)} CP`;
 	}
@@ -56,19 +58,21 @@ export function trackedCount(c: HubContract): string {
 	if (c.tasks.length === 1 && first) {
 		return `${formatNumber(Math.min(first.progress, first.goal))} / ${formatNumber(first.goal)}`;
 	}
-	const done = c.tasks.filter((t) => t.progress >= t.goal).length;
-	return `${done} / ${c.tasks.length} tasks`;
+	const done = c.tasks.filter((task) => task.progress >= task.goal).length;
+	return t("{done} / {count} tasks", { count: c.tasks.length, done });
 }
 
 /** The clock line: time left, or grace time left once late. */
-function clockLine(c: HubContract, nowMs: number): string | null {
+function clockLine(t: Translate, c: HubContract, nowMs: number): string | null {
 	const state = displayState(c, nowMs);
 	const end = state === "ready" ? null : endsAtMs(c, state);
 	if (end === null) {
 		return null;
 	}
-	const left = formatSpan(end - nowMs);
-	return state === "late" ? `Late, ${left} to finish` : `${left} left`;
+	const time = formatSpan(end - nowMs);
+	return state === "late"
+		? t("Late, {time} to finish", { time })
+		: t("{time} left", { time });
 }
 
 /**
@@ -96,6 +100,7 @@ function TrackedThumb({ c }: { c: HubContract }) {
 }
 
 function TrackedList({ hub }: { hub: ContractsHub }) {
+	const t = useT();
 	const now = useHubClock(Date.parse(hub.now));
 	const pinned = hub.contracts
 		.filter((c) => c.pinned && isOpen(displayState(c, now)))
@@ -114,7 +119,7 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 		<ul>
 			{pinned.map((c) => {
 				const name = trackedName(c);
-				const clock = clockLine(c, now);
+				const clock = clockLine(t, c, now);
 				const done = Math.round(fractionDone(c) * 100);
 				const ready = displayState(c, now) === "ready";
 				return (
@@ -129,7 +134,10 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 									{name}
 								</span>
 								<span
-									aria-label={`${name}: ${done}% done`}
+									aria-label={t("{name}: {percent}% done", {
+										name,
+										percent: done,
+									})}
 									aria-valuemax={100}
 									aria-valuemin={0}
 									aria-valuenow={done}
@@ -142,7 +150,7 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 									/>
 								</span>
 								<span className="flex items-center justify-between gap-2 text-muted-foreground text-xs tabular-nums">
-									<span>{trackedCount(c)}</span>
+									<span>{trackedCount(t, c)}</span>
 									{clock ? <span className="truncate">{clock}</span> : null}
 								</span>
 							</span>
@@ -162,6 +170,7 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
  * run on the hub's server clock like the hub page.
  */
 export function TrackedWidget() {
+	const t = useT();
 	const me = useMe();
 	const signedIn = Boolean(me.data);
 	const hub = useContractsHub(signedIn);
@@ -182,14 +191,14 @@ export function TrackedWidget() {
 	} else {
 		body = (
 			<WidgetEmpty icon={TargetIcon}>
-				Your contracts could not be loaded.
+				{t("Your contracts could not be loaded.")}
 			</WidgetEmpty>
 		);
 	}
 	return (
 		<WidgetCard
-			action={<WidgetLink href="/contracts">Contracts</WidgetLink>}
-			title={HOME_WIDGET_TITLES.tracked}
+			action={<WidgetLink href="/contracts">{t("Contracts")}</WidgetLink>}
+			title={t(HOME_WIDGET_TITLES.tracked)}
 		>
 			{body}
 		</WidgetCard>

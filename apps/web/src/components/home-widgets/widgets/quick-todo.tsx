@@ -36,6 +36,7 @@ import {
 	type WaitingReward,
 } from "@/components/progression/use-claim-all";
 import { useNews } from "@/hooks/use-news";
+import { useT } from "@/i18n/provider";
 import { NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
@@ -149,13 +150,14 @@ const ICONS: Record<NewsTodoKind, LucideIcon> = {
 };
 
 function TodoRow({ one, todo }: TodoActionProps) {
+	const t = useT();
 	const Action = IN_PLACE[todo.kind];
 	const count = todo.ids.length;
 	return (
 		<li className="flex items-center gap-3">
 			<WidgetThumb icon={ICONS[todo.kind]} />
 			<p className="min-w-0 flex-1 text-sm leading-snug">
-				{NEWS_TODO[todo.kind].text}
+				{t(NEWS_TODO[todo.kind].text)}
 				{count > 1 ? (
 					<span className="text-muted-foreground tabular-nums"> ({count})</span>
 				) : null}
@@ -167,6 +169,7 @@ function TodoRow({ one, todo }: TodoActionProps) {
 
 /** Ready for you: what the "!" marks are for, done from here (#2049). */
 export function QuickTodos() {
+	const t = useT();
 	const todos = quickTodos(useNews());
 	const one = useOnePress(NEWS_KEY);
 	const roomy = useWidgetRoomy();
@@ -176,7 +179,7 @@ export function QuickTodos() {
 	}
 	return (
 		<div className="space-y-2">
-			<h3 className="font-semibold text-sm">Ready for you</h3>
+			<h3 className="font-semibold text-sm">{t("Ready for you")}</h3>
 			<ul className="space-y-2">
 				{(all ? todos : todos.slice(0, TODO_ROWS)).map((todo) => (
 					<TodoRow key={todo.kind} one={one} todo={todo} />
@@ -189,7 +192,7 @@ export function QuickTodos() {
 					size="sm"
 					variant="ghost"
 				>
-					Show all ({todos.length})
+					{t("Show all ({count})", { count: todos.length })}
 				</Button>
 			) : null}
 		</div>

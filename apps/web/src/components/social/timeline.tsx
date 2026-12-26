@@ -23,6 +23,9 @@ import type { ActivityFeed } from "@/components/social/feed";
 import { linkedChoice, narrowedChoice } from "@/components/social/feed-choice";
 import { type FeedTab, TAB_SCOPE } from "@/components/social/feed-tabs";
 import type { FeedPage, HomePanel } from "@/components/social/types";
+import { MoreMessages } from "@/i18n/provider";
+import { messagesFor } from "@/i18n/server";
+import { type Translate, translate } from "@/i18n/translate";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { type PageQuery, queryParams } from "@/lib/feed-query";
 import { getLegendsHunt } from "@/lib/legends-hunt";
@@ -97,6 +100,12 @@ export async function Timeline({
 	variant: "home" | "activity";
 }) {
 	const me = await getMe();
+	const [nav, texts] = await Promise.all([
+		messagesFor("nav"),
+		messagesFor("home"),
+	]);
+	const t: Translate = (text, values) =>
+		translate({ ...nav, ...texts }, text, values);
 	const [home, feed, panel, servers, advent, hunt, mapWeek, layouts] =
 		await Promise.all([
 			apiGetOrNull<HomeResponse>("/api/core/home"),
@@ -136,86 +145,95 @@ export async function Timeline({
 				</a>
 			}
 			className="px-4 pb-3"
-			title="Home"
+			title={t("Home")}
 		/>
 	);
 
 	return (
-		<HomeWidgetsProvider initial={layouts?.home ?? null} signedIn={Boolean(me)}>
-			<FeedTitle
-				first={variant === "home" ? HOME_TITLE : `Home · ${TITLE_SUFFIX}`}
-			/>
-			<div className="flex md:px-2" data-quiet-narrow="">
-				<div className="relative min-w-0 flex-1">
-					{variant === "home" ? (
-						// The string starts after the title, so no bulb hangs on "Home",
-						// and hangs from the top of the window, above the page gap.
-						<SeasonalSeparator
-							className="left-48 hidden lg:block"
-							drift={false}
-							edge="top"
-							pageTop
-						/>
-					) : null}
-					{heading}
-					{/* Hidden from xl, where the column itself shows. The quiet look has
+		<MoreMessages messages={texts}>
+			<HomeWidgetsProvider
+				initial={layouts?.home ?? null}
+				signedIn={Boolean(me)}
+			>
+				<FeedTitle
+					first={variant === "home" ? HOME_TITLE : `Home · ${TITLE_SUFFIX}`}
+				/>
+				<div className="flex md:px-2" data-quiet-narrow="">
+					<div className="relative min-w-0 flex-1">
+						{variant === "home" ? (
+							// The string starts after the title, so no bulb hangs on "Home",
+							// and hangs from the top of the window, above the page gap.
+							<SeasonalSeparator
+								className="left-48 hidden lg:block"
+								drift={false}
+								edge="top"
+								pageTop
+							/>
+						) : null}
+						{heading}
+						{/* Hidden from xl, where the column itself shows. The quiet look has
 				    no right column, so there the button stays on every width. */}
-					<HomePanelDrawer className="xl:hidden">{rail(true)}</HomePanelDrawer>
-					{home?.viewer?.needsSetup ? (
-						<Link
-							className="group mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-brand/10 px-4 py-3 outline-none transition-colors hover:bg-brand/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-							href={"/setup" as Route}
-						>
-							<span>
-								<span className="block font-bold text-[15px]">
-									Welcome to the new site
+						<HomePanelDrawer className="xl:hidden">
+							{rail(true)}
+						</HomePanelDrawer>
+						{home?.viewer?.needsSetup ? (
+							<Link
+								className="group mx-4 mb-2 flex items-center justify-between gap-3 rounded-2xl bg-brand/10 px-4 py-3 outline-none transition-colors hover:bg-brand/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+								href={"/setup" as Route}
+							>
+								<span>
+									<span className="block font-bold text-[15px]">
+										{t("Welcome to the new site")}
+									</span>
+									<span className="block text-muted-foreground text-sm">
+										{t(
+											"Take a quick tour of what changed and set up your profile."
+										)}
+									</span>
 								</span>
-								<span className="block text-muted-foreground text-sm">
-									Take a quick tour of what changed and set up your profile.
+								<span className="inline-flex shrink-0 items-center gap-1 font-bold text-brand-text text-sm">
+									{t("Get started")}
+									<ArrowRightIcon
+										aria-hidden="true"
+										className="size-4 transition-transform group-hover:translate-x-0.5"
+									/>
 								</span>
-							</span>
-							<span className="inline-flex shrink-0 items-center gap-1 font-bold text-brand-text text-sm">
-								Get started
-								<ArrowRightIcon
-									aria-hidden="true"
-									className="size-4 transition-transform group-hover:translate-x-0.5"
-								/>
-							</span>
-						</Link>
-					) : null}
-					{variant === "home" ? (
-						<BirthdayBand
-							birthdays={home?.birthdays}
-							viewer={
-								me && home?.viewer
-									? {
-											birthday: home.viewer.birthday,
-											name: me.profile?.name || me.user.name,
-											steamId: me.user.steamId,
-										}
-									: null
-							}
+							</Link>
+						) : null}
+						{variant === "home" ? (
+							<BirthdayBand
+								birthdays={home?.birthdays}
+								viewer={
+									me && home?.viewer
+										? {
+												birthday: home.viewer.birthday,
+												name: me.profile?.name || me.user.name,
+												steamId: me.user.steamId,
+											}
+										: null
+								}
+							/>
+						) : null}
+						<Feed
+							composer={HomeComposer}
+							initial={feed.initial}
+							initialFilter={feed.filter}
+							initialScope={TAB_SCOPE[tab]}
+							savedFilter={feed.saved}
+							showComposer
+							showScope
 						/>
-					) : null}
-					<Feed
-						composer={HomeComposer}
-						initial={feed.initial}
-						initialFilter={feed.filter}
-						initialScope={TAB_SCOPE[tab]}
-						savedFilter={feed.saved}
-						showComposer
-						showScope
-					/>
-				</div>
-				<aside
-					className="hidden w-[380px] shrink-0 xl:block"
-					data-side-panel=""
-				>
-					<div className="sticky top-(--page-top) max-h-[calc(100svh-var(--page-top))] overflow-y-auto overscroll-contain pr-1.5 pl-5 [scrollbar-gutter:stable]">
-						{rail(false)}
 					</div>
-				</aside>
-			</div>
-		</HomeWidgetsProvider>
+					<aside
+						className="hidden w-[380px] shrink-0 xl:block"
+						data-side-panel=""
+					>
+						<div className="sticky top-(--page-top) max-h-[calc(100svh-var(--page-top))] overflow-y-auto overscroll-contain pr-1.5 pl-5 [scrollbar-gutter:stable]">
+							{rail(false)}
+						</div>
+					</aside>
+				</div>
+			</HomeWidgetsProvider>
+		</MoreMessages>
 	);
 }

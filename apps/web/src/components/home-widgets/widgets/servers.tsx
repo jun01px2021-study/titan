@@ -19,6 +19,7 @@ import {
 	liveTotals,
 	noLiveText,
 } from "@/components/social/live-servers";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { mapSrc } from "@/lib/art-src";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
@@ -58,6 +59,7 @@ export function busiestByRegion(
 }
 
 function ServerLine({ server }: { server: ServerView }) {
+	const t = useT();
 	const players = server.state?.players ?? 0;
 	const slots = server.state?.slots ?? 0;
 	const name = server.state?.hostname || server.address;
@@ -81,17 +83,17 @@ function ServerLine({ server }: { server: ServerView }) {
 						>
 							{players}/{slots}
 						</b>{" "}
-						· {server.state?.mapName || server.state?.map || "Loading map"}
+						· {server.state?.mapName || server.state?.map || t("Loading map")}
 					</span>
 				</span>
 			</span>
 			<WidgetButton
 				external
 				href={server.connectUrl}
-				label={`Join ${name}`}
+				label={t("Join {name}", { name })}
 				onClick={announceJoin}
 			>
-				Join
+				{t("Join")}
 			</WidgetButton>
 		</li>
 	);
@@ -105,6 +107,7 @@ function ServerLine({ server }: { server: ServerView }) {
  * (the `servers` switch, OpenSection).
  */
 export function ServersWidget() {
+	const t = useT();
 	const seed = useWidgetSeed();
 	const { data = null, isError } = useQuery({
 		initialData: seed.servers ?? undefined,
@@ -126,15 +129,15 @@ export function ServersWidget() {
 			</ul>
 		);
 	} else if (data || isError) {
-		body = <WidgetEmpty icon={ServerIcon}>{noLiveText(data)}</WidgetEmpty>;
+		body = <WidgetEmpty icon={ServerIcon}>{t(noLiveText(data))}</WidgetEmpty>;
 	} else {
 		body = <WidgetLoading rows={3} />;
 	}
 	return (
 		<OpenSection href="/servers">
 			<WidgetCard
-				action={<WidgetLink href="/servers">All servers</WidgetLink>}
-				title={HOME_WIDGET_TITLES.servers}
+				action={<WidgetLink href="/servers">{t("All servers")}</WidgetLink>}
+				title={t(HOME_WIDGET_TITLES.servers)}
 			>
 				{data ? (
 					<p className="mb-2 flex items-center gap-2 text-sm">

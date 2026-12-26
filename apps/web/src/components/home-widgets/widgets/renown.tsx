@@ -13,6 +13,7 @@ import {
 	GLOBAL_KEYS,
 	useSiteAlerts,
 } from "@/components/admin/site-announcements";
+import { useT } from "@/i18n/provider";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 
 import { cssUrl, WidgetCard } from "../widget-card";
@@ -27,6 +28,7 @@ import { cssUrl, WidgetCard } from "../widget-card";
  * widget draws nothing, so the rail never shows Renown twice.
  */
 export function RenownWidget() {
+	const t = useT();
 	const announced = useSiteAlerts(GLOBAL_KEYS).some(
 		(item) => item.kind === "renown"
 	);
@@ -35,8 +37,8 @@ export function RenownWidget() {
 	}
 	const href = renownPromoHref();
 	return (
-		<WidgetCard title={HOME_WIDGET_TITLES.renown}>
-			<section aria-label="Sister community: Renown" data-promo="renown">
+		<WidgetCard title={t(HOME_WIDGET_TITLES.renown)}>
+			<section aria-label={t("Sister community: Renown")} data-promo="renown">
 				<div
 					aria-hidden="true"
 					className="relative h-28 overflow-hidden rounded-xl bg-center bg-cover bg-foreground/[0.06]"
@@ -44,14 +46,14 @@ export function RenownWidget() {
 				>
 					<span className="absolute bottom-2 left-2 flex items-center gap-1.5 rounded-full bg-black/70 px-2 py-1 font-bold text-[10px] text-white uppercase tracking-[0.14em]">
 						<HandshakeIcon className="size-3 shrink-0" />
-						{RENOWN_PROMO_COPY.eyebrow}
+						{t(RENOWN_PROMO_COPY.eyebrow)}
 					</span>
 				</div>
 				<p className="mt-3 font-semibold text-sm leading-snug">
-					{RENOWN_PROMO_COPY.title}
+					{t(RENOWN_PROMO_COPY.title)}
 				</p>
 				<p className="mt-1 text-muted-foreground text-sm leading-snug">
-					{RENOWN_PROMO_COPY.body}
+					{t(RENOWN_PROMO_COPY.body)}
 				</p>
 				<ul className="mt-3 grid grid-cols-2 gap-2">
 					{RENOWN_PLAYLISTS.map((list) => (
@@ -73,9 +75,9 @@ export function RenownWidget() {
 					nativeButton={false}
 					render={<a href={href} rel="noopener" target="_blank" />}
 				>
-					{RENOWN_PROMO_COPY.cta}
+					{t(RENOWN_PROMO_COPY.cta)}
 					<ArrowUpRightIcon aria-hidden="true" data-icon="inline-end" />
-					<span className="sr-only"> (opens in a new tab)</span>
+					<span className="sr-only"> {t("(opens in a new tab)")}</span>
 				</Button>
 			</section>
 		</WidgetCard>

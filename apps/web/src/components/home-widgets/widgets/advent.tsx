@@ -37,6 +37,8 @@ import { adventReward } from "@/components/xmas/gift-3d/reward-kind";
 import type { GiftPhase } from "@/components/xmas/gift-3d/timeline";
 import { adventWrap } from "@/components/xmas/gift-3d/wraps";
 import { Countdown } from "@/components/xmas/shared/countdown";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 
 import {
@@ -48,17 +50,21 @@ import {
 import { useWidgetSeed } from "../widget-seed";
 
 /** The words under "Door 20" in today's row, and its state pill. */
-function todayParts(door: AdventDoor, viewer: AdventViewer) {
+function todayParts(t: Translate, door: AdventDoor, viewer: AdventViewer) {
 	if (door.state === "opened") {
 		return {
-			line: door.reward?.length ? rewardListText(door.reward) : "Opened today.",
-			status: <WidgetStatus tone="soon">Opened</WidgetStatus>,
+			line: door.reward?.length
+				? rewardListText(door.reward)
+				: t("Opened today."),
+			status: <WidgetStatus tone="soon">{t("Opened")}</WidgetStatus>,
 		};
 	}
 	if (door.state === "ready") {
 		return {
-			line: `Your ${PLAY_MINUTES} minutes are in. Open it on the calendar.`,
-			status: <WidgetStatus tone="ready">Ready</WidgetStatus>,
+			line: t("Your {count} minutes are in. Open it on the calendar.", {
+				count: PLAY_MINUTES,
+			}),
+			status: <WidgetStatus tone="ready">{t("Ready")}</WidgetStatus>,
 		};
 	}
 	const played = Math.min(
@@ -66,8 +72,11 @@ function todayParts(door: AdventDoor, viewer: AdventViewer) {
 		adventMinutes(viewer.playedTodaySeconds)
 	);
 	return {
-		line: `${played} of ${PLAY_MINUTES} minutes played today`,
-		status: <WidgetStatus tone="soon">Today</WidgetStatus>,
+		line: t("{played} of {count} minutes played today", {
+			count: PLAY_MINUTES,
+			played,
+		}),
+		status: <WidgetStatus tone="soon">{t("Today")}</WidgetStatus>,
 	};
 }
 
@@ -121,7 +130,8 @@ function TodayRow({
 	door: AdventDoor;
 	viewer: AdventViewer;
 }) {
-	const { line, status } = todayParts(door, viewer);
+	const t = useT();
+	const { line, status } = todayParts(t, door, viewer);
 	const played = Math.min(
 		PLAY_MINUTES,
 		adventMinutes(viewer.playedTodaySeconds)
@@ -131,14 +141,14 @@ function TodayRow({
 			<TodayPresent door={door} />
 			<div className="min-w-0 flex-1">
 				<p className="flex items-center gap-1.5 font-semibold text-sm">
-					Door {door.day} {status}
+					{t("Door {day}", { day: door.day })} {status}
 				</p>
 				<p className="truncate text-muted-foreground text-xs">
 					<CurrencyText>{line}</CurrencyText>
 				</p>
 				{door.state === "today" ? (
 					<div
-						aria-label="Play time today"
+						aria-label={t("Play time today")}
 						aria-valuemax={PLAY_MINUTES}
 						aria-valuemin={0}
 						aria-valuenow={played}
@@ -155,9 +165,9 @@ function TodayRow({
 			{door.state === "ready" ? (
 				<WidgetButton
 					href={adventDoorHref(door.day)}
-					label={`Open door ${door.day}`}
+					label={t("Open door {day}", { day: door.day })}
 				>
-					Open
+					{t("Open")}
 				</WidgetButton>
 			) : null}
 		</div>
@@ -196,17 +206,20 @@ function NextReward({
 	todayDoor: AdventDoor | undefined;
 	viewer: AdventViewer;
 }) {
+	const t = useT();
 	if (todayDoor && todayDoor.state !== "opened") {
 		const left =
 			PLAY_MINUTES -
 			Math.min(PLAY_MINUTES, adventMinutes(viewer.playedTodaySeconds));
 		return (
 			<>
-				<dd className="font-semibold text-sm">Door {todayDoor.day}</dd>
+				<dd className="font-semibold text-sm">
+					{t("Door {day}", { day: todayDoor.day })}
+				</dd>
 				<dd className="text-muted-foreground text-xs">
 					{todayDoor.state === "ready"
-						? "Ready now"
-						: `${left} minutes of play to go`}
+						? t("Ready now")
+						: t("{count} minutes of play to go", { count: left })}
 				</dd>
 			</>
 		);
@@ -215,16 +228,18 @@ function NextReward({
 	if (next === null || !calendar.nextDoorAt) {
 		return (
 			<>
-				<dd className="font-semibold text-sm">All doors are out</dd>
+				<dd className="font-semibold text-sm">{t("All doors are out")}</dd>
 				<dd className="text-muted-foreground text-xs">
-					That was the last one.
+					{t("That was the last one.")}
 				</dd>
 			</>
 		);
 	}
 	return (
 		<>
-			<dd className="font-semibold text-sm">Door {next}</dd>
+			<dd className="font-semibold text-sm">
+				{t("Door {day}", { day: next })}
+			</dd>
 			<dd className="text-muted-foreground text-xs tabular-nums">
 				opens in <Countdown onDone={onDue} to={calendar.nextDoorAt} />
 			</dd>
@@ -242,14 +257,15 @@ function ViewerPart({
 	onDue: () => void;
 	viewer: AdventViewer;
 }) {
+	const t = useT();
 	const todayDoor = calendar.doors.find((d) => d.day === calendar.today);
 	const streak = currentStreak(calendar.doors, calendar.today);
 	const todayOpen = todayDoor?.state === "opened";
-	let keep = "Open today's door to start one.";
+	let keep = t("Open today's door to start one.");
 	if (todayOpen) {
-		keep = "Today's door included.";
+		keep = t("Today's door included.");
 	} else if (streak > 0) {
-		keep = "Open today's door to keep it.";
+		keep = t("Open today's door to keep it.");
 	}
 	const dig = calendar.doors.find((d) => d.snowReady);
 	const late = calendar.doors.find((d) => d.state === "late");
@@ -261,14 +277,14 @@ function ViewerPart({
 			<dl className="grid grid-cols-2 gap-2">
 				<Stat
 					icon={<FlameIcon aria-hidden="true" className="size-3" />}
-					label="Streak"
+					label={t("Streak")}
 				>
 					<dd className="font-semibold text-sm">{streakText(streak)}</dd>
 					<dd className="text-muted-foreground text-xs">{keep}</dd>
 				</Stat>
 				<Stat
 					icon={<GiftIcon aria-hidden="true" className="size-3" />}
-					label="Next reward"
+					label={t("Next reward")}
 				>
 					<NextReward
 						calendar={calendar}
@@ -284,7 +300,7 @@ function ViewerPart({
 						className="font-semibold text-brand-text hover:underline"
 						href={adventDoorHref(dig.day)}
 					>
-						Door {dig.day} is ready to dig out of the snow.
+						{t("Door {day} is ready to dig out of the snow.", { day: dig.day })}
 					</Link>
 				</p>
 			) : null}
@@ -314,6 +330,7 @@ function ViewerPart({
  * and nothing for a banned account.
  */
 export function AdventWidget() {
+	const t = useT();
 	const { advent } = useWidgetSeed();
 	const query = useQuery({
 		initialData: advent ?? undefined,
@@ -332,8 +349,8 @@ export function AdventWidget() {
 	};
 	return (
 		<WidgetCard
-			action={<WidgetLink href="/advent">Open calendar</WidgetLink>}
-			title={HOME_WIDGET_TITLES.advent}
+			action={<WidgetLink href="/advent">{t("Open calendar")}</WidgetLink>}
+			title={t(HOME_WIDGET_TITLES.advent)}
 		>
 			<div className="space-y-3">
 				{viewer ? (

@@ -16,6 +16,8 @@ import {
 import { durationLabel } from "@/components/supply/format";
 import { useMe } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { EVENTS_LIVE_KEY, eventsRangeKey } from "@/lib/live/query-keys";
@@ -33,14 +35,14 @@ import {
 } from "../widget-card";
 
 /** "Ends in 1 h 20 min" for a running event (all day: until 23:59). */
-export function endsInLabel(e: EventItem, nowMs: number): string {
+export function endsInLabel(t: Translate, e: EventItem, nowMs: number): string {
 	let end = e.endAt ? Date.parse(e.endAt) : null;
 	if (e.allDay) {
 		end = Date.parse(e.startAt) + 86_400_000 - 60_000;
 	}
 	return end !== null && end > nowMs
-		? `Ends in ${durationLabel(end - nowMs)}`
-		: "Live now";
+		? t("Ends in {time}", { time: durationLabel(end - nowMs) })
+		: t("Live now");
 }
 
 /** The next 3 events of the week that have not started yet, soonest first. */
@@ -58,17 +60,20 @@ export function nextEvents(week: EventItem[], nowMs: number): EventItem[] {
  * on), off clears it. Both cached lists change at once, then are read again.
  */
 function RemindToggle({ event }: { event: EventItem }) {
+	const t = useT();
 	const on = event.myRsvp === "yes" || event.myRsvp === "maybe";
 	const remind = useEventAnswer(event.id);
 	const Icon = on ? BellRingIcon : BellIcon;
 	return (
 		<button
-			aria-label={`Remind me about ${event.title}`}
+			aria-label={t("Remind me about {title}", { title: event.title })}
 			aria-pressed={on}
 			className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 aria-pressed:text-brand-text"
 			disabled={remind.isPending}
 			onClick={() => remind.mutate(on ? null : "maybe")}
-			title={on ? "Notification 30 minutes before it starts" : "Remind me"}
+			title={
+				on ? t("Notification 30 minutes before it starts") : t("Remind me")
+			}
 			type="button"
 		>
 			<Icon aria-hidden="true" className="size-4" />
@@ -87,10 +92,10 @@ export const eventThumb = (e: Pick<EventItem, "banner">) =>
 	e.banner.trim() || DEFAULT_EVENT_BANNER;
 
 /** "Starts in 3 h 10 min" inside a day, else the date and time. */
-function startLine(e: EventItem, nowMs: number): ReactNode {
+function startLine(t: Translate, e: EventItem, nowMs: number): ReactNode {
 	const left = Date.parse(e.startAt) - nowMs;
 	if (!e.allDay && left > 0 && left < 86_400_000) {
-		return `Starts in ${durationLabel(left)}`;
+		return t("Starts in {time}", { time: durationLabel(left) });
 	}
 	return (
 		<time dateTime={e.startAt}>
@@ -110,6 +115,7 @@ function EventRow(props: {
 	live: boolean;
 	meta: ReactNode;
 }) {
+	const t = useT();
 	return (
 		<li className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-background/70">
 			<Link
@@ -127,7 +133,7 @@ function EventRow(props: {
 					</span>
 					<span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
 						{props.live ? (
-							<WidgetStatus tone="live">Live</WidgetStatus>
+							<WidgetStatus tone="live">{t("Live")}</WidgetStatus>
 						) : (
 							<CalendarClockIcon
 								aria-hidden="true"
@@ -150,6 +156,7 @@ function EventRow(props: {
  * `soon` only covers the next hour), so the page and widget share one cache.
  */
 export function EventsWidget() {
+	const t = useT();
 	const signedIn = Boolean(useMe().data);
 	const now = useNow(1000);
 	const from = useMemo(() => startOfDay(new Date()), []);
@@ -172,8 +179,8 @@ export function EventsWidget() {
 	const next = nextEvents(weekQuery.data?.items ?? [], now);
 	const card = (body: ReactNode) => (
 		<WidgetCard
-			action={<WidgetLink href="/events">All events</WidgetLink>}
-			title={HOME_WIDGET_TITLES.events}
+			action={<WidgetLink href="/events">{t("All events")}</WidgetLink>}
+			title={t(HOME_WIDGET_TITLES.events)}
 		>
 			{body}
 		</WidgetCard>
@@ -184,7 +191,7 @@ export function EventsWidget() {
 	if (live.length + next.length === 0) {
 		return card(
 			<WidgetEmpty icon={CalendarClockIcon}>
-				No events are running or scheduled.
+				{t("No events are running or scheduled.")}
 			</WidgetEmpty>
 		);
 	}
@@ -196,15 +203,15 @@ export function EventsWidget() {
 					end={
 						e.serverIp ? (
 							<WidgetButton external href={steamConnectUrl(e.serverIp)}>
-								Join
+								{t("Join")}
 							</WidgetButton>
 						) : (
-							<WidgetButton href={`/events/${e.id}`}>Watch</WidgetButton>
+							<WidgetButton href={`/events/${e.id}`}>{t("Watch")}</WidgetButton>
 						)
 					}
 					key={e.id}
 					live
-					meta={endsInLabel(e, now)}
+					meta={endsInLabel(t, e, now)}
 				/>
 			))}
 			{next.map((e) => (
@@ -213,7 +220,7 @@ export function EventsWidget() {
 					end={signedIn && e.canRegister ? <RemindToggle event={e} /> : null}
 					key={e.id}
 					live={false}
-					meta={startLine(e, now)}
+					meta={startLine(t, e, now)}
 				/>
 			))}
 		</ul>

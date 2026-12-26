@@ -6,6 +6,8 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { useT } from "@/i18n/provider";
+
 import { useWidgetRoomy } from "../widget-roomy";
 import type { QuickTodo } from "./quick-model";
 import type { OnePress } from "./use-one-press";
@@ -18,10 +20,12 @@ export interface TodoActionProps {
 
 /** The size, word and spoken name of a row's button. */
 export function useTodoButton({ kind }: QuickTodo, label: string) {
+	const t = useT();
 	const roomy = useWidgetRoomy();
+	const word = t(label);
 	return {
-		"aria-label": `${label}: ${NEWS_TODO[kind].text}`,
-		children: label,
+		"aria-label": `${word}: ${t(NEWS_TODO[kind].text)}`,
+		children: word,
 		className: cn("min-w-16 shrink-0", roomy && "h-11 px-4 text-sm"),
 		size: "sm",
 	} as const;

@@ -5,20 +5,22 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { legendPicture } from "@/components/legends/legend-picture";
 import type { StageState } from "@/components/legends/legends-stage";
+import { useT } from "@/i18n/provider";
 
 import { WidgetStatus } from "../widget-card";
 
 /** "Target · Last stand" or "Up next", on a dark pill over the art. */
 function LegendChip({ legend, state }: { legend: Legend; state: StageState }) {
+	const t = useT();
 	const awake = state === "target";
 	const phase = awake ? legend.fight?.phaseLabel : null;
 	return (
 		<span className="inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2 py-1 text-white">
 			{awake ? (
-				<WidgetStatus tone="live">Target</WidgetStatus>
+				<WidgetStatus tone="live">{t("Target")}</WidgetStatus>
 			) : (
 				<span className="inline-flex h-4 items-center rounded-full bg-white/15 px-1.5 font-semibold text-[10px] uppercase leading-none tracking-wider">
-					Up next
+					{t("Up next")}
 				</span>
 			)}
 			{phase ? (

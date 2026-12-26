@@ -8,6 +8,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
 import { useSupplyPage } from "@/components/supply/hooks";
 import { TimeLeft } from "@/components/supply/time-left";
+import { useT } from "@/i18n/provider";
 import { formatNumber } from "@/lib/format";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 
@@ -83,15 +84,16 @@ function DealText({
 	serverNow: string;
 	onExpire: () => void;
 }) {
+	const t = useT();
 	return (
 		<span className="min-w-0 flex-1">
 			<span className="flex items-center gap-1.5">
 				{offer.exclusive ? (
 					<span
 						className="shrink-0 rounded-full bg-brand px-1.5 py-px font-semibold text-[10px] text-brand-foreground uppercase"
-						title="Only sold here"
+						title={t("Only sold here")}
 					>
-						Rare
+						{t("Rare")}
 					</span>
 				) : null}
 				<span className="truncate font-semibold text-sm">{offer.title}</span>
@@ -108,7 +110,7 @@ function DealText({
 				) : null}
 				<CurrencyAmount amount={offer.price} currency={offer.currency} />
 				{offer.stock
-					? ` · ${formatNumber(offer.stock.remaining)} of ${formatNumber(offer.stock.total)} left`
+					? ` · ${t("{count} of {total} left", { count: formatNumber(offer.stock.remaining), total: formatNumber(offer.stock.total) })}`
 					: null}
 				{offer.endsAt ? (
 					<>
@@ -133,6 +135,7 @@ function DealText({
  * Countdowns run on the server's clock (`now`) and refetch when one ends.
  */
 export function SupplyWidget() {
+	const t = useT();
 	const { data: page, isError, refetch } = useSupplyPage();
 	// Typed as always there (the hook's `initialData` overload), but nothing
 	// is there until the first read answers.
@@ -142,7 +145,9 @@ export function SupplyWidget() {
 	if (!(data || isError)) {
 		body = <WidgetLoading rows={3} />;
 	} else if (!data || deals.length === 0) {
-		body = <WidgetEmpty>No deals in the Supply Store right now.</WidgetEmpty>;
+		body = (
+			<WidgetEmpty>{t("No deals in the Supply Store right now.")}</WidgetEmpty>
+		);
 	} else {
 		body = (
 			<ul>
@@ -159,8 +164,8 @@ export function SupplyWidget() {
 	}
 	return (
 		<WidgetCard
-			action={<WidgetLink href="/supply">Store</WidgetLink>}
-			title={HOME_WIDGET_TITLES.supply}
+			action={<WidgetLink href="/supply">{t("Store")}</WidgetLink>}
+			title={t(HOME_WIDGET_TITLES.supply)}
 		>
 			{body}
 		</WidgetCard>

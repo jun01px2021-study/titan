@@ -15,6 +15,7 @@ import { ItemTile } from "@/components/items/item-tile";
 import { ITEMS_KEY } from "@/components/items/query-keys";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { qualityTextColor } from "@/lib/name-color";
@@ -104,9 +105,10 @@ function ScopeSwitch({
 	onChange: (scope: Scope) => void;
 	scope: Scope;
 }) {
+	const t = useT();
 	const options: { label: string; value: Scope }[] = [
-		{ label: "Everyone", value: "everyone" },
-		{ label: "Mine", value: "mine" },
+		{ label: t("Everyone"), value: "everyone" },
+		{ label: t("Mine"), value: "mine" },
 	];
 	return (
 		<div className="mb-2 inline-flex rounded-full bg-foreground/[0.06] p-0.5">
@@ -137,6 +139,7 @@ function ScopeSwitch({
  * shows only your own, with your weekly drops above them. Every row opens /drops.
  */
 export function DropsWidget() {
+	const t = useT();
 	const { data: me } = useMe();
 	const steamId = me?.user.steamId ?? null;
 	const [scope, setScope] = useState<Scope>("everyone");
@@ -150,7 +153,7 @@ export function DropsWidget() {
 	} else if (isError || rows.length === 0) {
 		body = (
 			<WidgetEmpty>
-				{mine ? "You have no drops yet." : "No drops yet."}
+				{mine ? t("You have no drops yet.") : t("No drops yet.")}
 			</WidgetEmpty>
 		);
 	} else {
@@ -165,8 +168,8 @@ export function DropsWidget() {
 
 	return (
 		<WidgetCard
-			action={<WidgetLink href="/drops">All drops</WidgetLink>}
-			title={HOME_WIDGET_TITLES.drops}
+			action={<WidgetLink href="/drops">{t("All drops")}</WidgetLink>}
+			title={t(HOME_WIDGET_TITLES.drops)}
 		>
 			{steamId ? (
 				<ScopeSwitch onChange={setScope} scope={mine ? "mine" : "everyone"} />

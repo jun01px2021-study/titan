@@ -14,6 +14,7 @@ import { GuildBanner } from "@/components/guilds-hq/banner/guild-banner";
 import { guildVars, TagPlate } from "@/components/guilds-hq/parts";
 import { useMe } from "@/hooks/use-me";
 import { useMyGuild } from "@/hooks/use-my-guild";
+import { useT } from "@/i18n/provider";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 
 import {
@@ -40,6 +41,7 @@ const LINK = "font-semibold text-brand-text hover:underline";
  * season place and season XP (#1207's season fields of the guild).
  */
 function GuildHead({ guild, rank }: { guild: GuildSummary; rank: Rank }) {
+	const t = useT();
 	const playing = usePlayingNow(guild.tag);
 	return (
 		<Link
@@ -54,12 +56,18 @@ function GuildHead({ guild, rank }: { guild: GuildSummary; rank: Rank }) {
 					<TagPlate flag={guild} tag={guild.tag} />
 				</span>
 				<span className="block truncate text-muted-foreground text-xs">
-					{RANK_LABELS[rank]} · {guild.memberCount} of {guild.memberCap} members
-					{playing ? ` · ${playing} playing now` : null}
+					{t(RANK_LABELS[rank])} ·{" "}
+					{t("{count} of {max} members", {
+						count: guild.memberCount,
+						max: guild.memberCap,
+					})}
+					{playing
+						? ` · ${t("{count} playing now", { count: playing })}`
+						: null}
 				</span>
 				<span className="block truncate text-muted-foreground text-xs">
 					{guild.position && guild.season
-						? `#${guild.position} in Season ${guild.season} · `
+						? `${t("#{rank} in Season {season}", { rank: guild.position, season: guild.season })} · `
 						: null}
 					<Num suffix=" season XP" value={guild.seasonXp} />
 				</span>
@@ -70,6 +78,7 @@ function GuildHead({ guild, rank }: { guild: GuildSummary; rank: Rank }) {
 
 /** Not in a guild: find one, or found one. */
 function NoGuild({ invites }: { invites: number }) {
+	const t = useT();
 	return (
 		<>
 			<WidgetEmpty icon={UsersIcon}>
@@ -82,12 +91,12 @@ function NoGuild({ invites }: { invites: number }) {
 						.
 					</>
 				) : (
-					"You are not in a guild yet."
+					t("You are not in a guild yet.")
 				)}
 			</WidgetEmpty>
 			<div className="mt-3 flex flex-wrap items-center gap-3">
 				<Link className={LINK} href={"/guilds/discover" as Route}>
-					Find a guild
+					{t("Find a guild")}
 				</Link>
 				<CreateGuildDialog />
 			</div>
@@ -103,6 +112,7 @@ function NoGuild({ invites }: { invites: number }) {
  * every other link to /guilds.
  */
 export function GuildWidget() {
+	const t = useT();
 	const me = useMe();
 	const mine = useMyGuild();
 	const membership = mine.data?.membership ?? null;
@@ -120,7 +130,7 @@ export function GuildWidget() {
 			</WidgetEmpty>
 		);
 	} else if (mine.isError) {
-		body = <WidgetEmpty>Could not load your guild.</WidgetEmpty>;
+		body = <WidgetEmpty>{t("Could not load your guild.")}</WidgetEmpty>;
 	} else if (membership) {
 		const { guild } = membership;
 		body = (
@@ -130,7 +140,7 @@ export function GuildWidget() {
 				<Activity guild={guild} />
 				<div className="mt-3">
 					<WidgetLink href={`${guildHref(guild.tag)}/activity`}>
-						View all
+						{t("View all")}
 					</WidgetLink>
 				</div>
 			</>
@@ -144,10 +154,12 @@ export function GuildWidget() {
 			<WidgetCard
 				action={
 					membership ? (
-						<WidgetLink href={guildHref(membership.guild.tag)}>Open</WidgetLink>
+						<WidgetLink href={guildHref(membership.guild.tag)}>
+							{t("Open")}
+						</WidgetLink>
 					) : null
 				}
-				title={HOME_WIDGET_TITLES.guild}
+				title={t(HOME_WIDGET_TITLES.guild)}
 			>
 				{body}
 			</WidgetCard>

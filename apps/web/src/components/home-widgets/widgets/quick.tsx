@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/provider";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 
 import { WidgetCard } from "../widget-card";
@@ -14,8 +15,9 @@ import { QuickTodos } from "./quick-todo";
  * under a double click, and the second click would mark the words below it.
  */
 export function QuickWidget() {
+	const t = useT();
 	return (
-		<WidgetCard title={HOME_WIDGET_TITLES.quick}>
+		<WidgetCard title={t(HOME_WIDGET_TITLES.quick)}>
 			<div className="select-none space-y-4">
 				<QuickPet />
 				<QuickTodos />

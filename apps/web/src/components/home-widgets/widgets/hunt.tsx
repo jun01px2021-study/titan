@@ -17,6 +17,7 @@ import {
 } from "@/components/legends/legends-hunt-gate";
 import { LegendsRotation } from "@/components/legends/legends-rotation";
 import { stageLegend } from "@/components/legends/legends-stage";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { livePoll } from "@/lib/query-policy";
@@ -49,6 +50,7 @@ const START = zonedFormat(undefined, {
  * that closes it while the hunt is off), starting from the page's copy.
  */
 export function HuntWidget() {
+	const t = useT();
 	const seed = useWidgetSeed();
 	const { data } = useQuery({
 		initialData: seed.hunt ?? undefined,
@@ -81,10 +83,10 @@ export function HuntWidget() {
 		<WidgetCard
 			action={
 				<span className="shrink-0 text-muted-foreground text-xs">
-					{beaten} of {LEGEND_COUNT} beaten
+					{t("{beaten} of {count} beaten", { beaten, count: LEGEND_COUNT })}
 				</span>
 			}
-			title={HOME_WIDGET_TITLES.hunt}
+			title={t(HOME_WIDGET_TITLES.hunt)}
 		>
 			{stage ? (
 				<LegendsHuntStage pick={stage} />
@@ -96,7 +98,7 @@ export function HuntWidget() {
 					{legend.name}
 				</p>
 				<span className="shrink-0 text-muted-foreground text-xs">
-					Legend {legend.numeral}
+					{t("Legend {number}", { number: legend.numeral })}
 				</span>
 			</div>
 			{awake ? (
@@ -121,7 +123,7 @@ export function HuntWidget() {
 				className="mt-3 flex h-9 w-full items-center justify-center rounded-full bg-brand font-semibold text-brand-foreground text-sm outline-none transition-colors hover:bg-brand/90 focus-visible:ring-2 focus-visible:ring-ring"
 				href={`/${UPDATE_SLUG}#legends` as Route}
 			>
-				{awake ? "Fight now" : "See the hunt"}
+				{awake ? t("Fight now") : t("See the hunt")}
 			</Link>
 		</WidgetCard>
 	);

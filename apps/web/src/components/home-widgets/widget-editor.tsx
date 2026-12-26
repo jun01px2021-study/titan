@@ -12,6 +12,7 @@ import {
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { useRowDrag } from "@/hooks/use-row-drag";
+import { useT } from "@/i18n/provider";
 import {
 	HOME_WIDGET_TITLES,
 	isDefaultWidgets,
@@ -25,6 +26,7 @@ const HELP = "Drag to reorder. Use the eye to show or hide a widget.";
 
 /** The panel's Customise button; signed out there is nothing to save to. */
 export function EditWidgetsButton({ className }: { className?: string }) {
+	const t = useT();
 	const { editing, setEditing, signedIn } = useHomeWidgets();
 	if (!signedIn || editing) {
 		return null;
@@ -37,7 +39,7 @@ export function EditWidgetsButton({ className }: { className?: string }) {
 				type="button"
 			>
 				<SlidersHorizontalIcon aria-hidden="true" className="size-3.5" />
-				Customise widgets
+				{t("Customise widgets")}
 			</button>
 		</div>
 	);
@@ -49,6 +51,7 @@ export function EditWidgetsButton({ className }: { className?: string }) {
  * saved at once; Done or Esc closes the list.
  */
 export function WidgetEditor({ roomy = false }: { roomy?: boolean }) {
+	const t = useT();
 	const { all, edit, hidden, layout, setEditing } = useHomeWidgets();
 	const list = useRef<HTMLUListElement>(null);
 	const box = useRef<HTMLElement>(null);
@@ -60,7 +63,13 @@ export function WidgetEditor({ roomy = false }: { roomy?: boolean }) {
 			return;
 		}
 		edit((before, now) => moveWidget(before, widget, to, now));
-		setSaid(`${HOME_WIDGET_TITLES[widget]}, ${to + 1} of ${all.length}`);
+		setSaid(
+			t("{title}, {number} of {count}", {
+				count: all.length,
+				number: to + 1,
+				title: t(HOME_WIDGET_TITLES[widget]),
+			})
+		);
 	};
 	const { drag, start } = useRowDrag(list, all, move);
 
@@ -92,15 +101,15 @@ export function WidgetEditor({ roomy = false }: { roomy?: boolean }) {
 				className="font-display font-extrabold text-[22px] uppercase leading-none"
 				id="customise-widgets"
 			>
-				Customise widgets
+				{t("Customise widgets")}
 			</h2>
 			<p className="mt-2 mb-3 text-muted-foreground text-xs leading-snug">
-				{HELP}
+				{t(HELP)}
 			</p>
 			<ul className="relative" ref={list}>
 				{all.map((id, index) => {
 					const off = hidden.includes(id);
-					const title = HOME_WIDGET_TITLES[id];
+					const title = t(HOME_WIDGET_TITLES[id]);
 					const rowDrag = drag?.id === id ? drag : null;
 					const onKeyDown = (event: KeyboardEvent) => {
 						if (event.key === "ArrowUp" || event.key === "ArrowDown") {
@@ -126,7 +135,7 @@ export function WidgetEditor({ roomy = false }: { roomy?: boolean }) {
 							}
 						>
 							<button
-								aria-label={`Move ${title}`}
+								aria-label={t("Move {title}", { title })}
 								aria-roledescription="sortable"
 								className={cn(
 									"grid shrink-0 cursor-grab touch-none place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing group-hover/row:text-foreground",
@@ -148,7 +157,11 @@ export function WidgetEditor({ roomy = false }: { roomy?: boolean }) {
 								{title}
 							</span>
 							<button
-								aria-label={`${off ? "Show" : "Hide"} ${title}`}
+								aria-label={
+									off
+										? t("Show {title}", { title })
+										: t("Hide {title}", { title })
+								}
 								aria-pressed={!off}
 								className={cn(
 									"grid shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
@@ -156,7 +169,11 @@ export function WidgetEditor({ roomy = false }: { roomy?: boolean }) {
 								)}
 								onClick={() => {
 									edit((before, now) => toggleWidget(before, id, now));
-									setSaid(`${title} ${off ? "shown" : "hidden"}`);
+									setSaid(
+										off
+											? t("{title} shown", { title })
+											: t("{title} hidden", { title })
+									);
 								}}
 								type="button"
 							>
@@ -186,18 +203,18 @@ export function WidgetEditor({ roomy = false }: { roomy?: boolean }) {
 					disabled={isDefaultWidgets(layout)}
 					onClick={() => {
 						edit((_, now) => resetWidgets(now));
-						setSaid("Widgets reset to the default set");
+						setSaid(t("Widgets reset to the default set"));
 					}}
 					variant="secondary"
 				>
-					Reset to default
+					{t("Reset to default")}
 				</Button>
 				<Button
 					className="flex-1 rounded-full bg-brand font-semibold text-brand-foreground hover:bg-brand/90"
 					onClick={() => setEditing(false)}
 				>
 					<CheckIcon aria-hidden="true" data-icon="inline-start" />
-					Done
+					{t("Done")}
 				</Button>
 			</div>
 		</section>

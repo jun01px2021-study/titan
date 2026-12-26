@@ -18,6 +18,7 @@ import { serverName } from "@/components/servers/utils";
 import { profileHref } from "@/components/site/user-chip";
 import { followKeys } from "@/components/social/follow-queries";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { serverBrowserKey } from "@/lib/live/query-keys";
@@ -104,6 +105,7 @@ export function useFollowingIds(steamId: string | null) {
 }
 
 function FriendLine({ row }: { row: FriendPlaying }) {
+	const t = useT();
 	const { player, server } = row;
 	const href = profileHref(player.steamId);
 	const name = serverName(server);
@@ -139,10 +141,13 @@ function FriendLine({ row }: { row: FriendPlaying }) {
 			<WidgetButton
 				external
 				href={server.connectUrl}
-				label={`Join ${player.name} on ${name}`}
+				label={t("Join {player} on {server}", {
+					player: player.name,
+					server: name,
+				})}
 				onClick={announceJoin}
 			>
-				Join
+				{t("Join")}
 			</WidgetButton>
 		</li>
 	);
@@ -156,6 +161,7 @@ function FriendLine({ row }: { row: FriendPlaying }) {
  * the page read on the server).
  */
 export function FriendsWidget() {
+	const t = useT();
 	const me = useMe();
 	const steamId = me.data?.user.steamId ?? null;
 	const seed = useWidgetSeed();
@@ -188,7 +194,7 @@ export function FriendsWidget() {
 	} else if (following.isPending || !(browser.data || browser.isError)) {
 		body = <WidgetLoading rows={3} />;
 	} else if (following.isError || !browser.data) {
-		body = <WidgetEmpty>Could not load who is playing.</WidgetEmpty>;
+		body = <WidgetEmpty>{t("Could not load who is playing.")}</WidgetEmpty>;
 	} else {
 		const all = friendsPlaying(following.data ?? [], browser.data);
 		const rows = all.slice(0, FRIEND_ROWS);
@@ -201,10 +207,10 @@ export function FriendsWidget() {
 				</ul>
 			) : (
 				<WidgetEmpty>
-					None of the players you follow are on a server.
+					{t("None of the players you follow are on a server.")}
 				</WidgetEmpty>
 			);
 	}
 
-	return <WidgetCard title={HOME_WIDGET_TITLES.friends}>{body}</WidgetCard>;
+	return <WidgetCard title={t(HOME_WIDGET_TITLES.friends)}>{body}</WidgetCard>;
 }

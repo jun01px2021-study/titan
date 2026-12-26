@@ -16,6 +16,7 @@ import { useChestList } from "@/components/inventory/use-chest-list";
 import { useOwnPets } from "@/components/pets/pet-api";
 import { usePetsShown } from "@/components/pets/use-pets-shown";
 import { useFlags } from "@/hooks/use-flags";
+import { useT } from "@/i18n/provider";
 import { formatNumber } from "@/lib/format";
 
 const HatchDialog = dynamic(
@@ -60,6 +61,7 @@ const TileLoading = () => (
 );
 
 function EggsTile({ eggs }: { eggs: readonly PetEggStock[] }) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	const count = eggs.reduce((sum, { count: held }) => sum + held, 0);
 	const [egg] = eggs;
@@ -68,7 +70,7 @@ function EggsTile({ eggs }: { eggs: readonly PetEggStock[] }) {
 	}
 	const words = (
 		<TileWords count={count} icon={EggIcon}>
-			Hatch eggs
+			{t("Hatch eggs")}
 		</TileWords>
 	);
 	// Several kinds of eggs: the page where the player picks one.
@@ -97,23 +99,24 @@ function EggsTile({ eggs }: { eggs: readonly PetEggStock[] }) {
 
 /** Chests and eggs to open, with how many, and the loadout. */
 export function QuickShortcuts() {
+	const t = useT();
 	const { minor } = useFlags();
 	const petsShown = usePetsShown() && !minor;
 	const pets = useOwnPets(petsShown);
 	const { query: chests, total } = useChestList(!minor);
 	return (
-		<nav aria-label="Shortcuts" className="flex gap-2">
+		<nav aria-label={t("Shortcuts")} className="flex gap-2">
 			{chests.isLoading ? <TileLoading /> : null}
 			{!minor && total > 0 ? (
 				<Link className={TILE} href={CHESTS as Route}>
 					<TileWords count={total} icon={PackageOpenIcon}>
-						Open chests
+						{t("Open chests")}
 					</TileWords>
 				</Link>
 			) : null}
 			{petsShown && pets.data ? <EggsTile eggs={pets.data.eggs} /> : null}
 			<Link className={TILE} href="/loadout">
-				<TileWords icon={ShirtIcon}>Loadout</TileWords>
+				<TileWords icon={ShirtIcon}>{t("Loadout")}</TileWords>
 			</Link>
 		</nav>
 	);

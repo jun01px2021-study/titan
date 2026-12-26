@@ -28,6 +28,7 @@ import { useFeedPet, useOwnPets } from "@/components/pets/pet-api";
 import { PetPortrait } from "@/components/pets/pet-portrait";
 import { usePetsShown } from "@/components/pets/use-pets-shown";
 import { useFlags } from "@/hooks/use-flags";
+import { useT } from "@/i18n/provider";
 
 import { WidgetEmpty, WidgetLoading } from "../widget-card";
 import { useWidgetRoomy } from "../widget-roomy";
@@ -49,6 +50,7 @@ function FeedButtons({
 	held: readonly PetFoodStock[];
 	pet: OwnPet;
 }) {
+	const t = useT();
 	const roomy = useWidgetRoomy();
 	const feed = useFeedPet(pet.id);
 	const { busy, press } = useOnePress(INVENTORY_KEY);
@@ -66,14 +68,16 @@ function FeedButtons({
 				)}
 				onClick={() => eat(best)}
 			>
-				<span className="truncate">Feed {best.name}</span>
+				<span className="truncate">
+					{t("Feed {name}", { name: best.name })}
+				</span>
 			</Button>
 			{held.length > 1 ? (
 				<DropdownMenu>
 					<DropdownMenuTrigger
 						render={
 							<Button
-								aria-label="Pick another food"
+								aria-label={t("Pick another food")}
 								className={cn("rounded-l-none", height, roomy && "w-11")}
 								disabled={busy !== null}
 								size="icon"
@@ -85,6 +89,10 @@ function FeedButtons({
 					<DropdownMenuContent align="end" className="w-64">
 						{held.map((food) => {
 							const favourite = food.key === pet.favouriteFood;
+							const stock = {
+								count: food.count,
+								percent: petMealFill(food.fill, favourite),
+							};
 							return (
 								<DropdownMenuItem
 									className="gap-2.5"
@@ -101,9 +109,12 @@ function FeedButtons({
 									<span className="min-w-0 flex-1">
 										{food.name}
 										<span className="block text-muted-foreground text-xs">
-											You have {food.count}, fills{" "}
-											{petMealFill(food.fill, favourite)}%
-											{favourite ? ", its favourite" : ""}
+											{favourite
+												? t(
+														"You have {count}, fills {percent}%, its favourite",
+														stock
+													)
+												: t("You have {count}, fills {percent}%", stock)}
 										</span>
 									</span>
 								</DropdownMenuItem>
@@ -124,6 +135,7 @@ function WornPet({
 	foods: readonly PetFoodStock[];
 	pet: OwnPet;
 }) {
+	const t = useT();
 	const roomy = useWidgetRoomy();
 	const { best, held } = petMeals(pet, foods);
 	const name = pet.name || pet.speciesName;
@@ -132,7 +144,7 @@ function WornPet({
 		<div className="space-y-3">
 			<div className="flex items-center gap-3">
 				<Link
-					aria-label={`Open ${name}`}
+					aria-label={t("Open {name}", { name })}
 					className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-foreground/[0.06] outline-none hover:bg-foreground/[0.1] focus-visible:ring-2 focus-visible:ring-ring"
 					href={`/inventory/me?inspect=${pet.id}` as Route}
 				>
@@ -142,12 +154,18 @@ function WornPet({
 					<p className="flex items-baseline justify-between gap-2 text-sm">
 						<span className="truncate font-semibold">{name}</span>
 						<span className="shrink-0 text-muted-foreground text-xs">
-							Level {pet.level}
+							{t("Level {level}", { level: pet.level })}
 						</span>
 					</p>
-					<Progress aria-label="Food" max={PET_FOOD_MAX} value={pet.food} />
+					<Progress
+						aria-label={t("Food")}
+						max={PET_FOOD_MAX}
+						value={pet.food}
+					/>
 					<p className="text-muted-foreground text-xs tabular-nums">
-						{full ? "Your pet is full." : `${pet.food}% full`}
+						{full
+							? t("Your pet is full.")
+							: t("{percent}% full", { percent: pet.food })}
 					</p>
 				</div>
 			</div>
@@ -161,7 +179,7 @@ function WornPet({
 					)}
 					href={"/shop?category=Pet+Food" as Route}
 				>
-					Get food
+					{t("Get food")}
 				</Link>
 			)}
 		</div>
@@ -170,6 +188,7 @@ function WornPet({
 
 /** Your pet: feed the one you wear, else choose one, else hatch an egg. */
 export function QuickPet() {
+	const t = useT();
 	const shown = usePetsShown();
 	const roomy = useWidgetRoomy();
 	const { minor } = useFlags();
@@ -183,7 +202,7 @@ export function QuickPet() {
 			<WidgetLoading rows={2} />
 		) : (
 			<WidgetEmpty icon={PawPrintIcon}>
-				Your pet could not be loaded.
+				{t("Your pet could not be loaded.")}
 			</WidgetEmpty>
 		);
 	}
@@ -195,12 +214,14 @@ export function QuickPet() {
 	if (state.kind === "choose") {
 		return (
 			<div className="flex items-center gap-3">
-				<WidgetEmpty icon={PawPrintIcon}>No pet is with you.</WidgetEmpty>
+				<WidgetEmpty icon={PawPrintIcon}>
+					{t("No pet is with you.")}
+				</WidgetEmpty>
 				<Link
 					className={cn(buttonVariants(), "ml-auto", height)}
 					href={`/inventory/me?category=${PET_ITEM_TYPE}` as Route}
 				>
-					Choose a pet
+					{t("Choose a pet")}
 				</Link>
 			</div>
 		);
@@ -211,12 +232,14 @@ export function QuickPet() {
 	const { egg } = state;
 	return (
 		<div className="flex items-center gap-3">
-			<WidgetEmpty icon={EggIcon}>Your first pet is in an egg.</WidgetEmpty>
+			<WidgetEmpty icon={EggIcon}>
+				{t("Your first pet is in an egg.")}
+			</WidgetEmpty>
 			<Button
 				className={cn("ml-auto", height)}
 				onClick={() => setHatching(true)}
 			>
-				Hatch
+				{t("Hatch")}
 			</Button>
 			{hatching ? (
 				<HatchDialog

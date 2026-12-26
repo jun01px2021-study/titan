@@ -7,6 +7,7 @@ import Link from "next/link";
 
 import { ViewerDate } from "@/components/core/viewer-date";
 import type { HomePanel } from "@/components/social/types";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
 import { validDate } from "@/lib/utc";
@@ -76,6 +77,7 @@ export function latestNews(
 }
 
 function NewsRow({ line }: { line: NewsLine }) {
+	const t = useT();
 	const date = validDate(line.date);
 	return (
 		<li>
@@ -93,7 +95,7 @@ function NewsRow({ line }: { line: NewsLine }) {
 						{line.title}
 					</span>
 					<span className="mt-0.5 block text-muted-foreground text-xs">
-						{line.kind}
+						{t(line.kind)}
 						{date ? " · " : ""}
 						{line.kind === "Blog" ? (
 							<ViewerDate at={date} format="day" />
@@ -114,6 +116,7 @@ function NewsRow({ line }: { line: NewsLine }) {
  * it again when it goes stale. Hidden when there is nothing (#997).
  */
 export function NewsWidget() {
+	const t = useT();
 	const seed = useWidgetSeed();
 	const { data, isError } = useQuery({
 		initialData: seed.panel ?? undefined,
@@ -124,15 +127,15 @@ export function NewsWidget() {
 	const lines = latestNews(data ?? null);
 	if (lines.length === 0) {
 		return data || isError ? null : (
-			<WidgetCard title={HOME_WIDGET_TITLES.news}>
+			<WidgetCard title={t(HOME_WIDGET_TITLES.news)}>
 				<WidgetLoading rows={3} />
 			</WidgetCard>
 		);
 	}
 	return (
 		<WidgetCard
-			action={<WidgetLink href={UPDATES_HREF}>View all</WidgetLink>}
-			title={HOME_WIDGET_TITLES.news}
+			action={<WidgetLink href={UPDATES_HREF}>{t("View all")}</WidgetLink>}
+			title={t(HOME_WIDGET_TITLES.news)}
 		>
 			<ul className="space-y-1">
 				{lines.map((line) => (

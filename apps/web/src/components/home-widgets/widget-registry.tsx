@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 
+import { useT } from "@/i18n/provider";
 import { HOME_WIDGET_TITLES, type HomeWidgetId } from "@/lib/home-widgets";
 
 import { useHomeWidgets } from "./home-widgets-provider";
@@ -33,8 +34,9 @@ const COMMUNITY_LOADING_ROWS = 4;
 /** The widget's frame with grey bars while its chunk and data load. */
 const loadingOf = (id: HomeWidgetId, rows?: number) =>
 	function WidgetChunkLoading() {
+		const t = useT();
 		return (
-			<WidgetCard title={HOME_WIDGET_TITLES[id]}>
+			<WidgetCard title={t(HOME_WIDGET_TITLES[id])}>
 				<WidgetLoading rows={rows} />
 			</WidgetCard>
 		);
