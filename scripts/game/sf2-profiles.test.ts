@@ -2,10 +2,12 @@
 // "mod_download", "mod_precache", "sound_*"). The plugin reads "1", "2", ... and stops at the first gap, and a
 // repeated number hides the later entry, so a list must be numbered 1..n. mat_download names a material without
 // extension (the plugin adds .vtf and .vmt), and a download names whole files (".dx80" alone is not one).
+// A file of a pack is one boss, by its outer name, and a helper ("companions") must be in the same pack or in core
+// (titantf/titan#2272, #2273).
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const SF2 = join(ROOT, "game/tf/addons/sourcemod/configs/sf2");
@@ -21,6 +23,12 @@ const LISTS = new Set([
 ]);
 const MATERIAL_EXT = /\.(?:vmt|vtf)$/i;
 const BARE_VTX = /\.dx[89]0$/i;
+const PACKS = join(SF2, "profiles", "packs");
+/** The boss of a file, and the `type` right below it: the first lines of settings before any inner block. */
+const BOSS = /^\s*"([^"]+)"\s*\{([^{}]*)/;
+const TYPE = /^\s*"type"\s+"\d"/im;
+const PACK_FILE = /^\s*"file"\s+"([^"]+)"/gm;
+const COMMENT_LINES = /^\s*\/\/.*$/gm;
 
 interface List {
 	entries: { n: number; value: string }[];
@@ -68,6 +76,19 @@ function cfgFiles(dir: string): string[] {
 		.map((entry) => join(entry.parentPath, entry.name));
 }
 
+/** A file without its comment lines. */
+const readCfg = (file: string) =>
+	readFileSync(file, "utf8").replace(COMMENT_LINES, "");
+
+const packOf = (file: string) => basename(dirname(file)).toLowerCase();
+
+/** The files of the packs that profiles_packs.cfg names; one that is all comments is switched off. */
+const BOSS_FILES = [
+	...readCfg(join(SF2, "profiles_packs.cfg")).matchAll(PACK_FILE),
+]
+	.flatMap((m) => cfgFiles(join(PACKS, m[1] ?? "")))
+	.filter((file) => readCfg(file).trim());
+
 const PROFILE_LISTS = [
 	join(SF2, "profiles.cfg"),
 	...cfgFiles(join(SF2, "profiles")),
@@ -88,6 +109,35 @@ describe("Slender Fortress boss profile lists (#43)", () => {
 		).map(
 			(list) =>
 				`${list.file}:${list.line} ${list.name} ${list.entries.map((e) => e.n).join(",")}`
+		);
+		expect(bad).toEqual([]);
+	});
+
+	test("every file of a pack is one boss with a type (#2272)", () => {
+		expect(BOSS_FILES.length).toBeGreaterThan(200);
+		const bad = BOSS_FILES.filter(
+			(file) => !TYPE.test(readCfg(file).match(BOSS)?.[2] ?? "")
+		).map((file) => relative(PACKS, file));
+		expect(bad).toEqual([]);
+	});
+
+	test("the helpers of a boss are in its pack or in core (#2273)", () => {
+		const bosses = new Set(
+			BOSS_FILES.map(
+				(file) =>
+					`${packOf(file)}/${readCfg(file).match(BOSS)?.[1]?.toLowerCase()}`
+			)
+		);
+		const bad = BOSS_FILES.flatMap((file) =>
+			lists(file)
+				.filter((list) => list.name === "companions")
+				.flatMap((list) => list.entries)
+				.filter(({ value }) =>
+					[packOf(file), "core"].every(
+						(pack) => !bosses.has(`${pack}/${value.toLowerCase()}`)
+					)
+				)
+				.map(({ value }) => `${relative(PACKS, file)}: ${value}`)
 		);
 		expect(bad).toEqual([]);
 	});
