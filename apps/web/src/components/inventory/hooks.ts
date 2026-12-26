@@ -7,20 +7,28 @@ import { ApiError } from "@/lib/api-client";
 import { useAttemptKey as useSharedAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
 
+import { refreshInventory } from "./refresh-inventory";
+
 export const INVENTORY_KEY = ["inventory"] as const;
 
-/** Invalidate every inventory query (+ balances) after a mutation. */
-export function useInvalidateInventory() {
+/** After an item left the inventory: like the one below, but it is not read again. */
+export function useInvalidateWithout() {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
-	return () => {
+	return (gone?: string) => {
 		invalidateMe();
 		// A site look that left the inventory (#933) can no longer be worn.
 		for (const key of ["flair", "wardrobe"]) {
 			queryClient.invalidateQueries({ queryKey: [key] }).catch(() => undefined);
 		}
-		return queryClient.invalidateQueries({ queryKey: INVENTORY_KEY });
+		return refreshInventory(queryClient, gone);
 	};
+}
+
+/** Invalidate every inventory query (+ balances) after a mutation. */
+export function useInvalidateInventory() {
+	const invalidate = useInvalidateWithout();
+	return () => invalidate();
 }
 
 export function toastError(error: unknown) {

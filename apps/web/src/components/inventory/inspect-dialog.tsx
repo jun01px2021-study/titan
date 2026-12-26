@@ -67,7 +67,7 @@ import { previewCommand } from "./constants";
 import { EquipAction } from "./equip-action";
 import { EquipPanel } from "./equip-panel";
 import { GiftWrapPanel } from "./gift-wrap";
-import { toastError, useInvalidateInventory } from "./hooks";
+import { toastError, useInvalidateWithout } from "./hooks";
 import { InspectBadges } from "./inspect-badges";
 import { InspectPending } from "./inspect-pending";
 import { InspectPicture } from "./inspect-picture";
@@ -360,7 +360,7 @@ function ActionBar({
 	previewToggle: ReactNode;
 }) {
 	const t = useT();
-	const invalidate = useInvalidateInventory();
+	const invalidate = useInvalidateWithout();
 	const favourite = useFavourite();
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const action = useMutation({
@@ -377,7 +377,8 @@ function ActionBar({
 				);
 			}
 			onDone();
-			invalidate();
+			// The window still shows the item while it closes (#2199).
+			invalidate(item.id);
 		},
 	});
 	const protectedItem = item.favourite;
