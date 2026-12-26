@@ -90,6 +90,7 @@ def look_of(pet):
             parts.append((words[0].lower(), words[1]))
     return mdl_glb.Look(
         body=int(pet.get("body", 0)),
+        light=True,
         masks=True,
         parts=tuple(parts),
         rotation=facing(float(pet.get("turn", 0))),

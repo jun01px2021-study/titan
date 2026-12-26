@@ -10,7 +10,7 @@ import mdl
 import vmt
 
 _SIDE = {"bump": "$bumpmap", "warp": "$lightwarptexture", "exponent": "$phongexponenttexture"}
-# The longest side of those in a web file that keeps its masks: how shiny a
+# The longest side of those in a web file that keeps them: how shiny a
 # spot is, is seen less than what colour it has.
 _SIDE_SIZE = {"exponent": 256}
 # One face of a reflection, in a web file: `cube_strip`.
@@ -182,39 +182,40 @@ def _alpha_mode(kv):
 _MASKS = ("$blendtintbybasealpha", "$basemapalphaphongmask", "$selfillum")
 
 
-def _side_textures(kv, shader, textures, masks):
+def _side_textures(kv, shader, textures, light):
     """{slot: number of the texture} of what shapes the light on a material.
-    A web file has none of it, unless it keeps its masks: the game says in the
-    alpha of the bump map where a material shines."""
-    if textures.web and not masks:
+    A web file has none of it, unless its viewer draws it (`light`): the game
+    says in the alpha of the bump map where a material shines."""
+    if textures.web and not light:
         return {}
     wanted = {slot: kv.get(param) for slot, param in _SIDE.items()}
     if textures.web and kv.get("$phong") != "1":
         wanted["exponent"] = None
-    if masks and kv.get("$selfillum") == "1":
+    if light and kv.get("$selfillum") == "1":
         wanted["illum"] = kv.get("$selfillummask")
     side = {
         slot: textures.get(name, size=_SIDE_SIZE.get(slot) if textures.web else None)
         for slot, name in wanted.items()
         if name
     }
-    if _reflection(kv, shader, masks):
+    if light and _reflection(kv, shader):
         side["env"] = textures.get(kv["$envmap"], see_through=False, cube=True)
     return {slot: number for slot, number in side.items() if number is not None}
 
 
-def _reflection(kv, shader, masks):
+def _reflection(kv, shader):
     """Whether a reflection of its own is all that lights the material: one with
     highlights ($phong) shows its shape without, and so does an eye. "env_cubemap"
     is what is around it on a map."""
     name = kv.get("$envmap", "").lower()
     lit = kv.get("$phong") == "1" or shader == "eyerefract" or kv.get("$additive") == "1"
-    return bool(masks and name and name != "env_cubemap" and not lit)
+    return bool(name and name != "env_cubemap" and not lit)
 
 
-def material_of(name, folders, read, textures, warnings, drawn=True, masks=False):
+def material_of(name, folders, read, textures, warnings, drawn=True, masks=False, light=False):
     """`drawn`: False for a material no shown triangle uses, which gets no
-    textures. `masks`: its alpha stays when the game reads it as a mask."""
+    textures. `masks`: its alpha stays when the game reads it as a mask.
+    `light`: a web file keeps what shapes the light on it too."""
 
     def text(path):
         data = read(path)
@@ -231,7 +232,7 @@ def material_of(name, folders, read, textures, warnings, drawn=True, masks=False
     base_name = kv.get("$iris" if eye else "$basetexture")
     pbr = {"metallicFactor": 0, "roughnessFactor": 0.75}
     alpha = _alpha_mode(kv)
-    keeps = any(kv.get(key) == "1" for key in _MASKS) or _reflection(kv, shader, masks)
+    keeps = any(kv.get(key) == "1" for key in _MASKS) or (light and _reflection(kv, shader))
     see_through = alpha is not None or (masks and keeps)
     # With a paint mask in its alpha, a texture has to stay as it is.
     painted = kv.get("$blendtintbybasealpha") == "1"
@@ -239,7 +240,7 @@ def material_of(name, folders, read, textures, warnings, drawn=True, masks=False
     base = textures.get(base_name, see_through, glow, over_base(kv) if masks else 0.0) if base_name and drawn else None
     if base is not None:
         pbr["baseColorTexture"] = {"index": base}
-    side = _side_textures(kv, shader, textures, masks) if drawn else {}
+    side = _side_textures(kv, shader, textures, light) if drawn else {}
     out = {"name": path, "pbrMetallicRoughness": pbr}
     if alpha:
         out["alphaMode"] = alpha

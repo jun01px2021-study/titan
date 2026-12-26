@@ -219,7 +219,7 @@ class MdlGlbTest(unittest.TestCase):
         mdl_material.material_of("body", ["models"], read, textures, [])
         self.assertEqual(warnings, ["missing texture models/test/body"])
 
-    def test_only_a_web_file_with_masks_keeps_what_shapes_the_light(self):
+    def test_only_a_web_file_for_the_worn_look_keeps_what_shapes_the_light(self):
         class Named:
             """Gives each texture its own name as its number."""
 
@@ -228,14 +228,14 @@ class MdlGlbTest(unittest.TestCase):
             def get(self, name, *_, **__):
                 return name
 
-        def tex(params, masks=True):
+        def tex(params, light=True):
             vmt = VMT.replace(b' "$phong" "1"\n', params)
             read = {"materials/models/body.vmt": vmt}.get
-            return mdl_material.material_of("body", ["models"], read, Named(), [], masks=masks)["extras"]
+            return mdl_material.material_of("body", ["models"], read, Named(), [], masks=True, light=light)["extras"]
 
         shiny = b' "$phong" "1"\n "$bumpmap" "n"\n "$phongexponenttexture" "e"\n "$envmap" "c"\n'
         self.assertEqual(tex(shiny)["tex"], {"bump": "n", "exponent": "e"})
-        self.assertEqual(tex(shiny, masks=False)["tex"], {})
+        self.assertEqual(tex(shiny, light=False)["tex"], {})  # as a hat has it
         # Without highlights only its reflection lights it; the map's is no texture.
         self.assertEqual(tex(b' "$envmap" "c"\n')["tex"], {"env": "c"})
         self.assertEqual(tex(b' "$envmap" "env_cubemap"\n')["tex"], {})

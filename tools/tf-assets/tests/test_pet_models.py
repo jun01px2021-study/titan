@@ -31,7 +31,7 @@ class PetModelsTest(unittest.TestCase):
         )
         self.assertEqual((look.sequence, look.body, look.scale, look.skins), ("idle", 2, 0.6, 3))
         self.assertEqual(look.parts, (("models/track.mdl", "forward"),))
-        self.assertTrue(look.masks)
+        self.assertTrue(look.masks and look.light)
         self.assertEqual(look.without, pet_models.BEAMS)
 
     def test_every_pet_has_a_look(self):

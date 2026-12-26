@@ -25,8 +25,9 @@ a robot's head, which turns on the spot in the viewer.
 --web keeps only what the site's 3D stage draws, so a phone loads it fast: the
 colour textures of the RED skin as WebP, and see-through only where the
 material is (the game reads other alpha as a paint or shine mask). With the
-`masks` of a Look it keeps those, the textures of `tex`, and two more there:
-illum (where it glows) and env (the six faces of its reflection in a row).
+`masks` of a Look it keeps those. With its `light` it keeps the textures of `tex`
+too, and two more there: illum (where it glows) and env (the six faces of its
+reflection in a row). Only the worn look viewer draws them, so only pets do.
 
 pet_models.py uses `convert` with a Look: more skins, one choice of each body
 group, a still frame of an animation, and other models on the same bones.
@@ -169,6 +170,8 @@ class Look:
     rotation: tuple | None = None
     # The colour textures keep the alpha that the viewer reads as a mask.
     masks: bool = False
+    # A web file keeps the textures that shape the light, for the worn look viewer.
+    light: bool = False
     # No triangles of the materials with one of these in their name.
     without: tuple = ()
 
@@ -329,7 +332,7 @@ def convert(read, model_path, size=1024, centre=False, web=False, look=Look()):
         drawn = _drawn_materials(model, skins, look.skins) if web else range(len(names))
         first = len(g["materials"])
         g["materials"] += [
-            material_of(name, folders, read, textures, warnings, number in drawn, look.masks)
+            material_of(name, folders, read, textures, warnings, number in drawn, look.masks, look.light)
             for number, name in enumerate(names)
         ]
         _add_meshes(glb, model.bodygroups, first, look.body is not None)
