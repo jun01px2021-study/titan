@@ -63,6 +63,7 @@ async function seed() {
 			body: { format: "rich-text", text: `Post number ${k} of ${year}.` },
 			date,
 			major: k === 4,
+			patchNumber: k === 6 ? "2.1.6" : undefined,
 			slug: `steam-post-${k}`,
 			source: {
 				id: String(1000 + k),
@@ -313,6 +314,11 @@ describe("GET /api/updates/:slug", () => {
 		expect(await json<{ href: string }>("/api/updates/patch/9.9")).toEqual({
 			href: "/updates/patch-9-9-2026-12-01",
 		});
+		// The old short addresses: /patch/6 is patch 2.1.6, /patch/9 is no patch.
+		expect(await json<{ href: string }>("/api/updates/patch/6")).toEqual({
+			href: "/updates/steam-post-6",
+		});
+		expect((await get("/api/updates/patch/9")).status).toBe(404);
 		expect((await get("/api/updates/patch/1.0")).status).toBe(404);
 	});
 

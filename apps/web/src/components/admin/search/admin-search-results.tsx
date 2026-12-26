@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { useFlags } from "@/hooks/use-flags";
@@ -211,6 +211,7 @@ export function ConsoleResults({
 	access,
 	empty,
 	onDone,
+	onFound,
 	query,
 	role,
 }: {
@@ -219,6 +220,8 @@ export function ConsoleResults({
 	/** The site itself found nothing: say so when the console did not either. */
 	empty: boolean;
 	onDone: () => void;
+	/** How many rows are listed here; null while the server searches. */
+	onFound: (count: number | null) => void;
 	query: string;
 	role: string;
 }) {
@@ -230,11 +233,15 @@ export function ConsoleResults({
 		[role, flags, access]
 	);
 	const local = matchEntries(entries, query, SITE_LIMIT);
+	const found = searching
+		? null
+		: groups.reduce((sum, group) => sum + group.items.length, local.length);
+	useEffect(() => onFound(found), [found, onFound]);
 	const pick = (href: string) => {
 		onDone();
 		open(href);
 	};
-	if (empty && !searching && groups.length + local.length === 0) {
+	if (empty && found === 0) {
 		return <CommandEmpty>Nothing matches.</CommandEmpty>;
 	}
 	return (

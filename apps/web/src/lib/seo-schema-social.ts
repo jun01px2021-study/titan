@@ -96,8 +96,9 @@ export function profileSeo(data: ProfileRead, bio: string): ProfileSeo {
 	if (overall.rank > 0) {
 		facts.push(`rank ${count(overall.rank)} of ${count(overall.total)}`);
 	}
-	if (data.stats.hoursPlayed) {
-		facts.push(`${count(Math.round(data.stats.hoursPlayed))} hours played`);
+	const hours = Math.round(data.stats.hoursPlayed ?? 0);
+	if (hours > 0) {
+		facts.push(`${plural(hours, "hour")} played`);
 	}
 	const enlisted = monthYear(data.enlisted.at);
 	if (enlisted) {
@@ -181,8 +182,9 @@ export function guildSeo({ guild }: GuildDetail): {
 	if (guild.position) {
 		facts.push(`rank ${count(guild.position)} on the guild board`);
 	}
-	if (guild.playtimeHours > 0) {
-		facts.push(`${count(Math.round(guild.playtimeHours))} hours played`);
+	const hours = Math.round(guild.playtimeHours);
+	if (hours > 0) {
+		facts.push(`${plural(hours, "hour")} played`);
 	}
 	const founded = monthYear(guild.createdAt);
 	if (founded) {

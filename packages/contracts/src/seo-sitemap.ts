@@ -18,6 +18,7 @@ export const SITEMAP_COLLECTIONS = [
 	"forum-threads",
 	"forum-categories",
 	"items",
+	"catalog-items",
 	"servers",
 	"battlepasses",
 	"maps",
@@ -74,16 +75,18 @@ export const seoSitemapPageSchema = z.object({
 });
 export type SeoSitemapPage = z.infer<typeof seoSitemapPageSchema>;
 
-/** What a profile has to show besides its name and avatar. */
+/** What a profile's page shows besides its name and avatar. */
 export interface ProfileSubstance {
 	hasBio: boolean;
+	/** Something on its Featured Items card; other items are not on the page. */
 	hasItems: boolean;
+	/** Enough play for the page to show hours. */
 	hasPlaytime: boolean;
 	hasPosts: boolean;
 }
 
 /**
- * A thin profile has no bio, no play time, no items and no posts: its page
+ * A thin profile has no bio, no hours, no featured items and no posts: its page
  * is a name and an avatar, so it stays out of the sitemap.
  */
 export const isThinProfile = (p: ProfileSubstance): boolean =>

@@ -74,6 +74,17 @@ describe("profileSeo", () => {
 			title: "Heavy · Profiles",
 		});
 	});
+	test("one hour is one hour, and less than half of one is left out", () => {
+		const played = (hoursPlayed: number) =>
+			profileSeo(
+				profile({
+					stats: { hoursPlayed } as unknown as ProfileView["stats"],
+				}),
+				""
+			).description;
+		expect(played(1.2)).toContain(", 1 hour played,");
+		expect(played(0.3)).not.toContain("played");
+	});
 	test("a private profile is described as private and kept out of search", () => {
 		const stub: PrivateProfile = { isPrivate: true, user, viewable: false };
 		expect(profileSeo(stub, "")).toMatchObject({

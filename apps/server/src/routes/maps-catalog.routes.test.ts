@@ -223,18 +223,26 @@ describe("GET /api/maps/:name", () => {
 });
 
 describe("GET /api/seo/sitemap/maps", () => {
-	test("has the maps of the pools and every version", async () => {
+	test("has every map with something to say, also one only in a pool", async () => {
+		// An hour of play; the other maps have no play, rating or text (noindex).
+		await ServerStatModel.create({
+			bots: 0,
+			date: new Date("2026-06-03T00:00:00Z"),
+			ip: "10.0.0.1:27015",
+			map: "mvm_swirl_event_rc8a",
+			players: 12,
+		});
+		await MapEntryModel.updateOne(
+			{ name: "mvm_swirl_b2" },
+			{ description: "The first version." }
+		);
 		const { items } = await read<{ items: { id: string }[] }>(
 			"/api/seo/sitemap/maps?page=1"
 		);
 		expect(items.map(({ id }) => id).sort()).toEqual([
-			"cp_waiting_b1",
-			"koth_viaduct",
 			"mvm_swirl_b2",
-			"mvm_swirl_b4",
 			"mvm_swirl_event_rc8a",
 			"mvm_swirl_rc1",
-			"mvm_swirl_rc7",
 		]);
 	});
 });

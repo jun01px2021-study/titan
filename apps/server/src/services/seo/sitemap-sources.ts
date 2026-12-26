@@ -24,8 +24,10 @@ import {
 } from "@hype/db";
 import type { Types } from "mongoose";
 
+import { catalogNames } from "../item-catalog";
 import { loadPoolMaps } from "../maps/catalog";
 import { mapKey } from "../maps/keys";
+import { allTimePlay } from "../maps/list";
 import { loadLibrary } from "../maps/list-sources";
 import { marketBlockReason, type TradableDef } from "../market/tradable";
 import { LISTED_SERVERS } from "../servers/servers-live";
@@ -113,6 +115,19 @@ async function items(): Promise<SourceRow[]> {
 		.map(byId);
 }
 
+/** Every item with a page in the Item Catalog, by the slug of its page. */
+async function catalogItems(): Promise<SourceRow[]> {
+	const [shown, rows] = await Promise.all([
+		catalogNames(),
+		StoreItemModel.find({}, TIMESTAMPS).lean<Dated[]>(),
+	]);
+	const dates = new Map(rows.map((row) => [String(row._id), changed(row)]));
+	return shown.flatMap(({ id, slug }) => {
+		const lastModified = dates.get(id);
+		return lastModified ? [{ id: slug, lastModified }] : [];
+	});
+}
+
 /** Servers the browser shows (a disabled one is hidden). */
 async function servers(): Promise<SourceRow[]> {
 	const rows = await GameServerModel.find(LISTED_SERVERS, {
@@ -151,20 +166,39 @@ async function battlepasses(): Promise<SourceRow[]> {
 	);
 }
 
+/** From one hour of play a map's page names it (web: seo-schema-workshop.ts). */
+const MAP_PLAY_SECONDS = 3600;
+
+interface MapRecord extends Dated {
+	description?: string | null;
+	name: string;
+	rating?: { count?: number | null } | null;
+}
+
 /**
- * Every map with a page: the library (one per name, the newest row), the
- * servers' map pools and the map database's records, by the name the map
- * cards link to. A map only a pool has is as old as the pool: a save of the
- * pool changes nothing on its page.
+ * Every map whose page says something: at least an hour of play, a rating or a
+ * write-up (the others are noindex). They come from the library (one per name,
+ * the newest row), the servers' map pools and the map database's records, by
+ * the name the map cards link to. A map only a pool has is as old as the pool:
+ * a save of the pool changes nothing on its page.
  */
 async function maps(): Promise<SourceRow[]> {
-	const [library, pools, entries] = await Promise.all([
+	const [library, pools, entries, { seconds }] = await Promise.all([
 		loadLibrary(),
 		loadPoolMaps(),
-		MapEntryModel.find({}, { ...TIMESTAMPS, name: 1 })
+		MapEntryModel.find(
+			{},
+			{ ...TIMESTAMPS, description: 1, name: 1, "rating.count": 1 }
+		)
 			.sort({ _id: 1 })
-			.lean<(Dated & { name: string })[]>(),
+			.lean<MapRecord[]>(),
+		allTimePlay(),
 	]);
+	const told = new Set(
+		entries
+			.filter((e) => e.description?.trim() || (e.rating?.count ?? 0) > 0)
+			.map((e) => mapKey(e.name))
+	);
 	const byKey = new Map<string, SourceRow>();
 	for (const map of library) {
 		byKey.set(mapKey(map.name), { id: map.name, lastModified: map.addedAt });
@@ -184,7 +218,12 @@ async function maps(): Promise<SourceRow[]> {
 			byKey.set(key, { id: entry.name, lastModified: at });
 		}
 	}
-	return [...byKey.values()].sort((a, b) => (a.id < b.id ? -1 : 1));
+	return [...byKey]
+		.filter(
+			([key]) => told.has(key) || (seconds.get(key) ?? 0) >= MAP_PLAY_SECONDS
+		)
+		.map(([, row]) => row)
+		.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
 /** Guilds by tag. */
@@ -195,9 +234,10 @@ async function guilds(): Promise<SourceRow[]> {
 	return rows.map((r) => ({ id: r.tag, lastModified: changed(r) }));
 }
 
+/** Submissions, less those a moderator closed (their page is noindex). */
 async function workshop(): Promise<SourceRow[]> {
 	const rows = await WorkshopSubmissionModel.find(
-		{ deleted: NOT_DELETED },
+		{ deleted: NOT_DELETED, result: { $ne: "closed_mod" } },
 		TIMESTAMPS
 	)
 		.sort({ _id: 1 })
@@ -216,12 +256,9 @@ async function workshopCollections(): Promise<SourceRow[]> {
 	return rows.map(byId);
 }
 
-/** Player contracts past review (pending ones are their author's alone). */
+/** Live player contracts (the page of any other one is noindex). */
 async function workshopContracts(): Promise<SourceRow[]> {
-	const rows = await PlayerContractModel.find(
-		{ status: { $in: ["live", "ended"] } },
-		TIMESTAMPS
-	)
+	const rows = await PlayerContractModel.find({ status: "live" }, TIMESTAMPS)
 		.sort({ _id: 1 })
 		.lean<Dated[]>();
 	return rows.map(byId);
@@ -278,6 +315,7 @@ export const SMALL_SOURCES: Readonly<
 > = {
 	battlepasses,
 	calendar,
+	"catalog-items": catalogItems,
 	events,
 	"forum-categories": forumCategories,
 	"forum-threads": forumThreads,

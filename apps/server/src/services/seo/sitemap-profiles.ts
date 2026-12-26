@@ -1,8 +1,9 @@
 // Profiles for the sitemap: every page of 10,000 profiles in `_id` order,
-// less the private, the banned and the thin ones (no bio, no play time, no
-// items, no posts: @hype/contracts/seo-sitemap `isThinProfile`). Pages are
+// less the private, the banned and the thin ones (no bio, no hours, no
+// featured items, no posts: @hype/contracts/seo-sitemap `isThinProfile`). Pages are
 // positions in the whole collection, so a page may list fewer than 10,000;
 // that keeps every page one index range read instead of a filtered count.
+import { hoursPlayed } from "@hype/contracts/achievements";
 import {
 	isThinProfile,
 	type SeoSitemapItem,
@@ -11,7 +12,6 @@ import {
 import {
 	ForumCommentModel,
 	ForumThreadModel,
-	InventoryItemModel,
 	PostModel,
 	ProfileModel,
 	ServerPlaytimeModel,
@@ -19,6 +19,7 @@ import {
 } from "@hype/db";
 import type { Types } from "mongoose";
 
+import { withAutomaticItems } from "../social/featured-items";
 import { newestDate } from "./sitemap-dates";
 
 /** A profile URL is /u/<SteamID64>. */
@@ -31,7 +32,10 @@ interface ProfileRow {
 	joinedAt?: Date | null;
 	lastPlayedAt?: Date | null;
 	lastSeenWebAt?: Date | null;
-	settings?: { privateProfile?: boolean | null } | null;
+	settings?: {
+		featuredItems?: string[] | null;
+		privateProfile?: boolean | null;
+	} | null;
 	steamId: string;
 	userId: Types.ObjectId;
 }
@@ -100,29 +104,26 @@ async function substantial(rows: ProfileRow[]): Promise<ProfileRow[]> {
 		(
 			await ServerPlaytimeModel.find(
 				{ steamId: { $in: open.map((r) => r.steamId) }, total: { $gt: 0 } },
-				{ _id: 0, steamId: 1 }
-			).lean<{ steamId: string }[]>()
-		).map((r) => r.steamId)
+				{ _id: 0, steamId: 1, total: 1 }
+			).lean<{ steamId: string; total: number }[]>()
+		)
+			// The page shows hours with one decimal: under 3 minutes is none.
+			.filter((r) => hoursPlayed(r.total) > 0)
+			.map((r) => r.steamId)
 	);
 	const unplayed: ProfileRow[] = [];
 	for (const row of open) {
 		(played.has(row.steamId) ? kept : unplayed).push(row);
 	}
 	open = unplayed;
-	const owners = new Set(
-		open.length === 0
-			? []
-			: (
-					await InventoryItemModel.distinct("userId", {
-						userId: { $in: idsOf(open) },
-					})
-				).map(String)
-	);
-	const empty = open.filter((r) => !owners.has(String(r.userId)));
+	const owners = await withAutomaticItems(idsOf(open));
+	const empty: ProfileRow[] = [];
 	for (const row of open) {
-		if (owners.has(String(row.userId))) {
-			keep(row);
-		}
+		// Items the player picked for the card count without a look at each.
+		const shows =
+			owners.has(String(row.userId)) ||
+			(row.settings?.featuredItems ?? []).length > 0;
+		(shows ? kept : empty).push(row);
 	}
 	const posters = await postedUserIds(idsOf(empty));
 	for (const row of empty) {
@@ -149,6 +150,7 @@ export async function profilePage(page: number): Promise<SeoSitemapItem[]> {
 			joinedAt: 1,
 			lastPlayedAt: 1,
 			lastSeenWebAt: 1,
+			"settings.featuredItems": 1,
 			"settings.privateProfile": 1,
 			steamId: 1,
 			userId: 1,

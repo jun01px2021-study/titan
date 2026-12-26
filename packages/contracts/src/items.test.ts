@@ -5,9 +5,19 @@ import {
 	ITEM_IMAGE_UNKNOWN,
 	itemImageUrl,
 	normalizeQuality,
+	qualifiedName,
 	qualityColor,
 } from "./items";
 import { wardrobeArt } from "./wardrobe-art";
+
+test("qualifiedName: the quality once, also when the name has it", () => {
+	expect(qualifiedName("Mythic", "Hat")).toBe("Mythic Hat");
+	expect(qualifiedName("Mythic", "Mythic Pet Egg")).toBe("Mythic Pet Egg");
+	expect(qualifiedName("Common", "common")).toBe("common");
+	expect(qualifiedName("Rare", "Rarest Hat")).toBe("Rare Rarest Hat");
+	expect(qualifiedName("", "Hat")).toBe("Hat");
+	expect(qualifiedName(null, "Hat")).toBe("Hat");
+});
 
 describe("itemImageUrl", () => {
 	test("legacy special cases", () => {

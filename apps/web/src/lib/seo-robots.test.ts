@@ -24,7 +24,7 @@ describe("robots.txt", () => {
 			"/insights",
 			"/login",
 			"/servers/sponsored/invoices",
-			"/apply/candidates",
+			"/apply/candidates/",
 			"/render/",
 			"/*-preview",
 		]) {
@@ -68,6 +68,8 @@ describe("robots.txt", () => {
 			"/preview-notes",
 			"/docs/getting-started",
 			"/apply",
+			"/apply/candidates",
+			"/apply/candidates?position=hero",
 			"/servers/sponsored",
 			// noindex pages: crawlers must fetch them to read the tag.
 			"/search?q=hat",

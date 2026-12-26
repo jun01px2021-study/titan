@@ -129,6 +129,30 @@ export async function withOwnCopies(
 }
 
 /**
+ * Of these players, the ones with a copy of an item of the automatic set: their
+ * Featured Items card has something on it.
+ */
+export async function withAutomaticItems(
+	userIds: readonly ObjectIdT[]
+): Promise<Set<string>> {
+	if (userIds.length === 0) {
+		return new Set();
+	}
+	const items = [...(await storeCatalog()).values()].flatMap((item) =>
+		isAutomatic(toFeaturedItem(item))
+			? [new mongoose.Types.ObjectId(item.id)]
+			: []
+	);
+	const owners = await InventoryItemModel.distinct("userId", {
+		itemId: { $in: items },
+		quantity: { $gt: 0 },
+		userId: { $in: [...userIds] },
+		...NOT_WRAPPED,
+	});
+	return new Set(owners.map(String));
+}
+
+/**
  * The items with these ids, from the copy of the store in memory (#1459). Ids
  * that copy does not have, such as those of an item made a moment ago, are
  * asked for by id: a legacy row whose item is gone never reloads the store.

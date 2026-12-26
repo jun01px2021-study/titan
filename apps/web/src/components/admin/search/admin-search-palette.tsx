@@ -12,6 +12,7 @@ import { Spinner } from "@hype/ui/components/spinner";
 import { HistoryIcon, SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { SearchStatus } from "@/components/core/search-status";
 import { SearchDialog } from "@/components/site/search-dialog";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
@@ -126,14 +127,16 @@ function AdminSearchBody({
 				placeholder="Players, orders, items, servers, settings…"
 				value={query}
 			/>
+			<SearchStatus
+				groups={groups}
+				more={local.length}
+				searching={searching}
+				typed={trimmed !== ""}
+			/>
 			{/* Before the row under the pointer lights up by itself. */}
 			<CommandList onPointerMoveCapture={hold} ref={list}>
 				{searching ? (
-					<div
-						aria-live="polite"
-						className="flex items-center gap-2 px-3 py-2 text-muted-foreground text-sm"
-						role="status"
-					>
+					<div className="flex items-center gap-2 px-3 py-2 text-muted-foreground text-sm">
 						<Spinner className="size-4" />
 						Searching…
 					</div>

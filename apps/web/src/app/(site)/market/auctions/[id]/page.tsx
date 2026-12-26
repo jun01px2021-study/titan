@@ -1,4 +1,5 @@
 import { plainText } from "@hype/contracts/colour-codes";
+import { qualifiedName } from "@hype/contracts/items";
 import type { Metadata } from "next";
 
 import { LiveAuction } from "@/components/market/auctions/live-auction";
@@ -21,7 +22,7 @@ const loadAuction = (id: string) =>
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { id, item } = await loadAuction((await params).id);
-	const name = `${item.quality} ${plainText(item.name)}`;
+	const name = qualifiedName(item.quality, plainText(item.name));
 	return pageMetadata({
 		description: `${name} is up for auction on the titan.tf Market. Bids are in credits.`,
 		// Auctions end within days: search results would go stale.

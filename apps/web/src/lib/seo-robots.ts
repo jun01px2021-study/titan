@@ -24,9 +24,10 @@ export const ROBOTS_DISALLOW: readonly string[] = [
 	"/login",
 	"/two-step",
 	// Private pages behind sign-in: sponsored-server invoices (and their print
-	// view) and staff-application candidates. They carry noindex too.
+	// view) and one candidate's application. They carry noindex too. The list of
+	// candidates (/apply/candidates) is public.
 	"/servers/sponsored/invoices",
-	"/apply/candidates",
+	"/apply/candidates/",
 	// The internal renderer (pictures for cards and the game).
 	"/render/",
 	// Design previews.

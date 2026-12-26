@@ -140,7 +140,7 @@ function sectionPage(section: string, rows: Row[]): Page {
 	}
 	return {
 		body,
-		description: `The ${rows.length} commands of the ${section} plugins, with parameters, permission and an example.`,
+		description: `The ${rows.length === 1 ? "one command" : `${rows.length} commands`} of the ${section} plugins, with parameters, permission and an example.`,
 		slug: slugOf(section),
 		title: section,
 	};

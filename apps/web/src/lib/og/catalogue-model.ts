@@ -10,7 +10,11 @@ import type {
 	CatalogRow,
 } from "@hype/contracts/item-catalog-schemas";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { normalizeQuality, qualityColor } from "@hype/contracts/items";
+import {
+	normalizeQuality,
+	qualifiedName,
+	qualityColor,
+} from "@hype/contracts/items";
 import type { MarketItem, MarketItemPage } from "@hype/contracts/market";
 
 import { brandCardStill } from "@/components/items/brand-cards/spec";
@@ -69,7 +73,7 @@ function itemParts(item: CatalogRow | MarketItem) {
 			kind: "item" as const,
 			src: brandCardStill(item.image, item.name) ?? item.image,
 		},
-		label: `${quality} ${clampText(name, ALT_NAME)}`.trim(),
+		label: qualifiedName(quality, clampText(name, ALT_NAME)),
 		text: about ? `${what}. ${about}` : what,
 		title: name,
 	};

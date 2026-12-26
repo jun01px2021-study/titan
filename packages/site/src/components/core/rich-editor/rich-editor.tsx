@@ -76,6 +76,7 @@ import {
 	sent,
 	type Untouched,
 } from "./sync";
+import { TabPlugin } from "./tab";
 import type { RichEditorHandle, RichEditorProps } from "./types";
 import { usePicturePaste } from "./use-picture-paste";
 
@@ -132,6 +133,7 @@ const plugins = [
 	// Always a plain line at the end, so there is a way out below a code
 	// block, a quote or an image.
 	TrailingBlockPlugin,
+	TabPlugin,
 ];
 
 /**

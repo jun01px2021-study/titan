@@ -357,11 +357,23 @@ export async function getUpdate(slug: string): Promise<UpdateEntry | null> {
 	};
 }
 
-/** The page of an old patch note (`/patches/<number>`), or null. */
+const SHORT_PATCH = /^\d+$/;
+
+/**
+ * The page of an old patch note (`/patches/<number>`), or null. The short form
+ * 97 is patch 2.1.97, unless a patch is numbered just that.
+ */
 export async function patchHref(patchNumber: string): Promise<string | null> {
-	const row = await UpdateEntryModel.findOne({ ...publicRows(), patchNumber })
-		.select("ref slug")
+	const numbers = SHORT_PATCH.test(patchNumber)
+		? [patchNumber, `2.1.${patchNumber}`]
+		: [patchNumber];
+	const rows = await UpdateEntryModel.find({
+		...publicRows(),
+		patchNumber: { $in: numbers },
+	})
+		.select("patchNumber ref slug")
 		.lean();
+	const row = rows.find((r) => r.patchNumber === patchNumber) ?? rows[0];
 	return row ? entryHref(row) : null;
 }
 

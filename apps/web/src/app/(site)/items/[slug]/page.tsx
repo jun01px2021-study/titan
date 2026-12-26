@@ -1,6 +1,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { catalogSlugRef } from "@hype/contracts/item-catalog";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { qualifiedName } from "@hype/contracts/items";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
@@ -30,7 +31,7 @@ async function detailOf(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { detail } = await detailOf(params);
 	const { item, circulation } = detail;
-	const name = `${item.quality} ${plainText(item.name)}`;
+	const name = qualifiedName(item.quality, plainText(item.name));
 	const facts = [
 		`${name}, ${article(itemTypeName(item.type) || "item")} on titan.tf.`,
 		detail.ways.length > 0
@@ -60,7 +61,7 @@ export default async function CatalogItemPage({ params }: Props) {
 		permanentRedirect(`/items/${item.slug}`);
 	}
 	const path = `/items/${item.slug}`;
-	const name = `${item.quality} ${plainText(item.name)}`;
+	const name = qualifiedName(item.quality, plainText(item.name));
 	return (
 		<PageContainer>
 			<JsonLd

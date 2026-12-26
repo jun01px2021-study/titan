@@ -15,6 +15,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { SearchStatus } from "@/components/core/search-status";
 import { SEARCH_MAX } from "@/components/core/site-search";
 import { useSiteSearch } from "@/components/core/use-site-search";
 import { visibleAdminNavGroups } from "@/config/admin-nav";
@@ -60,6 +61,8 @@ export function CommandPalette({
 	const [selected, setSelected] = useState("");
 	// The viewer moved to a row themself: later answers leave it there.
 	const [moved, setMoved] = useState(false);
+	// What the console search lists; null until it has answered.
+	const [consoleFound, setConsoleFound] = useState<number | null>(null);
 	const list = useRef<HTMLDivElement>(null);
 	const router = useRouter();
 	const { data: me } = useMe();
@@ -141,6 +144,13 @@ export function CommandPalette({
 				placeholder="Search the whole site…"
 				value={query}
 			/>
+			<SearchStatus
+				failed={failed}
+				groups={groups}
+				more={staffRole ? consoleFound : 0}
+				searching={searching}
+				typed={trimmed !== ""}
+			/>
 			{/* Before the row under the pointer lights up by itself. */}
 			<CommandList onPointerMoveCapture={hold} ref={list}>
 				{nothing && !staffRole ? (
@@ -152,12 +162,13 @@ export function CommandPalette({
 						access={me?.staffAccess}
 						empty={nothing}
 						onDone={close}
+						onFound={setConsoleFound}
 						query={trimmed}
 						role={staffRole}
 					/>
 				) : null}
 				{searching || failed ? (
-					<p className="px-3 py-2 text-muted-foreground text-sm" role="status">
+					<p className="px-3 py-2 text-muted-foreground text-sm">
 						{failed
 							? "The search is not answering right now. Try again in a moment."
 							: "Searching…"}

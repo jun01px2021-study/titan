@@ -57,6 +57,10 @@ export const COLLECTION_PAGES: Readonly<
 		section: "/battlepass",
 	},
 	calendar: { path: (id) => `/calendar/${id}`, section: "/calendar" },
+	"catalog-items": {
+		path: (id) => `/items/${segment(id)}`,
+		section: "/items",
+	},
 	events: { path: (id) => `/events/${id}`, section: "/events" },
 	"forum-categories": {
 		path: (id) => `/forum/category/${id}`,
@@ -159,6 +163,7 @@ const SECTION_COLLECTIONS: Readonly<
 	),
 	"/forum/votes": ["votes"],
 	"/guilds": ["guilds"],
+	"/items": ["catalog-items"],
 	"/maps": ["maps"],
 	"/market": ["items"],
 	"/profiles": ["profiles"],

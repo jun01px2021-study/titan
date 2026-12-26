@@ -27,6 +27,7 @@ import type { FoundItem } from "@/lib/site-results";
 
 import { RecentPlayersCard } from "./recent-players";
 import { SearchResultBody } from "./search-result";
+import { SearchStatus } from "./search-status";
 import { useSiteSearch } from "./use-site-search";
 
 const ROW = "flex items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted";
@@ -90,9 +91,15 @@ export function SearchView({ initialQuery }: { initialQuery: string }) {
 					value={value}
 				/>
 			</div>
+			<SearchStatus
+				failed={failed}
+				groups={groups}
+				searching={searching}
+				typed={value.trim() !== ""}
+			/>
 			{value.trim() ? null : <RecentPlayersCard />}
 			{failed ? (
-				<p className="text-muted-foreground text-sm" role="status">
+				<p className="text-muted-foreground text-sm">
 					Only pages and settings are listed: the search is not answering right
 					now. Try again in a moment.
 				</p>

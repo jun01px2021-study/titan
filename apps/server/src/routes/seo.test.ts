@@ -1,7 +1,8 @@
 // /api/seo over HTTP: the sitemap index (every non-empty page of every
 // collection) and the listing pages, with what each collection keeps out:
 // private, banned and thin profiles, deleted threads, unmarketable items,
-// disabled servers, pending events, unlisted collections, drafts.
+// disabled servers, pending events, unlisted collections, drafts, and whatever
+// has a page marked noindex (closed submissions, ended contracts, bare maps).
 //   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/routes/seo.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { PETS_PUBLIC } from "@hype/contracts/pets";
@@ -58,9 +59,12 @@ const PROFILES = {
 	comment: 3,
 	deletedThreadOnly: 4,
 	items: 5,
+	ordinaryItem: 11,
+	pickedItem: 12,
 	playtime: 6,
 	post: 7,
 	private: 8,
+	secondsOfPlay: 13,
 	thin: 9,
 	thread: 10,
 } as const;
@@ -80,7 +84,10 @@ async function seedProfiles() {
 		joinedAt: at("2020-01-01"),
 		lastPlayedAt: key === "playtime" ? at("2026-05-02") : undefined,
 		lastSeenWebAt: key === "bio" ? at("2026-06-01") : undefined,
-		settings: { privateProfile: key === "private" },
+		settings: {
+			featuredItems: key === "pickedItem" ? [String(ids2.item)] : [],
+			privateProfile: key === "private",
+		},
 		steamId: steamId(n),
 		userId: user[key as keyof typeof PROFILES],
 	}));
@@ -99,12 +106,15 @@ async function seedProfiles() {
 	});
 	await db.ServerPlaytimeModel.collection.insertMany([
 		{ steamId: steamId(PROFILES.playtime), total: 3600 },
+		{ steamId: steamId(PROFILES.secondsOfPlay), total: 60 },
 		{ steamId: steamId(PROFILES.thin), total: 0 },
 	]);
-	await db.InventoryItemModel.collection.insertOne({
-		itemId: new ObjectId(),
-		userId: user.items,
-	});
+	await db.InventoryItemModel.collection.insertMany([
+		// A badge is on the Featured Items card by itself, a hat only when picked.
+		{ itemId: ids2.badge, quantity: 1, userId: user.items },
+		{ itemId: ids2.item, quantity: 1, userId: user.ordinaryItem },
+		{ itemId: ids2.item, quantity: 1, userId: user.pickedItem },
+	]);
 	await db.ForumCommentModel.collection.insertOne({
 		authorId: user.comment,
 		deleted: 0,
@@ -143,6 +153,7 @@ async function seedForum() {
 
 const ids2 = {
 	article: new ObjectId(),
+	badge: new ObjectId(),
 	collection: new ObjectId(),
 	egg: new ObjectId(),
 	event: new ObjectId(),
@@ -154,7 +165,13 @@ async function seedOthers() {
 	const stamp = { createdAt: at("2025-01-01"), updatedAt: at("2025-06-01") };
 	await db.StoreItemModel.collection.insertMany([
 		{ _id: ids2.item, isMarketable: true, name: "Hat", ...stamp },
-		{ isMarketable: false, name: "Badge", ...stamp },
+		{
+			_id: ids2.badge,
+			isMarketable: false,
+			name: "Badge",
+			type: "Badge",
+			...stamp,
+		},
 		// Never on the market, whatever its switch says (#2019).
 		{ name: "Medal", type: "Medal", ...stamp },
 		{ _id: ids2.egg, name: "Pet Egg", type: "Pet Egg", ...stamp },
@@ -178,13 +195,16 @@ async function seedOthers() {
 		{ addedAt: at("2024-02-01"), map: "cp_badlands" },
 	]);
 	await db.MapEntryModel.collection.insertMany([
-		{ name: "cp_badlands", ...stamp },
-		{ name: "koth_viaduct", ...stamp },
+		{ description: "Two hills and a spire.", name: "cp_badlands", ...stamp },
+		{ name: "koth_viaduct", rating: { count: 1 }, ...stamp },
+		// No play, no rating and no text: the page is noindex.
+		{ name: "ctf_bare", rating: { count: 0 }, ...stamp },
 	]);
 	await db.GuildModel.collection.insertOne({ tag: "SAP", ...stamp });
 	await db.WorkshopSubmissionModel.collection.insertMany([
 		{ deleted: false, title: "Shown", ...stamp },
 		{ deleted: true, title: "Gone", ...stamp },
+		{ deleted: false, result: "closed_mod", title: "Closed", ...stamp },
 	]);
 	await db.WorkshopCollectionModel.collection.insertMany([
 		{ _id: ids2.collection, deleted: false, visibility: "public", ...stamp },
@@ -194,6 +214,7 @@ async function seedOthers() {
 	await db.PlayerContractModel.collection.insertMany([
 		{ contractId: new ObjectId(), status: "live", ...stamp },
 		{ contractId: new ObjectId(), status: "pending", ...stamp },
+		{ contractId: new ObjectId(), status: "ended", ...stamp },
 	]);
 	await db.VoteModel.collection.insertMany([
 		{ deleted: false, title: "Open", ...stamp },
@@ -251,6 +272,7 @@ describe("GET /api/seo/sitemap", () => {
 			"forum-threads",
 			"forum-categories",
 			"items",
+			"catalog-items",
 			"servers",
 			"battlepasses",
 			"maps",
@@ -280,6 +302,7 @@ describe("GET /api/seo/sitemap/profiles", () => {
 			"bio",
 			"comment",
 			"items",
+			"pickedItem",
 			"playtime",
 			"post",
 			"thread",
@@ -288,7 +311,14 @@ describe("GET /api/seo/sitemap/profiles", () => {
 				true
 			);
 		}
-		for (const key of ["banned", "deletedThreadOnly", "private", "thin"]) {
+		for (const key of [
+			"banned",
+			"deletedThreadOnly",
+			"ordinaryItem",
+			"private",
+			"secondsOfPlay",
+			"thin",
+		]) {
 			expect(listed.has(steamId(PROFILES[key as keyof typeof PROFILES]))).toBe(
 				false
 			);
@@ -299,7 +329,7 @@ describe("GET /api/seo/sitemap/profiles", () => {
 		const first = await page("profiles", 1);
 		const second = await page("profiles", 2);
 		const named = Object.keys(PROFILES).length;
-		expect(first.length).toBe(SITEMAP_PAGE_SIZE - 4);
+		expect(first.length).toBe(SITEMAP_PAGE_SIZE - 6);
 		expect(second.length).toBe(named + BULK - SITEMAP_PAGE_SIZE);
 		const date = (n: number) =>
 			first.find((i) => i.id === steamId(n))?.lastModified;
@@ -327,6 +357,16 @@ describe("GET /api/seo/sitemap/:type", () => {
 		expect(await page("battlepasses")).toEqual([
 			{ id: "season-1", lastModified: "2025-07-01T12:00:00.000Z" },
 		]);
+	});
+
+	test("the Item Catalog lists every item page by its slug", async () => {
+		const listed = await page("catalog-items");
+		expect(listed).toContainEqual({
+			id: `${ids2.item}-hat`,
+			lastModified: "2025-06-01T12:00:00.000Z",
+		});
+		// Not for sale on the market, but it has a page.
+		expect(listed.map((i) => i.id)).toContain(`${ids2.badge}-badge`);
 	});
 
 	test("maps: one per name, as the library spells it", async () => {

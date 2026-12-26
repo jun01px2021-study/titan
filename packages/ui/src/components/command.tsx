@@ -9,10 +9,12 @@ import {
 } from "@hype/ui/components/dialog";
 import { InputGroup, InputGroupAddon } from "@hype/ui/components/input-group";
 import { PlainInput } from "@hype/ui/components/plain-input";
+import { useLitRow } from "@hype/ui/hooks/use-lit-row";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 import { CheckIcon, SearchIcon } from "lucide-react";
 import type * as React from "react";
+import { useRef } from "react";
 
 function Command({
 	className,
@@ -70,8 +72,10 @@ function CommandInput({
 	className,
 	...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
+	const box = useRef<HTMLDivElement>(null);
+	const litRow = useLitRow(box);
 	return (
-		<div className="p-1 pb-0" data-slot="command-input-wrapper">
+		<div className="p-1 pb-0" data-slot="command-input-wrapper" ref={box}>
 			<InputGroup className="h-14! rounded-lg! border-transparent bg-transparent! shadow-none! *:data-[slot=input-group-addon]:pl-3!">
 				{/* cmdk's props land on the steady box: typing never jumps (#988). */}
 				<CommandPrimitive.Input
@@ -83,7 +87,7 @@ function CommandInput({
 					data-slot="command-input"
 					{...props}
 				>
-					<PlainInput />
+					<PlainInput aria-activedescendant={litRow} />
 				</CommandPrimitive.Input>
 				<InputGroupAddon>
 					<SearchIcon className="size-5 shrink-0 opacity-60" />

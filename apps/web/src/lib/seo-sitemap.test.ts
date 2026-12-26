@@ -101,6 +101,7 @@ describe("sitemap sections", () => {
 		expect(collectionListed("forum-threads", sections)).toBe(true);
 		expect(collectionListed("forum-categories", sections)).toBe(true);
 		expect(collectionListed("maps", sections)).toBe(true);
+		expect(collectionListed("catalog-items", sections)).toBe(false);
 		expect(collectionListed("guilds", sections)).toBe(false);
 		expect(collectionListed("servers", sections)).toBe(false);
 	});

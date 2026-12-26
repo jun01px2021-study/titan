@@ -1,4 +1,5 @@
 import { plainText } from "@hype/contracts/colour-codes";
+import { qualifiedName } from "@hype/contracts/items";
 import type {
 	BuyOrderBook,
 	MarketSummary,
@@ -82,7 +83,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { item } = await loadItem((await params).item);
 	// The same public read the page makes (Next's data cache shares it).
 	const summary = await read<MarketSummary>(item.id, "summary");
-	const name = `${item.quality} ${plainText(item.name)}`;
+	const name = qualifiedName(item.quality, plainText(item.name));
 	return pageMetadata({
 		description: describe(
 			[
@@ -112,7 +113,7 @@ export default async function MarketItemPage({ params }: Props) {
 		read<BuyOrderBook>(id, "orders"),
 	]);
 	const path = `/market/${id}`;
-	const name = `${item.quality} ${plainText(item.name)}`;
+	const name = qualifiedName(item.quality, plainText(item.name));
 	return (
 		<>
 			<JsonLd

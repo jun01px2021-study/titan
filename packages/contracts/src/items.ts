@@ -186,6 +186,20 @@ export const normalizeQuality = (
 ): ItemQuality | null =>
 	QUALITY_BY_LOWER.get((quality ?? "").toLowerCase()) ?? null;
 
+/**
+ * An item's name after its quality, as sentences say it ("Mythic Hat"). A name
+ * that starts with the quality already has it: "Mythic Pet Egg" stays so.
+ */
+export const qualifiedName = (
+	quality: string | null | undefined,
+	name: string
+): string => {
+	const word = (quality ?? "").trim();
+	return word && !`${name} `.toLowerCase().startsWith(`${word.toLowerCase()} `)
+		? `${word} ${name}`
+		: name;
+};
+
 /** Rarity colour for any quality string (unknown → Common grey). */
 export const qualityColor = (quality: string | null | undefined): string =>
 	QUALITY_RGB[normalizeQuality(quality) ?? "Common"];
