@@ -4,9 +4,10 @@
 // dialog, the inventory inspect window and the market item page: the sound
 // player, the chat box, the text item in its game spot, a merc running with
 // the trail or wearing the emote or AFK sprite, a title above your character,
-// a robot head's own model, a kept weapon in its class's hands, a custom taunt
-// danced by its class, a mini hat on a pet or a building, a Backbling on the
-// back of a class, or an Unusual copy's effect, as itemPreviewKind decides.
+// a robot head's own model, a pet egg in its nest, a kept weapon in its class's
+// hands, a custom taunt danced by its class, a mini hat on a pet or a building,
+// a Backbling on the back of a class, or an Unusual copy's effect, as
+// itemPreviewKind decides.
 // Kinds with no preview render nothing, and their places show the normal
 // picture and no Preview button.
 import {
@@ -72,6 +73,15 @@ const WeaponPreview = dynamic(
 const TauntPreview = dynamic(
 	() => import("./taunt-preview").then((m) => m.TauntPreview),
 	{ loading: () => <div className="h-[var(--stage-h,18rem)] w-full" /> }
+);
+
+// The egg in its nest, the same as the head.
+const EggStage = dynamic(
+	() => import("../../pets/egg-3d/egg-stage").then((m) => m.EggStage),
+	{
+		loading: () => <div className="aspect-video min-h-[260px] w-full" />,
+		ssr: false,
+	}
 );
 
 // The 3D head: loaded when its preview opens.
@@ -467,6 +477,17 @@ export function ItemPreview({
 	}
 	if (kind === "model") {
 		return <HeadPreview className={className} compact={compact} item={item} />;
+	}
+	if (kind === "egg") {
+		// The hover card's picture is this very egg.
+		return compact ? null : (
+			<EggStage
+				className={className}
+				fn={item.function}
+				image={item.image}
+				name={plainText(item.name)}
+			/>
+		);
 	}
 	if (kind === "effect") {
 		return <EffectItemPreview className={className} item={item} />;

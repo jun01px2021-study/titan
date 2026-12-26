@@ -78,6 +78,8 @@ export interface BulkDrop {
 	/** Inventory id, when the row is one copy: a hatched pet (#1997). */
 	copyId?: string;
 	count: number;
+	/** Picture of the egg this pet came out of (#2001). */
+	eggImage?: string;
 	item: ItemDef;
 	/** Stable key of the row within its job. */
 	key: string;

@@ -90,7 +90,7 @@ import { mvmCashPack } from "./mvm-cash-pack-scene.js";
 import { noPicture } from "./no-picture-scene.js";
 import { partyPack } from "./party-pack-scene.js";
 import { partyPopper } from "./party-popper-scene.js";
-import { petEgg } from "./pet-egg-scene.js";
+import { petEggs } from "./pet-egg-scene.js";
 import { pinata } from "./pinata-scene.js";
 import {
 	cashMagnet,
@@ -235,7 +235,6 @@ const items: Record<string, ItemArt> = {
 	"no-picture": noPicture,
 	"party-pack": partyPack,
 	"party-popper": partyPopper,
-	"pet-egg": petEgg,
 	pinata,
 	"ragdoll-ash": ragdollAsh,
 	"ragdoll-burning": ragdollBurning,
@@ -280,6 +279,7 @@ const items: Record<string, ItemArt> = {
 	"weather-machine": weatherMachine,
 	"zombie-horde-egg": zombieHordeEgg,
 	...backblings,
+	...petEggs,
 	...robotHeads,
 	...halloweenSpells,
 	...tauntDancers,

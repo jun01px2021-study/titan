@@ -1,8 +1,10 @@
 // The Pet Egg and what pets eat (#1608), as catalogue items. The ensure job
 // writes these definitions retired: no shop sells them and no chest drops them,
 // but a copy staff give works. They go on sale once, when pets are public.
-// Existing rows (and staff edits) stay. Pets themselves are not here: they are
-// never sold (./pets/pet-def).
+// Existing rows (and staff edits) stay. The eggs players find while playing
+// (#2001) are never on sale: they have no price, which also keeps them out of
+// every random pool. Pets themselves are not here: they are never sold
+// (./pets/pet-def).
 import {
 	PET_EGG_ITEM_TYPE,
 	PET_FOOD_ITEM_TYPE,
@@ -15,6 +17,14 @@ import {
 	type PetFoodKey,
 	petFoodFunction,
 } from "@hype/contracts/pets/care";
+import {
+	PET_EGG_KEYS,
+	PET_EGG_RARITY,
+	type PetEggKey,
+	petEggFunction,
+	petEggImage,
+	petEggName,
+} from "@hype/contracts/pets/eggs";
 import { mongoose, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -70,6 +80,33 @@ export const PET_ITEMS: readonly CatalogItemDef[] = [
 	...PET_FOOD_KEYS.map(food),
 ];
 
+/** The id and last words of each found egg. Never reuse an id. */
+const EGG_ROWS: Readonly<Record<PetEggKey, readonly [number, string]>> = {
+	common: [14_208, "Even this one can hold something great."],
+	epic: [14_211, "Something in there has an engine."],
+	legendary: [14_212, "It is heavier than it looks, and it looks heavy."],
+	mythic: [14_213, "Whatever is in there knocks back."],
+	rare: [14_210, "It is warm, and it hums."],
+	uncommon: [14_209, "Somebody painted it with care."],
+};
+
+const foundEgg = (key: PetEggKey): CatalogItemDef => {
+	const [legacyId, words] = EGG_ROWS[key];
+	return {
+		description: `Found while playing. Hatches into one random pet from the pool of ${petEggName(key)}s, and you see the pool and the odds before you hatch it. ${words}`,
+		function: petEggFunction(key),
+		image: petEggImage(key),
+		legacyId,
+		name: petEggName(key),
+		price: 0,
+		quality: PET_EGG_RARITY[key],
+		type: PET_EGG_ITEM_TYPE,
+	};
+};
+
+/** The eggs players find: never retired, never sold. */
+export const FOUND_EGGS: readonly CatalogItemDef[] = PET_EGG_KEYS.map(foundEgg);
+
 /** Adds the egg and the foods the catalog is missing, not on sale yet. */
 export const ensurePetItems = (
 	items: readonly CatalogItemDef[] = PET_ITEMS
@@ -120,6 +157,8 @@ export async function putPetItemsOnSaleOnce(
 	});
 }
 
-/** What the ensure job runs: every pet item is there, and on sale. */
+/** What the ensure job runs: every pet item is there, the sold ones on sale. */
 export const releasePetItems = async (): Promise<number> =>
-	(await ensurePetItems()) + (await putPetItemsOnSaleOnce());
+	(await ensurePetItems()) +
+	(await ensureReleasedItems(FOUND_EGGS)) +
+	(await putPetItemsOnSaleOnce());

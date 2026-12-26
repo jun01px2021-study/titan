@@ -11,6 +11,7 @@ import {
 	hatchPetRequestSchema,
 	hatchPetResponseSchema,
 	petLooksResponseSchema,
+	petOddsQuerySchema,
 	petOddsResponseSchema,
 	petsResponseSchema,
 	publicPetResponseSchema,
@@ -68,13 +69,14 @@ export const petsRoutes = new Hono<AppEnv>()
 		"/odds",
 		describe({
 			description:
-				"What a pet egg can give, in percent, from the numbers the roll itself uses.",
+				"What a pet egg can give, in percent, from the numbers the roll itself uses. `egg` is the `function` of the egg's item; without it these are the odds of the Pet Egg the shop sells.",
 			response: petOddsResponseSchema,
 			summary: "Odds of a pet egg",
 			tags: ["inventory"],
 		}),
 		readLimit,
-		(c) => c.json(petOdds())
+		validate("query", petOddsQuerySchema),
+		(c) => c.json(petOdds(c.req.valid("query").egg))
 	)
 	.get(
 		"/",

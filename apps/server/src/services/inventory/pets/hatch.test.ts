@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import { petOddsResponseSchema } from "@hype/contracts/pets/api-schemas";
 import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
-import { petEffect, petRarity } from "@hype/contracts/pets/genes";
+import { PET_EGG_POOLS, petEggPool } from "@hype/contracts/pets/egg-pools";
+import { PET_EGG_KEYS, petEggFunction } from "@hype/contracts/pets/eggs";
+import { PET_RARITIES, petEffect, petRarity } from "@hype/contracts/pets/genes";
 import { EGG_SPECIES } from "@hype/contracts/pets/species";
 import { UNUSUAL_PET_CHANCE_PCT } from "@hype/contracts/pets/unusual";
 import { UNUSUAL_PET_EFFECTS } from "@hype/contracts/pets/unusual-list";
@@ -128,6 +130,23 @@ describe("hatching", () => {
 		expect(eggs + pets).toBe(1);
 	});
 
+	test("a found egg gives a pet of its own pool (#2001)", async () => {
+		for (const key of PET_EGG_KEYS) {
+			// biome-ignore lint/performance/noAwaitInLoops: one egg after the other
+			const item = await makeStoreItem({
+				function: petEggFunction(key),
+				name: `${key} egg`,
+				type: PET_EGG_ITEM_TYPE,
+			});
+			const { id } = await giveCopy(player, item._id);
+			const { pet } = await hatchEgg(player, id);
+			const { odds, species } = PET_EGG_POOLS[key];
+			expect(species.map((one) => one.id)).toContain(pet.species);
+			expect(odds[pet.rarity]).toBeGreaterThan(0);
+		}
+		expect(await petCount()).toBe(PET_EGG_KEYS.length);
+	});
+
 	test("the pet keeps the hold of its egg", async () => {
 		const { id } = await egg();
 		const heldUntil = new Date(Date.now() + 86_400_000);
@@ -221,5 +240,16 @@ describe("the published odds", () => {
 		});
 		// Weapon wear waits for #1599: no egg gives it, and none is promised.
 		expect(odds.perks).not.toContain("wear");
+	});
+
+	test.each([...PET_EGG_KEYS])("of a found egg are its pool: %s", (key) => {
+		const fn = petEggFunction(key);
+		const { odds, species } = petEggPool(fn);
+		const shown = petOdds(fn);
+		expect(petOddsResponseSchema.parse(shown)).toEqual(shown);
+		expect(shown.rarities.map((r) => r.chancePct)).toEqual(
+			PET_RARITIES.map((rarity) => odds[rarity] / 10)
+		);
+		expect(shown.species.map((s) => s.id)).toEqual(species.map((s) => s.id));
 	});
 });

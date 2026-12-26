@@ -20,6 +20,11 @@ import {
 	qualityHex,
 } from "@hype/contracts/items";
 import { PET_FOODS } from "@hype/contracts/pets/care";
+import {
+	EGG_DROPS,
+	EGG_PLAY_MINUTES,
+	PET_EGGS_PER_DAY,
+} from "@hype/contracts/pets/egg-drops";
 import { RANDOM_WEAPON_DEFAULTS } from "@hype/contracts/random-weapons";
 import { UNUSUAL_TITLE_CHANCE_PCT } from "@hype/contracts/unusual-effects";
 import {
@@ -109,6 +114,24 @@ describe("where to get it: from play on a server", () => {
 			expect(chanceOf("Any item", way)).toBe(`${odds.item}%`);
 			expect(chanceOf("Trading card", way)).toBe(`${odds.card}%`);
 		}
+	});
+
+	test("pet eggs", () => {
+		const chance = (way: string) => chanceOf("Pet Egg", way);
+		expect(chance("Play on a team")).toBe(
+			`${oneIn(EGG_DROPS.play.oneIn)} every ${EGG_PLAY_MINUTES} minutes`
+		);
+		for (const [way, source] of [
+			["trash bag", "container"],
+			["mission", "mission"],
+			["giant robot", "specialRobot"],
+			["Legend robot", "legendRobot"],
+		] as const) {
+			expect(chance(way)).toBe(oneIn(EGG_DROPS[source].oneIn));
+		}
+		expect(chance("defeated Legend")).toStartWith(
+			`${oneIn(EGG_DROPS.legendDefeat.oneIn)}. Up to ${PET_EGGS_PER_DAY} eggs a day`
+		);
 	});
 
 	test("team contracts", () => {

@@ -12,6 +12,8 @@ import {
 	test,
 } from "bun:test";
 import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
+import { PET_EGG_POOLS } from "@hype/contracts/pets/egg-pools";
+import { petEggFunction, petEggImage } from "@hype/contracts/pets/eggs";
 import { BulkJobModel, InventoryItemModel, mongoose } from "@hype/db";
 
 import { player } from "../../testing/contracts-hub-fixtures";
@@ -159,6 +161,33 @@ describe("hatching many eggs", () => {
 		expect(await ownedOf(owner.userId, [eggItem])).toBe(15);
 		expect(await petRows(owner)).toHaveLength(10);
 	});
+});
+
+test("a mixed batch: each egg gives a pet of its own pool (#2001)", async () => {
+	const owner = await player();
+	const kinds = ["common", "mythic"] as const;
+	for (const key of kinds) {
+		// biome-ignore lint/performance/noAwaitInLoops: one kind after the other
+		const { _id } = await makeItem({
+			function: petEggFunction(key),
+			image: petEggImage(key),
+			type: PET_EGG_ITEM_TYPE,
+		});
+		await grantItems(owner, _id, 6);
+	}
+	const { job } = await startEggsJob(owner, {
+		key: pressKey(),
+		pick: { count: 12 },
+	});
+	await runBulkJobs();
+	const drops = await dropsOf(owner, job.id);
+	expect(drops).toHaveLength(12);
+	for (const key of kinds) {
+		const mine = drops.filter((drop) => drop.eggImage === petEggImage(key));
+		expect(mine).toHaveLength(6);
+		const pool = new Set(PET_EGG_POOLS[key].species.map(({ id }) => id));
+		expect(mine.every(({ pet }) => pool.has(pet?.species ?? 0))).toBe(true);
+	}
 });
 
 describe("one press", () => {

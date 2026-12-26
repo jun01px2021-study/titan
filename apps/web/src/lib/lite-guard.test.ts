@@ -55,6 +55,8 @@ const DECIDED_IN: Record<string, string> = {
 		"apps/web/src/components/casino/safe-3d/safe-3d.tsx",
 	"apps/web/src/components/merchants/merchant-stage.tsx":
 		"apps/web/src/components/merchants/merchant-scene.tsx",
+	"apps/web/src/components/pets/egg-3d/egg-scene.ts":
+		"apps/web/src/components/pets/egg-3d/egg-stage.tsx",
 	"apps/web/src/components/tf2/loadouts/portraits.ts":
 		"apps/web/src/components/tf2/loadouts/loadout-face.tsx",
 	"apps/web/src/components/tf2-scene/merc/merc-world.ts":

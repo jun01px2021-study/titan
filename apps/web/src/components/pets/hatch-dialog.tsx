@@ -31,13 +31,13 @@ export function HatchDialog({
 	onOpenChange,
 	open,
 }: {
-	egg: Pick<InventoryRow, "id" | "itemId">;
+	egg: Pick<InventoryRow, "function" | "id" | "itemId">;
 	/** The eggs are used up. */
 	onDone?: () => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 }) {
-	const odds = usePetOdds(open);
+	const odds = usePetOdds(open, egg.function);
 	const eggs = useOwnPets(open).data?.eggs;
 	const kind = eggs?.find(({ item }) => item.itemId === egg.itemId);
 	const { busy, hatch } = useEggHatching(() => {
@@ -56,7 +56,7 @@ export function HatchDialog({
 						Each egg is used up and gives one pet. This is what can come out.
 					</DialogDescription>
 				</DialogHeader>
-				<EggOdds enabled={open} />
+				<EggOdds enabled={open} fn={egg.function} />
 				<DialogFooter>
 					<Button onClick={() => onOpenChange(false)} variant="outline">
 						Cancel
@@ -67,7 +67,7 @@ export function HatchDialog({
 						disabled={!odds.data}
 						kind={{
 							count: kind?.count ?? 1,
-							function: kind?.item.function ?? "",
+							function: egg.function,
 							name: kind?.item.name ?? "Pet Egg",
 							quality: kind?.item.quality ?? "",
 						}}

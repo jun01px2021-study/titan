@@ -7,6 +7,11 @@ import {
 	PET_FOODS,
 	petFoodFunction,
 } from "@hype/contracts/pets/care";
+import {
+	PET_EGG_KEYS,
+	petEggFunction,
+	petEggName,
+} from "@hype/contracts/pets/eggs";
 
 const optionsOf = (names: Readonly<Record<string, string>>) =>
 	Object.entries(names).map(([value, label]) => ({ label, value }));
@@ -27,6 +32,14 @@ export const LOOK_LISTS = {
 		help: "Only hats the game plugins know the size of.",
 		label: "Hat",
 		options: optionsOf(MINI_HAT_NAMES),
+	},
+	petEgg: {
+		help: "Which species and rarities an egg gives is set in the code. Without one it is the egg of the shop.",
+		label: "Egg",
+		options: PET_EGG_KEYS.map((key) => ({
+			label: petEggName(key),
+			value: petEggFunction(key),
+		})),
 	},
 	petFood: {
 		help: "Only foods the site knows. How much each one fills is set in the code.",

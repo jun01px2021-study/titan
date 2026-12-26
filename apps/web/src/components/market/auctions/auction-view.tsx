@@ -117,7 +117,7 @@ export function AuctionView({
 			/>
 			{auction.item.type === PET_EGG_ITEM_TYPE ? (
 				<div className="rounded-2xl bg-card p-4">
-					<EggOddsNote type={auction.item.type} />
+					<EggOddsNote fn={auction.item.effect} type={auction.item.type} />
 				</div>
 			) : null}
 			<AuctionStats auction={auction} upcoming={phase === "upcoming"} />

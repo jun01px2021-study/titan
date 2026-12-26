@@ -310,9 +310,11 @@ test("the odds name every rarity and what else is rolled", () => {
 
 describe("before a pet or an egg is bought", () => {
 	test("an egg has its odds where it is sold, and nothing else has them", () => {
-		expect(render(<EggOddsNote type="Pet Egg" />)).toContain("What can hatch");
+		expect(render(<EggOddsNote fn="" type="Pet Egg" />)).toContain(
+			"What can hatch"
+		);
 		for (const type of ["Pet", "Pet Food", "Miscellaneous", null]) {
-			expect(render(<EggOddsNote type={type} />)).toBe("");
+			expect(render(<EggOddsNote fn="" type={type} />)).toBe("");
 		}
 	});
 

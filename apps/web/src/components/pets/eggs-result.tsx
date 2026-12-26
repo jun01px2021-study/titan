@@ -290,6 +290,7 @@ export function EggsResult({
 			</DialogHeader>
 			{best && pet && !settled ? (
 				<HatchStage
+					eggImage={best.eggImage}
 					item={best.item}
 					pet={pet}
 					phase={phase}

@@ -6,13 +6,15 @@ import {
 	parseEffectFunction,
 } from "./item-effect-functions";
 import { itemEffectOf } from "./item-effects";
+import { publicEggFunction } from "./pets/eggs";
 import { stockSoundFunction } from "./stock-sounds";
 
 /**
  * The function a public item view carries (shop, Black Market): the stored
  * function of a valid text item (a blank one stays `#RRGGBB|`, never an
- * owner's text), or of an item that plays TF2's own sound, so its tile shows no
- * play button. Null for every other item or an invalid function.
+ * owner's text), of an item that plays TF2's own sound, so its tile shows no
+ * play button, or of a pet egg, which names its odds (#2001). Null for every
+ * other item or an invalid function.
  */
 export function publicEffectFunction(item: {
 	function?: string | null;
@@ -20,7 +22,7 @@ export function publicEffectFunction(item: {
 }): string | null {
 	const spec = itemEffectOf(item.type);
 	if (!spec) {
-		return stockSoundFunction(item);
+		return publicEggFunction(item) ?? stockSoundFunction(item);
 	}
 	const parsed = parseEffectFunction(spec, item.function);
 	return parsed.ok ? composeEffectFunction(parsed.value) : null;

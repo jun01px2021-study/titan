@@ -3,9 +3,8 @@
 // the pet and makes it a little hungrier. AFK and spectator seconds count for
 // nothing, and seconds that do not fill a minute wait for the next report.
 //
-// Never twice for the same minute: a report sent again is not run again (the
-// event id), and `accrual.petUntil` is how far the player's time has been
-// counted, so two sessions at once share the clock.
+// Never twice for the same minute: ./play-clock.ts, kept in `accrual.petSec`
+// and `accrual.petUntil`.
 //
 // `accrual.petActiveAt` is the note ./pet-perks.ts reads: last seen playing
 // with a pet, and `accrual.petActiveId` which one. One AFK second in a report
@@ -21,6 +20,7 @@ import type { EventCtx } from "../core/registry";
 import type { PlaytimeSeconds } from "../players-chat/playtime";
 import { perkOf, wornPet } from "./pet-perks";
 import { petPresent } from "./pet-present";
+import { countPlay } from "./play-clock";
 
 const MINUTE = 60;
 
@@ -60,17 +60,17 @@ async function takeMinutes(
 	).lean<{ accrual?: PetAccrual }>();
 	const { petActiveAt = 0, petSec = 0, petUntil = 0 } = state?.accrual ?? {};
 	const now = ctx.occurredAt.getTime();
-	const to = Math.min(window.to.getTime(), now);
-	const from = Math.max(window.from.getTime(), petUntil);
-	const uncounted = Math.max(0, Math.round((to - from) / 1000));
-	const total = petSec + Math.min(seconds.active, uncounted);
+	const { seconds: total, until } = countPlay(
+		{ seconds: petSec, until: petUntil },
+		{ active: seconds.active, now: ctx.occurredAt, window }
+	);
 	const playing = seconds.afk === 0;
 	await GamePlayerStateModel.updateOne(
 		{ steamId },
 		{
 			$set: {
 				"accrual.petSec": total % MINUTE,
-				"accrual.petUntil": Math.max(petUntil, to),
+				"accrual.petUntil": until,
 				...(playing
 					? {
 							"accrual.petActiveAt": Math.max(petActiveAt, now),

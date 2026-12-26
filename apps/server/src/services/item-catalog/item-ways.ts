@@ -5,12 +5,6 @@
 // ./stock-ways, ./container-ways and ./history-ways read the rest.
 
 import {
-	ART_DROPS,
-	ART_PATH,
-	ART_PIECES_EACH,
-	artOfItem,
-} from "@hype/contracts/art-pieces";
-import {
 	BLUEPRINT_DROPS,
 	blueprintOfItem,
 } from "@hype/contracts/blueprint-items";
@@ -60,6 +54,7 @@ import {
 import type { StaffItemDoc } from "../inventory/staff-items/dto";
 import { poolRewards } from "../inventory/staff-items/facts";
 import { isCraftedVariant, isNeverDropped } from "../inventory/variants";
+import { artWays, eggWays } from "./found-ways";
 import type { CatalogDoc } from "./view";
 import { makeWay } from "./ways";
 
@@ -213,32 +208,6 @@ function chemistryWays(doc: CatalogDoc): CatalogWay[] {
 	return ways;
 }
 
-/** Art pieces drop, a finished artwork is made of its pieces (#301). */
-function artWays(id: unknown): CatalogWay[] {
-	const art = artOfItem(id);
-	if (!art) {
-		return [];
-	}
-	if (art.piece === null) {
-		return [
-			makeWay("craft", "Art pieces", {
-				detail: `Made from its ${ART_PIECES_EACH} pieces, one of each`,
-				href: ART_PATH,
-			}),
-		];
-	}
-	return [
-		makeWay("drop", "Rounds played to the end", {
-			detail: `About one random piece every ${ART_DROPS.minutesPerPiece} minutes of play`,
-			href: "/drops",
-		}),
-		makeWay("drop", "Finished MvM missions", {
-			detail: `A random piece 1 time in ${ART_DROPS.mission} with the bonus XP`,
-			href: "/drops",
-		}),
-	];
-}
-
 /** Items one feature of the site gives by their legacy id. */
 function fixedWays(doc: CatalogDoc): CatalogWay[] {
 	const id = doc.legacyId;
@@ -281,7 +250,7 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 			})
 		);
 	}
-	ways.push(...artWays(id));
+	ways.push(...artWays(id), ...eggWays(doc));
 	if (doc.type === HUNT_CARD_TYPE) {
 		ways.push(
 			makeWay("drop", "The Hunt", {

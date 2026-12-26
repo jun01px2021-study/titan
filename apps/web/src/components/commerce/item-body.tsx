@@ -193,7 +193,7 @@ export function ItemBody({
 			<TitleSizeShopNote type={item.type} />
 			<ItemTagShopNote type={item.type} />
 			<StrangeShopNote type={item.type} />
-			<EggOddsNote type={item.type} />
+			<EggOddsNote fn={item.effect} type={item.type} />
 			<UseNotes item={item} />
 			{item.levelRange && item.levelRange.max > item.levelRange.min ? (
 				<p className="text-muted-foreground text-xs">

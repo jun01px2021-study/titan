@@ -32,6 +32,7 @@ import { credit } from "@hype/db/lib/wallet";
 import { rewardPayload } from "../core/notification-rewards";
 import { notify } from "../core/notifications";
 import { logGameError } from "../game/core/log";
+import { rollEgg } from "../game/economy/egg-drops";
 import { itemRefs, recordFound } from "../inventory/found";
 import { grantItems } from "../inventory/items";
 import {
@@ -159,6 +160,21 @@ async function payOne(
 		for (const rolled of rollDefeat(boss.slot, { ...share, finalBlow }, rng)) {
 			// biome-ignore lint/performance/noAwaitInLoops: the seeded picks must stay in order
 			rolls.push(await resolveDrop(rolled, rng, session));
+		}
+		// A pet egg on top now and then (#2001).
+		const egg = await rollEgg({ steamId: share.steamId }, "legendDefeat", {
+			at: now,
+			session,
+		});
+		if (egg) {
+			rolls.push({
+				amount: null,
+				inventoryId: null,
+				itemId: egg.itemId,
+				kind: "item",
+				name: egg.name,
+				quality: egg.quality,
+			});
 		}
 		const drops = bestFirst(rolls);
 		await addWelcomeCredits(drops, userId, now, session);

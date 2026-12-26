@@ -24,6 +24,7 @@ import type {
 } from "./api";
 import { PET_FOOD_KEYS, PET_HUNGER, type PetFoodKey } from "./care";
 import { PET_EARNED_TITLE_KEYS } from "./earned-titles";
+import { PET_EGG_KEYS, petEggFunction } from "./eggs";
 import { PET_MOODS, PET_PERKS, PET_RARITIES } from "./genes";
 
 /** Longer than any name a pet can have; the name check gives the real answer. */
@@ -117,6 +118,7 @@ export const hatchPetRequestSchema = z.object({
 
 export const hatchPetResponseSchema = z.object({
 	eggId: z.string(),
+	eggImage: z.string(),
 	pet: ownPetSchema,
 });
 
@@ -170,6 +172,13 @@ export const publicPetResponseSchema = z.object({
 		steamId: z.string(),
 	}),
 	pet: petViewSchema,
+});
+
+/** Query of `GET /api/pets/odds`. */
+export const petOddsQuerySchema = z.object({
+	egg: z
+		.enum(PET_EGG_KEYS.map(petEggFunction) as [string, ...string[]])
+		.optional(),
 });
 
 export const petOddsResponseSchema = z.object({

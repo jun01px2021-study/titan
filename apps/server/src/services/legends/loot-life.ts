@@ -35,6 +35,7 @@ import {
 	type Reward,
 } from "../game/core/rewards";
 import type { ObjectId } from "../game/core/types";
+import { dropEggs } from "../game/economy/egg-drops";
 import { utcDay } from "../game/presentation-gamemodes/common";
 import { dropsText, LEGEND_LOOT_REASON } from "./loot-grant";
 import {
@@ -271,6 +272,12 @@ export async function applyLegendLoot(
 			players.push(await grantShare(ctx, boss, share, { ...ok, day, life }));
 		}
 	}
+	// Each paid player also has a chance of a pet egg (#2001).
+	await dropEggs(
+		ctx,
+		"legendRobot",
+		players.map(({ steamId }) => steamId)
+	);
 	ctx.audit({ legendId: p.legendId, life: p.life, paid: players.length });
 	return { capPerDay, floor, players, skipped };
 }

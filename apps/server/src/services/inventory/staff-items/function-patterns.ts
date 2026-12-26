@@ -88,6 +88,10 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	nameTag: { example: "E7B53B", source: "titan-chat/cache.sp" },
 	other: { example: "Item_Refund", source: "services/inventory/use.ts" },
 	paintCan: { example: "4FE3D0", source: "services/inventory/paint.ts" },
+	petEgg: {
+		example: "PetEgg_rare",
+		source: "services/inventory/pets/hatch.ts",
+	},
 	petFood: {
 		example: "PetFood_sandvich",
 		source: "services/inventory/pets/care.ts",

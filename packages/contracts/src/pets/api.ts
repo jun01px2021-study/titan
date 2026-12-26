@@ -150,6 +150,8 @@ export interface HatchPetRequest {
 export interface HatchPetResponse {
 	/** The egg that was used up. */
 	eggId: string;
+	/** The picture of its item. */
+	eggImage: string;
 	pet: OwnPet;
 }
 
@@ -224,7 +226,11 @@ export interface PublicPetResponse {
 	pet: PetView;
 }
 
-/** `GET /api/pets/odds`: what an egg can give. Every chance is in percent. */
+/**
+ * `GET /api/pets/odds?egg=PetEgg_rare`: what an egg can give, by the `function`
+ * of its item (./eggs); without one the egg the shop sells. Every chance is in
+ * percent.
+ */
 export interface PetOddsResponse {
 	/** Pets with a tint; each tint is as likely as the others. */
 	colourPct: number;
@@ -241,7 +247,7 @@ export interface PetOddsResponse {
 	}[];
 	/** Pets with another skin than the normal one, of species that have more. */
 	skinPct: number;
-	/** Every species is as likely as the others. */
+	/** What this egg can hold; each species is as likely as the others. */
 	species: { chancePct: number; id: number; name: string }[];
 	/** Unusual pets (#1949), of every rarity; each effect is as likely as the others. */
 	unusual: { chancePct: number; effects: number };

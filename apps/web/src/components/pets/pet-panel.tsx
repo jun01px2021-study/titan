@@ -31,7 +31,7 @@ function EggCard({ item, onDone }: PetPanelProps) {
 			<p className="text-muted-foreground text-sm">
 				You must be 18 or older to hatch an egg.
 			</p>
-			<EggOddsNote type={item.type} />
+			<EggOddsNote fn={item.function} type={item.type} />
 		</div>
 	) : (
 		<ToolCard
@@ -81,6 +81,6 @@ export function PetPanel(props: PetPanelProps) {
 	return props.owned ? (
 		<PetActions {...props} />
 	) : (
-		<EggOddsNote type={props.item.type} />
+		<EggOddsNote fn={props.item.function} type={props.item.type} />
 	);
 }

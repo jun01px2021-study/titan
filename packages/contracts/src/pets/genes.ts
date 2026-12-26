@@ -44,8 +44,11 @@ export const PET_RARITIES = [
 ] as const;
 export type PetRarity = (typeof PET_RARITIES)[number];
 
-/** How often an egg nobody bred gives each rarity, out of 1000. */
-export const PET_RARITY_ODDS: Readonly<Record<PetRarity, number>> = {
+/** How often each rarity comes out of an egg, out of 1000. */
+export type PetRarityOdds = Readonly<Record<PetRarity, number>>;
+
+/** The odds of the egg the shop sells; found eggs have others (./egg-pools). */
+export const PET_RARITY_ODDS: PetRarityOdds = {
 	Common: 500,
 	Epic: 60,
 	Legendary: 24,
@@ -175,11 +178,11 @@ const chance = (random: RandomSource, percent: number): boolean =>
 const maybe = (random: RandomSource, percent: number, count: number): number =>
 	count > 0 && chance(random, percent) ? 1 + pick(random, count) : 0;
 
-function rollStrength(random: RandomSource): number {
-	const total = PET_RARITIES.reduce((sum, r) => sum + PET_RARITY_ODDS[r], 0);
+function rollStrength(random: RandomSource, odds: PetRarityOdds): number {
+	const total = PET_RARITIES.reduce((sum, r) => sum + odds[r], 0);
 	let left = random() * total;
 	for (const [strength, rarity] of PET_RARITIES.entries()) {
-		left -= PET_RARITY_ODDS[rarity];
+		left -= odds[rarity];
 		if (left < 0) {
 			return strength;
 		}
@@ -217,9 +220,10 @@ function rollSecondPerk(
 /** One whole set of values: what shows, or one of the two hidden sets. */
 function rollValues(
 	random: RandomSource,
-	species: PetSpecies
+	species: PetSpecies,
+	odds: PetRarityOdds
 ): Record<PetGeneKey, number> {
-	const strength = rollStrength(random);
+	const strength = rollStrength(random, odds);
 	const first = 1 + pick(random, PET_ROLLED_PERKS.length);
 	return {
 		colour: maybe(random, COLOURED, PET_COLOURS.length - 1),
@@ -236,15 +240,17 @@ function rollValues(
 /**
  * The genes of a pet nobody bred, from `random` (the server passes the site's
  * fair generator). The colour is rolled for a species that can't be tinted too:
- * its young could be of another one.
+ * its young could be of another one. The hidden values are rolled at the `odds`
+ * of its egg too.
  */
 export function rollPetGenes(
 	random: RandomSource,
-	species: PetSpecies
+	species: PetSpecies,
+	odds: PetRarityOdds = PET_RARITY_ODDS
 ): Required<PetGenes> {
-	const shown = rollValues(random, species);
-	const first = rollValues(random, species);
-	const second = rollValues(random, species);
+	const shown = rollValues(random, species, odds);
+	const first = rollValues(random, species, odds);
+	const second = rollValues(random, species, odds);
 	return Object.fromEntries(
 		PET_GENE_KEYS.map((key) => [
 			key,

@@ -23,6 +23,7 @@ import type { EventCtx } from "../core/registry";
 import { siteCtxIn } from "../core/site-ctx";
 import { dropMissionArt } from "../economy/art-drops";
 import { dropMissionBlueprints } from "../economy/blueprint-drops";
+import { dropEggs } from "../economy/egg-drops";
 import { dayIsPaid, ratingMilliXp, runStars } from "./mvm-rating";
 import { type PaidPlayer, payRecords } from "./mvm-record-rewards";
 import { isTooShort } from "./mvm-short-missions";
@@ -145,7 +146,7 @@ async function owed(
 	};
 }
 
-/** Pays one player's bonus and gives the roll that comes with it. */
+/** Pays one player's bonus and gives the rolls that come with it. */
 async function payBonus(
 	run: Run,
 	stars: MvmStars | null,
@@ -171,6 +172,7 @@ async function payBonus(
 	}
 	await dropMissionBlueprints(ctx, [run.steamId]);
 	await dropMissionArt(ctx, [run.steamId]);
+	await dropEggs(ctx, "mission", [run.steamId]);
 }
 
 /** Pays the new best times of a run, by the board as it was at its end. */

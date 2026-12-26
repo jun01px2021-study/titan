@@ -46,6 +46,7 @@ describe("function formats per kind", () => {
 		nameTag: ["E7B53B"],
 		other: ["Item_Refund", "Item_GiftPlus", "Chest_SupplyDrop_Fragment"],
 		paintCan: ["titan-teal", "custom", "4FE3D0", "sweep 7 4FE3D0 B48CFF"],
+		petEgg: ["PetEgg_common", "PetEgg_mythic"],
 		petFood: ["PetFood_sandvich", "PetFood_robo_sandvich"],
 		petTitle: ["E7B53B", "7a1515"],
 		rem: ["2101"],
@@ -84,6 +85,7 @@ describe("function formats per kind", () => {
 		nameTag: ["red", "#E7B53B"],
 		other: ["Item_Anything", "DROP TABLE"],
 		paintCan: ["no-such-paint", "#4FE3D0", "sweep 7 4FE3D0"],
+		petEgg: ["PetEgg_gold", "rare", "PetEgg_"],
 		petFood: ["PetFood_pizza", "sandvich", "PetFood_bread2"],
 		petTitle: ["red", "#E7B53B", "E7B53B|Rex"],
 		rem: ["a b"],
@@ -153,6 +155,7 @@ describe("function formats per kind", () => {
 		expect(functionProblem("Chat Dye", "B8383B,5885A2")).not.toBeNull();
 		expect(functionProblem("Pet Food", "PetFood_steak")).toBeNull();
 		expect(functionProblem("Pet Egg", "")).toBeNull();
+		expect(functionProblem("Pet Egg", "PetEgg_epic")).toBeNull();
 		expect(functionProblem("Pet Egg", "PetFood_steak")).not.toBeNull();
 		expect(functionProblem("Passive", "anything")).not.toBeNull();
 		expect(functionProblem("Passive", "")).toBeNull();

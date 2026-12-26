@@ -167,6 +167,12 @@ export const itemsPetRename = defineEvent({
 	type: "items.pet.rename",
 });
 
+/**
+ * Notice sent when a player finds a pet egg by playing: `{ name, quality,
+ * source }`, the source as in EGG_SOURCES of @hype/contracts/pets/egg-drops.
+ */
+export const ITEMS_EGG_FOUND_NOTICE = "items.eggFound";
+
 export const itemsPetTitle = defineEvent({
 	class: "settings",
 	description:

@@ -8375,6 +8375,7 @@
 																	"bonus": {"type":"boolean"},
 																	"copyId": {"type":"string"},
 																	"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"eggImage": {"type":"string"},
 																	"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																	"key": {"type":"string"},
 																	"level": {"type":["number","null"]},
@@ -8619,6 +8620,7 @@
 																"bonus": {"type":"boolean"},
 																"copyId": {"type":"string"},
 																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"eggImage": {"type":"string"},
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
@@ -8707,6 +8709,7 @@
 													"bonus": {"type":"boolean"},
 													"copyId": {"type":"string"},
 													"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"eggImage": {"type":"string"},
 													"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 													"key": {"type":"string"},
 													"level": {"type":["number","null"]},
@@ -8780,6 +8783,7 @@
 														"bonus": {"type":"boolean"},
 														"copyId": {"type":"string"},
 														"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"eggImage": {"type":"string"},
 														"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 														"key": {"type":"string"},
 														"level": {"type":["number","null"]},
@@ -8865,6 +8869,7 @@
 														"bonus": {"type":"boolean"},
 														"copyId": {"type":"string"},
 														"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"eggImage": {"type":"string"},
 														"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 														"key": {"type":"string"},
 														"level": {"type":["number","null"]},
@@ -30459,6 +30464,7 @@
 																"bonus": {"type":"boolean"},
 																"copyId": {"type":"string"},
 																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"eggImage": {"type":"string"},
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
@@ -30614,6 +30620,7 @@
 																"bonus": {"type":"boolean"},
 																"copyId": {"type":"string"},
 																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"eggImage": {"type":"string"},
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
@@ -30940,6 +30947,7 @@
 																"bonus": {"type":"boolean"},
 																"copyId": {"type":"string"},
 																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"eggImage": {"type":"string"},
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
@@ -31158,6 +31166,7 @@
 																"bonus": {"type":"boolean"},
 																"copyId": {"type":"string"},
 																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"eggImage": {"type":"string"},
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
@@ -43444,6 +43453,7 @@
 									"type": "object",
 									"properties": {
 										"eggId": {"type":"string"},
+										"eggImage": {"type":"string"},
 										"pet": {
 											"type": "object",
 											"properties": {
@@ -43480,7 +43490,7 @@
 											"additionalProperties": false
 										}
 									},
-									"required": ["eggId","pet"],
+									"required": ["eggId","eggImage","pet"],
 									"additionalProperties": false
 								}
 							}
@@ -43522,6 +43532,7 @@
 																"bonus": {"type":"boolean"},
 																"copyId": {"type":"string"},
 																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"eggImage": {"type":"string"},
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},
@@ -43583,6 +43594,7 @@
 														"type": "object",
 														"properties": {
 															"eggId": {"type":"string"},
+															"eggImage": {"type":"string"},
 															"pet": {
 																"type": "object",
 																"properties": {
@@ -43619,7 +43631,7 @@
 																"additionalProperties": false
 															}
 														},
-														"required": ["eggId","pet"],
+														"required": ["eggId","eggImage","pet"],
 														"additionalProperties": false
 													}
 												},
@@ -43695,7 +43707,8 @@
 				},
 				"tags": ["inventory"],
 				"summary": "Odds of a pet egg",
-				"description": "What a pet egg can give, in percent, from the numbers the roll itself uses."
+				"description": "What a pet egg can give, in percent, from the numbers the roll itself uses. `egg` is the `function` of the egg's item; without it these are the odds of the Pet Egg the shop sells.",
+				"parameters": [{"in":"query","name":"egg","required":false,"schema":{"type":"string","enum":["PetEgg_common","PetEgg_uncommon","PetEgg_rare","PetEgg_epic","PetEgg_legendary","PetEgg_mythic"]}}]
 			}
 		},
 		"/api/play/live": {
@@ -47044,6 +47057,7 @@
 																"bonus": {"type":"boolean"},
 																"copyId": {"type":"string"},
 																"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"eggImage": {"type":"string"},
 																"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																"key": {"type":"string"},
 																"level": {"type":["number","null"]},

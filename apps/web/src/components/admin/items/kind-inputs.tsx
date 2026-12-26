@@ -351,6 +351,7 @@ export function KindInputs({
 		case "afkSprite":
 		case "backbling":
 		case "miniHat":
+		case "petEgg":
 		case "petFood":
 		case "ragdoll":
 			return (

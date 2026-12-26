@@ -63,6 +63,28 @@ describe("itemWays", () => {
 		expect(statusOf(ways)).toBe("now");
 	});
 
+	test("a found pet egg says where it drops and how often (#2001)", () => {
+		const egg = (fn: string) =>
+			itemWays(doc({ function: fn, type: "Pet Egg" }), NOW).ways;
+		const found = egg("PetEgg_common").find(
+			(way) => way.label === "Found while playing"
+		);
+		expect(found).toMatchObject({
+			detail:
+				"This egg 1 time in 81, every 10 minutes on a team, never while AFK",
+			href: "/drops",
+			source: "drop",
+			state: "now",
+		});
+		const labels = egg("PetEgg_common").map((way) => way.label);
+		expect(labels).not.toContain("Defeated Legends");
+		expect(egg("PetEgg_mythic").map((way) => way.label)).toContain(
+			"Defeated Legends"
+		);
+		// The one the shop sells is not found.
+		expect(egg("").filter((way) => way.href === "/drops")).toEqual([]);
+	});
+
 	test("a retired reward says it was one", () => {
 		const ticket = { legacyId: VOTING_TICKET_LEGACY_ITEM_ID };
 		expect(statusOf(itemWays(doc(ticket), NOW).ways)).toBe("now");

@@ -15,6 +15,14 @@ import {
 	PET_EARNED_TITLES,
 } from "@hype/contracts/pets/earned-titles";
 import {
+	EGG_DROPS,
+	EGG_PLAY_MINUTES,
+	type EggSource,
+	PET_EGGS_PER_DAY,
+} from "@hype/contracts/pets/egg-drops";
+import { PET_EGG_POOLS } from "@hype/contracts/pets/egg-pools";
+import { PET_EGG_KEYS, PET_EGG_RARITY } from "@hype/contracts/pets/eggs";
+import {
 	PET_MOODS,
 	PET_RARITIES,
 	PET_RARITY_ODDS,
@@ -64,6 +72,16 @@ const alone = (rarity: PetRarity, level: number): string => {
 	return petPercent(petPerks(genes, level, "fed").xp ?? 0);
 };
 
+/** The words of the page for each way to find an egg. */
+const FINDS: Record<EggSource, string> = {
+	container: "Search a trash bag or a cardboard box",
+	legendDefeat: "Get loot for a defeated Legend",
+	legendRobot: "Get loot from a Legend robot",
+	mission: "Finish an MvM or Machine Attacks mission",
+	play: `Play on a team, every ${EGG_PLAY_MINUTES} minutes`,
+	specialRobot: "Pick up the weapon of a giant robot",
+};
+
 describe("the pets docs quote the rules", () => {
 	test.each([...PET_RARITIES])("what an egg gives: %s", (rarity) => {
 		const at = PET_RARITIES.indexOf(rarity);
@@ -75,6 +93,27 @@ describe("the pets docs quote the rules", () => {
 				`${PET_ROLL_ODDS.secondPerkPct[at]}%`
 			)
 		);
+	});
+
+	test.each([...PET_EGG_KEYS])("the odds of a found egg: %s", (key) => {
+		const { odds } = PET_EGG_POOLS[key];
+		expect(page).toContain(
+			row(
+				`**${PET_EGG_RARITY[key]}**`,
+				...PET_RARITIES.map((rarity) => petPercent(odds[rarity]))
+			)
+		);
+	});
+
+	test("where eggs are found", () => {
+		for (const [source, words] of Object.entries(FINDS)) {
+			const { oneIn, weights } = EGG_DROPS[source as EggSource];
+			const shares = PET_EGG_KEYS.map((key) =>
+				weights[key] > 0 ? petPercent(weights[key]) : "Never"
+			);
+			expect(page).toContain(row(words, `1 in ${oneIn}`, ...shares));
+		}
+		expect(page).toContain(`up to **${PET_EGGS_PER_DAY} eggs a day**`);
 	});
 
 	test("the rest of an egg", () => {

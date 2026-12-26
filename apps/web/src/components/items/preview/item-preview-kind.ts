@@ -9,6 +9,7 @@ import { itemEffectOf } from "@hype/contracts/item-effects";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { MINI_HAT_FUNCTION_FORMAT } from "@hype/contracts/mini-hat-names";
 import { isMiniHatType } from "@hype/contracts/mini-hat-type";
+import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { robotHeadLookOf } from "@hype/contracts/robot-heads";
 import { isSiteLookType, siteItemOfFunction } from "@hype/contracts/site-items";
@@ -46,6 +47,7 @@ import { isChatItem } from "./chat-lines";
  *   is belongs to the copy, so only a copy with a serial has one.
  * - `taunt`: a custom taunt danced by its class, in 3D (#1696).
  * - `hat`: a mini hat on a pet or a building, in 3D (#1998).
+ * - `egg`: a pet egg in its nest, in 3D (#2001).
  * - `back`: a Backbling on the back of a class, in 3D (#2021).
  * - `none`: the normal picture only.
  */
@@ -63,6 +65,7 @@ export type ItemPreviewKind =
 	| "weapon"
 	| "taunt"
 	| "hat"
+	| "egg"
 	| "back"
 	| "none";
 
@@ -208,6 +211,9 @@ function ownPreviewKind(
 	if (type === KEPT_WEAPON) {
 		return item.serial ? "weapon" : "none";
 	}
+	if (type === PET_EGG_ITEM_TYPE) {
+		return "egg";
+	}
 	if (type === TAUNT_ITEM_TYPE) {
 		return fn ? "taunt" : "none";
 	}
@@ -258,6 +264,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		t === KEPT_WEAPON ||
 		t === TAUNT_ITEM_TYPE ||
 		isMiniHatType(t) ||
+		t === PET_EGG_ITEM_TYPE ||
 		t === BACKBLING_ITEM_TYPE ||
 		t === "Chat Dye" ||
 		t === "Name Dye" ||

@@ -4,7 +4,8 @@
 // the screens of !help in every mode and their size (titan-players/help_text.sp, #1562);
 // and the AFK name tag on long names (titan-players/name_pure.sp, #1451);
 // and who the spawn room protects (titan-players/idle_pure.sp, #171);
-// and the words of the guild invites (titan-players/invites_pure.sp, #718). Run by
+// and the words of the guild invites (titan-players/invites_pure.sp, #718);
+// and who hears of a found pet egg (titan-players/eggs_pure.sp, #2001). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -18,6 +19,7 @@
 #include "../titan-players/help_text.sp"
 #include "players-pages.sp"
 #include "players-invites.sp"
+#include "players-eggs.sp"
 #include "players-lists.sp"
 #include "players-playtime.sp"
 #include "../titan-players/name_pure.sp"
@@ -46,6 +48,7 @@ public void OnPluginStart()
 	Tests_Run("help pages, every mode", Test_HelpPages);
 	Pages_RunTests();
 	Invites_RunTests();
+	Eggs_RunTests();
 	Lists_RunTests();
 	Playtime_RunTests();
 	Tests_Run("AFK tag, 31 byte name", Test_AfkLongName);

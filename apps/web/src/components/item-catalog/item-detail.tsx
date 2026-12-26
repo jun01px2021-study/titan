@@ -355,7 +355,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 						What can hatch
 					</h2>
 					<div className="mt-3">
-						<EggOdds />
+						<EggOdds fn={item.effect} />
 					</div>
 				</section>
 			) : null}

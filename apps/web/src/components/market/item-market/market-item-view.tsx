@@ -128,7 +128,7 @@ export function MarketItemView({
 			{item.type === PET_EGG_ITEM_TYPE ? (
 				<Panel id="egg-odds" title={t("What can hatch")}>
 					<div className="px-4 pb-2">
-						<EggOdds />
+						<EggOdds fn={item.effect} />
 					</div>
 				</Panel>
 			) : null}

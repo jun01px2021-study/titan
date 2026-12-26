@@ -29,6 +29,8 @@ import {
 	PAINT_FUNCTION_FORMAT,
 } from "./staff-item-kind-paint";
 import {
+	PET_EGG_FUNCTION_FORMAT,
+	PET_EGG_ITEM_KIND,
 	PET_FOOD_FUNCTION_FORMAT,
 	PET_FOOD_ITEM_KIND,
 } from "./staff-item-kind-pet";
@@ -96,6 +98,7 @@ export const ITEM_KIND_IDS = [
 	"giftCard",
 	"expPack",
 	"petFood",
+	"petEgg",
 	"other",
 ] as const;
 export type ItemKindId = (typeof ITEM_KIND_IDS)[number];
@@ -114,6 +117,7 @@ export type ItemKindInput =
 	| "miniHat"
 	| "paint"
 	| "petFood"
+	| "petEgg"
 	| "consumable"
 	| "chest"
 	| "giftCard"
@@ -199,6 +203,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	...CURRENCY_ITEM_KINDS,
 	PET_FOOD_ITEM_KIND,
+	PET_EGG_ITEM_KIND,
 	{
 		group: "other",
 		id: "other",
@@ -238,6 +243,7 @@ export const ITEM_FUNCTION_FORMATS: Record<ItemKindInput, RegExp | null> = {
 	material: /^(?!.*\.\.)[A-Za-z0-9_\-/.]{1,120}\.vmt$/,
 	miniHat: MINI_HAT_FUNCTION_FORMAT,
 	paint: PAINT_FUNCTION_FORMAT,
+	petEgg: PET_EGG_FUNCTION_FORMAT,
 	petFood: PET_FOOD_FUNCTION_FORMAT,
 	ragdoll: DEATH_RAGDOLL_FUNCTION_FORMAT,
 	sound: new RegExp(`^${SAFE_NAME}$`),

@@ -67,6 +67,8 @@ export interface BulkGain {
 	/** Its inventory id, when the copy is a drop of its own (a pet). */
 	copyId?: string;
 	count?: number;
+	/** Picture of the egg the pet came out of (#2001). */
+	eggImage?: string;
 	item: ItemDef;
 	level?: number | null;
 	/** What the pet rolled (#1997). */

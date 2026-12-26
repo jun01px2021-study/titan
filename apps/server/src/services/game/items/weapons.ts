@@ -15,7 +15,8 @@
 // - it is a game drop: item history and drops feed with origin `drop`, and
 //   one found-items entry (method `drop`) in the event transaction, seen in
 //   game when the player is here (the plugin prints the chat line from the
-//   result), otherwise waiting for the website or the next join.
+//   result), otherwise waiting for the website or the next join;
+// - the weapon of a giant robot is also a chance of a pet egg (#2001).
 import { WEAPON_DURABILITY } from "@hype/contracts/weapon-wear";
 import {
 	itemsWeaponKeep,
@@ -34,6 +35,7 @@ import { weaponRarity } from "../../inventory/weapon-rarity";
 import { addGameFound, type GameFound, recordGameFound } from "../core/found";
 import { causeServer } from "../core/item-cause";
 import { registerEvent } from "../core/registry";
+import { dropEggs } from "../economy/egg-drops";
 import { ownerOf } from "./common";
 
 /**
@@ -126,6 +128,9 @@ export function registerWeaponEvents(): void {
 		const found: GameFound[] = [];
 		addGameFound(found, { method: "drop" }, itemRefs([inventoryId], def._id));
 		await recordGameFound(ctx, owner, found);
+		if (weapon.source === "giant") {
+			await dropEggs(ctx, "specialRobot", [owner.steamId]);
+		}
 		ctx.touch(owner.steamId, "inventory");
 		ctx.audit({
 			inventoryId: String(inventoryId),

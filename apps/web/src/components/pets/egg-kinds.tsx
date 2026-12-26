@@ -26,7 +26,7 @@ function EggKind({ egg: { count, id, item } }: { egg: PetEggStock }) {
 				See odds and hatch
 			</Button>
 			<HatchDialog
-				egg={{ id, itemId: item.itemId }}
+				egg={{ function: item.function, id, itemId: item.itemId }}
 				onOpenChange={setOpen}
 				open={open}
 			/>

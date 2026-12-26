@@ -33,8 +33,9 @@ const copyViewOf = (pet: OwnPet): PetCopyView => ({
 	title: pet.title?.earned ? pet.title.text : "",
 });
 
-const gainOf = ({ pet }: HatchPetResponse): BulkGain => ({
+const gainOf = ({ eggImage, pet }: HatchPetResponse): BulkGain => ({
 	copyId: pet.id,
+	eggImage,
 	item: pet.item,
 	pet: copyViewOf(pet),
 	unusual: pet.unusual,

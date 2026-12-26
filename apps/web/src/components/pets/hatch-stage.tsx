@@ -2,6 +2,7 @@
 
 import type { ItemDef } from "@hype/contracts/inventory";
 import type { PetCopyView } from "@hype/contracts/pets/copy-view";
+import { SHOP_EGG_IMAGE } from "@hype/contracts/pets/eggs";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import type { CSSProperties } from "react";
 
@@ -11,10 +12,6 @@ import { itemImageUrl, qualityColor } from "@/lib/items";
 import { type HatchPhase, hatchMoment } from "./hatch-moment";
 import { PetPortrait } from "./pet-portrait";
 import "./hatch.css";
-
-/** The egg as the shop sells it. */
-export const hatchEggImage = (): string =>
-	itemImageUrl("art/items/pet-egg.webp");
 
 /** TF2's colour of Unusual items, the light of an Unusual pet. */
 const UNUSUAL_PURPLE = "#8650AC";
@@ -46,18 +43,21 @@ function EggHalf({ half, src }: { half: "bottom" | "top"; src: string }) {
  * of it. An Unusual pet (#1949) gets the most. Only a picture: the window around it says everything in words.
  */
 export function HatchStage({
+	eggImage,
 	item,
 	pet,
 	phase,
 	unusual,
 }: {
+	/** The picture of the egg it came out of; the shop's egg without one. */
+	eggImage: string | undefined;
 	item: ItemDef;
 	pet: PetCopyView;
 	phase: HatchPhase;
 	unusual: UnusualEffectView | null;
 }) {
 	const { confetti, rays, step } = hatchMoment(pet.rarity, unusual !== null);
-	const egg = hatchEggImage();
+	const egg = itemImageUrl(eggImage || SHOP_EGG_IMAGE);
 	const look = {
 		"--moment": step,
 		"--rar": unusual ? UNUSUAL_PURPLE : qualityColor(pet.rarity),

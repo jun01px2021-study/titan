@@ -7,11 +7,18 @@ import dynamic from "next/dynamic";
 const EggOdds = dynamic(() => import("./egg-odds").then((m) => m.EggOdds));
 
 /** The odds of a Pet Egg where it is sold (#1608); nothing for other items. */
-export function EggOddsNote({ type }: { type: string | null | undefined }) {
+export function EggOddsNote({
+	fn,
+	type,
+}: {
+	/** The item's function: which egg it is (#2001). */
+	fn: string | null | undefined;
+	type: string | null | undefined;
+}) {
 	return type === PET_EGG_ITEM_TYPE ? (
 		<section aria-label="What can hatch" className="space-y-2">
 			<h3 className="font-semibold text-sm">What can hatch</h3>
-			<EggOdds />
+			<EggOdds fn={fn} />
 		</section>
 	) : null;
 }

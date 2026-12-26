@@ -16,6 +16,7 @@ import type {
 	SetPetTitleRequest,
 	SetPetTitleResponse,
 } from "@hype/contracts/pets/api";
+import { petEggFunction, petEggOf } from "@hype/contracts/pets/eggs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -49,14 +50,23 @@ export const usePetLooks = (enabled: boolean) =>
 		queryKey: LOOKS_KEY,
 	});
 
-/** The published odds, read when they are about to be shown. */
-export const usePetOdds = (enabled: boolean) =>
-	useQuery({
+/**
+ * The published odds of one kind of egg, by its item's function, read when they
+ * are about to be shown. Without one: the egg the shop sells.
+ */
+export function usePetOdds(enabled: boolean, fn?: string | null) {
+	const egg = petEggOf(fn);
+	return useQuery({
 		enabled,
-		queryFn: () => api.get<PetOddsResponse>("/api/pets/odds"),
-		queryKey: ["pet-odds"],
+		queryFn: () =>
+			api.get<PetOddsResponse>(
+				"/api/pets/odds",
+				egg ? { egg: petEggFunction(egg) } : undefined
+			),
+		queryKey: ["pet-odds", egg],
 		staleTime: 5 * 60_000,
 	});
+}
 
 /** One write: a finished attempt frees its key, a lost answer keeps it. */
 function usePetWrite<Body, Answer>(

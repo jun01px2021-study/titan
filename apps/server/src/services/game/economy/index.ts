@@ -38,6 +38,7 @@ import { onPlaytime } from "../players-chat";
 import { buildBoostsSection, economyXpBoost } from "./boosts";
 import { applyBreakthrough } from "./breakthroughs";
 import { doubleXpBoost } from "./double-xp";
+import { countEggPlay } from "./egg-drops";
 import { countItemPlay } from "./item-play";
 import { grantLevelUpRewards } from "./levelup";
 import { applyLoot } from "./loot";
@@ -92,6 +93,8 @@ export function register(): void {
 	);
 	// Before the rewards below: it decides whether the pet's perks count (#1608).
 	onPlaytime(countPetPlay);
+	// A chance of a pet egg, with the luck of the pet they wear (#2001).
+	onPlaytime((ctx, input) => countEggPlay(ctx, input));
 	// The items they wear gain levels (#300).
 	onPlaytime(countItemPlay);
 	// AFK seconds count in full (#799).

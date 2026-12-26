@@ -74,12 +74,15 @@ function dropKey(gain: BulkGain): string {
 /** What only a row of one copy has. */
 export const ownCopy = ({
 	copyId,
+	eggImage,
 	pet,
 }: {
 	copyId?: string | null;
+	eggImage?: string | null;
 	pet?: PetCopyView | null;
-}): Pick<BulkDrop, "copyId" | "pet"> => ({
+}): Pick<BulkDrop, "copyId" | "eggImage" | "pet"> => ({
 	...(copyId ? { copyId } : {}),
+	...(eggImage ? { eggImage } : {}),
 	...(pet ? { pet } : {}),
 });
 

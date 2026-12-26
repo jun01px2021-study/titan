@@ -243,7 +243,11 @@ export function QuickPet() {
 			</Button>
 			{hatching ? (
 				<HatchDialog
-					egg={{ id: egg.id, itemId: egg.item.itemId }}
+					egg={{
+						function: egg.item.function,
+						id: egg.id,
+						itemId: egg.item.itemId,
+					}}
 					onOpenChange={setHatching}
 					open
 				/>

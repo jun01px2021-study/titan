@@ -11,6 +11,11 @@ import {
 	PET_FOODS,
 	petFoodOf,
 } from "@hype/contracts/pets/care";
+import {
+	PET_EGG_KEYS,
+	PET_EGG_RARITY,
+	petEggOf,
+} from "@hype/contracts/pets/eggs";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
 import { mongoose, StoreItemModel } from "@hype/db";
 
@@ -19,11 +24,13 @@ import { EMOTE_ITEMS } from "./emote-items";
 import { setupInventoryDatabase } from "./inventory.fixtures";
 import {
 	ensurePetItems,
+	FOUND_EGGS,
 	PET_EGG_ID,
 	PET_FOOD_POINT_PRICE,
 	PET_ITEMS,
 	PET_ITEMS_ON_SALE_ID,
 	putPetItemsOnSaleOnce,
+	releasePetItems,
 } from "./pet-items";
 
 /** What play earns at the base rate: 1 gem per 3 active minutes, $0.30 a gem. */
@@ -31,6 +38,7 @@ const CREDIT_CENTS_PER_HOUR = 600;
 const PUBLIC = join(import.meta.dir, "../../../../../apps/web/public");
 const eggs = PET_ITEMS.filter((item) => item.type === "Pet Egg");
 const foods = PET_ITEMS.filter((item) => item.type === "Pet Food");
+const ALL = [...PET_ITEMS, ...FOUND_EGGS];
 const onSale = () => StoreItemModel.countDocuments(inShopFilter());
 
 setupInventoryDatabase();
@@ -46,12 +54,10 @@ describe("pet items", () => {
 
 	test("each has its own id, name, function and picture", () => {
 		for (const key of ["legacyId", "name", "function", "image"] as const) {
-			expect(new Set(PET_ITEMS.map((i) => i[key])).size, key).toBe(
-				PET_ITEMS.length
-			);
+			expect(new Set(ALL.map((i) => i[key])).size, key).toBe(ALL.length);
 		}
 		const taken = new Set(EMOTE_ITEMS.map((item) => item.legacyId));
-		for (const item of PET_ITEMS) {
+		for (const item of ALL) {
 			expect(taken.has(item.legacyId)).toBe(false);
 			expect(existsSync(join(PUBLIC, item.image)), item.image).toBe(true);
 		}
@@ -61,9 +67,36 @@ describe("pet items", () => {
 		for (const item of foods) {
 			expect(itemKindOf(item.type, item.function)).toBe("petFood");
 		}
-		for (const item of eggs) {
-			expect(itemKindOf(item.type, item.function)).toBe("other");
+		for (const item of [...eggs, ...FOUND_EGGS]) {
+			expect(itemKindOf(item.type, item.function)).toBe("petEgg");
 		}
+	});
+
+	test("a found egg of each rarity, in the quality it is named after", () => {
+		expect(FOUND_EGGS.map((egg) => petEggOf(egg.function))).toEqual([
+			...PET_EGG_KEYS,
+		]);
+		for (const [at, key] of PET_EGG_KEYS.entries()) {
+			const rarity = PET_EGG_RARITY[key];
+			expect(FOUND_EGGS[at]).toMatchObject({
+				name: `${rarity} Pet Egg`,
+				quality: rarity,
+			});
+		}
+	});
+
+	test("found eggs can drop and are in no shop", async () => {
+		await StoreItemModel.deleteMany({});
+		await releasePetItems();
+		const found = { legacyId: { $in: FOUND_EGGS.map((egg) => egg.legacyId) } };
+		expect(
+			await StoreItemModel.countDocuments({ ...found, retiredAt: null })
+		).toBe(FOUND_EGGS.length);
+		expect(
+			await StoreItemModel.countDocuments({
+				$and: [found, inShopFilter(), { price: { $gt: 0 } }],
+			})
+		).toBe(0);
 	});
 
 	test("a food costs what it fills, and says so", () => {

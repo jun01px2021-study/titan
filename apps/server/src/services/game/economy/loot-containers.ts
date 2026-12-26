@@ -5,6 +5,7 @@ import { randomInt } from "@hype/db/lib/fair";
 
 import type { EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
+import { dropEggs } from "./egg-drops";
 import {
 	type Granted,
 	gemPickup,
@@ -72,6 +73,10 @@ export async function containerLoot(
 	rewards: Reward[],
 	granted: Granted
 ): Promise<string | undefined> {
+	if (ctx.steamId) {
+		// On top of the find below (#2001).
+		await dropEggs(ctx, "container", [ctx.steamId]);
+	}
 	switch (rollContainer(kind)) {
 		case "card":
 			return giveItem(await rollTradingCard(ctx), rewards, granted);

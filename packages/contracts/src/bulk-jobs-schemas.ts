@@ -34,6 +34,7 @@ export const bulkDropSchema = z.object({
 	bonus: z.boolean(),
 	copyId: z.string().optional(),
 	count: z.number().int(),
+	eggImage: z.string().optional(),
 	item: itemDefSchema,
 	key: z.string(),
 	level: z.number().nullable(),

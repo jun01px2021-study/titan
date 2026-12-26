@@ -88,7 +88,11 @@ function EggsTile({ eggs }: { eggs: readonly PetEggStock[] }) {
 			</button>
 			{open ? (
 				<HatchDialog
-					egg={{ id: egg.id, itemId: egg.item.itemId }}
+					egg={{
+						function: egg.item.function,
+						id: egg.id,
+						itemId: egg.item.itemId,
+					}}
 					onOpenChange={setOpen}
 					open
 				/>

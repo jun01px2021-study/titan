@@ -4,8 +4,9 @@
 import { PET_EGG_ITEM_TYPE, type PetCopy } from "@hype/contracts/pets";
 import type { HatchPetResponse } from "@hype/contracts/pets/api";
 import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
+import { type PetEggPool, petEggPool } from "@hype/contracts/pets/egg-pools";
 import { petRarity, rollPetGenes } from "@hype/contracts/pets/genes";
-import { EGG_SPECIES, type PetSpecies } from "@hype/contracts/pets/species";
+import type { PetSpecies } from "@hype/contracts/pets/species";
 import {
 	rollUnusualPet,
 	withoutSmallEffect,
@@ -30,8 +31,12 @@ import { ownPet } from "./list";
 import { ensurePetDef } from "./pet-def";
 
 /** A pet nobody bred, just out of its egg: full, level 1 and without a name. */
-const newPet = (species: PetSpecies, unusual: boolean): PetCopy => {
-	const genes = rollPetGenes(randomFloat, species);
+const newPet = (
+	species: PetSpecies,
+	odds: PetEggPool["odds"],
+	unusual: boolean
+): PetCopy => {
+	const genes = rollPetGenes(randomFloat, species, odds);
 	return {
 		born: new Date(),
 		food: PET_FOOD_MAX,
@@ -48,7 +53,7 @@ const newPet = (species: PetSpecies, unusual: boolean): PetCopy => {
 const rollEffect = () => rollUnusualPet(randomFloat);
 
 /**
- * Use up one egg of `owner` for one pet. The odds are those of ./odds.
+ * Use up one egg of `owner` for one pet of its pool, at the odds of ./odds.
  * `effectOf` is there for the tests: the real roll gives one pet in a hundred
  * an effect. `joined`: the transaction of a group of eggs
  * (services/bulk-jobs/eggs.ts).
@@ -73,10 +78,11 @@ export function hatchEgg(
 			event: "used",
 			via: "opened",
 		});
-		const species = pick(EGG_SPECIES);
+		const pool = petEggPool(item.function);
+		const species = pick(pool.species);
 		// After the egg is used up, so a second request never gets to a roll.
 		const unusual = effectOf();
-		const born = newPet(species, unusual !== undefined);
+		const born = newPet(species, pool.odds, unusual !== undefined);
 		const rarity = petRarity(born.genes);
 		const pet = {
 			...born,
@@ -99,7 +105,7 @@ export function hatchEgg(
 		if (!hatched) {
 			throw itemNotFound();
 		}
-		return { eggId: String(eggId), pet: hatched };
+		return { eggId: String(eggId), eggImage: item.image, pet: hatched };
 	};
 	return withTransaction(hatch, { session: joined });
 }

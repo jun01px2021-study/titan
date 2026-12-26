@@ -147,6 +147,27 @@ describe("rollPetGenes", () => {
 		}
 	});
 
+	test("an egg with odds of its own gives what they say (#2001)", () => {
+		const random = seeded(2001);
+		const odds = {
+			Common: 0,
+			Epic: 0,
+			Legendary: 400,
+			Mythic: 600,
+			Rare: 0,
+			Uncommon: 0,
+		};
+		const count = 5000;
+		const rolled = Array.from({ length: count }, () =>
+			rollPetGenes(random, SPECIES, odds)
+		);
+		const mythics = rolled.filter((genes) => petRarity(genes) === "Mythic");
+		expect(new Set(rolled.map(petRarity))).toEqual(
+			new Set(["Legendary", "Mythic"])
+		);
+		expect(Math.abs(mythics.length / count - 0.6)).toBeLessThan(0.03);
+	});
+
 	test("the two perks of a pet differ, and each perk comes out", () => {
 		const seen = new Set<string>();
 		for (const genes of many(3000)) {

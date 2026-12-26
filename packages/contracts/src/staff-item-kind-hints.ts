@@ -38,6 +38,8 @@ export const ITEM_KIND_HINT: Readonly<Record<ItemKindId, string>> = {
 	other: "No effect of its own, or one of the special site items.",
 	paintCan:
 		"The paint in the can: a known paint, or a colour or gradient of its own. Used up on one name tag, title, trail or backbling.",
+	petEgg:
+		"What a pet hatches from. The odds of each egg are set in the site's code; one without a function gives any species.",
 	petFood:
 		"What a pet eats. How much each food fills is set in the site's code.",
 	petTitle: `The colour of the title above the owner's pet. The text is the item name after "${PET_TITLE_NAME_PREFIX}".`,

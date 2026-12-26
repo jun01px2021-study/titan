@@ -99,6 +99,8 @@ const bulkJobDropSchema = new Schema(
 		/** Inventory id, when the row is one copy (a hatched pet, #1997). */
 		copyId: { type: String },
 		count: { default: 0, min: 0, type: Number },
+		/** Picture of the egg this pet came out of (#2001). */
+		eggImage: { type: String },
 		expiresAt: { type: Date },
 		/** The item as it was drawn (contracts ItemDef). */
 		item: { required: true, type: Mixed },
