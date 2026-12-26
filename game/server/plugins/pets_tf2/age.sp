@@ -38,10 +38,10 @@ void Age_Kind(int gender, bool baby, char[] text, int maxlength)
 	FormatEx(text, maxlength, "%s%s%s", s_Gender[gender], gender != GENDER_NONE && baby ? " " : "", baby ? "baby" : "");
 }
 
-/** "hatched today", "1 day old", "12 days old", "2 years old". */
+/** "hatched today", "1 day old", "12 days old", "2 years old". Days are those of the calendar (UTC), as on the website. */
 static void Words(int born, char[] text, int maxlength)
 {
-	int now = GetTime(), days = (now - born) / DAY, years = Age_Years(born / DAY, now / DAY);
+	int from = born / DAY, today = GetTime() / DAY, days = today - from, years = Age_Years(from, today);
 	if (years > 0)
 		FormatEx(text, maxlength, "%d year%s old", years, years == 1 ? "" : "s");
 	else if (days > 0)

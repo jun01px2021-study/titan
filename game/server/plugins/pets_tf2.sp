@@ -49,7 +49,8 @@
 //   - #366: a pet that is an item can be shown as a player skin its owner may use (pets_tf2/looks.sp).
 //   - #935: another plugin can lend a player a pet until the map ends (pets_tf2/loan.sp).
 //   - #2017: a pet has a gender and an age. A baby is smaller for its first days, and on its birthday confetti falls
-//     over it (pets_tf2/age.sp). Both are in the line "[pets] pet item: ...", with the size.
+//     over it (pets_tf2/age.sp). Both are in the line "[pets] pet item: ...", with the size. The list of !pets says
+//     how long a pet rests after a litter, how many it had, and when the egg of two pets is ready (own-menu.sp).
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required

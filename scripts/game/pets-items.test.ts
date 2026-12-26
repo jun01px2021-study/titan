@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { PET_LITTER_LIMIT } from "../../packages/contracts/src/pets/rest";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const read = (rel: string) =>
@@ -44,6 +45,7 @@ interface Pure {
 	Title_Light: (red: number, green: number, blue: number) => number;
 	Title_Lighter: (part: number) => number;
 	Title_Text: (top: number, size: number) => number;
+	Wait_Left: (until: number, now: number, unit: number) => number;
 }
 
 const COMMENT = /\/\*[\s\S]*?\*\/|\/\/.*$/gm;
@@ -159,6 +161,31 @@ describe("gender, age and birthday (#2017)", () => {
 		const party = body(AGE, "void Age_Party(int client, const float pos[3])");
 		expect(party).toContain("!LowPerf_Is(i)");
 		expect(party).toContain("!LowPerf_NoEffects(i)");
+	});
+});
+
+describe("litters, rest and the egg (#2017)", () => {
+	test("a begun hour counts whole, and a time that is over is nothing", () => {
+		expect(pure.Wait_Left(0, 1000, 60)).toBe(0);
+		expect(pure.Wait_Left(1000, 1000, 60)).toBe(0);
+		expect(pure.Wait_Left(1001, 1000, 60)).toBe(1);
+		expect(pure.Wait_Left(1060, 1000, 60)).toBe(1);
+		expect(pure.Wait_Left(1061, 1000, 60)).toBe(2);
+		expect(pure.Wait_Left(1000 + 5 * 3600, 1000, 3600)).toBe(5);
+	});
+
+	test("the list reads what the website says and knows its limit", () => {
+		for (const field of ["litters", "restsUntil"]) {
+			expect(OWN_MENU).toContain(`pet.HasKey("${field}")`);
+		}
+		expect(OWN_MENU).toContain('root.HasKey("eggReadyAt")');
+		expect(OWN_MENU).toMatch(
+			new RegExp(`#define LITTERS_MAX\\s+${PET_LITTER_LIMIT}\\b`)
+		);
+	});
+
+	test("a pet is as many days old as on the website: days of the calendar", () => {
+		expect(AGE).toContain("today = GetTime() / DAY, days = today - from");
 	});
 });
 

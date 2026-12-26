@@ -4,6 +4,7 @@
 
 #define EVENT_ID_LEN 80
 #define OWN_LINE     192 // bytes of a row before it is cut to the width of a menu
+#define LITTERS_MAX  5   // litters a pet can have in its life (PET_LITTER_LIMIT of the website)
 
 static char s_WearId[MAXPLAYERS + 1][EVENT_ID_LEN]; // the open request to wear a pet, "" = none
 static float s_WearAt[MAXPLAYERS + 1];              // when it was sent
@@ -48,7 +49,9 @@ public void Own_OnList(int httpStatus, JSON body, const char[] error, any data)
 	}
 	Menu menu = new Menu(Own_Handler);
 	menu.ExitBackButton = Item_Filled(client);
-	menu.SetTitle("Animal Shelter - Your Pets\nPick the one that follows you.\n \n");
+	char egg[64];
+	Egg_Line(root.HasKey("eggReadyAt") ? root.GetInt("eggReadyAt") : 0, egg, sizeof egg);
+	menu.SetTitle("Animal Shelter - Your Pets\nPick the one that follows you.\n%s%s \n", egg, egg[0] == '\0' ? "" : "\n");
 	JSONArray pets = view_as<JSONArray>(root.Get("pets"));
 	for (int i = 0; i < pets.Length; i++)
 	{
@@ -69,6 +72,8 @@ public void Own_OnList(int httpStatus, JSON body, const char[] error, any data)
 				ShowStaff(client, 0);
 			return;
 		}
+		if (egg[0] != '\0') // its parents have another owner now
+			PrintToChat(client, TITAN_TAG ... "%s", egg);
 		PrintToChat(client, TITAN_TAG ... "You have no pet yet. Pets hatch from Pet Eggs: buy one in the shop on titan.tf, or get one every month with Titan+.");
 		PrintToChat(client, TITAN_TAG ... "All about eggs and pets: titan.tf/docs/economy/pets");
 		if (staff)
@@ -80,8 +85,43 @@ public void Own_OnList(int httpStatus, JSON body, const char[] error, any data)
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
+/** The egg of two of the player's pets (#2017): "Your egg is ready in 2 days"; nothing without one. */
+static void Egg_Line(int readyAt, char[] text, int maxlength)
+{
+	char left[16];
+	if (Wait_Text(readyAt, left, sizeof left))
+		FormatEx(text, maxlength, "Your egg is ready in %s", left);
+	else if (readyAt > 0)
+		strcopy(text, maxlength, "Egg ready: hatch it on titan.tf");
+}
+
+/** "3 days", "5 h", "12 min"; false when the time is over. */
+static bool Wait_Text(int until, char[] text, int maxlength)
+{
+	int now = GetTime(), minutes = Wait_Left(until, now, 60), hours = Wait_Left(until, now, 3600);
+	if (hours > 48)
+		FormatEx(text, maxlength, "%d days", Wait_Left(until, now, DAY));
+	else if (minutes >= 60)
+		FormatEx(text, maxlength, "%d h", hours);
+	else if (minutes > 0)
+		FormatEx(text, maxlength, "%d min", minutes);
+	return minutes > 0;
+}
+
+/** ", rests 4 days" between two litters, else ", 2 of 5 litters"; nothing for a pet that never had one. */
+static void Litter_Text(JSONObject pet, char[] text, int maxlength)
+{
+	char left[16];
+	int litters = pet.HasKey("litters") ? pet.GetInt("litters") : 0;
+	if (pet.HasKey("restsUntil") && Wait_Text(pet.GetInt("restsUntil"), left, sizeof left))
+		FormatEx(text, maxlength, ", rests %s", left);
+	else if (litters > 0)
+		FormatEx(text, maxlength, ", %d of %d litters", litters, LITTERS_MAX);
+}
+
 /** "Rex, Rare Crow, female, level 3"; one without a name is "Rare Crow, male baby, level 1".
- * An Unusual one is a "Rare Unusual Crow". The worn one can't be picked again. */
+ * An Unusual one is a "Rare Unusual Crow". The worn one can't be picked again. In a long row the litters and "(on)"
+ * stay and the rest is cut: "Rare Crow, female.., rests 5 h". */
 static void AddOwn(Menu menu, JSONObject pet)
 {
 	char copy[COPY_LEN], name[NAME_LEN], rarity[RARITY_LEN], line[OWN_LINE], text[OWN_LINE];
@@ -104,9 +144,14 @@ static void AddOwn(Menu menu, JSONObject pet)
 	int species = pet.HasKey("species") ? pet.GetInt("species") : 0;
 	bool worn = pet.HasKey("equipped") && pet.GetBool("equipped");
 	bool unusual = pet.HasKey("unusual") && pet.GetBool("unusual");
-	FormatEx(line, sizeof line, "%s%s %s%s, %slevel %d%s", name, rarity, unusual ? "Unusual " : "", species > 0 && species <= g_PetCount ? g_Pet[species].name : "pet", kind,
-		pet.HasKey("level") ? pet.GetInt("level") : 1, worn ? " (on)" : "");
-	TitanMenu_Fit(text, sizeof text, line);
+	FormatEx(line, sizeof line, "%s%s %s%s, %slevel %d", name, rarity, unusual ? "Unusual " : "", species > 0 && species <= g_PetCount ? g_Pet[species].name : "pet", kind,
+		pet.HasKey("level") ? pet.GetInt("level") : 1);
+	char end[40];
+	Litter_Text(pet, end, sizeof end);
+	if (worn)
+		StrCat(end, sizeof end, " (on)");
+	TitanMenu_Fit(text, sizeof text - strlen(end), line, TITAN_MENU_WIDTH - strlen(end));
+	StrCat(text, sizeof text, end);
 	menu.AddItem(copy, text, worn ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 }
 

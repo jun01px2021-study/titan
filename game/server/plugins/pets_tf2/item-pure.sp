@@ -81,6 +81,12 @@ stock int Age_Years(int born, int today)
 	return RoundToFloor(float(Age_Date(today) - Age_Date(born)) / 10000.0);
 }
 
+/** Units of `unit` seconds left, a begun one counts whole; 0 when the time is over. */
+stock int Wait_Left(int until, int now, int unit)
+{
+	return until > now ? RoundToFloor(float(until - now - 1) / float(unit)) + 1 : 0;
+}
+
 /** Times the pause between two idle moments. */
 stock float Mood_Rest(int mood)
 {
