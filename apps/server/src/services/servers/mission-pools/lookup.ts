@@ -6,13 +6,14 @@ import {
 	type MissionTier,
 	type PoolMission,
 } from "@hype/contracts/staff-map-pools";
-import type {
-	ListedMission,
-	MissionPoolContent,
-	MissionPoolEntry,
-	MissionSource,
-	MissionTarget,
-	ServerMission,
+import {
+	type ListedMission,
+	type MissionPoolContent,
+	type MissionPoolEntry,
+	type MissionSource,
+	type MissionTarget,
+	missionKey,
+	type ServerMission,
 } from "@hype/contracts/staff-mission-pools";
 import {
 	GameServerModel,
@@ -24,6 +25,7 @@ import {
 
 import { loadProfileCards } from "../../core/user-cards";
 import { POOL_MISSIONS, parseMissions } from "../map-pools/catalog";
+import { missionNow } from "../map-pools/renames";
 import archive from "./missions-archive.json";
 import type { MissionLayer } from "./resolve";
 
@@ -148,6 +150,35 @@ export const allMissionPools = (session?: Session): Promise<MissionPoolDoc[]> =>
 		.session(session ?? null)
 		.lean<MissionPoolDoc[]>()
 		.exec();
+
+/**
+ * The stored missions no server plays, by `missionKey`: no pool that is in use
+ * has them on, such as one that was taken out after a test. A server never
+ * falls back to a stored mission (./resolve), only to the shipped ones.
+ */
+export async function unusedMissions(
+	known: readonly ServerMission[]
+): Promise<Set<string>> {
+	const unused = new Set(
+		known
+			.filter((mission) => mission.sha256 !== null)
+			.map((mission) => missionKey(mission.name))
+	);
+	if (unused.size === 0) {
+		return unused;
+	}
+	for (const pool of await allMissionPools()) {
+		if (pool.forAll || pool.serverIds.length + pool.templateIds.length > 0) {
+			for (const { mission, on } of pool.entries) {
+				if (on) {
+					unused.delete(missionKey(mission));
+					unused.delete(missionKey(missionNow(mission)));
+				}
+			}
+		}
+	}
+	return unused;
+}
 
 export const missionContentOf = (doc: MissionPoolDoc): MissionPoolContent => ({
 	description: doc.description,

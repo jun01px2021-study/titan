@@ -20,12 +20,13 @@ import {
 } from "@hype/contracts/mission-times";
 import { bareMap } from "@hype/contracts/server-rotation";
 import { MISSION_TIERS } from "@hype/contracts/staff-map-pools";
+import { missionKey } from "@hype/contracts/staff-mission-pools";
 import { NovusMissionCompletionModel, NovusWaveModel } from "@hype/db";
 import { MVM_CHALLENGE_PACKS } from "@hype/game-contract";
 
 import { shortMissions } from "../game/presentation-gamemodes/mvm-short-missions";
 import { missionNow } from "../servers/map-pools/renames";
-import { allMissions } from "../servers/mission-pools/lookup";
+import { allMissions, unusedMissions } from "../servers/mission-pools/lookup";
 import { cached, STALE_MS } from "./cache";
 import { rowsOnVersion } from "./mission-versions";
 
@@ -178,10 +179,11 @@ export function nameFromFile(map: string, id: string): string {
 
 /* ---------------------------------- reads --------------------------------- */
 
-type Listed = Pick<
-	MissionTimeMission,
-	"id" | "map" | "name" | "tier" | "waves"
->;
+interface Listed
+	extends Pick<MissionTimeMission, "id" | "map" | "name" | "tier" | "waves"> {
+	/** No server plays it: it has a name here, and records once it was played. */
+	unused: boolean;
+}
 
 /** Every mission of the servers' lists by id. */
 const catalogue = (): Promise<Map<string, Listed>> =>
@@ -190,13 +192,9 @@ const catalogue = (): Promise<Map<string, Listed>> =>
 		CATALOGUE_CACHE_MS,
 		async () => {
 			const out = new Map<string, Listed>();
-			for (const {
-				label,
-				map: file,
-				name,
-				tier,
-				waves,
-			} of await allMissions()) {
+			const missions = await allMissions();
+			const unused = await unusedMissions(missions);
+			for (const { label, map: file, name, tier, waves } of missions) {
 				const id = missionNow(name).toLowerCase();
 				const map = mapKey(file);
 				if (!out.has(id)) {
@@ -205,6 +203,7 @@ const catalogue = (): Promise<Map<string, Listed>> =>
 						map,
 						name: episodeName(map, id) ?? listedName(map, label),
 						tier,
+						unused: unused.has(missionKey(name)),
 						waves: waves || null,
 					});
 				}
@@ -391,6 +390,9 @@ export async function missionRecords(): Promise<
 	for (const id of new Set([...played.keys(), ...listed.keys()])) {
 		const known = listed.get(id);
 		const runs = played.get(id);
+		if (known?.unused && !runs) {
+			continue;
+		}
 		const map = known?.map ?? runs?.map ?? "";
 		out.set(id, {
 			bestSeconds: null,
