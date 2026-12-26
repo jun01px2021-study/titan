@@ -99,6 +99,8 @@ export function KindAmount({
 						value={amount}
 					/>
 					<Button
+						// One width for every kind, so the number boxes line up.
+						className="min-w-20 tabular-nums"
 						onClick={() => setAmount(String(kind.count))}
 						size={size}
 						type="button"

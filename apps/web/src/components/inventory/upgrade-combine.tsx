@@ -16,6 +16,7 @@ import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { useState } from "react";
 import { HoldButton } from "@/components/core/micro/hold-button";
+import { WindowList } from "@/components/core/window-list";
 import { useT } from "@/i18n/provider";
 import type { Translate } from "@/i18n/translate";
 import { formatNumber } from "@/lib/format";
@@ -112,9 +113,10 @@ export function UpgradeCombine({
 	const most = duplicates.slice(0, COMBINE_MAX);
 	return (
 		<div className="grid gap-2">
-			<ul
+			<WindowList
 				aria-label={t("Your other copies")}
-				className="max-h-44 overflow-y-auto overscroll-contain"
+				className="md:max-h-44"
+				count={duplicates.length}
 			>
 				{duplicates.map((copy) => {
 					const picked = picks.has(copy.id);
@@ -129,7 +131,7 @@ export function UpgradeCombine({
 						</li>
 					);
 				})}
-			</ul>
+			</WindowList>
 			<p aria-live="polite" className="text-sm tabular-nums" role="status">
 				{used.length === 0
 					? t("Now: {level}", { level: levelText(level, xp, t) })

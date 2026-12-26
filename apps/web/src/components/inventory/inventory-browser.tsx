@@ -52,11 +52,16 @@ import { type GridView, isNarrowed } from "./grid-view";
 import { useGroupItems } from "./group-items";
 import { useDebounced } from "./hooks";
 import { ModeAlert, ModeToggles, useQuickAction } from "./inventory-modes";
-import { ItemWindows, openItem, useCopiesWindow } from "./item-windows";
+import {
+	ItemWindows,
+	openItem,
+	useCopiesWindow,
+	useInspecting,
+} from "./item-windows";
 import { LoadMoreItems } from "./load-more-items";
 import { NewItemsBar, useNewItems } from "./new-items";
 import type { InventoryMode, InventoryPage, InventoryRow } from "./types";
-import { useAskedItem, useScrollToShown, useShownItem } from "./use-asked-item";
+import { useScrollToShown, useShownItem } from "./use-asked-item";
 import { useFiltersInAddress } from "./use-filters-in-address";
 import { useItemPages } from "./use-item-pages";
 
@@ -120,20 +125,17 @@ export function InventoryBrowser({
 		isMine && mode === "inspect" && filterBaseType(category) === SITE_LOOK;
 	// Your own chests open right here (18+).
 	const chests = isMine && mode === "inspect" && !minor && category === CHESTS;
-	const [inspecting, setInspecting] = useState<string | null>(null);
+	const inspecting = useInspecting();
 	const copies = useCopiesWindow();
 	const debouncedSearch = useDebounced(filters.search, 400);
 	// Items that arrived since you last looked (#226).
 	const fresh = useNewItems(
 		isMine && mode === "inspect",
-		setInspecting,
+		inspecting,
 		asked.fresh
 	);
-	useAskedItem("inspect", (id) => fresh.inspect(id, true));
 	// "Show in inventory" lists every present, whatever was filtered before.
 	const shown = useShownItem(() => {
-		setInspecting(null);
-		copies.setOpen(false);
 		setFilters(filtersFromParams(new URLSearchParams()));
 		if (fresh.only) {
 			fresh.toggle();
@@ -189,7 +191,7 @@ export function InventoryBrowser({
 					shown.clear();
 					setFilters((now) => rememberedFilters(href, now));
 				}}
-				linkedBy="q category item new inspect show"
+				linkedBy="q category item new inspect copies show"
 				name="inventory"
 			>
 				<InventoryFilters
@@ -240,7 +242,6 @@ export function InventoryBrowser({
 				copies={copies}
 				inspecting={inspecting}
 				onInspect={fresh.inspect}
-				onInspectClose={() => setInspecting(null)}
 				user={user}
 				view={view}
 			/>

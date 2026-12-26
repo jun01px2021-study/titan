@@ -7,7 +7,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { CheckCheckIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMe } from "@/hooks/use-me";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
@@ -17,6 +17,7 @@ import type { Me } from "@/lib/types";
 import { INVENTORY_KEY } from "./hooks";
 import { seenCount, seenPages } from "./new-items-model";
 import type { InventoryPage } from "./types";
+import { openWindow } from "./window-steps";
 
 const LISTS_KEY = [...INVENTORY_KEY, "items"] as const;
 
@@ -59,11 +60,12 @@ function useMarkSeen() {
 /**
  * The new items of your own inventory: how many, whether only they show, and
  * opening one, which takes its mark off. Off (0 items) where `enabled` is not.
- * `asked`: the address the page opened on wants only the new ones.
+ * `inspecting` is the item whose window is open; `asked`: the address the page
+ * opened on wants only the new ones.
  */
 export function useNewItems(
 	enabled: boolean,
-	onInspect: (id: string) => void,
+	inspecting: string | null,
 	asked = false
 ) {
 	const { data: me } = useMe();
@@ -71,6 +73,14 @@ export function useNewItems(
 	const [wanted, setWanted] = useState(asked);
 	const count = (enabled && me?.newItems) || 0;
 	const only = wanted && count > 0;
+	// An item the address opened, from a link or a notification, is seen too.
+	const opened = useRef<string | null>(null);
+	useEffect(() => {
+		if (enabled && inspecting && opened.current !== inspecting) {
+			opened.current = inspecting;
+			mutate(inspecting);
+		}
+	}, [enabled, inspecting, mutate]);
 	return {
 		clear: () => {
 			mutate(null);
@@ -78,7 +88,8 @@ export function useNewItems(
 		},
 		count,
 		inspect: (id: string, unseen: boolean) => {
-			onInspect(id);
+			opened.current = id;
+			openWindow("inspect", id);
 			if (unseen) {
 				mutate(id);
 				setWanted((on) => on && count > 1);

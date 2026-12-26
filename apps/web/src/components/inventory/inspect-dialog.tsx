@@ -22,7 +22,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation } from "@tanstack/react-query";
 import { HeartIcon, HeartOffIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useState } from "react";
@@ -70,6 +69,7 @@ import { EquipPanel } from "./equip-panel";
 import { GiftWrapPanel } from "./gift-wrap";
 import { toastError, useInvalidateInventory } from "./hooks";
 import { InspectBadges } from "./inspect-badges";
+import { InspectPending } from "./inspect-pending";
 import { InspectPicture } from "./inspect-picture";
 import { type ActionKind, runAction } from "./item-action";
 import { ItemFullName } from "./item-full-name";
@@ -101,13 +101,23 @@ type ChestActions = Pick<ReturnType<typeof useKindOpening>, "busy" | "open">;
 /** load_inventory_item.php: inspect modal with owner actions. */
 export function InspectDialog({
 	id,
+	onDismiss,
 	onOpenChange,
 }: {
 	id: string | null;
+	/**
+	 * The player closed it: Escape, the X, a click beside it. Without it that is
+	 * `onOpenChange` too, as when the item was used or a link in it leads on.
+	 */
+	onDismiss?: () => void;
 	onOpenChange: (open: boolean) => void;
 }) {
-	const t = useT();
-	const { data } = useInspect(id);
+	// The item stays in the window while that closes.
+	const [last, setLast] = useState(id);
+	if (id && id !== last) {
+		setLast(id);
+	}
+	const { data, error, refetch } = useInspect(id ?? last, id !== null);
 	const close = () => onOpenChange(false);
 	// Both live here, not in the dialog body, so they outlast it closing.
 	const brandReveal = useBrandReveal();
@@ -118,7 +128,7 @@ export function InspectDialog({
 			{brandReveal.layer}
 			{chests.layer}
 			<Dialog
-				onOpenChange={(open) => (open ? null : close())}
+				onOpenChange={(open) => (open ? null : (onDismiss ?? close)())}
 				open={Boolean(id)}
 			>
 				<DialogContent className="sm:max-w-lg">
@@ -135,12 +145,7 @@ export function InspectDialog({
 							ownership={data.ownership}
 						/>
 					) : (
-						<div className="space-y-3">
-							<DialogTitle className="sr-only">{t("Loading item")}</DialogTitle>
-							<Skeleton className="h-6 w-2/3" />
-							<Skeleton className="mx-auto size-40" />
-							<Skeleton className="h-4 w-full" />
-						</div>
+						<InspectPending error={error} onRetry={() => refetch()} />
 					)}
 				</DialogContent>
 			</Dialog>

@@ -65,7 +65,8 @@ function CopyRow({ copy, onPick }: { copy: InventoryRow; onPick: () => void }) {
 
 export function ItemCopiesDialog({
 	item,
-	onOpenChange,
+	onDismiss,
+	onGone,
 	onPick,
 	open,
 	user,
@@ -73,7 +74,10 @@ export function ItemCopiesDialog({
 }: {
 	/** The grouped row; stays while the window closes. */
 	item: InventoryRow;
-	onOpenChange: (open: boolean) => void;
+	/** The player closes the window. */
+	onDismiss: () => void;
+	/** No copy is left to list. */
+	onGone: () => void;
 	onPick: (copy: InventoryRow) => void;
 	open: boolean;
 	user: string;
@@ -96,11 +100,14 @@ export function ItemCopiesDialog({
 	const gone = total === 0;
 	useEffect(() => {
 		if (gone) {
-			onOpenChange(false);
+			onGone();
 		}
-	}, [gone, onOpenChange]);
+	}, [gone, onGone]);
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open && !gone}>
+		<Dialog
+			onOpenChange={(next) => (next ? null : onDismiss())}
+			open={open && !gone}
+		>
 			<DialogContent className="flex flex-col sm:max-w-md">
 				<DialogHeader>
 					<DialogTitle

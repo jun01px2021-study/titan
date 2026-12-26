@@ -169,6 +169,9 @@ for (const { size, theme } of VIEWS) {
 		const asked = other.getByRole("dialog").filter({ hasText: PRESENT });
 		// It asks for the present once the page's own code runs.
 		await expect(asked).toBeVisible({ timeout: 30_000 });
+		// The window is in the address (#2129): closed, that is plain again.
+		await other.keyboard.press("Escape");
+		await expect(asked).toBeHidden();
 		await expect(other).not.toHaveURL(/inspect=/);
 
 		await other.goto(NEWEST);

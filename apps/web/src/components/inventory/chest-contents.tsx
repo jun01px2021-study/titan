@@ -24,6 +24,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { PackageSearchIcon } from "lucide-react";
 import { useState } from "react";
+import { WindowList } from "@/components/core/window-list";
 import { shownItem } from "@/components/items/preview/preview-from";
 import { RewardItem } from "@/components/items/reward-item";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -81,7 +82,10 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 					{t("No items right now.")}
 				</p>
 			) : (
-				<ul className="max-h-56 overflow-y-auto rounded-lg bg-muted py-1">
+				<WindowList
+					className="rounded-lg bg-muted py-1 md:max-h-56"
+					count={pool.items.length}
+				>
 					{pool.items.map((item) => (
 						<li
 							className="flex items-center gap-2 px-3 py-1.5 text-sm"
@@ -103,7 +107,7 @@ function PoolList({ pool }: { pool: ChestContentsPool }) {
 							</span>
 						</li>
 					))}
-				</ul>
+				</WindowList>
 			)}
 			{pool.items.length < pool.total ? (
 				<p className="text-muted-foreground text-xs">
@@ -193,7 +197,7 @@ export function RandomWeaponOdds({ odds }: { odds: ChestRandomWeapon }) {
 				</ul>
 				<details className="px-3 py-1.5 text-sm">
 					<summary className="cursor-pointer">{t("Possible stats")}</summary>
-					<div className="mt-1.5 max-h-56 space-y-2 overflow-y-auto">
+					<div className="mt-1.5 space-y-2 md:max-h-56 md:overflow-y-auto">
 						<StatNames stats={good} title={t("Good")} />
 						<StatNames stats={special} title={t("Special, Exotic only")} />
 						<StatNames stats={bad} title={t("Bad")} />
@@ -224,7 +228,14 @@ export function ChestContentsPanel({
 	const t = useT();
 	const contents = useChestContents(itemId);
 	if (contents.isPending) {
-		return <Skeleton className="h-24 w-full" />;
+		// As tall as the first list, so the window does not grow under a finger.
+		return (
+			<div className="space-y-3">
+				{titled ? <Skeleton className="h-4 w-32" /> : null}
+				<Skeleton className="h-3 w-48" />
+				<Skeleton className="h-92 w-full rounded-lg md:h-56" />
+			</div>
+		);
 	}
 	if (!contents.data) {
 		return contents.error ? (

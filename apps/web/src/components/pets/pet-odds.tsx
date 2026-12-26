@@ -58,7 +58,7 @@ export function PetOdds({ odds }: { odds: PetOddsResponse }) {
 						{odds.species.length} species
 						{each === undefined ? "" : `, ${formatChance(each)} each`}
 					</summary>
-					<ul className="mt-1.5 max-h-56 columns-2 gap-x-4 overflow-y-auto text-muted-foreground text-xs">
+					<ul className="mt-1.5 columns-2 gap-x-4 text-muted-foreground text-xs md:max-h-56 md:overflow-y-auto">
 						{odds.species.map(({ id, name }) => (
 							<li className="break-words" key={id}>
 								{name}

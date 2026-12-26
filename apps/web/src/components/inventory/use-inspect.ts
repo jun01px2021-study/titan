@@ -11,10 +11,13 @@ import type { InspectResult } from "./types";
 export const inspectKey = (id: string | null) =>
 	[...INVENTORY_KEY, "item", id] as const;
 
-/** One inventory copy with all that can be done with it; none without an id. */
-export const useInspect = (id: string | null) =>
+/**
+ * One inventory copy with all that can be done with it; none without an id.
+ * Not `enabled`: only what is loaded already.
+ */
+export const useInspect = (id: string | null, enabled = true) =>
 	useQuery({
-		enabled: Boolean(id),
+		enabled: enabled && Boolean(id),
 		queryFn: () => api.get<InspectResult>(`/api/inventory/items/${id}`),
 		queryKey: inspectKey(id),
 	});
