@@ -61,8 +61,10 @@ function HeroArt({ item, onOpen }: { item: ShopItem; onOpen: () => void }) {
 					<LazyItemPreview compact item={preview.item} />
 				</div>
 			) : (
+				// Stretched, not a height of 100%: on phones the art has only a least
+				// height, and what the site draws itself would be 0 px high (#2112).
 				<button
-					className="relative flex size-full items-center justify-center p-6 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+					className="relative flex w-full items-center justify-center self-stretch p-6 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
 					onClick={onOpen}
 					tabIndex={-1}
 					type="button"
@@ -125,7 +127,7 @@ export function HeroTile({
 				>
 					<ItemName
 						className="font-display font-extrabold text-3xl uppercase leading-none"
-						lines={2}
+						lines={3}
 						name={shownName(item)}
 					/>
 					<QualityTag quality={item.quality} />
