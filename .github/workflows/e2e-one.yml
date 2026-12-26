@@ -20,6 +20,7 @@ run-name: E2E ${{ inputs.suite }} ${{ inputs.commit || 'main' }}
 #   gh workflow run e2e-one.yml --ref main -f suite=desktop -f grep="hat"
 #   gh workflow run e2e-one.yml --ref main -f suite=challenge  (with screenshots)
 #   gh workflow run e2e-one.yml --ref main -f suite=pets       (with screenshots)
+#   gh workflow run e2e-one.yml --ref main -f suite=extension  (with screenshots)
 # A change that is not pushed yet, as in try.yml (it says how to make the blob):
 #   gh workflow run e2e-one.yml --ref main -f suite=journeys -f grep="its list" -f patch=<base commit>:<blob>
 on:
@@ -29,7 +30,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, queue, challenge, social-proof, new-marks, design-proof, staff, pets, in-game, desktop]
+        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, queue, challenge, social-proof, new-marks, design-proof, staff, pets, in-game, desktop, extension]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -114,7 +115,7 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - name: Start MongoDB replica set
-        if: ${{ inputs.suite != 'docs' && inputs.suite != 'desktop' }}
+        if: ${{ inputs.suite != 'docs' && inputs.suite != 'desktop' && inputs.suite != 'extension' }}
         run: scripts/ci/mongo-replset.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -145,6 +146,7 @@ jobs:
             native) bun run test:e2e:native -- "${args[@]}" ;;
             docs) bun run test:e2e:docs -- "${args[@]}" ;;
             desktop) CI=true bun run test:e2e:desktop -- "${args[@]}" ;;
+            extension) bun run test:e2e:extension -- "${args[@]}" ;;
             journeys)
               bun run test:e2e -- --project flows --project a11y --project webperf \
                 --project crawl-signed-out-light-1440 --project crawl-user-dark-390 \
@@ -223,4 +225,5 @@ jobs:
             apps/web/e2e/.results/crawl-results.json
             apps/desktop/live-shots
             apps/desktop/test-results
+            apps/extension/test-results
           retention-days: 5

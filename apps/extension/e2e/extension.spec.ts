@@ -11,6 +11,7 @@ import {
 	type BrowserContext,
 	chromium,
 	expect,
+	type Page,
 	test,
 	type Worker,
 } from "@playwright/test";
@@ -140,6 +141,22 @@ test.afterAll(async () => {
 	await new Promise((resolve) => server.close(resolve));
 });
 
+/** Pictures of the popup, light and dark, when `e2e-one.yml` runs this. */
+async function shoot(popup: Page, name: string) {
+	if (process.env.E2E_PROOF_SHOTS !== "1") {
+		return;
+	}
+	const one = async (colorScheme: "dark" | "light") => {
+		await popup.emulateMedia({ colorScheme });
+		await popup.locator("body").screenshot({
+			path: test.info().outputPath(`${name}-${colorScheme}.png`),
+		});
+	};
+	await one("light");
+	await one("dark");
+	await popup.emulateMedia({ colorScheme: null });
+}
+
 const alarm = () =>
 	worker.evaluate(() => chrome.alarms.get("unread-notifications"));
 
@@ -160,6 +177,7 @@ test("signed out: the popup uses /viewer and the badge poll backs off", async ()
 	expect(site.requests).not.toContain("/api/core/me");
 	// No 401 from the popup itself.
 	expect(failed).toEqual([]);
+	await shoot(popup, "signed-out");
 	await popup.close();
 });
 
@@ -172,6 +190,7 @@ test("signed in: the popup restores per-minute polling and the badge", async () 
 	await expect
 		.poll(() => worker.evaluate(() => chrome.action.getBadgeText({})))
 		.toBe("3");
+	await shoot(popup, "signed-in");
 	await popup.close();
 });
 
@@ -183,6 +202,7 @@ test("a failed server list says so and can be tried again", async () => {
 		popup.getByText("Could not load the servers: titan.tf did not answer.")
 	).toBeVisible();
 	await expect(popup.getByText("No live servers right now.")).toHaveCount(0);
+	await shoot(popup, "servers-down");
 	site.serversDown = false;
 	await popup.getByRole("button", { name: "Try again" }).click();
 	const row = popup.getByRole("link", { name: "Stub MvM" });
