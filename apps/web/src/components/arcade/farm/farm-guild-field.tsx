@@ -174,7 +174,7 @@ function Upkeep({
 							busy={paying}
 							className={TOUCH}
 							confirmLabel="Pay"
-							description={`This costs ${usd(price)} of your own credits and keeps the land until ${formatDayUtc(next)}.`}
+							description={`This costs ${usd(price)} from your own balance and keeps the land until ${formatDayUtc(next)}.`}
 							disabled={credits === null}
 							onConfirm={onPay}
 							size="default"

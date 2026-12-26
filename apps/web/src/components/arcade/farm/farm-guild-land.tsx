@@ -153,8 +153,8 @@ function NoLand({
 			}
 			title={`${name} has no land yet`}
 		>
-			Pick a free plot below. It costs {usd(GUILD_LAND.priceCents)} of your own
-			credits, with the first week included.
+			Pick a free plot below. It costs {usd(GUILD_LAND.priceCents)} from your
+			own balance, with the first week included.
 		</Start>
 	);
 }

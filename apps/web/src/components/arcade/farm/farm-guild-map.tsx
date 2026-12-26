@@ -75,7 +75,7 @@ function Plot({ plot, sale }: { plot: GuildLandPlot; sale: PlotSale | null }) {
 							busy={sale.pending === number}
 							className="max-md:min-h-11"
 							confirmLabel="Buy"
-							description={`This costs ${price} of your own credits and includes the first week. After that the land needs ${week} a week, or it goes back on sale.`}
+							description={`This costs ${price} from your own balance and includes the first week. After that the land needs ${week} a week, or it goes back on sale.`}
 							disabled={!sale.affordable || sale.pending !== null}
 							label={`Buy plot ${number}`}
 							onConfirm={() => sale.onBuy(number)}
