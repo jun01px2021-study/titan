@@ -22,6 +22,9 @@ import { togetherLabel } from "@/components/stats/format";
 import { COUPLES_HREF } from "@/config/leaderboard-pages";
 import { listHref } from "@/lib/search-query";
 
+/** One name fits its line; clipped sideways only, so hats still show above. */
+const NAME = "max-w-full overflow-x-clip text-ellipsis";
+
 function CouplesTable({ items }: { items: Couple[] }) {
 	return (
 		<div className="overflow-x-auto rounded-lg bg-card">
@@ -51,7 +54,8 @@ function CouplesTable({ items }: { items: Couple[] }) {
 								<TableCell className="text-right text-muted-foreground tabular-nums">
 									<Num value={couple.rank} />
 								</TableCell>
-								<TableCell>
+								{/* Takes the room the others leave: a long name is cut, not the score. */}
+								<TableCell className="w-full min-w-0 max-w-0 overflow-x-clip">
 									<div className="flex items-center gap-3">
 										<div className="flex shrink-0 items-center gap-1.5">
 											<AuthorAvatar author={a} />
@@ -62,12 +66,12 @@ function CouplesTable({ items }: { items: Couple[] }) {
 											<AuthorAvatar author={b} />
 										</div>
 										<span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-											<AuthorName author={a} />
+											<AuthorName author={a} className={NAME} />
 											<RoleMarks player={a} />
 											<LevelPill author={a} />
 											<PlayerMarks player={a} />
 											<span className="text-muted-foreground">&</span>
-											<AuthorName author={b} />
+											<AuthorName author={b} className={NAME} />
 											<RoleMarks player={b} />
 											<LevelPill author={b} />
 											<PlayerMarks player={b} />

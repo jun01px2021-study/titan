@@ -18,15 +18,15 @@ import { RevealEnd, useReveal } from "@/components/site/reveal-end";
 import { useListRestore } from "@/components/site/use-list-restore";
 import { formatNumber } from "@/lib/format";
 
+import { type FitColumn, fitColumns } from "./data-table-fit";
 import { LinkedRow } from "./linked-row";
+import { TableSortMenu } from "./table-sort-menu";
 import { type SortState, useTableSort } from "./use-table-sort";
 
-export interface Column<T> {
+export interface Column<T> extends FitColumn {
 	align?: "left" | "right" | "center";
 	cell: (row: T, index: number) => ReactNode;
 	className?: string;
-	header: ReactNode;
-	id: string;
 	/** Sort key; omit for unsortable columns. */
 	sort?: (row: T) => number | string | null;
 }
@@ -54,7 +54,8 @@ export function statusText(rows: number, page: number, pages: number): string {
 /**
  * Dense client-side table replacing the legacy jQuery DataTables: column
  * sorting (kept for the next visit), optional text filter and an endless
- * reveal of the rows.
+ * reveal of the rows. With a name column (`fit: "name"`) it shows the columns
+ * that have room, and a menu sorts by the ones that do not (#2134).
  */
 export function DataTable<T>({
 	name,
@@ -135,6 +136,7 @@ export function DataTable<T>({
 		`${query}|${sort?.id}|${sort?.desc}`
 	);
 	const visible = filtered.slice(0, reveal.shown);
+	const fit = fitColumns(columns, sort?.id);
 	// Back and Forward: as many rows as before, and the same spot.
 	useListRestore(
 		{
@@ -149,21 +151,38 @@ export function DataTable<T>({
 	);
 
 	return (
-		<div className="space-y-2" {...pending}>
-			{search ? (
-				<div className="relative max-w-xs">
-					<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-					<Input
-						aria-label={searchPlaceholder}
-						className="h-8 pl-8"
-						onChange={(e) => setQuery(e.target.value)}
-						placeholder={searchPlaceholder}
-						value={query}
+		// A container: the columns go by its width, and so does the empty line.
+		<div className="@container space-y-2" {...pending}>
+			<div
+				className={cn(
+					"flex flex-wrap items-center gap-2",
+					!search && (fit?.menu ?? "hidden")
+				)}
+			>
+				{search ? (
+					<div className="relative min-w-40 max-w-xs flex-1">
+						<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+						<Input
+							aria-label={searchPlaceholder}
+							className="h-8 pl-8"
+							onChange={(e) => setQuery(e.target.value)}
+							placeholder={searchPlaceholder}
+							value={query}
+						/>
+					</div>
+				) : null}
+				{fit && fit.menu !== null ? (
+					<TableSortMenu
+						className={fit.menu}
+						columns={columns}
+						defaultId={defaultSort?.id}
+						onDefault={reset}
+						onSort={toggle}
+						sortedId={sort?.id}
 					/>
-				</div>
-			) : null}
-			{/* A container, so the empty line below can take the visible width. */}
-			<div className="@container overflow-x-auto rounded-lg bg-card">
+				) : null}
+			</div>
+			<div className="overflow-x-auto overflow-y-hidden rounded-lg bg-card">
 				<Table className="text-[13px]">
 					<caption className="sr-only">{caption}</caption>
 					<TableHeader>
@@ -177,7 +196,8 @@ export function DataTable<T>({
 											"h-8 whitespace-nowrap px-2 text-xs",
 											c.align === "right" && "text-right",
 											c.align === "center" && "text-center",
-											c.className
+											c.className,
+											fit?.cells[c.id]
 										)}
 										key={c.id}
 									>
@@ -231,7 +251,8 @@ export function DataTable<T>({
 											"whitespace-nowrap px-2 py-1.5 tabular-nums",
 											c.align === "right" && "text-right",
 											c.align === "center" && "text-center",
-											c.className
+											c.className,
+											fit?.cells[c.id]
 										)}
 										key={c.id}
 									>

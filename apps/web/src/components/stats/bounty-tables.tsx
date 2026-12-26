@@ -49,14 +49,10 @@ export function WantedTable({ rows }: { rows: BountyTargetRow[] }) {
 	const me = useMySteamId();
 	const columns: Column<BountyTargetRow>[] = [
 		rank(),
-		{
-			...player<BountyTargetRow>(me, true, (r) => <WantedHead row={r} />),
-			className: "max-w-40 sm:max-w-56",
-		},
+		player<BountyTargetRow>(me, true, (r) => <WantedHead row={r} />),
 		{
 			align: "right",
 			cell: (r) => <Num value={r.bounties} />,
-			className: "hidden sm:table-cell",
 			header: "Bounties",
 			id: "bounties",
 			sort: (r) => r.bounties,
@@ -67,6 +63,7 @@ export function WantedTable({ rows }: { rows: BountyTargetRow[] }) {
 			header: "Reward",
 			id: "reward",
 			sort: (r) => r.totalCents,
+			width: 84,
 		},
 		{
 			align: "right",
@@ -78,10 +75,10 @@ export function WantedTable({ rows }: { rows: BountyTargetRow[] }) {
 						withTitle
 					/>
 				) : null,
-			className: "hidden sm:table-cell",
 			header: "Last placed",
 			id: "placed",
 			sort: (r) => r.lastPlacedAt,
+			width: 96,
 		},
 	];
 	return (
@@ -105,7 +102,7 @@ export function HuntersTable({ rows }: { rows: BountyHunterRow[] }) {
 	const me = useMySteamId();
 	const columns: Column<BountyHunterRow>[] = [
 		rank(),
-		{ ...player<BountyHunterRow>(me), className: "max-w-40 sm:max-w-56" },
+		player(me),
 		{
 			align: "right",
 			cell: (r) => <Num value={r.kills} />,
@@ -116,7 +113,6 @@ export function HuntersTable({ rows }: { rows: BountyHunterRow[] }) {
 		{
 			align: "right",
 			cell: (r) => <Num value={r.bounties} />,
-			className: "hidden sm:table-cell",
 			header: "Bounties",
 			id: "bounties",
 			sort: (r) => r.bounties,
@@ -124,7 +120,6 @@ export function HuntersTable({ rows }: { rows: BountyHunterRow[] }) {
 		{
 			align: "right",
 			cell: (r) => <Num value={r.heads} />,
-			className: "hidden sm:table-cell",
 			header: "Heads",
 			id: "heads",
 			sort: (r) => r.heads,
@@ -137,6 +132,7 @@ export function HuntersTable({ rows }: { rows: BountyHunterRow[] }) {
 			header: "Collected",
 			id: "collected",
 			sort: (r) => r.collectedCents,
+			width: 84,
 		},
 	];
 	return (

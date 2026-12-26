@@ -19,14 +19,7 @@ import { classTitle } from "@/components/tf2/classes";
 import { ARCADE_BOARD_INFO } from "@/config/arcade-boards";
 
 import { type Column, DataTable } from "./data-table";
-import {
-	mine,
-	num,
-	player,
-	rank,
-	useMySteamId,
-	wideOnly,
-} from "./leaderboard-tables";
+import { mine, num, player, rank, useMySteamId } from "./leaderboard-tables";
 
 const money = (cents: number | null) => <Credits cents={cents ?? 0} />;
 
@@ -39,13 +32,13 @@ const COINFLIPS: Column<CoinflipsBoardRow>[] = [
 const JACKPOT: Column<JackpotBoardRow>[] = [
 	num("wins", "Won", (r) => r.wins),
 	num("coins", "Lucky coins", (r) => r.coins),
-	wideOnly(num("items", "Items won", (r) => r.itemsCents, money)),
+	num("items", "Items won", (r) => r.itemsCents, money),
 ];
 
 const pots = (won: string): Column<PotBoardRow>[] => [
 	num("wins", won, (r) => r.wins),
-	wideOnly(num("best", "Biggest pot", (r) => r.bestCents, money)),
 	num("total", "Total pots", (r) => r.totalCents, money),
+	num("best", "Biggest pot", (r) => r.bestCents, money),
 ];
 
 const POT_WINS: Readonly<Record<ArcadePotGame, string>> = {
@@ -68,25 +61,28 @@ const CLIMB: Column<ClimbBestRow>[] = [
 		header: "Class",
 		id: "class",
 		sort: (r) => classTitle(r.cls),
+		width: 76,
 	},
-	wideOnly({
+	{
 		align: "right",
 		cell: (r) => <ViewerDate at={r.reachedAt} />,
 		header: "Reached",
 		id: "reached",
 		sort: (r) => r.reachedAt,
-	}),
+		width: 130,
+	},
 ];
 
 const FORTUNE: Column<FortuneBoardRow>[] = [
 	num("stars", "Stars", (r) => r.stars),
 	num("maps", "Maps done", (r) => r.mapsDone),
-	wideOnly({
+	{
 		cell: (r) => r.map,
 		header: "Now building",
 		id: "map",
 		sort: (r) => r.map,
-	}),
+		width: 130,
+	},
 ];
 
 function BoardTable<Row extends { player: PlayerRef; rank: number }>({

@@ -41,9 +41,11 @@ export const rank = <T extends { rank: number }>(): Column<T> => ({
 	align: "right",
 	cell: (r) => <span className="text-muted-foreground">{r.rank}</span>,
 	className: "w-8",
+	fit: "always",
 	header: "#",
 	id: "rank",
 	sort: (r) => r.rank,
+	width: 36,
 });
 
 /**
@@ -75,7 +77,7 @@ export const player = <T extends PlayerRow>(
 				showLevel={showLevel}
 			/>
 		),
-	className: "max-w-56",
+	fit: "name",
 	header: "Name",
 	id: "name",
 	sort: (r) => r.player.name.toLowerCase(),
@@ -152,6 +154,7 @@ const globalRank: Column<OverallRow> = {
 	header: "Global",
 	id: "globalRank",
 	sort: (r) => r.globalRank ?? null,
+	width: 64,
 };
 
 /**
@@ -172,15 +175,16 @@ const levelColumn: Column<OverallRow> = {
 	header: "Level",
 	id: "level",
 	sort: (r) => r.level,
+	width: 68,
 };
 
-/** Extra columns step aside on a phone: rank, name and the main figure stay. */
-const WIDE_ONLY = "hidden sm:table-cell";
-
-export const wideOnly = <T,>(column: Column<T>): Column<T> => ({
-	...column,
-	className: cn(column.className, WIDE_ONLY),
-});
+const countryColumn: Column<OverallRow> = {
+	cell: (r) => <CountryCell country={r.country} />,
+	header: "Country",
+	id: "country",
+	sort: (r) => r.country.name,
+	width: 130,
+};
 
 /**
  * The viewer's window of the overall board ("Around you"): their own row
@@ -195,13 +199,8 @@ export function OverallAroundTable({
 		rank(),
 		player(me, false),
 		num("score", "Score", (r) => r.score),
-		wideOnly(levelColumn),
-		wideOnly({
-			cell: (r) => <CountryCell country={r.country} />,
-			header: "Country",
-			id: "country",
-			sort: (r) => r.country.name,
-		}),
+		levelColumn,
+		countryColumn,
 	];
 	return (
 		<DataTable
@@ -224,20 +223,18 @@ export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 		// Region and country boards: the rank above runs from 1 inside the scope.
 		...(where ? [globalRank] : []),
 		player(me, false),
-		{
-			cell: (r) => <CountryCell country={r.country} />,
-			header: "Country",
-			id: "country",
-			sort: (r) => r.country.name,
-		},
 		num("score", "Score", (r) => r.score),
 		levelColumn,
-		num(
-			"credits",
-			"Currency",
-			(r) => r.credits,
-			(v) => <Credits cents={v ?? 0} />
-		),
+		countryColumn,
+		{
+			...num(
+				"credits",
+				"Currency",
+				(r: OverallRow) => r.credits,
+				(v) => <Credits cents={v ?? 0} />
+			),
+			width: 92,
+		},
 		num(
 			"gems",
 			"Gems",

@@ -134,9 +134,6 @@ export function ScopeSwitch({
 	);
 }
 
-/** Columns kept off a phone (390 px): rank, player and the board's value stay. */
-const WIDE_ONLY = "hidden md:table-cell";
-
 /** The stats the table shows after the board's own value (wide screens). */
 const EXTRA_STATS: readonly { header: string; id: SeasonStatKey }[] = [
 	{ header: "Kills", id: "kills" },
@@ -216,9 +213,11 @@ export function SeasonTable({
 					</span>
 				),
 			className: badges ? "w-12" : "w-10",
+			fit: "always",
 			header: "#",
 			id: "rank",
 			sort: (r) => r.rank,
+			width: 48,
 		},
 		{
 			cell: (r) => (
@@ -234,14 +233,14 @@ export function SeasonTable({
 					<LevelBadge level={r.level} size="sm" />
 				</BadgeTrigger>
 			),
-			className: `w-12 ${WIDE_ONLY}`,
+			className: "w-12",
 			header: "Level",
 			id: "level",
 			sort: (r) => r.level,
 		},
 		{
 			cell: (r) => <PlayerCell player={r.player} />,
-			className: "max-w-40 md:max-w-56",
+			fit: "name",
 			header: "Name",
 			id: "name",
 			sort: (r) => r.player.name.toLowerCase(),
@@ -259,10 +258,10 @@ export function SeasonTable({
 							) : (
 								<span className="text-muted-foreground">-</span>
 							),
-						className: WIDE_ONLY,
 						header: "Country",
 						id: "country",
 						sort: (r: SeasonLeaderboardRow) => r.country?.name ?? "",
+						width: 130,
 					},
 				]),
 		{
@@ -272,6 +271,7 @@ export function SeasonTable({
 					<StatValue stat={stat} value={r.value} />
 				</span>
 			),
+			fit: "always",
 			header: seasonBoardLabel(stat),
 			id: "value",
 			sort: (r) => r.value,
@@ -284,7 +284,6 @@ export function SeasonTable({
 						<Num value={r.stats[extra.id]} />
 					</span>
 				),
-				className: WIDE_ONLY,
 				header: <StatHeader label={extra.header} stat={extra.id} />,
 				id: extra.id,
 			})

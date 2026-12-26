@@ -4,14 +4,7 @@ import type { PlaytimeRow, RichestRow } from "@hype/contracts/stats";
 import { Credits } from "@/components/core/num";
 import { type Column, DataTable } from "./data-table";
 import { formatHours } from "./format";
-import {
-	mine,
-	num,
-	player,
-	rank,
-	useMySteamId,
-	wideOnly,
-} from "./leaderboard-tables";
+import { mine, num, player, rank, useMySteamId } from "./leaderboard-tables";
 import { PlayerCell, SteamName } from "./player-cell";
 
 /* ------------------------------ time played ------------------------------- */
@@ -108,14 +101,23 @@ export function RichestTable({ rows }: { rows: RichestRow[] }) {
 	const columns: Column<RichestRow>[] = [
 		rank(),
 		player(me),
-		num(
-			"total",
-			"Net worth",
-			(r) => r.totalCents,
-			(v) => <b>{cents(v)}</b>
-		),
-		wideOnly(num("credits", "Credits", (r) => r.creditsCents, cents)),
-		wideOnly(num("items", "Items value", (r) => r.itemsCents, cents)),
+		{
+			...num(
+				"total",
+				"Net worth",
+				(r: RichestRow) => r.totalCents,
+				(v) => <b>{cents(v)}</b>
+			),
+			width: 90,
+		},
+		{
+			...num("credits", "Credits", (r: RichestRow) => r.creditsCents, cents),
+			width: 90,
+		},
+		{
+			...num("items", "Items value", (r: RichestRow) => r.itemsCents, cents),
+			width: 90,
+		},
 	];
 	return (
 		<DataTable

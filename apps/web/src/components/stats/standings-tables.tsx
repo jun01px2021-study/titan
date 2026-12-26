@@ -44,45 +44,35 @@ const COLUMNS: Column<Placed>[] = [
 		align: "right",
 		cell: (r) => <span className="text-muted-foreground">{r.place}</span>,
 		className: "w-8",
+		fit: "always",
 		header: "#",
 		id: "place",
 		sort: (r) => r.place,
+		width: 36,
 	},
 	{
 		// Opens the country's player board (rows without a known code cannot).
 		cell: (r) =>
 			r.code ? (
 				<Link
-					className="inline-flex items-center gap-1.5 font-medium hover:underline"
+					className="flex min-w-0 items-center gap-1.5 font-medium hover:underline"
 					href={boardHref(CAREER_HREF, { country: r.code }) as Route}
 					prefetch={false}
 					title={`Players of ${r.name}`}
 				>
 					<span aria-hidden>{flagEmoji(r.code)}</span>
-					{r.name}
+					<span className="truncate">{r.name}</span>
 				</Link>
 			) : (
-				<span className="inline-flex items-center gap-1.5 font-medium">
+				<span className="flex min-w-0 items-center gap-1.5 font-medium">
 					<span aria-hidden>{flagEmoji(r.code)}</span>
-					{r.name}
+					<span className="truncate">{r.name}</span>
 				</span>
 			),
+		fit: "name",
 		header: "Country",
 		id: "country",
 		sort: (r) => r.name,
-	},
-	{
-		cell: (r) =>
-			r.region ? (
-				<span className="text-muted-foreground">
-					{playerRegionName(r.region)}
-				</span>
-			) : (
-				<span className="text-muted-foreground">None</span>
-			),
-		header: "Region",
-		id: "region",
-		sort: (r) => (r.region ? playerRegionName(r.region) : null),
 	},
 	num("players", "Players", (r) => r.players),
 	num(
@@ -103,6 +93,20 @@ const COLUMNS: Column<Placed>[] = [
 	),
 	{
 		cell: (r) =>
+			r.region ? (
+				<span className="text-muted-foreground">
+					{playerRegionName(r.region)}
+				</span>
+			) : (
+				<span className="text-muted-foreground">None</span>
+			),
+		header: "Region",
+		id: "region",
+		sort: (r) => (r.region ? playerRegionName(r.region) : null),
+		width: 140,
+	},
+	{
+		cell: (r) =>
 			r.topPlayer ? (
 				<span className="flex min-w-0 items-center gap-2">
 					<PlayerCell player={r.topPlayer.player} />
@@ -117,6 +121,7 @@ const COLUMNS: Column<Placed>[] = [
 		header: "Top player",
 		id: "topPlayer",
 		sort: (r) => r.topPlayer?.score ?? null,
+		width: 288,
 	},
 	num("level", "Level", (r) => r.level),
 	num(
@@ -192,7 +197,8 @@ export function CountryStandingsTable({ rows }: { rows: CountryRow[] }) {
 			<DataTable
 				caption="Country leaderboard"
 				columns={COLUMNS}
-				defaultSort={{ id: "place" }}
+				// The same order as by place, with the ranked column in view.
+				defaultSort={{ desc: true, id: by }}
 				empty="No country has players yet. A country appears once a player with that country on their profile has signed in."
 				// A new ranking starts from its own order again.
 				key={by}

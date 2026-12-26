@@ -18,16 +18,19 @@ const columns = (me: string | null): Column<TitlesBoardRow>[] => [
 		align: "right",
 		cell: (r) => <span className="text-muted-foreground">{r.place}</span>,
 		className: "w-8",
+		fit: "always",
 		header: "#",
 		id: "place",
 		sort: (r) => r.place,
+		width: 36,
 	},
 	// The level has its own column here.
 	player(me, false),
-	// Before the level: the board ranks by it, and a phone cuts off the far columns.
+	// Before the level, and on every screen: the board ranks by it.
 	{
 		align: "right",
 		cell: (r) => <Num value={r.count} />,
+		fit: "always",
 		header: "Titles",
 		id: "count",
 		sort: (r) => r.count,
@@ -53,6 +56,7 @@ const columns = (me: string | null): Column<TitlesBoardRow>[] => [
 		header: "Rarest title",
 		id: "best",
 		sort: (r) => titleDef(r.best.id)?.name ?? r.best.id,
+		width: 220,
 	},
 ];
 
