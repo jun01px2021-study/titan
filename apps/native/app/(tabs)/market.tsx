@@ -129,6 +129,9 @@ export default function MarketScreen() {
 				/>
 			}
 			renderItem={({ item }) => <ListingRow group={item} />}
+			// Rows kept ready, in screens: five above and five below, not ten. The
+			// list has hundreds of rows, and each one costs memory (#1459).
+			windowSize={11}
 		/>
 	);
 }

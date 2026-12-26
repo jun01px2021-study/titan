@@ -77,9 +77,11 @@ async function shot(name) {
 	);
 }
 
+/** What the screen shows now, as raw pixels. */
+const capture = () => adb(["exec-out", "screencap"], "buffer");
+
 /** Per pixel row between two heights (0 to 1): is anything drawn on it? */
-async function drawnRows(from, to) {
-	const raw = await adb(["exec-out", "screencap"], "buffer");
+function drawnRows(raw, from, to) {
 	const width = raw.readUInt32LE(0);
 	const height = raw.readUInt32LE(4);
 	const rows = [];
@@ -102,15 +104,18 @@ async function drawnRows(from, to) {
 	return rows;
 }
 
+/** The screen's title: the splash screen has nothing there. */
+const titleShows = (raw) => drawnRows(raw, 0.045, 0.08).includes(true);
+
 /** Rows of a list below the splash screen's logo and above the tab bar. */
-async function listShows() {
-	const rows = await drawnRows(0.68, 0.86);
+function listShows(raw) {
+	const rows = drawnRows(raw, 0.68, 0.86);
 	return rows.filter(Boolean).length > rows.length * 0.2;
 }
 
 /** The longest empty stretch of the list, as a share of its height. */
 async function emptyStretch() {
-	const rows = await drawnRows(0.15, 0.86);
+	const rows = drawnRows(await capture(), 0.15, 0.86);
 	let longest = 0;
 	let current = 0;
 	for (const drawn of rows) {
@@ -170,12 +175,20 @@ async function start(path, tries = 3) {
 	return numberIn(text, TOTAL_TIME);
 }
 
-/** Opens Market and waits until its rows show. */
+/** Opens Market and waits for its title (the app runs) and then its rows. */
 async function openMarket(build, metric) {
 	// Android's own time up to the first picture, then ours up to the rows.
 	const first = await start("/market");
 	const drawn = performance.now();
-	while (!(await listShows())) {
+	let title = null;
+	for (;;) {
+		const raw = await capture();
+		if (title === null && titleShows(raw)) {
+			title = performance.now() - drawn;
+		}
+		if (listShows(raw)) {
+			break;
+		}
 		if (performance.now() - drawn > SHOW_LIMIT) {
 			// One bad moment of the network should not cost the whole run.
 			console.error(`${build}: no market rows in ${SHOW_LIMIT / 1000} s`);
@@ -186,7 +199,10 @@ async function openMarket(build, metric) {
 	}
 	const wait = performance.now() - drawn;
 	await shot(`${build}-${metric}`);
-	record(build, metric, first === null ? null : first + wait);
+	if (first !== null) {
+		record(build, `${metric}: title`, title === null ? null : first + title);
+		record(build, metric, first + wait);
+	}
 }
 
 async function starts(build) {
