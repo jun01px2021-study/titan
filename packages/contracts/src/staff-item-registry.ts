@@ -21,6 +21,7 @@
 // the one entry point for both. Pure data and functions, no zod.
 
 import { FAIL_CHANCE_MAX } from "./item-fail-chance";
+import { priceOnSale } from "./sale-price";
 
 export * from "./staff-item-kinds";
 
@@ -457,8 +458,7 @@ export function formatStaffItemValue(
 }
 
 /** Shop price after the sale: price × (1 − sale), rounded to a whole cent. */
-export const staffItemSalePrice = (price: number, sale: number): number =>
-	sale > 0 ? Math.round(price * (1 - sale)) : price;
+export const staffItemSalePrice = priceOnSale;
 
 /** Whether `role` may change `field` (root everything, admin presentation). */
 export const canEditStaffItemField = (

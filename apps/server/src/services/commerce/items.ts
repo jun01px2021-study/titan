@@ -10,6 +10,7 @@ import { MOMENT_QUALITIES, STAFF_QUALITIES } from "@hype/contracts/items";
 import { tagColourCode } from "@hype/contracts/name-tags";
 import { titleColourCode } from "@hype/contracts/player-titles";
 import { publicEffectFunction } from "@hype/contracts/public-item-function";
+import { priceOnSale } from "@hype/contracts/sale-price";
 import { TF2_WARDROBE_FUNCTION } from "@hype/contracts/site-items";
 import { StoreItemModel } from "@hype/db";
 import { PREVIEWABLE_TYPES } from "./constants";
@@ -81,7 +82,7 @@ export const cleanItemDescription = (desc: string | null | undefined): string =>
 
 /** CalculatePrice(): sale is a 0..1 fraction. Credits are integer cents. */
 export const salePrice = (price: number, sale: number | null | undefined) =>
-	sale && sale > 0 ? Math.round(price * (1 - sale)) : price;
+	priceOnSale(price, sale ?? 0);
 
 /* ------------------------------ item classes ------------------------------ */
 

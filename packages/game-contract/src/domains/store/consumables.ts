@@ -8,7 +8,7 @@ export type PurchaseQuantity = (typeof PURCHASE_QUANTITIES)[number];
 
 /**
  * Bulk discount per quantity (legacy inspect.sp: ×5 → −5 %, ×10 → −15 %),
- * applied on top of the item's sale price. Total = round(unit × qty × (1 − d)).
+ * applied on top of the item's sale price. The total rounds a half cent up.
  */
 export const BULK_DISCOUNTS: Readonly<Record<PurchaseQuantity, number>> = {
 	1: 0,
@@ -16,11 +16,17 @@ export const BULK_DISCOUNTS: Readonly<Record<PurchaseQuantity, number>> = {
 	10: 0.15,
 };
 
-/** Total price of `quantity` units at `unitCents` (sale already applied). */
+/**
+ * Total price of `quantity` units at `unitCents` (sale already applied), in
+ * whole numbers like the shop panel in the game (titan-store, #2216).
+ */
 export const bulkTotalCents = (
 	unitCents: number,
 	quantity: PurchaseQuantity
-): number => Math.round(unitCents * quantity * (1 - BULK_DISCOUNTS[quantity]));
+): number => {
+	const keep = 100 - Math.round(BULK_DISCOUNTS[quantity] * 100);
+	return Math.floor((unitCents * quantity * keep + 50) / 100);
+};
 
 /**
  * Highest price of one store item, in cents ($1,000,000). The staff item

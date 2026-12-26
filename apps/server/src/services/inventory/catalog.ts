@@ -12,6 +12,7 @@ import {
 } from "@hype/contracts/item-schema";
 import { SHOP_ITEM_TYPES } from "@hype/contracts/item-types";
 import { itemImageUrl as resolveItemImage } from "@hype/contracts/items";
+import { priceOnSale } from "@hype/contracts/sale-price";
 import { cleanItemName } from "@hype/db";
 import { FRAGMENT_ROLLS, isDoubleXpFunction } from "@hype/game-contract";
 
@@ -67,8 +68,7 @@ export {
 /* -------------------------------- pricing --------------------------------- */
 
 /** CalculatePrice(): price × (1 − sale) when on sale. Cents in, cents out. */
-export const effectivePrice = (price: number, sale: number): number =>
-	sale > 0 ? Math.round(price * (1 - sale)) : price;
+export const effectivePrice = priceOnSale;
 
 /** Shop buy-back rate (sell_item.php). */
 export const SELL_RATE = 0.6;
