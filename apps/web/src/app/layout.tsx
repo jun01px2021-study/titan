@@ -7,7 +7,7 @@ import {
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import type { CSSProperties, ReactNode } from "react";
-import { GeistMono, Hanken, MonaSans } from "./fonts";
+import { GeistMono, Hanken, HankenRest, MonaSans, MonaSansRest } from "./fonts";
 
 import "../index.css";
 import { IngameLinks } from "@/components/ingame/ingame-links";
@@ -172,7 +172,9 @@ export default async function RootLayout({
 						: siteThemeOfItem(me?.flair?.siteTheme),
 				};
 	const look = ingame ? ingameLook(worn) : worn;
-	const fonts = `${Hanken.variable} ${MonaSans.variable} ${GeistMono.variable}`;
+	const fonts = [Hanken, HankenRest, MonaSans, MonaSansRest, GeistMono]
+		.map((font) => font.variable)
+		.join(" ");
 	const style: CSSProperties = {
 		...navbarStyle(look.navbar),
 		...(own ? ownSiteStyle(own.look) : {}),

@@ -57,11 +57,14 @@ export default async function MapsPage({
 				title="Map Database"
 			/>
 			<RememberedList choices="mode sort" name="maps">
-				{/* The two bands come with the list: on their own they arrived
-				    after it had been drawn and pushed it down. */}
+				{/* The two bands come with the page's title: the map of the week is
+				    the page's largest picture, and inside the list's boundary it
+				    waited for the whole list. Not in a boundary of their own:
+				    there they came after the list and pushed it down. Both are
+				    public reads that Next keeps, so the title does not wait. */}
+				<NextUpdateBand />
+				<MapWeekBand />
 				<Suspense fallback={<MapListSkeleton />}>
-					<NextUpdateBand />
-					<MapWeekBand />
 					<MapDatabaseSection state={state} />
 				</Suspense>
 			</RememberedList>

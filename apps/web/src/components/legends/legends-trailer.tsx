@@ -3,8 +3,8 @@ import { TrailerVideo } from "./trailer-video";
 /**
  * The Return of the Legends trailer, right under the opening like the
  * trailer on a TF2 update page. The film lives on media.titan.tf; phones get
- * the 720p cut, wider screens the 1080p one. Nothing loads until the visitor
- * presses play (`preload="none"`), so the page stays as light as before.
+ * the 720p cut, wider screens the 1080p one. The film waits for the visitor to
+ * press play (`preload="none"`), so the page stays as light as before.
  */
 const TRAILER_BASE = "https://media.titan.tf/update/return-of-the-legends";
 

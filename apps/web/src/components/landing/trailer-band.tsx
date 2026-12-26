@@ -8,8 +8,8 @@ import { DISPLAY, KICKER, LANDING_BAND, TextLink } from "./parts";
 /**
  * The newest update trailer on the front page, right under the hero, with a
  * way into the full update page. The same film and files as the update page
- * (legends-trailer.tsx), so a new cut changes both. Nothing loads until the
- * visitor presses play.
+ * (legends-trailer.tsx), so a new cut changes both. The film does not
+ * load until the visitor presses play.
  */
 export function TrailerBand() {
 	return (

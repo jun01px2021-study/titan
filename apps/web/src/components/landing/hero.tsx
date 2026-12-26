@@ -1,8 +1,8 @@
 import { cn } from "@hype/ui/lib/utils";
-import Image from "next/image";
 import { Num } from "@/components/core/num";
 import { SeasonalSeparator } from "@/components/seasonal/seasonal-separator";
 import { TitanMark } from "@/components/site/logo";
+import { Settled } from "@/components/site/settled";
 import { JoinButton } from "./join-button";
 import type { LandingViewer } from "./landing-reads";
 import { DISPLAY, KICKER, LANDING_BAND, TextLink } from "./parts";
@@ -114,18 +114,22 @@ export function Hero({
 				) : null}
 			</div>
 			<figure className="relative @2xl:mx-10 mx-3 mt-9">
-				{/* The page's LCP element. Next 16's `priority` only adds a preload
-				    link; the <img> needs fetchpriority="high" itself. */}
-				<Image
-					alt="A cinema full of Team Fortress 2 mercenaries in 3D glasses, with popcorn and drinks, watching a film together."
-					className="h-auto w-full rounded-t-[26px]"
-					fetchPriority="high"
-					height={1013}
-					loading="eager"
-					sizes="(min-width: 1280px) 1050px, 100vw"
-					src="/landing/movie-night.webp"
-					width={1800}
-				/>
+				{/* The page's LCP element, so fetchpriority="high". A phone takes the
+				    960px copy: the full picture shares its line with the stylesheet. */}
+				<Settled>
+					{/* biome-ignore lint/performance/noImgElement: images are unoptimized, so next/image would send every screen the full picture */}
+					<img
+						alt="A cinema full of Team Fortress 2 mercenaries in 3D glasses, with popcorn and drinks, watching a film together."
+						className="h-auto w-full rounded-t-[26px]"
+						decoding="async"
+						fetchPriority="high"
+						height={1013}
+						sizes="(min-width: 1280px) 1050px, 100vw"
+						src="/landing/movie-night.webp"
+						srcSet="/landing/movie-night-960.webp 960w, /landing/movie-night.webp 1800w"
+						width={1800}
+					/>
+				</Settled>
 				<figcaption className="absolute @2xl:bottom-4 bottom-3 @2xl:left-4 left-3 rounded-full bg-black/75 px-3 py-1 font-semibold text-white text-xs">
 					Movie night at Titan. Community SFM art.
 				</figcaption>

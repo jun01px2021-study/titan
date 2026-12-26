@@ -1,14 +1,15 @@
 // Why a page is slow: the second half of the Web speed workflow
 // (web-speed.mjs, `SPEED_WHY=1`). Two more loads of each page, watched by the
-// browser's own profiler. The first says what the long tasks were spent on (scripts,
-// styles, layout, paint), which functions took the most time and where they
-// are in the built files, which code made the browser work out styles and
-// layout, what changed on the page's outermost parts (each such change can
-// style the whole page once more), what the largest paint was, and what moved
-// when the layout shifted, and what it downloaded (web-speed-net.mjs). The
-// second says why the styles were worked out again (web-speed-restyle.mjs).
-// Noting that makes every element that comes or goes many times as slow, so it
-// has a load of its own and the times of the first stay true.
+// browser's own profiler. The first says what the long tasks were spent on
+// (scripts, styles, layout, paint), the same for the key presses at the end
+// alone, which functions took the most time and where they are in the built
+// files, which code made the browser work out styles and layout, what changed
+// on the page's outermost parts (each such change can style the whole page once
+// more), what the largest paint was, and what moved when the layout shifted,
+// and what it downloaded (web-speed-net.mjs). The second says why the styles
+// were worked out again (web-speed-restyle.mjs). Noting that makes every
+// element that comes or goes many times as slow, so it has a load of its own
+// and the times of the first stay true.
 import { downloads, watchRequests } from "./web-speed-net.mjs";
 import { RESTYLE_CATEGORY, restyleLines } from "./web-speed-restyle.mjs";
 
@@ -83,6 +84,22 @@ export function blockedBy(events) {
 	}
 	close(Number.POSITIVE_INFINITY);
 	return times;
+}
+
+/** The events from the task of the first key press on: what its answer cost. */
+export function fromFirstKey(events) {
+	const page = pageEvents(events);
+	const key = page.find(
+		({ args, name }) =>
+			name === "EventDispatch" && args?.data?.type === "keydown"
+	);
+	if (!key) {
+		return [];
+	}
+	const start = page
+		.filter(({ dur = 0, ts }) => ts <= key.ts && ts + dur > key.ts)
+		.reduce((first, { ts }) => Math.min(first, ts), key.ts);
+	return events.filter(({ ph, ts }) => ph !== "X" || ts >= start);
 }
 
 /** `name file:line:column` of a place in the built files. */
@@ -295,6 +312,10 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 		"| In long tasks | Time |",
 		"| --- | --- |",
 		...largest(blockedBy(traceEvents)),
+		"",
+		"| In long tasks of the key presses | Time |",
+		"| --- | --- |",
+		...largest(blockedBy(fromFirstKey(traceEvents))),
 		"",
 		"| Function | Time |",
 		"| --- | --- |",

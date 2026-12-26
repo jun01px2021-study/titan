@@ -191,6 +191,13 @@ async function visit(page, path) {
 	return { lcp, scrolled, still };
 }
 
+async function pressKeys(page) {
+	for (let press = 0; press < PRESSES; press += 1) {
+		await page.keyboard.press("Tab");
+		await page.waitForTimeout(500);
+	}
+}
+
 const load = (browser, device, path, mode) =>
 	onDevice(browser, device, mode, async (page, cdp) => {
 		await page.addInitScript(recordPaints);
@@ -201,10 +208,7 @@ const load = (browser, device, path, mode) =>
 			requests += 1;
 		});
 		const { lcp, scrolled, still } = await visit(page, path);
-		for (let press = 0; press < PRESSES; press += 1) {
-			await page.keyboard.press("Tab");
-			await page.waitForTimeout(500);
-		}
+		await pressKeys(page);
 		const paints = await page.evaluate(() => ({
 			...window.__speed,
 			loaded: performance.getEntriesByType("navigation")[0]?.loadEventEnd ?? 0,
@@ -234,7 +238,10 @@ const why = async (browser, device, path, mode) => {
 			cdp,
 			page,
 			title: `${device.name}, ${path}, low performance mode ${mode}`,
-			visit: () => visit(page, path),
+			visit: async () => {
+				await visit(page, path);
+				await pressKeys(page);
+			},
 		})
 	);
 	const styles = await onDevice(browser, device, mode, (page) =>
