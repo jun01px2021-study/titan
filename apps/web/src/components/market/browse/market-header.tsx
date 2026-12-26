@@ -9,6 +9,7 @@ import { Num } from "@/components/core/num";
 import { ListSearchBox } from "@/components/items/picker/list-bar";
 import { PageHeader } from "@/components/site/page-header";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { useT } from "@/i18n/provider";
 
 function Fact({ value, label }: { value: number; label: string }) {
 	return (
@@ -33,6 +34,7 @@ function Facts({
 	facts: MarketPulse["facts"] | null;
 	limited: number | null;
 }) {
+	const t = useT();
 	if (!facts && limited === null) {
 		return null;
 	}
@@ -41,13 +43,17 @@ function Facts({
 			{facts ? (
 				<>
 					<Fact
-						label={facts.forSale === 1 ? "item for sale" : "items for sale"}
+						label={
+							facts.forSale === 1 ? t("item for sale") : t("items for sale")
+						}
 						value={facts.forSale}
 					/>
-					<Fact label="sold in the last 24 hours" value={facts.sold24h} />
+					<Fact label={t("sold in the last 24 hours")} value={facts.sold24h} />
 					<Fact
 						label={
-							facts.openOrders === 1 ? "open buy order" : "open buy orders"
+							facts.openOrders === 1
+								? t("open buy order")
+								: t("open buy orders")
 						}
 						value={facts.openOrders}
 					/>
@@ -55,7 +61,9 @@ function Facts({
 			) : null}
 			{limited === null ? null : (
 				<Fact
-					label={limited === 1 ? "limited offer live" : "limited offers live"}
+					label={
+						limited === 1 ? t("limited offer live") : t("limited offers live")
+					}
 					value={limited}
 				/>
 			)}
@@ -87,6 +95,7 @@ export function MarketHeader({
 	onSell: () => void;
 	onCreateBox: () => void;
 }) {
+	const t = useT();
 	return (
 		<div className="space-y-4">
 			<PageHeader
@@ -96,31 +105,33 @@ export function MarketHeader({
 							<>
 								<Button onClick={onCreateBox} variant="outline">
 									<PlusIcon data-icon="inline-start" />
-									Create a bundle
+									{t("Create a bundle")}
 								</Button>
 								<Button onClick={onSell}>
 									<TagIcon data-icon="inline-start" />
-									Sell an item
+									{t("Sell an item")}
 								</Button>
 							</>
 						) : (
 							<SteamSignInButton
-								label="Sign in to buy and sell"
+								label={t("Sign in to buy and sell")}
 								size="default"
 							/>
 						)}
 					</div>
 				}
 				className="pb-0"
-				description="Buy from other players, sell what you do not use, or trade item for item."
-				title="Market"
+				description={t(
+					"Buy from other players, sell what you do not use, or trade item for item."
+				)}
+				title={t("Market")}
 			/>
 			<search className="flex">
 				<ListSearchBox
-					label="Search the Market"
+					label={t("Search the Market")}
 					max={BROWSE_SEARCH_MAX}
 					onChange={onSearch}
-					placeholder="Search by item name or quality"
+					placeholder={t("Search by item name or quality")}
 					remote
 					value={q}
 				/>

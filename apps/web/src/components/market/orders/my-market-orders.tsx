@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { compactNumber } from "@hype/contracts/number-format";
 import type { NewsSection } from "@hype/contracts/whats-new";
 import { buttonVariants } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
@@ -31,8 +32,10 @@ import { NewMark } from "@/components/site/new-mark";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SectionCount } from "@/components/site/section-count";
 import { newFirst, useSectionVisit } from "@/hooks/use-news";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
-import { countLabel, formatCredits, formatNumber } from "@/lib/format";
+import { formatCredits, formatNumber } from "@/lib/format";
 
 import { ORDER_VIEW_LIST, ORDER_VIEWS, type OrdersView } from "./views";
 
@@ -52,8 +55,21 @@ const NEWS_OF: Partial<Record<OrdersView, NewsSection>> = {
 	sold: "sold",
 };
 
+/** How many orders are open, and what the held credits wait for. */
+const heldWords = (data: MyOrdersSummary, t: Translate): string =>
+	data.open === 1
+		? t(
+				"1 open order of {limit} allowed. These credits are out of your balance until an order fills, you cancel it or it expires.",
+				{ limit: formatNumber(data.limit) }
+			)
+		: t(
+				"{count} open orders of {limit} allowed. These credits are out of your balance until an order fills, you cancel it or it expires.",
+				{ count: compactNumber(data.open), limit: formatNumber(data.limit) }
+			);
+
 /** The one strong figure of the page: what the open orders hold right now. */
 function HeldBand() {
+	const t = useT();
 	const summary = useQuery({
 		queryFn: () => api.get<MyOrdersSummary>("/api/market/orders/summary"),
 		queryKey: [...KEY, "summary"],
@@ -63,17 +79,19 @@ function HeldBand() {
 			<BlockError
 				error={summary.error}
 				onRetry={() => summary.refetch()}
-				what="your held credits"
+				title={t("Couldn't load your held credits")}
 			/>
 		);
 	}
 	const { data } = summary;
 	return (
 		<section
-			aria-label="Credits held by your buy orders"
+			aria-label={t("Credits held by your buy orders")}
 			className="rounded-2xl bg-brand/15 px-4 py-4 sm:px-6"
 		>
-			<p className="text-muted-foreground text-xs">Held by open buy orders</p>
+			<p className="text-muted-foreground text-xs">
+				{t("Held by open buy orders")}
+			</p>
 			{data ? (
 				<>
 					<p className="flex items-center gap-2 font-display font-extrabold text-4xl tabular-nums leading-none sm:text-5xl">
@@ -82,8 +100,10 @@ function HeldBand() {
 					</p>
 					<p className="mt-1.5 text-muted-foreground text-sm">
 						{data.open === 0
-							? "Nothing is held. Place a buy order on an item page to wait for your price."
-							: `${countLabel(data.open, "open order")} of ${formatNumber(data.limit)} allowed. These credits are out of your balance until an order fills, you cancel it or it expires.`}
+							? t(
+									"Nothing is held. Place a buy order on an item page to wait for your price."
+								)
+							: heldWords(data, t)}
 					</p>
 				</>
 			) : (
@@ -105,9 +125,10 @@ function ItemCell({
 	item: MarketItem | null;
 	note: ReactNode;
 }) {
+	const t = useT();
 	const name = item
 		? `${item.quality} ${plainText(item.name)}`
-		: "Unknown item";
+		: t("Unknown item");
 	return (
 		<div className="flex min-w-0 flex-1 items-center gap-3">
 			<ItemTile item={item} size={44} />
@@ -136,7 +157,7 @@ function Rows({
 	query,
 	isEmpty,
 	empty,
-	what,
+	errorTitle,
 	children,
 }: {
 	query: {
@@ -149,7 +170,7 @@ function Rows({
 	};
 	isEmpty: boolean;
 	empty: ReactNode;
-	what: string;
+	errorTitle: string;
 	children: ReactNode;
 }) {
 	if (query.isPending) {
@@ -166,7 +187,7 @@ function Rows({
 			<BlockError
 				error={query.error}
 				onRetry={() => query.refetch()}
-				what={what}
+				title={errorTitle}
 			/>
 		);
 	}
@@ -190,6 +211,7 @@ function Rows({
 }
 
 function OrderRows({ box }: { box: "open" | "closed" }) {
+	const t = useT();
 	const { items, query } = useCursorList<BuyOrder>({
 		params: { box },
 		path: "/api/market/orders/mine",
@@ -202,19 +224,25 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 		{
 			credits: true,
 			success: (order) =>
-				`Buy order cancelled. ${formatCredits(order.refunded, { unit: true })} is back in your balance.`,
+				t("Buy order cancelled. {price} is back in your balance.", {
+					price: formatCredits(order.refunded, { unit: true }),
+				}),
 		}
 	);
 	return (
 		<Rows
 			empty={
 				box === "open"
-					? "No open buy orders. Open an item on the Market and place one to buy at your price."
-					: "No closed buy orders yet. Filled, cancelled and expired orders are kept here."
+					? t(
+							"No open buy orders. Open an item on the Market and place one to buy at your price."
+						)
+					: t(
+							"No closed buy orders yet. Filled, cancelled and expired orders are kept here."
+						)
 			}
+			errorTitle={t("Couldn't load your buy orders")}
 			isEmpty={items.length === 0}
 			query={query}
-			what="your buy orders"
 		>
 			{newFirst(items, (order) => newIds.has(order.id)).map((order) => (
 				<li className={ROW} key={order.id}>
@@ -229,7 +257,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 								/>
 							) : (
 								<>
-									{STATUS_WORDS[order.status]}{" "}
+									{t(STATUS_WORDS[order.status])}{" "}
 									<RelativeTime
 										date={order.closedAt ?? order.createdAt}
 										withTitle
@@ -241,20 +269,22 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 					/>
 					<dl className="flex gap-4 text-right text-sm tabular-nums">
 						<div>
-							<dt className="text-muted-foreground text-xs">Price each</dt>
+							<dt className="text-muted-foreground text-xs">
+								{t("Price each")}
+							</dt>
 							<dd className="inline-flex items-center gap-1 font-semibold">
 								<Credits cents={order.price} />
 							</dd>
 						</div>
 						<div>
-							<dt className="text-muted-foreground text-xs">Bought</dt>
+							<dt className="text-muted-foreground text-xs">{t("Bought")}</dt>
 							<dd>
 								<Num value={order.filled} /> of <Num value={order.quantity} />
 							</dd>
 						</div>
 						<div>
 							<dt className="text-muted-foreground text-xs">
-								{order.status === "open" ? "Held" : "Given back"}
+								{order.status === "open" ? t("Held") : t("Given back")}
 							</dt>
 							<dd className="inline-flex items-center gap-1 font-semibold">
 								<Credits
@@ -266,7 +296,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 					{order.status === "open" ? (
 						<ConfirmButton
 							busy={cancel.isPending}
-							confirmLabel="Cancel order"
+							confirmLabel={t("Cancel order")}
 							description={
 								<>
 									<CurrencyAmount amount={order.held} currency="credits" /> held
@@ -275,9 +305,9 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 							}
 							destructive
 							onConfirm={() => cancel.mutate(order.id)}
-							title="Cancel this buy order?"
+							title={t("Cancel this buy order?")}
 						>
-							Cancel
+							{t("Cancel")}
 						</ConfirmButton>
 					) : null}
 				</li>
@@ -287,6 +317,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 }
 
 function SaleRows({ side }: { side: "bought" | "sold" }) {
+	const t = useT();
 	const { items, query } = useCursorList<MySale>({
 		params: { side },
 		path: "/api/market/sales/mine",
@@ -297,21 +328,27 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 		<Rows
 			empty={
 				side === "bought"
-					? "You have not bought anything on the Market yet."
-					: "You have not sold anything on the Market yet. List an item from your inventory to start."
+					? t("You have not bought anything on the Market yet.")
+					: t(
+							"You have not sold anything on the Market yet. List an item from your inventory to start."
+						)
+			}
+			errorTitle={
+				side === "bought"
+					? t("Couldn't load your purchases")
+					: t("Couldn't load your sales")
 			}
 			isEmpty={items.length === 0}
 			query={query}
-			what={side === "bought" ? "your purchases" : "your sales"}
 		>
 			{newFirst(items, (sale) => newIds.has(sale.id)).map((sale) => {
-				let how = "Listing";
+				let how = t("Listing");
 				if (sale.forItems) {
-					how = "Traded for items";
+					how = t("Traded for items");
 				} else if (sale.viaAuction) {
-					how = "Auction";
+					how = t("Auction");
 				} else if (sale.viaBuyOrder) {
-					how = "Buy order";
+					how = t("Buy order");
 				}
 				return (
 					<li className={ROW} key={sale.id}>
@@ -326,11 +363,11 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 						/>
 						<p className="text-right text-sm tabular-nums">
 							<span className="block text-muted-foreground text-xs">
-								{side === "bought" ? "You paid" : "You got"}
+								{side === "bought" ? t("You paid") : t("You got")}
 							</span>
 							<span className="font-semibold">
 								{sale.forItems ? (
-									"Items"
+									t("Items")
 								) : (
 									<span className="inline-flex items-center gap-1">
 										<Credits
@@ -351,6 +388,7 @@ function SaleRows({ side }: { side: "bought" | "sold" }) {
 
 /** Above every list of `/market/orders`: held credits and the lists' buttons. */
 export function MyOrdersHead() {
+	const t = useT();
 	const pathname = usePathname();
 	return (
 		<>
@@ -358,7 +396,7 @@ export function MyOrdersHead() {
 			{/* One line that scrolls sideways on a phone: a counter that comes or
 			    goes must not wrap it and move the list (#1424). */}
 			<nav
-				aria-label="Lists"
+				aria-label={t("Lists")}
 				className="max-sm:page-bleed flex gap-2 max-sm:overflow-x-auto max-sm:py-1 sm:flex-wrap max-sm:[scrollbar-width:none]"
 			>
 				{ORDER_VIEW_LIST.map((view) => {
@@ -378,7 +416,7 @@ export function MyOrdersHead() {
 							key={view}
 							scroll={false}
 						>
-							{label}
+							{t(label)}
 							{section ? <SectionCount sections={[section]} /> : null}
 						</Link>
 					);
@@ -390,9 +428,10 @@ export function MyOrdersHead() {
 
 /** One list: buy orders by state, purchases or sales. */
 export function MyOrdersList({ view }: { view: OrdersView }) {
+	const t = useT();
 	return (
 		<section
-			aria-label={ORDER_VIEWS[view].label}
+			aria-label={t(ORDER_VIEWS[view].label)}
 			className="overflow-hidden rounded-2xl bg-card"
 		>
 			{view === "open" || view === "closed" ? (

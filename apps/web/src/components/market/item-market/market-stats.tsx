@@ -1,7 +1,8 @@
+import { compactNumber } from "@hype/contracts/number-format";
 import type { ReactNode } from "react";
-
 import { Credits } from "@/components/core/num";
-import { countLabel } from "@/lib/format";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { TrendChip } from "./trend-chip";
 import type { MarketSummary } from "./types";
 
@@ -25,9 +26,9 @@ function Stat({
 	);
 }
 
-const money = (cents: number | null) =>
+const money = (cents: number | null, t: Translate) =>
 	cents === null ? (
-		"None"
+		t("None")
 	) : (
 		<span className="inline-flex items-center gap-1">
 			<Credits cents={cents} />
@@ -35,31 +36,42 @@ const money = (cents: number | null) =>
 	);
 
 /** The four numbers a buyer or seller checks before the chart. */
+/** "3 items wanted": how much the open buy orders ask for. */
+export const wantedNote = (wanted: number, t: Translate) =>
+	wanted === 1
+		? t("1 item wanted")
+		: t("{count} items wanted", { count: compactNumber(wanted) });
+
 export function MarketStats({ summary }: { summary: MarketSummary }) {
+	const t = useT();
 	return (
 		<dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
 			<Stat
-				label="Median price, 24 hours"
-				note={summary.median24h === null ? "No sales today" : undefined}
-				value={money(summary.median24h)}
+				label={t("Median price, 24 hours")}
+				note={summary.median24h === null ? t("No sales today") : undefined}
+				value={money(summary.median24h, t)}
 			/>
 			<Stat
-				label="Sold, 24 hours"
-				value={countLabel(summary.volume24h, "item")}
+				label={t("Sold, 24 hours")}
+				value={
+					summary.volume24h === 1
+						? t("1 item")
+						: t("{count} items", { count: compactNumber(summary.volume24h) })
+				}
 			/>
 			<Stat
-				label="Price, 7 days"
-				note={summary.change7dPct === null ? "Not enough sales" : undefined}
+				label={t("Price, 7 days")}
+				note={summary.change7dPct === null ? t("Not enough sales") : undefined}
 				value={<TrendChip pct={summary.change7dPct} />}
 			/>
 			<Stat
-				label="Top buy order"
+				label={t("Top buy order")}
 				note={
 					summary.ordersWanted > 0
-						? `${countLabel(summary.ordersWanted, "item")} wanted`
-						: "No buy orders"
+						? wantedNote(summary.ordersWanted, t)
+						: t("No buy orders")
 				}
-				value={money(summary.topOrder)}
+				value={money(summary.topOrder, t)}
 			/>
 		</dl>
 	);

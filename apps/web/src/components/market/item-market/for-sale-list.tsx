@@ -9,6 +9,7 @@ import { UserChip } from "@/components/market/user-chip";
 import { PetBrief } from "@/components/pets/pet-brief";
 import { RelativeTime } from "@/components/site/relative-time";
 
+import { useT } from "@/i18n/provider";
 import { BlockBody } from "./block-state";
 import { BuyButton } from "./buy-button";
 import { Panel } from "./panel";
@@ -47,6 +48,7 @@ export function ForSaleList({
 	wide?: boolean;
 	stopped?: string;
 }) {
+	const t = useT();
 	const rows = listings.data ?? [];
 	const cheapest = rows.find((l) => l.seller.userId !== viewer?.userId);
 	const short =
@@ -55,16 +57,16 @@ export function ForSaleList({
 			: 0;
 	return (
 		<Panel
-			aside={count === null ? undefined : `${count} listed`}
+			aside={count === null ? undefined : t("{count} listed", { count })}
 			id="for-sale"
-			title="For sale"
+			title={t("For sale")}
 		>
 			{stopped ? (
 				<p className="mx-2 mb-1 rounded-xl bg-muted px-3 py-2 text-muted-foreground text-xs">
 					{stopped}
 				</p>
 			) : null}
-			<BlockBody block={listings} what="the listings">
+			<BlockBody block={listings} title={t("Couldn't load the listings")}>
 				{(data) => (
 					<ForSaleRows
 						item={item}
@@ -108,13 +110,14 @@ function ForSaleRows({
 	wide: boolean;
 	stopped: boolean;
 }) {
+	const t = useT();
 	return listings.length === 0 ? (
 		<p className="px-4 py-8 text-center text-muted-foreground text-sm">
-			Nobody is selling this item right now.
+			{t("Nobody is selling this item right now.")}
 		</p>
 	) : (
 		<ul
-			aria-label="Listings"
+			aria-label={t("Listings")}
 			className={cn(
 				// Rows are inset by their own padding, so the names line up
 				// with the heading above.
@@ -133,7 +136,7 @@ function ForSaleRows({
 						<UserChip className="max-w-full" user={listing.seller} />
 						<p className="text-muted-foreground text-xs">
 							{viewer?.userId === listing.seller.userId ? (
-								"Your listing"
+								t("Your listing")
 							) : (
 								<RelativeTime date={listing.createdAt} prefix="Listed" />
 							)}

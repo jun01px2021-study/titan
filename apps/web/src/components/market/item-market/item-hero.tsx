@@ -18,6 +18,7 @@ import { SellCopyButton } from "@/components/market/sell-copy-button";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { DetailHero } from "@/components/site/detail-hero";
+import { useT } from "@/i18n/provider";
 import { formatCredits } from "@/lib/format";
 import {
 	ITEM_DESCRIPTION_CLASS,
@@ -31,10 +32,11 @@ import type { MarketViewer } from "./types";
 
 /** Nothing to buy: right now, or not any more with the reason under it. */
 function NotForSale({ stopped }: { stopped?: string }) {
+	const t = useT();
 	return (
 		<>
 			<p className="font-display font-extrabold text-2xl uppercase leading-none">
-				{stopped ? "Not for sale any more" : "Not for sale right now"}
+				{stopped ? t("Not for sale any more") : t("Not for sale right now")}
 			</p>
 			{stopped ? <p className="mt-1.5 text-sm">{stopped}</p> : null}
 		</>
@@ -80,6 +82,7 @@ export function ItemHero({
 	copyId?: string | null;
 	stopped?: string;
 }) {
+	const t = useT();
 	const listed = stopped ? null : count;
 	// The item's in-game preview (the same one the shop dialog and the
 	// inspect window show); nothing for items without one. A kept weapon's
@@ -96,7 +99,9 @@ export function ItemHero({
 					<div>
 						{cheapest ? (
 							<>
-								<p className="text-muted-foreground text-xs">Starting at</p>
+								<p className="text-muted-foreground text-xs">
+									{t("Starting at")}
+								</p>
 								<p className="flex items-center gap-2 font-display font-extrabold text-4xl tabular-nums leading-none sm:text-5xl lg:justify-end">
 									<Coin3D size={40} />
 									<Credits bare cents={cheapest.price} />
@@ -107,7 +112,7 @@ export function ItemHero({
 							<NotForSale stopped={stopped} />
 						)}
 						<p className="mt-1.5 text-muted-foreground text-xs empty:hidden">
-							{listed === null ? null : `${listed} listed`}
+							{listed === null ? null : t("{listed} listed", { listed })}
 							{listed !== null && item.price > 0 ? ", " : null}
 							{item.price > 0 ? (
 								<>
@@ -122,7 +127,7 @@ export function ItemHero({
 							<BuyButton
 								className="max-sm:flex-1"
 								item={item}
-								label="Buy now"
+								label={viewer ? t("Buy now") : "Buy now"}
 								listing={cheapest}
 								onBuy={onBuy}
 								pending={pending}
@@ -134,7 +139,7 @@ export function ItemHero({
 							<ConfirmButton
 								busy={pending}
 								className="max-sm:flex-1"
-								confirmLabel="Sell now"
+								confirmLabel={t("Sell now")}
 								description={
 									<>
 										A buyer is waiting at{" "}
@@ -146,10 +151,13 @@ export function ItemHero({
 								}
 								onConfirm={onSellNow}
 								size="default"
-								title={`Sell your ${name} for ${formatCredits(sellNow, { unit: true })}?`}
+								title={t("Sell your {name} for {price}?", {
+									name,
+									price: formatCredits(sellNow, { unit: true }),
+								})}
 								variant="secondary"
 							>
-								Sell now
+								{t("Sell now")}
 								<span className="inline-flex items-center">
 									(<Credits cents={sellNow} />)
 								</span>
@@ -161,13 +169,13 @@ export function ItemHero({
 								onClick={onPlaceOrder}
 								variant="outline"
 							>
-								Place buy order
+								{t("Place buy order")}
 							</Button>
 						) : null}
 						{copyId ? (
 							<SellCopyButton copyId={copyId} variant="ghost">
 								<TagIcon data-icon="inline-start" />
-								List yours
+								{t("List yours")}
 							</SellCopyButton>
 						) : null}
 						<ShareToFeedButton

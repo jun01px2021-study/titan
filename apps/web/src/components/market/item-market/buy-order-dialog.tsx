@@ -26,6 +26,7 @@ import { ItemTile } from "@/components/items/item-tile";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useT } from "@/i18n/provider";
 import { mostAffordable } from "@/lib/amount";
 import { formatCredits } from "@/lib/format";
 
@@ -63,6 +64,7 @@ export function BuyOrderDialog({
 	/** Buys `cheapest` at its price (after this dialog's own confirmation). */
 	onBuyNow: (listing: Listing) => void;
 }) {
+	const t = useT();
 	const [price, setPrice] = useState(
 		suggested ? (suggested / 100).toFixed(2) : ""
 	);
@@ -91,11 +93,12 @@ export function BuyOrderDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle>Place a buy order</DialogTitle>
+					<DialogTitle>{t("Place a buy order")}</DialogTitle>
 					<DialogDescription>
-						You get the item as soon as someone sells it at your price. The
-						credits are held until then. Cancelling gives them back, and so does
-						the end of the {BUY_ORDER_TTL_DAYS} days an order stays open.
+						{t(
+							"You get the item as soon as someone sells it at your price. The credits are held until then. Cancelling gives them back, and so does the end of the {days} days an order stays open.",
+							{ days: BUY_ORDER_TTL_DAYS }
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<form
@@ -111,13 +114,17 @@ export function BuyOrderDialog({
 						},
 						() => ({
 							"order-price":
-								(cents > 0 ? null : "Enter a price above $0.") ??
+								(cents > 0 ? null : t("Enter a price above $0.")) ??
 								(cap !== null && cents > cap
-									? `At most ${formatCredits(cap, { unit: true })} for this item (2× the shop price).`
+									? t("At most {price} for this item (2× the shop price).", {
+											price: formatCredits(cap, { unit: true }),
+										})
 									: null),
 							"order-total":
 								total > credits
-									? `You have ${formatCredits(credits, { unit: true })}. Lower the price or the quantity.`
+									? t("You have {price}. Lower the price or the quantity.", {
+											price: formatCredits(credits, { unit: true }),
+										})
 									: null,
 						})
 					)}
@@ -132,7 +139,7 @@ export function BuyOrderDialog({
 						<div className="space-y-1">
 							<Label htmlFor="order-price">
 								<CreditsIcon className="size-3.5" />
-								Price each ($)
+								{t("Price each ($)")}
 							</Label>
 							<Input
 								id="order-price"
@@ -151,10 +158,10 @@ export function BuyOrderDialog({
 							{form.error("order-price")}
 						</div>
 						<div className="space-y-1">
-							<Label htmlFor="order-quantity">Quantity</Label>
+							<Label htmlFor="order-quantity">{t("Quantity")}</Label>
 							<AmountControl
 								id="order-quantity"
-								label="Quantity"
+								label={t("Quantity")}
 								limit={BUY_ORDER_MAX_QUANTITY}
 								most={
 									cents > 0
@@ -171,7 +178,7 @@ export function BuyOrderDialog({
 					</div>
 					<dl className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5 text-sm">
 						<div className="flex justify-between gap-3">
-							<dt className="text-muted-foreground">Held now</dt>
+							<dt className="text-muted-foreground">{t("Held now")}</dt>
 							<dd
 								className="inline-flex items-center gap-1 font-semibold tabular-nums outline-none"
 								id="order-total"
@@ -181,7 +188,7 @@ export function BuyOrderDialog({
 							</dd>
 						</div>
 						<div className="flex justify-between gap-3">
-							<dt className="text-muted-foreground">Balance after</dt>
+							<dt className="text-muted-foreground">{t("Balance after")}</dt>
 							<dd className="tabular-nums">
 								<Credits cents={total <= credits ? credits - total : credits} />
 							</dd>
@@ -212,7 +219,7 @@ export function BuyOrderDialog({
 									size="sm"
 									type="button"
 								>
-									Buy now
+									{t("Buy now")}
 									<span className="inline-flex items-center">
 										(<Credits cents={crossing.price} />)
 									</span>
@@ -223,14 +230,14 @@ export function BuyOrderDialog({
 									type="submit"
 									variant="outline"
 								>
-									Place order anyway
+									{t("Place order anyway")}
 								</Button>
 							</div>
 						</div>
 					) : (
 						<DialogFooter>
 							<Button busy={pending} type="submit">
-								{pending ? "Placing…" : "Place buy order"}
+								{pending ? t("Placing…") : t("Place buy order")}
 							</Button>
 						</DialogFooter>
 					)}

@@ -9,6 +9,7 @@ import { ItemTile } from "@/components/items/item-tile";
 import type { Listing, ListingWant } from "@/components/market/types";
 import { UserChip } from "@/components/market/user-chip";
 import { PetBrief } from "@/components/pets/pet-brief";
+import { useT } from "@/i18n/provider";
 import { formatNumber } from "@/lib/format";
 
 import { BlockBody } from "./block-state";
@@ -23,6 +24,7 @@ export function WantTile({
 	want: ListingWant;
 	signedIn: boolean;
 }) {
+	const t = useT();
 	const enough = want.have >= want.quantity;
 	const many = want.quantity > 1;
 	return (
@@ -30,7 +32,13 @@ export function WantTile({
 			<div className="relative">
 				<ItemTile
 					item={want.item}
-					note={many ? `${formatNumber(want.quantity)} wanted` : undefined}
+					note={
+						many
+							? t("{quantity} wanted", {
+									quantity: formatNumber(want.quantity),
+								})
+							: undefined
+					}
 					size={48}
 				/>
 				{many ? (
@@ -69,10 +77,11 @@ function TradeButton({
 	pending: boolean;
 	onTrade: (listing: Listing) => void;
 }) {
+	const t = useT();
 	if (!viewer) {
 		return (
 			<Link className={buttonVariants({ size: "sm" })} href="/login">
-				Sign in to trade
+				{t("Sign in to trade")}
 			</Link>
 		);
 	}
@@ -84,7 +93,7 @@ function TradeButton({
 			onClick={() => onTrade(listing)}
 			size="sm"
 		>
-			Trade for it
+			{t("Trade for it")}
 		</Button>
 	);
 }
@@ -97,6 +106,7 @@ function TradeNote({
 	listing: Listing;
 	viewer: MarketViewer | null;
 }) {
+	const t = useT();
 	const className = "text-muted-foreground text-xs";
 	if (listing.stopped) {
 		return <p className={className}>{listing.stopped}</p>;
@@ -112,7 +122,7 @@ function TradeNote({
 					You need <Credits cents={listing.price - viewer.credits} /> more.
 				</>
 			) : (
-				"You do not have everything this seller asks for."
+				t("You do not have everything this seller asks for.")
 			)}
 		</p>
 	);
@@ -137,6 +147,7 @@ export function ForTradeList({
 	onTrade: (listing: Listing) => void;
 	footer?: ReactNode;
 }) {
+	const t = useT();
 	const count = listings.data?.length ?? 0;
 	// Nothing asks for items: the block would only be an empty frame.
 	if (listings.data && count === 0) {
@@ -144,11 +155,18 @@ export function ForTradeList({
 	}
 	return (
 		<Panel
-			aside={count > 0 ? `${count} listed, instant, fixed price` : undefined}
+			aside={
+				count > 0
+					? t("{count} listed, instant, fixed price", { count })
+					: undefined
+			}
 			id="for-trade"
-			title="For items"
+			title={t("For items")}
 		>
-			<BlockBody block={listings} what="the listings that ask for items">
+			<BlockBody
+				block={listings}
+				title={t("Couldn't load the listings that ask for items")}
+			>
 				{(rows) => (
 					<ul className="space-y-1 px-2">
 						{rows.map((listing) => {
@@ -161,12 +179,12 @@ export function ForTradeList({
 									<div className="flex items-center justify-between gap-2 text-sm">
 										<UserChip className="min-w-0" user={listing.seller} />
 										<span className="shrink-0 text-muted-foreground text-xs">
-											{own ? "Your listing" : "wants"}
+											{own ? t("Your listing") : "wants"}
 										</span>
 									</div>
 									<PetBrief pet={listing.item?.pet} />
 									<ul
-										aria-label="Wanted items"
+										aria-label={t("Wanted items")}
 										className="flex flex-wrap gap-2"
 									>
 										{listing.wants.map((want) => (
@@ -185,7 +203,7 @@ export function ForTradeList({
 													<Credits cents={listing.price} /> on top
 												</>
 											) : (
-												"No credits on top"
+												t("No credits on top")
 											)}
 										</span>
 										{listing.stopped ? null : (

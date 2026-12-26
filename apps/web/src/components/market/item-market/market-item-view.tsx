@@ -7,6 +7,7 @@ import { type ReactNode, type Ref, useState } from "react";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
+import { useT } from "@/i18n/provider";
 import { BuyOrderDialog } from "./buy-order-dialog";
 import { BuyOrders } from "./buy-orders";
 import { ForSaleList } from "./for-sale-list";
@@ -88,6 +89,7 @@ export function MarketItemView({
 	/** Why the item can't be sold any more: the line instead of every button. */
 	stopped?: string;
 }) {
+	const t = useT();
 	const [orderOpen, setOrderOpen] = useState(false);
 	const [trading, setTrading] = useState<Listing | null>(null);
 	const { summary, history, sales, book, viewerState } = market;
@@ -107,7 +109,7 @@ export function MarketItemView({
 
 	return (
 		<PageContainer className="space-y-4">
-			<BackLink href="/market">Market</BackLink>
+			<BackLink href="/market">{t("Market")}</BackLink>
 			<ItemHero
 				cheapest={cheapest}
 				copyId={copy}
@@ -124,7 +126,7 @@ export function MarketItemView({
 				viewer={viewer}
 			/>
 			{item.type === PET_EGG_ITEM_TYPE ? (
-				<Panel id="egg-odds" title="What can hatch">
+				<Panel id="egg-odds" title={t("What can hatch")}>
 					<div className="px-4 pb-2">
 						<EggOdds />
 					</div>

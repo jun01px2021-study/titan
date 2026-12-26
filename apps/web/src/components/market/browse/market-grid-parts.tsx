@@ -4,7 +4,8 @@ import type { BrowsePage } from "@hype/contracts/market-browse";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
-
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import { isFiltered, type MarketFilters } from "./filters";
@@ -29,14 +30,16 @@ export function GridSkeleton({ count = 8 }: { count?: number }) {
 }
 
 /** Why nothing matches, in one sentence. */
-function noMatchWords(filters: MarketFilters): string {
+function noMatchWords(filters: MarketFilters, t: Translate): string {
 	if (filters.tradable) {
-		return "No listing asks for items you own right now. Listings that ask for items change often.";
+		return t(
+			"No listing asks for items you own right now. Listings that ask for items change often."
+		);
 	}
 	if (filters.afford) {
-		return "Nothing that matches is within your credits right now.";
+		return t("Nothing that matches is within your credits right now.");
 	}
-	return "No item on the market matches this search and these filters.";
+	return t("No item on the market matches this search and these filters.");
 }
 
 /** Why the grid is empty, and the way back. */
@@ -51,13 +54,14 @@ export function EmptyGrid({
 	onClear: () => void;
 	onSell: () => void;
 }) {
+	const t = useT();
 	if (isFiltered(filters)) {
 		return (
 			<MarketNotice
-				action={<Button onClick={onClear}>Show everything</Button>}
-				title="Nothing matches"
+				action={<Button onClick={onClear}>{t("Show everything")}</Button>}
+				title={t("Nothing matches")}
 			>
-				{noMatchWords(filters)}
+				{noMatchWords(filters, t)}
 			</MarketNotice>
 		);
 	}
@@ -65,20 +69,21 @@ export function EmptyGrid({
 		<MarketNotice
 			action={
 				signedIn ? (
-					<Button onClick={onSell}>Sell an item</Button>
+					<Button onClick={onSell}>{t("Sell an item")}</Button>
 				) : (
 					<Button
 						nativeButton={false}
 						render={<a href={steamSignInUrl("/market")} />}
 					>
-						Sign in to sell
+						{t("Sign in to sell")}
 					</Button>
 				)
 			}
-			title="Nothing is for sale yet"
+			title={t("Nothing is for sale yet")}
 		>
-			No player has an item listed right now. List one from your inventory and
-			it shows up here at once.
+			{t(
+				"No player has an item listed right now. List one from your inventory and it shows up here at once."
+			)}
 		</MarketNotice>
 	);
 }
@@ -112,6 +117,7 @@ export function GridBody({
 	onSell: () => void;
 	onPage: (page: number) => void;
 }) {
+	const t = useT();
 	if (loading) {
 		return <GridSkeleton />;
 	}
@@ -120,13 +126,13 @@ export function GridBody({
 			<MarketNotice
 				action={
 					<Button onClick={onRetry} variant="outline">
-						Try again
+						{t("Try again")}
 					</Button>
 				}
 				alert
-				title="Couldn't load the market"
+				title={t("Couldn't load the market")}
 			>
-				{errorText(error)}
+				{errorText(error, t)}
 			</MarketNotice>
 		);
 	}
@@ -143,10 +149,12 @@ export function GridBody({
 	if (data.items.length === 0) {
 		return (
 			<MarketNotice
-				action={<Button onClick={() => onPage(1)}>Go to the first page</Button>}
-				title="This page is past the end"
+				action={
+					<Button onClick={() => onPage(1)}>{t("Go to the first page")}</Button>
+				}
+				title={t("This page is past the end")}
 			>
-				The list got shorter since this link was made.
+				{t("The list got shorter since this link was made.")}
 			</MarketNotice>
 		);
 	}

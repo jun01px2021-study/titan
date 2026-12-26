@@ -20,6 +20,8 @@ import { ItemTile } from "@/components/items/item-tile";
 import { ShinyPill } from "@/components/items/shiny-mark";
 import { UnusualPill } from "@/components/items/unusual-pill";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
@@ -50,21 +52,26 @@ export type ListingHandler = (listing: ListingRowData) => void;
 type Wants = NonNullable<ListingRowData["wants"]>;
 
 /** The price cell of a listing that asks for items: only the credits on top. */
-export const priceOnTop = (price: number): string =>
-	price > 0 ? `Items + ${formatCredits(price)}` : "For items";
+export const priceOnTop = (price: number, t: Translate): string =>
+	price > 0
+		? t("Items + {price}", { price: formatCredits(price) })
+		: t("For items");
 
 /** Why the viewer cannot close the deal, in one line. Null when they can. */
 export function blockedReason(
 	listing: ListingRowData,
 	viewer: ListingViewer,
-	forItems: boolean
+	forItems: boolean,
+	t: Translate
 ): string | null {
 	if (forItems && listing.viewerCanFulfil === false) {
-		return "You do not own everything this seller asks for.";
+		return t("You do not own everything this seller asks for.");
 	}
 	const missing = missingCredits(listing, viewer, forItems);
 	return missing > 0
-		? `You need ${formatCredits(missing, { unit: true })} more.`
+		? t("You need {price} more.", {
+				price: formatCredits(missing, { unit: true }),
+			})
 		: null;
 }
 
@@ -88,6 +95,7 @@ export function RowItem({
 	item: MarketItem | null;
 	href: Route;
 }) {
+	const t = useT();
 	return (
 		<Link
 			className="flex min-w-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-56 sm:shrink-0"
@@ -97,7 +105,11 @@ export function RowItem({
 			<ItemTile item={item} size={44} tooltip={false} />
 			<span className="min-w-0">
 				<span className="block truncate font-medium text-sm">
-					{item ? <ColouredText text={shownCopyName(item)} /> : "Unknown item"}
+					{item ? (
+						<ColouredText text={shownCopyName(item)} />
+					) : (
+						t("Unknown item")
+					)}
 				</span>
 				{item ? <QualityTag quality={item.quality} /> : null}
 			</span>
@@ -121,6 +133,7 @@ export function RowAttributes({
 	/** The effect of an Unusual title (#1449). */
 	unusual?: UnusualEffectView | null;
 }) {
+	const t = useT();
 	if (!(stack || serial || shiny || unusual)) {
 		return null;
 	}
@@ -135,7 +148,7 @@ export function RowAttributes({
 			) : null}
 			{serial ? (
 				<span className="rounded-md bg-tint px-1.5 py-0.5 text-muted-foreground tabular-nums">
-					Copy #{serial}
+					{t("Copy #{serial}", { serial })}
 				</span>
 			) : null}
 		</p>
@@ -143,12 +156,17 @@ export function RowAttributes({
 }
 
 function WantTile({ want }: { want: Wants[number] }) {
+	const t = useT();
 	const many = want.quantity > 1;
 	return (
 		<li className="relative">
 			<ItemTile
 				item={want.item}
-				note={many ? `${formatNumber(want.quantity)} wanted` : undefined}
+				note={
+					many
+						? t("{quantity} wanted", { quantity: formatNumber(want.quantity) })
+						: undefined
+				}
 				size={40}
 			/>
 			{many ? (
@@ -175,14 +193,15 @@ export function RowWants({
 	/** Null when signed out or on the viewer's own listing. */
 	progress: WantedProgress | null;
 }) {
+	const t = useT();
 	if (wants.length === 0) {
 		return null;
 	}
 	const complete = progress ? progress.owned >= progress.needed : false;
 	return (
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-			<span className="text-muted-foreground text-xs">Wants</span>
-			<ul aria-label="Wanted items" className="flex flex-wrap gap-1.5">
+			<span className="text-muted-foreground text-xs">{t("Wants")}</span>
+			<ul aria-label={t("Wanted items")} className="flex flex-wrap gap-1.5">
 				{wants.map((want) => (
 					<WantTile key={want.item.id} want={want} />
 				))}
@@ -258,6 +277,7 @@ export function OwnActions({
 	onChangePrice?: ListingHandler;
 	onRemove?: ListingHandler;
 }) {
+	const t = useT();
 	return (
 		<>
 			{onChangePrice && !(forItems || listing.stopped) ? (
@@ -268,20 +288,22 @@ export function OwnActions({
 					variant="outline"
 				>
 					<PencilIcon data-icon="inline-start" />
-					Change price
+					{t("Change price")}
 				</Button>
 			) : null}
 			{onRemove ? (
 				<ConfirmButton
 					busy={pending}
-					confirmLabel="Remove listing"
-					description="The item goes back to your inventory. Nothing is charged."
+					confirmLabel={t("Remove listing")}
+					description={t(
+						"The item goes back to your inventory. Nothing is charged."
+					)}
 					onConfirm={() => onRemove(listing)}
-					title={`Remove your listing of ${label}?`}
+					title={t("Remove your listing of {label}?", { label })}
 					variant="outline"
 				>
 					<XIcon data-icon="inline-start" />
-					Remove
+					{t("Remove")}
 				</ConfirmButton>
 			) : null}
 		</>
@@ -319,6 +341,7 @@ export function DealAction({
 	onBuy?: ListingHandler;
 	onTrade?: ListingHandler;
 }) {
+	const t = useT();
 	if (listing.stopped) {
 		return null;
 	}
@@ -328,7 +351,7 @@ export function DealAction({
 				className={buttonVariants({ size: "sm" })}
 				href={steamSignInUrl(signInTo)}
 			>
-				{forItems ? "Sign in to trade" : "Sign in to buy"}
+				{forItems ? t("Sign in to trade") : t("Sign in to buy")}
 			</a>
 		);
 	}
@@ -344,14 +367,14 @@ export function DealAction({
 				size="sm"
 			>
 				<ArrowLeftRightIcon data-icon="inline-start" />
-				Trade for it
+				{t("Trade for it")}
 			</Button>
 		) : null;
 	}
 	return onBuy ? (
 		<ConfirmButton
 			busy={pending}
-			confirmLabel="Buy now"
+			confirmLabel={t("Buy now")}
 			description={
 				<>
 					<CurrencyAmount amount={listing.price} currency="credits" /> will be
@@ -360,10 +383,13 @@ export function DealAction({
 			}
 			disabled={blocked}
 			onConfirm={() => onBuy(listing)}
-			title={`Buy ${label} from ${listing.seller.name}?`}
+			title={t("Buy {label} from {name}?", {
+				label,
+				name: listing.seller.name,
+			})}
 			variant="default"
 		>
-			Buy now
+			{t("Buy now")}
 		</ConfirmButton>
 	) : null;
 }

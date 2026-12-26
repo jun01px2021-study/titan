@@ -11,7 +11,8 @@ import {
 } from "react";
 import { Credits } from "@/components/core/num";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { countLabel, formatCredits } from "@/lib/format";
+import { useT } from "@/i18n/provider";
+import { formatCredits } from "@/lib/format";
 
 import {
 	bucketLabel,
@@ -84,6 +85,7 @@ export function PriceChart({
 	active: number | null;
 	onActiveChange: (index: number | null) => void;
 }) {
+	const t = useT();
 	const gradientId = useId();
 	const hydrated = useHydrated();
 	const geo = useMemo(() => chartGeometry(points, range), [points, range]);
@@ -97,7 +99,7 @@ export function PriceChart({
 		return null;
 	}
 	const { hi, lo, ticks: priceTicks } = geo.scale;
-	const whole = priceTicks.every((t) => t % 100 === 0);
+	const whole = priceTicks.every((tick) => tick % 100 === 0);
 	const yOf = (cents: number) => 1 - (cents - lo) / Math.max(hi - lo, 1);
 	const x = geo.xs[shown] ?? 0;
 	const y = geo.ys[shown] ?? 0;
@@ -131,11 +133,17 @@ export function PriceChart({
 		<div className="space-y-2">
 			<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2">
 				<div
-					aria-label="Price history. Use the arrow keys to read each point."
+					aria-label={t(
+						"Price history. Use the arrow keys to read each point."
+					)}
 					aria-valuemax={lastIndex}
 					aria-valuemin={0}
 					aria-valuenow={shown}
-					aria-valuetext={`${label}: median ${formatCredits(point.median)}, ${point.volume} sold`}
+					aria-valuetext={t("{label}: median {price}, {volume} sold", {
+						label,
+						price: formatCredits(point.median),
+						volume: point.volume,
+					})}
 					className="relative cursor-crosshair touch-pan-y select-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
 					onBlur={() => onActiveChange(null)}
 					onKeyDown={onKeyDown}
@@ -256,7 +264,7 @@ export function PriceChart({
 							<Credits cents={point.median} />
 						</span>
 					</div>
-					<div className={cn("mt-2 flex items-end", VOLUME_H)}>Sold</div>
+					<div className={cn("mt-2 flex items-end", VOLUME_H)}>{t("Sold")}</div>
 				</div>
 				<div
 					aria-hidden="true"
@@ -285,25 +293,26 @@ export function PriceChart({
 				onToggle={(event) => setDataOpen(event.currentTarget.open)}
 			>
 				<summary className="w-fit cursor-pointer rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-					Show data
+					{t("Show data")}
 				</summary>
 				{dataOpen ? (
 					<div className="scroll-fade-b mt-2 max-h-64 overflow-auto rounded-xl bg-muted">
 						<table className="w-full text-left tabular-nums">
 							<caption className="sr-only">
-								Median sale price and items sold per{" "}
-								{range === "7d" ? "hour" : "day"}
+								{range === "7d"
+									? t("Median sale price and items sold per hour")
+									: t("Median sale price and items sold per day")}
 							</caption>
 							<thead className="sticky top-0 bg-muted">
 								<tr>
 									<th className="px-2 py-1 font-medium" scope="col">
-										{range === "7d" ? "Hour" : "Day"}
+										{range === "7d" ? t("Hour") : t("Day")}
 									</th>
 									<th className="px-2 py-1 text-right font-medium" scope="col">
-										Median price
+										{t("Median price")}
 									</th>
 									<th className="px-2 py-1 text-right font-medium" scope="col">
-										Sold
+										{t("Sold")}
 									</th>
 								</tr>
 							</thead>
@@ -318,7 +327,11 @@ export function PriceChart({
 												<Credits cents={p.median} />
 											</td>
 											<td className="px-2 py-1 text-right">
-												{countLabel(p.volume, "item")}
+												{p.volume === 1
+													? t("1 item")
+													: t("{count} items", {
+															count: compactNumber(p.volume),
+														})}
 											</td>
 										</tr>
 									))

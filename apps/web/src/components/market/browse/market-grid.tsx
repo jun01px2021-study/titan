@@ -1,6 +1,7 @@
 "use client";
 
 import type { BrowsePage } from "@hype/contracts/market-browse";
+import { compactNumber } from "@hype/contracts/number-format";
 import {
 	type InfiniteData,
 	keepPreviousData,
@@ -9,7 +10,6 @@ import {
 } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useRef } from "react";
-
 import { ListLine } from "@/components/items/picker/list-bar";
 import {
 	InfiniteEnd,
@@ -17,8 +17,9 @@ import {
 	uniqueItems,
 } from "@/components/site/infinite-list";
 import { RememberedReset } from "@/components/site/remembered-list";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { scrollBehavior } from "@/lib/a11y";
-import { countLabel } from "@/lib/format";
 
 import { MARKET_KEY } from "../use-market-action";
 import {
@@ -34,13 +35,19 @@ import { GridBody } from "./market-grid-parts";
 function resultWords(
 	total: number | undefined,
 	q: string,
-	loading: boolean
+	loading: boolean,
+	t: Translate
 ): string {
 	if (total === undefined) {
-		return loading ? "Loading the market" : "";
+		return loading ? t("Loading the market") : "";
 	}
-	const count = countLabel(total, "item");
-	return q ? `${count} for "${q}"` : count;
+	const count = compactNumber(total);
+	if (q) {
+		return total === 1
+			? t('1 item for "{q}"', { q })
+			: t('{count} items for "{q}"', { count, q });
+	}
+	return total === 1 ? t("1 item") : t("{count} items", { count });
 }
 
 /**
@@ -69,6 +76,7 @@ export function MarketGrid({
 	onSell: () => void;
 	phoneAction: ReactNode;
 }) {
+	const t = useT();
 	const top = useRef<HTMLElement>(null);
 	const query = browseApiQuery(filters, { signedIn });
 	const seeded =
@@ -112,7 +120,11 @@ export function MarketGrid({
 	const total = data?.total;
 
 	return (
-		<section aria-label="Items for sale" className="scroll-mt-16" ref={top}>
+		<section
+			aria-label={t("Items for sale")}
+			className="scroll-mt-16"
+			ref={top}
+		>
 			<div className="max-md:page-bleed max-md:sticky max-md:top-[env(safe-area-inset-top)] max-md:z-10 max-md:bg-background max-md:py-2">
 				<MarketBar
 					action={phoneAction}
@@ -127,7 +139,7 @@ export function MarketGrid({
 			<div className="py-2">
 				<ListLine
 					action={<RememberedReset />}
-					status={resultWords(total, filters.q, isPending)}
+					status={resultWords(total, filters.q, isPending, t)}
 				/>
 			</div>
 			<GridBody

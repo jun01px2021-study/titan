@@ -7,6 +7,7 @@ import {
 	MARKET_KEY,
 	useMarketAction,
 } from "@/components/market/use-market-action";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 
@@ -48,6 +49,7 @@ export function useItemMarket(
 	initial: ItemMarketInitial,
 	signedIn: boolean
 ) {
+	const t = useT();
 	const base = `/api/market/items/${itemId}`;
 	const key = [...MARKET_KEY, "exchange", itemId] as const;
 	const version = useRef<string | null>(null);
@@ -93,7 +95,9 @@ export function useItemMarket(
 		{
 			credits: true,
 			success: (order) =>
-				`Buy order placed. ${formatCredits(order.held, { unit: true })} is held until it fills or you cancel.`,
+				t("Buy order placed. {price} is held until it fills or you cancel.", {
+					price: formatCredits(order.held, { unit: true }),
+				}),
 		}
 	);
 	const cancel = useMarketAction(
@@ -108,7 +112,9 @@ export function useItemMarket(
 		{
 			credits: true,
 			success: (order) =>
-				`Buy order cancelled. ${formatCredits(order.refunded, { unit: true })} is back in your balance.`,
+				t("Buy order cancelled. {price} is back in your balance.", {
+					price: formatCredits(order.refunded, { unit: true }),
+				}),
 		}
 	);
 	const sellNow = useMarketAction(
@@ -123,7 +129,11 @@ export function useItemMarket(
 		{
 			credits: true,
 			success: (sold) =>
-				`${sold.label} sold for ${formatCredits(sold.price, { unit: true })}. ${formatCredits(sold.net, { unit: true })} was added to your balance.`,
+				t("{label} sold for {price}. {net} was added to your balance.", {
+					label: sold.label,
+					net: formatCredits(sold.net, { unit: true }),
+					price: formatCredits(sold.price, { unit: true }),
+				}),
 		}
 	);
 

@@ -15,6 +15,7 @@ import type { PickerItem } from "@/components/items/picker/item-picker";
 import { marketPickerItem } from "@/components/market/market-picker";
 import type { Items, MarketItem } from "@/components/market/types";
 import { MARKET_KEY } from "@/components/market/use-market-action";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 
 /** One thing the seller asks for: a catalogue item and how many. */
@@ -48,15 +49,18 @@ export function SellForItems({
 	/** The item being sold: it cannot be asked for. */
 	exclude?: string;
 }) {
+	const t = useT();
 	const [picking, setPicking] = useState(false);
 	const full = wants.length >= LISTING_WANT_MAX_KINDS;
 	const chosen = new Set(wants.map((w) => w.item.id));
 	const blocked = (item: MarketItem) => {
 		if (item.id === exclude) {
-			return "This is the item you are selling";
+			return t("This is the item you are selling");
 		}
 		if (full && !chosen.has(item.id)) {
-			return `Up to ${LISTING_WANT_MAX_KINDS} items: remove one first`;
+			return t("Up to {max} items: remove one first", {
+				max: LISTING_WANT_MAX_KINDS,
+			});
 		}
 		return null;
 	};
@@ -88,15 +92,19 @@ export function SellForItems({
 	return (
 		<div className="space-y-3 rounded-xl bg-muted p-3">
 			<div>
-				<h3 className="font-semibold text-sm">Items you want</h3>
+				<h3 className="font-semibold text-sm">{t("Items you want")}</h3>
 				<p className="text-muted-foreground text-xs">
-					Up to {LISTING_WANT_MAX_KINDS} different items, 1 to{" "}
-					{LISTING_WANT_MAX_QUANTITY} of each. The first player who has all of
-					them gets your item at once.
+					{t(
+						"Up to {kinds} different items, 1 to {quantity} of each. The first player who has all of them gets your item at once.",
+						{
+							kinds: LISTING_WANT_MAX_KINDS,
+							quantity: LISTING_WANT_MAX_QUANTITY,
+						}
+					)}
 				</p>
 			</div>
 			{wants.length > 0 ? (
-				<ul aria-label="Wanted items" className="flex flex-wrap gap-2">
+				<ul aria-label={t("Wanted items")} className="flex flex-wrap gap-2">
 					{wants.map((want) => {
 						const name = `${want.item.quality} ${plainText(want.item.name)}`;
 						return (
@@ -111,7 +119,7 @@ export function SellForItems({
 									</p>
 									<div className="flex items-center gap-1">
 										<Button
-											aria-label={`One fewer ${name}`}
+											aria-label={t("One fewer {name}", { name })}
 											disabled={want.quantity <= 1}
 											onClick={() =>
 												setQuantity(want.item.id, want.quantity - 1)
@@ -126,7 +134,7 @@ export function SellForItems({
 											{want.quantity}
 										</span>
 										<Button
-											aria-label={`One more ${name}`}
+											aria-label={t("One more {name}", { name })}
 											disabled={want.quantity >= LISTING_WANT_MAX_QUANTITY}
 											onClick={() =>
 												setQuantity(want.item.id, want.quantity + 1)
@@ -140,7 +148,7 @@ export function SellForItems({
 									</div>
 								</div>
 								<Button
-									aria-label={`Remove ${name}`}
+									aria-label={t("Remove {name}", { name })}
 									onClick={() =>
 										onChange(wants.filter((w) => w.item.id !== want.item.id))
 									}
@@ -163,17 +171,24 @@ export function SellForItems({
 					variant="secondary"
 				>
 					<SearchIcon aria-hidden="true" />
-					{wants.length > 0 ? "Change items" : "Pick items"}
+					{wants.length > 0 ? t("Change items") : t("Pick items")}
 				</Button>
 				{full ? (
 					<p className="text-muted-foreground text-xs">
-						{LISTING_WANT_MAX_KINDS} items chosen. Remove one to add another.
+						{t("{max} items chosen. Remove one to add another.", {
+							max: LISTING_WANT_MAX_KINDS,
+						})}
 					</p>
 				) : null}
 			</div>
 			<CatalogPickerDialog
-				description="Tap an item to ask for it, tap it again to drop it. Gift cards and EXP packs cannot be asked for: ask for credits on top instead."
-				footer={`${wants.length} of ${LISTING_WANT_MAX_KINDS} picked`}
+				description={t(
+					"Tap an item to ask for it, tap it again to drop it. Gift cards and EXP packs cannot be asked for: ask for credits on top instead."
+				)}
+				footer={t("{count} of {max} picked", {
+					count: wants.length,
+					max: LISTING_WANT_MAX_KINDS,
+				})}
 				minSearch={0}
 				onOpenChange={setPicking}
 				onToggle={toggle}
@@ -182,7 +197,7 @@ export function SellForItems({
 				pickedItems={wants.map((w) => w.item)}
 				queryKey={(q) => [...MARKET_KEY, "wantable", q]}
 				search={searchWantable}
-				title="Items you want"
+				title={t("Items you want")}
 				toItem={toItem}
 			/>
 		</div>

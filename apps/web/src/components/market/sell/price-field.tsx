@@ -13,7 +13,8 @@ import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import {
 	capWords,
 	dollarField,
@@ -38,14 +39,15 @@ export interface PriceLimit {
 export function priceLimit(
 	selected: InventoryEntry | null,
 	price: string,
-	forItems: boolean
+	forItems: boolean,
+	t: Translate
 ): PriceLimit {
 	const cents = dollarInputToCents(price);
 	const cap = selected ? listingCap(selected.item.price) : null;
 	return {
 		cap,
 		capNote: selected
-			? capWords(selected.item.price, selected.item.quality)
+			? capWords(selected.item.price, selected.item.quality, t)
 			: null,
 		cents,
 		tooHigh: !forItems && overCap(cents, cap),
@@ -56,10 +58,11 @@ export function priceLimit(
 export function priceError(
 	price: string,
 	forItems: boolean,
-	limit: PriceLimit
+	limit: PriceLimit,
+	t: Translate
 ): string | null {
 	if (!(Number(price) > 0 || (forItems && price === ""))) {
-		return "Enter a price above $0.";
+		return t("Enter a price above $0.");
 	}
 	return limit.tooHigh ? limit.capNote : null;
 }
@@ -68,36 +71,40 @@ export function priceError(
  * What the sell form still misses, by the id of the element each message
  * belongs to (`useFormErrors`): the item, the price, the wanted items.
  */
-export function sellErrors({
-	picked,
-	price,
-	forItems,
-	limit,
-	wants,
-}: {
-	/** A copy is picked. */
-	picked: boolean;
-	price: string;
-	forItems: boolean;
-	limit: PriceLimit;
-	/** How many items the seller asks for. */
-	wants: number;
-}): Record<string, string | null> {
+export function sellErrors(
+	{
+		picked,
+		price,
+		forItems,
+		limit,
+		wants,
+	}: {
+		/** A copy is picked. */
+		picked: boolean;
+		price: string;
+		forItems: boolean;
+		limit: PriceLimit;
+		/** How many items the seller asks for. */
+		wants: number;
+	},
+	t: Translate
+): Record<string, string | null> {
 	return {
-		"listing-item": picked ? null : "Pick an item to list.",
-		"listing-price": priceError(price, forItems, limit),
+		"listing-item": picked ? null : t("Pick an item to list."),
+		"listing-price": priceError(price, forItems, limit, t),
 		"listing-wants":
-			!forItems || wants > 0 ? null : "Choose at least one item you want.",
+			!forItems || wants > 0 ? null : t("Choose at least one item you want."),
 	};
 }
 
 /** "List for $4.10", "List for items", or "List item" before a price is typed. */
 export function submitWords(
 	forItems: boolean,
-	cents: number | null
+	cents: number | null,
+	t: Translate
 ): ReactNode {
 	if (forItems) {
-		return "List for items";
+		return t("List for items");
 	}
 	return cents !== null && cents > 0 ? (
 		<>
@@ -105,7 +112,7 @@ export function submitWords(
 			<Credits cents={cents} />
 		</>
 	) : (
-		"List item"
+		t("List item")
 	);
 }
 
@@ -118,6 +125,7 @@ export function PickedItem({
 	/** The form's message for this step ("Pick an item to list."). */
 	error: ReactNode;
 }) {
+	const t = useT();
 	return (
 		<div className="flex min-w-0 items-center gap-3 rounded-2xl bg-tint p-2.5">
 			<ItemTile
@@ -135,7 +143,7 @@ export function PickedItem({
 					{selected ? (
 						<ColouredText text={shownCopyName(selected.item)} />
 					) : (
-						"Pick an item to sell"
+						t("Pick an item to sell")
 					)}
 				</p>
 				{selected ? <QualityTag quality={selected.item.quality} /> : null}
@@ -153,6 +161,7 @@ function CapNote({
 	limit: PriceLimit;
 	onPrice: (price: string) => void;
 }) {
+	const t = useT();
 	const { cap, capNote, tooHigh } = limit;
 	if (!capNote) {
 		return null;
@@ -166,7 +175,8 @@ function CapNote({
 	}
 	return (
 		<p className="rounded-xl bg-warning/15 px-3 py-2 text-sm" role="status">
-			This price is above the limit. <CurrencyText>{capNote}</CurrencyText>
+			{t("This price is above the limit.")}{" "}
+			<CurrencyText>{capNote}</CurrencyText>
 			{cap === null ? null : (
 				<Button
 					className="ml-2 align-baseline"
@@ -207,11 +217,12 @@ export function SellPriceField({
 	/** `form.error("listing-price")`. */
 	error: ReactNode;
 }) {
+	const t = useT();
 	return (
 		<div className="space-y-1.5">
 			<Label htmlFor="listing-price">
 				<CreditsIcon className="size-3.5" />
-				{forItems ? "Credits on top ($), optional" : "Price ($)"}
+				{forItems ? t("Credits on top ($), optional") : t("Price ($)")}
 			</Label>
 			<Input
 				className="h-11 text-lg tabular-nums sm:max-w-48"
@@ -249,7 +260,8 @@ export function ListButton({
 	pending: boolean;
 	label: ReactNode;
 }) {
-	const text = pending ? "Listing…" : label;
+	const t = useT();
+	const text = pending ? t("Listing…") : label;
 	return (
 		<DialogFooter>
 			<Button busy={pending} type="submit">

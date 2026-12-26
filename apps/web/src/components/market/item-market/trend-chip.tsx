@@ -1,5 +1,6 @@
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownRightIcon, ArrowUpRightIcon, MinusIcon } from "lucide-react";
+import { useT } from "@/i18n/provider";
 
 import { formatPercent, trendOf } from "./price-history";
 
@@ -20,8 +21,13 @@ export function TrendChip({
 	pct: number | null;
 	className?: string;
 }) {
+	const t = useT();
 	if (pct === null) {
-		return <span className={cn("text-muted-foreground", className)}>None</span>;
+		return (
+			<span className={cn("text-muted-foreground", className)}>
+				{t("None")}
+			</span>
+		);
 	}
 	const { Icon, tone, word } = TREND[trendOf(pct)];
 	return (
@@ -33,7 +39,7 @@ export function TrendChip({
 			)}
 		>
 			<Icon aria-hidden="true" className="size-[1.1em]" />
-			<span className="sr-only">{word} </span>
+			<span className="sr-only">{t(word)} </span>
 			{formatPercent(pct)}
 		</span>
 	);

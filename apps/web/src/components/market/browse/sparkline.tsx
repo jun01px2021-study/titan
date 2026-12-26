@@ -1,4 +1,5 @@
 import { cn } from "@hype/ui/lib/utils";
+import { useT } from "@/i18n/provider";
 
 const WIDTH = 56;
 const HEIGHT = 20;
@@ -33,9 +34,15 @@ export function sparkTrend(values: readonly number[]): "up" | "down" | "flat" {
 }
 
 const TREND = {
-	down: { tone: "text-destructive", word: "Price went down" },
-	flat: { tone: "text-muted-foreground", word: "Price held" },
-	up: { tone: "text-success", word: "Price went up" },
+	down: {
+		tone: "text-destructive",
+		word: "Price went down over the last {days} days",
+	},
+	flat: {
+		tone: "text-muted-foreground",
+		word: "Price held over the last {days} days",
+	},
+	up: { tone: "text-success", word: "Price went up over the last {days} days" },
 } as const;
 
 /**
@@ -53,13 +60,14 @@ export function Sparkline({
 	days: number;
 	className?: string;
 }) {
+	const t = useT();
 	if (values.length < 2) {
 		return null;
 	}
 	const { tone, word } = TREND[sparkTrend(values)];
 	return (
 		<svg
-			aria-label={`${word} over the last ${days} days`}
+			aria-label={t(word, { days })}
 			className={cn("shrink-0", tone, className)}
 			height={HEIGHT}
 			role="img"

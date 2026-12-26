@@ -4,34 +4,36 @@ import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import type { ReactNode } from "react";
 
+import { useT } from "@/i18n/provider";
 import { ApiError } from "@/lib/api-client";
 
 import type { Block } from "./types";
 
 /** "Couldn't load" inside a panel: a filled block with the reason and Retry. */
 export function BlockError({
-	what,
+	title,
 	error,
 	onRetry,
 }: {
-	/** What failed, as in "Couldn't load the price history". */
-	what: string;
+	/** What failed, a whole sentence: "Couldn't load the price history". */
+	title: string;
 	error: unknown;
 	onRetry: () => void;
 }) {
+	const t = useT();
 	return (
 		<div
 			className="mx-2 flex flex-col items-center gap-2 rounded-xl bg-muted px-4 py-6 text-center"
 			role="alert"
 		>
-			<p className="font-medium text-sm">Couldn't load {what}</p>
+			<p className="font-medium text-sm">{title}</p>
 			<p className="text-muted-foreground text-xs">
 				{error instanceof ApiError || error instanceof Error
 					? error.message
-					: "Please try again."}
+					: t("Please try again.")}
 			</p>
 			<Button onClick={onRetry} size="sm" variant="outline">
-				Retry
+				{t("Retry")}
 			</Button>
 		</div>
 	);
@@ -44,12 +46,12 @@ export function BlockError({
  */
 export function BlockBody<T>({
 	block,
-	what,
+	title,
 	rows = 3,
 	children,
 }: {
 	block: Block<T>;
-	what: string;
+	title: string;
 	rows?: number;
 	children: (data: T) => ReactNode;
 }) {
@@ -57,7 +59,9 @@ export function BlockBody<T>({
 		return children(block.data);
 	}
 	if (block.error) {
-		return <BlockError error={block.error} onRetry={block.retry} what={what} />;
+		return (
+			<BlockError error={block.error} onRetry={block.retry} title={title} />
+		);
 	}
 	return (
 		<div aria-busy="true" className="space-y-2 px-4 py-2">

@@ -10,6 +10,7 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { PetBrief } from "@/components/pets/pet-brief";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerCell } from "@/components/stats/player-cell";
+import { useT } from "@/i18n/provider";
 import { formatCredits } from "@/lib/format";
 
 import { comparePrice, stackLabel, wantedProgress } from "./browse/price-words";
@@ -38,10 +39,11 @@ function Seller({
 	seller: ListingRowData["seller"];
 	own: boolean;
 }) {
+	const t = useT();
 	if (own) {
 		return (
 			<span className="rounded-full bg-brand/15 px-2 py-0.5 font-medium text-brand-text text-xs">
-				Your listing
+				{t("Your listing")}
 			</span>
 		);
 	}
@@ -118,6 +120,7 @@ export function ListingRow({
 	onRemove?: ListingHandler;
 	className?: string;
 }) {
+	const t = useT();
 	const { item } = listing;
 	const wants = listing.wants ?? [];
 	const forItems = listing.forItems ?? wants.length > 0;
@@ -125,14 +128,15 @@ export function ListingRow({
 	// What the viewer brings to another player's listing.
 	const buyer = own ? null : viewer;
 	const reason =
-		listing.stopped ?? (buyer ? blockedReason(listing, buyer, forItems) : null);
+		listing.stopped ??
+		(buyer ? blockedReason(listing, buyer, forItems, t) : null);
 	const href = (item ? `/market/${item.id}` : "/market") as Route;
 	const label = item
 		? shinyName(
 				item.shiny,
 				unusualName(item.unusual, `${item.quality} ${plainText(item.name)}`)
 			)
-		: "this item";
+		: t("this item");
 	return (
 		<li
 			className={cn(
@@ -146,12 +150,12 @@ export function ListingRow({
 				<RowAttributes
 					serial={listing.attributes?.serial}
 					shiny={item?.shiny}
-					stack={stackLabel(listing.attributes?.quantity)}
+					stack={stackLabel(listing.attributes?.quantity, t)}
 					unusual={item?.unusual}
 				/>
 				<PetBrief pet={item?.pet} />
 				<RowWants
-					progress={buyer ? wantedProgress(wants) : null}
+					progress={buyer ? wantedProgress(wants, t) : null}
 					wants={wants}
 				/>
 				{reason ? (
@@ -162,9 +166,11 @@ export function ListingRow({
 			</div>
 			<div className="flex items-center justify-between gap-3 sm:justify-end">
 				<RowPrice
-					compare={forItems ? null : comparePrice(listing.price, lowest)}
+					compare={forItems ? null : comparePrice(listing.price, lowest, t)}
 					price={
-						forItems ? priceOnTop(listing.price) : formatCredits(listing.price)
+						forItems
+							? priceOnTop(listing.price, t)
+							: formatCredits(listing.price)
 					}
 				/>
 				<div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">

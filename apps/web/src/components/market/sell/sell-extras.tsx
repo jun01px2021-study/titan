@@ -14,6 +14,7 @@ import {
 	MARKET_KEY,
 	useMarketAction,
 } from "@/components/market/use-market-action";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 
@@ -31,6 +32,7 @@ export function useSellExtras(
 	open: boolean,
 	onSold: () => void
 ) {
+	const t = useT();
 	const [mode, setMode] = useState<SellMode>("credits");
 	const [wants, setWants] = useState<WantDraft[]>([]);
 	// Cents of the waiting buy order the seller is being asked about.
@@ -56,7 +58,11 @@ export function useSellExtras(
 				onSold();
 			},
 			success: (sold) =>
-				`${sold.label} sold for ${formatCredits(sold.price, { unit: true })}. ${formatCredits(sold.net, { unit: true })} was added to your balance.`,
+				t("{label} sold for {price}. {net} was added to your balance.", {
+					label: sold.label,
+					net: formatCredits(sold.net, { unit: true }),
+					price: formatCredits(sold.price, { unit: true }),
+				}),
 		}
 	);
 	return {
@@ -94,13 +100,16 @@ export function SellForSwitch({
 	mode: SellMode;
 	onChange: (mode: SellMode) => void;
 }) {
+	const t = useT();
 	return (
 		<fieldset className="flex flex-wrap items-center gap-2">
-			<legend className="float-left mr-1 font-medium text-sm">Sell for</legend>
+			<legend className="float-left mr-1 font-medium text-sm">
+				{t("Sell for")}
+			</legend>
 			{(
 				[
-					["credits", "Credits"],
-					["items", "Items"],
+					["credits", t("Credits")],
+					["items", t("Items")],
 				] as const
 			).map(([value, label]) => (
 				<Button
@@ -116,8 +125,12 @@ export function SellForSwitch({
 			))}
 			<span className="basis-full text-muted-foreground text-xs">
 				{mode === "credits"
-					? "A listing is instant and at a fixed price: the first buyer who pays gets the item."
-					: "A listing is instant and fixed: the first player who has every item you ask for gets yours. For open offers, write a trade post instead."}
+					? t(
+							"A listing is instant and at a fixed price: the first buyer who pays gets the item."
+						)
+					: t(
+							"A listing is instant and fixed: the first player who has every item you ask for gets yours. For open offers, write a trade post instead."
+						)}
 			</span>
 		</fieldset>
 	);

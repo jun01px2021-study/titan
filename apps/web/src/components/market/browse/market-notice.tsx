@@ -1,5 +1,6 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
+import type { Translate } from "@/i18n/translate";
 
 /**
  * A state of a market block said in words: empty, signed out, could not
@@ -47,8 +48,8 @@ export function MarketNotice({
 }
 
 /** The reason of a failed read, as the API said it. */
-export function errorText(error: unknown): string {
+export function errorText(error: unknown, t: Translate): string {
 	return error instanceof Error && error.message
 		? error.message
-		: "Please try again.";
+		: t("Please try again.");
 }

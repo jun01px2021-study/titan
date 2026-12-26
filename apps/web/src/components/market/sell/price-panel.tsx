@@ -9,8 +9,8 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useT } from "@/i18n/provider";
 import { formatCredits } from "@/lib/format";
-
 import {
 	fetchItemSales,
 	fetchItemSummary,
@@ -19,6 +19,7 @@ import {
 import { type PriceSuggestion, suggestedPrices } from "../browse/price-words";
 import type { MarketItem } from "../types";
 import { MARKET_KEY } from "../use-market-action";
+import { feeWords } from "./sell-now-offer";
 
 /**
  * What the market says about the picked item, read from the market
@@ -107,6 +108,7 @@ export function SellPricePanel({
 	/** Sell the picked copy into the highest buy order, at `price` cents or more. */
 	onSellNow: (price: number) => void;
 }) {
+	const t = useT();
 	if (quote.loading) {
 		return (
 			<div aria-busy="true" className="grid grid-cols-3 gap-2">
@@ -116,19 +118,19 @@ export function SellPricePanel({
 			</div>
 		);
 	}
-	const none = <span className="text-muted-foreground">None</span>;
+	const none = <span className="text-muted-foreground">{t("None")}</span>;
 	const { sellNow } = quote;
 	return (
 		<div className="space-y-2">
 			<dl className="grid grid-cols-3 gap-2">
 				<Quote
-					label="Lowest listing"
+					label={t("Lowest listing")}
 					value={
 						quote.lowest === null ? none : <QuoteCredits cents={quote.lowest} />
 					}
 				/>
 				<Quote
-					label="Highest buy order"
+					label={t("Highest buy order")}
 					value={
 						quote.topOrder === null ? (
 							none
@@ -138,7 +140,7 @@ export function SellPricePanel({
 					}
 				/>
 				<Quote
-					label="Last sale"
+					label={t("Last sale")}
 					note={
 						quote.lastSale ? (
 							<RelativeTime
@@ -160,16 +162,18 @@ export function SellPricePanel({
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-brand/15 px-3 py-2.5">
 					<ConfirmButton
 						busy={pending}
-						confirmLabel={`Sell now for ${formatCredits(sellNow, { unit: true })}`}
+						confirmLabel={t("Sell now for {price}", {
+							price: formatCredits(sellNow, { unit: true }),
+						})}
 						description={
 							<>
 								{item.quality} {plainText(item.name)} leaves your inventory and{" "}
 								<CurrencyAmount amount={sellNow} currency="credits" /> is added
-								to your balance right away. {feeNote}. This cannot be undone.
+								to your balance right away. {feeWords}. This cannot be undone.
 							</>
 						}
 						onConfirm={() => onSellNow(sellNow)}
-						title="Sell to the waiting buyer?"
+						title={t("Sell to the waiting buyer?")}
 						variant="default"
 					>
 						Sell now for
@@ -179,7 +183,9 @@ export function SellPricePanel({
 						to a waiting buyer
 					</ConfirmButton>
 					<p className="text-muted-foreground text-xs">
-						Paid at once, no listing and no waiting. {feeNote}.
+						{t("Paid at once, no listing and no waiting. {fee}.", {
+							fee: feeNote,
+						})}
 					</p>
 				</div>
 			)}
@@ -204,16 +210,20 @@ export function PriceChips({
 	current: number | null;
 	onPick: (suggestion: PriceSuggestion) => void;
 }) {
-	const chips = suggestedPrices({
-		cap,
-		lastSale: quote.lastSale?.price ?? null,
-		lowest: quote.lowest,
-	});
+	const t = useT();
+	const chips = suggestedPrices(
+		{
+			cap,
+			lastSale: quote.lastSale?.price ?? null,
+			lowest: quote.lowest,
+		},
+		t
+	);
 	if (chips.length === 0) {
 		return null;
 	}
 	return (
-		<ul aria-label="Suggested prices" className="flex flex-wrap gap-1.5">
+		<ul aria-label={t("Suggested prices")} className="flex flex-wrap gap-1.5">
 			{chips.map((chip) => (
 				<li key={chip.id}>
 					<button

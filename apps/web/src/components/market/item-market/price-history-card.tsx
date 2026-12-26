@@ -1,5 +1,6 @@
 "use client";
 
+import { compactNumber } from "@hype/contracts/number-format";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { cn } from "@hype/ui/lib/utils";
 import { LineChartIcon } from "lucide-react";
@@ -7,7 +8,8 @@ import { useId, useState } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { Credits } from "@/components/core/num";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { countLabel } from "@/lib/format";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 
 import { PriceChart } from "./price-chart";
 import {
@@ -27,6 +29,18 @@ const isRange = (value: unknown): value is PriceRange =>
  * The big number is the newest median until a point of the chart is
  * picked; then it reads that hour or day.
  */
+/** What an empty chart says about the picked range. */
+function emptyTitle(
+	everything: boolean,
+	range: PriceRange,
+	t: Translate
+): string {
+	if (everything) {
+		return t("No sales yet");
+	}
+	return range === "30d" ? t("No sales in 30 days") : t("No sales in 7 days");
+}
+
 export function PriceHistoryCard({
 	points,
 	range,
@@ -37,6 +51,7 @@ export function PriceHistoryCard({
 	/** The item has no sale at all: say so, whatever the range. */
 	neverSold?: boolean;
 }) {
+	const t = useT();
 	const headingId = useId();
 	const hydrated = useHydrated();
 	const [active, setActive] = useState<number | null>(null);
@@ -59,7 +74,7 @@ export function PriceHistoryCard({
 						className="font-medium text-muted-foreground text-sm"
 						id={headingId}
 					>
-						Price history
+						{t("Price history")}
 					</h2>
 					{summary ? (
 						<>
@@ -70,14 +85,25 @@ export function PriceHistoryCard({
 							<p className="mt-2 flex min-h-5 flex-wrap items-center gap-x-2 text-sm">
 								{picked ? (
 									<span className="text-muted-foreground">
-										{bucketLabel(picked.t, range, hydrated)}, median of{" "}
-										{countLabel(picked.volume, "sale")}
+										{picked.volume === 1
+											? t("{when}, median of 1 sale", {
+													when: bucketLabel(picked.t, range, hydrated),
+												})
+											: t("{when}, median of {count} sales", {
+													count: compactNumber(picked.volume),
+													when: bucketLabel(picked.t, range, hydrated),
+												})}
 									</span>
 								) : (
 									<>
 										<TrendChip pct={summary.changePct} />
 										<span className="text-muted-foreground">
-											{period}, {countLabel(summary.volume, "sale")}
+											{t(period)},{" "}
+											{summary.volume === 1
+												? t("1 sale")
+												: t("{count} sales", {
+														count: compactNumber(summary.volume),
+													})}
 										</span>
 										<span className="text-muted-foreground max-sm:basis-full">
 											High <Credits cents={summary.high} />, low{" "}
@@ -90,7 +116,7 @@ export function PriceHistoryCard({
 					) : null}
 				</div>
 				<ToggleGroup
-					aria-label="Range"
+					aria-label={t("Range")}
 					onValueChange={(value) => {
 						if (isRange(value[0])) {
 							setActive(null);
@@ -107,7 +133,7 @@ export function PriceHistoryCard({
 							key={r.value}
 							value={r.value}
 						>
-							{r.label}
+							{t(r.label)}
 						</ToggleGroupItem>
 					))}
 				</ToggleGroup>
@@ -133,12 +159,12 @@ export function PriceHistoryCard({
 						className="size-6 text-muted-foreground"
 					/>
 					<p className="font-medium text-sm">
-						{everything ? "No sales yet" : `No sales ${period}`}
+						{emptyTitle(everything, range, t)}
 					</p>
 					<p className="max-w-64 text-muted-foreground text-xs">
 						{everything
-							? "The chart starts with the first sale of this item."
-							: "Pick a longer range to see older sales."}
+							? t("The chart starts with the first sale of this item.")
+							: t("Pick a longer range to see older sales.")}
 					</p>
 				</div>
 			)}

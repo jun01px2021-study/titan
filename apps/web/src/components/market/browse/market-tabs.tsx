@@ -8,6 +8,7 @@ import { isNavVisible } from "@/config/nav-rules";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { useNavMarks } from "@/hooks/use-nav-marks";
+import { useT } from "@/i18n/provider";
 import { viewerOf } from "@/lib/staff-role";
 
 import { type MarketView, marketViewHref } from "./filters";
@@ -43,6 +44,7 @@ function tabItem(page: MarketPage, inPlace?: InPlace): SubNavItem {
  * new tab or shared. The row scrolls sideways on a narrow phone.
  */
 export function MarketTabs({ inPlace }: { inPlace?: InPlace }) {
+	const t = useT();
 	const viewer = viewerOf(useMe().data);
 	const flags = useFlags();
 	// The tab that leads to what Market is marked for in the sidebar (#1869).
@@ -53,10 +55,10 @@ export function MarketTabs({ inPlace }: { inPlace?: InPlace }) {
 		...tabItem(page, inPlace),
 		title: (
 			<>
-				{page.title}
+				{t(page.title)}
 				<RowCount {...marks([{ href: page.href }])} />
 			</>
 		),
 	}));
-	return <SubNav items={items} label="Market pages" />;
+	return <SubNav items={items} label={t("Market pages")} />;
 }

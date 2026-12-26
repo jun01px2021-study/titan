@@ -19,6 +19,7 @@ import { ItemTile } from "@/components/items/item-tile";
 import type { Listing } from "@/components/market/types";
 import { MARKET_KEY } from "@/components/market/use-market-action";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 
@@ -41,6 +42,7 @@ function CopyPicker({
 	given: string[];
 	onChange: (ids: string[]) => void;
 }) {
+	const t = useT();
 	const toggle = (id: string) => {
 		if (given.includes(id)) {
 			onChange(given.filter((g) => g !== id));
@@ -56,8 +58,8 @@ function CopyPicker({
 			{want.copies.map((copy, index) => {
 				const on = given.includes(copy.inventoryItemId);
 				const note = [
-					copy.equipped ? "equipped" : null,
-					copy.favourite ? "favourite" : null,
+					copy.equipped ? t("equipped") : null,
+					copy.favourite ? t("favourite") : null,
 					copy.shiny ? SHINY_LABEL : null,
 					copy.unusual ? "Unusual" : null,
 				]
@@ -66,7 +68,9 @@ function CopyPicker({
 				return (
 					<li key={copy.inventoryItemId}>
 						<button
-							aria-label={`Copy ${index + 1}${note ? `, ${note}` : ""}`}
+							aria-label={[t("Copy {number}", { number: index + 1 }), note]
+								.filter(Boolean)
+								.join(", ")}
 							aria-pressed={on}
 							className={cn(
 								"flex flex-col items-center gap-0.5 rounded-lg p-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -82,7 +86,7 @@ function CopyPicker({
 								tooltip={false}
 							/>
 							<span className={on ? "font-semibold" : "text-muted-foreground"}>
-								{on ? "Giving" : note || "Keep"}
+								{on ? t("Giving") : note || t("Keep")}
 							</span>
 						</button>
 					</li>
@@ -110,6 +114,7 @@ export function TradeForItDialog({
 	pending: boolean;
 	onConfirm: (listing: Listing, give: string[]) => void;
 }) {
+	const t = useT();
 	const [picks, setPicks] = useState<Record<string, string[]>>({});
 	const options = useQuery({
 		enabled: Boolean(listing),
@@ -120,7 +125,7 @@ export function TradeForItDialog({
 	});
 	const name = listing?.item
 		? `${listing.item.quality} ${plainText(listing.item.name)}`
-		: "this item";
+		: t("this item");
 
 	return (
 		<Dialog
@@ -134,11 +139,12 @@ export function TradeForItDialog({
 		>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle>Trade for {name}?</DialogTitle>
+					<DialogTitle>{t("Trade for {name}?", { name })}</DialogTitle>
 					<DialogDescription>
-						A listing is instant and at a fixed price: the items below leave
-						your inventory, and the {name} is yours at once. This cannot be
-						undone.
+						{t(
+							"A listing is instant and at a fixed price: the items below leave your inventory, and the {name} is yours at once. This cannot be undone.",
+							{ name }
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<BlockBody
@@ -149,7 +155,7 @@ export function TradeForItDialog({
 							options.refetch();
 						},
 					}}
-					what="what this trade takes"
+					title={t("Couldn't load what this trade takes")}
 				>
 					{(data) => {
 						const give = data.wants.flatMap((w) => givenFor(w, picks));
@@ -159,7 +165,7 @@ export function TradeForItDialog({
 						return (
 							<div className="space-y-3">
 								<section className="space-y-2 rounded-xl bg-muted px-3 py-2.5">
-									<h3 className="font-semibold text-sm">You give</h3>
+									<h3 className="font-semibold text-sm">{t("You give")}</h3>
 									{data.wants.map((want) => {
 										const given = givenFor(want, picks);
 										return (
@@ -187,8 +193,13 @@ export function TradeForItDialog({
 												{given.length < want.quantity ? (
 													<p className="text-destructive text-xs" role="alert">
 														{want.copies.length < want.quantity
-															? `You need ${want.quantity - want.copies.length} more.`
-															: `Pick ${want.quantity - given.length} more. Equipped, favourited, Unusual and Shiny copies are only given when you pick them.`}
+															? t("You need {count} more.", {
+																	count: want.quantity - want.copies.length,
+																})
+															: t(
+																	"Pick {count} more. Equipped, favourited, Unusual and Shiny copies are only given when you pick them.",
+																	{ count: want.quantity - given.length }
+																)}
 													</p>
 												) : null}
 											</div>
@@ -208,7 +219,7 @@ export function TradeForItDialog({
 								<section className="flex items-center gap-3 rounded-xl bg-brand/15 px-3 py-2.5">
 									<ItemTile item={listing?.item ?? null} size={48} />
 									<div className="min-w-0 text-sm">
-										<h3 className="font-semibold">You get</h3>
+										<h3 className="font-semibold">{t("You get")}</h3>
 										<p className="truncate">
 											{name} from {listing?.seller.name}
 										</p>
@@ -224,7 +235,7 @@ export function TradeForItDialog({
 											}
 										}}
 									>
-										{pending ? "Trading…" : "Trade for it"}
+										{pending ? t("Trading…") : t("Trade for it")}
 									</Button>
 								</DialogFooter>
 							</div>

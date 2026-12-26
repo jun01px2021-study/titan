@@ -3,6 +3,7 @@
 import { Credits } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
 
+import { useT } from "@/i18n/provider";
 import { BlockBody } from "./block-state";
 import { Panel } from "./panel";
 import { percentChange } from "./price-history";
@@ -17,6 +18,7 @@ function PricedCells({
 	sale: SaleRecord;
 	median: number | null;
 }) {
+	const t = useT();
 	return (
 		<>
 			<td className="px-4 py-2 font-semibold tabular-nums">
@@ -25,7 +27,7 @@ function PricedCells({
 				</span>
 				{sale.viaBuyOrder ? (
 					<span className="block font-normal text-muted-foreground text-xs">
-						Buy order
+						{t("Buy order")}
 					</span>
 				) : null}
 			</td>
@@ -37,7 +39,7 @@ function PricedCells({
 					/>
 				) : (
 					<span className="text-muted-foreground text-xs">
-						Not counted in prices
+						{t("Not counted in prices")}
 					</span>
 				)}
 			</td>
@@ -53,13 +55,14 @@ function SaleRow({
 	sale: SaleRecord;
 	median: number | null;
 }) {
+	const t = useT();
 	return (
 		<tr className="even:bg-muted/60">
 			{sale.forItems ? (
 				<td className="px-4 py-2 font-medium" colSpan={2}>
-					Traded for items
+					{t("Traded for items")}
 					<span className="block font-normal text-muted-foreground text-xs">
-						Not counted in prices
+						{t("Not counted in prices")}
 					</span>
 				</td>
 			) : (
@@ -88,31 +91,36 @@ export function RecentSales({
 	sales: Block<{ items: SaleRecord[] }>;
 	median: number | null;
 }) {
+	const t = useT();
 	const count = sales.data?.items.length ?? 0;
 	return (
 		<Panel
-			aside={count > 0 ? `Last ${count}` : undefined}
+			aside={count > 0 ? t("Last {count}", { count }) : undefined}
 			id="recent-sales"
-			title="Recent sales"
+			title={t("Recent sales")}
 		>
-			<BlockBody block={sales} rows={5} what="the recent sales">
+			<BlockBody
+				block={sales}
+				rows={5}
+				title={t("Couldn't load the recent sales")}
+			>
 				{({ items }) =>
 					items.length === 0 ? (
 						<p className="px-4 py-8 text-center text-muted-foreground text-sm">
-							No sales yet. The first sale starts the chart.
+							{t("No sales yet. The first sale starts the chart.")}
 						</p>
 					) : (
 						<table className="w-full text-sm">
 							<thead className="text-left text-muted-foreground text-xs">
 								<tr>
 									<th className="px-4 py-2 font-medium" scope="col">
-										Price
+										{t("Price")}
 									</th>
 									<th className="px-4 py-2 font-medium" scope="col">
-										Against median
+										{t("Against median")}
 									</th>
 									<th className="px-4 py-2 text-right font-medium" scope="col">
-										Sold
+										{t("Sold")}
 									</th>
 								</tr>
 							</thead>

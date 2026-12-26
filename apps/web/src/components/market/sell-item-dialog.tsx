@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 
 import { ItemPicker } from "@/components/items/picker/item-picker";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 
@@ -27,7 +28,7 @@ import {
 import { SellPricePanel, useItemQuote } from "./sell/price-panel";
 import { SellForSwitch, useSellExtras } from "./sell/sell-extras";
 import { SellForItems, wantsBody } from "./sell/sell-for-items";
-import { feeWords, SellNowOffer } from "./sell/sell-now-offer";
+import { feeText, SellNowOffer } from "./sell/sell-now-offer";
 import { SellShelfLine, ShelfGate } from "./sell/shelf-gate";
 import type {
 	CreateListingBody,
@@ -45,9 +46,10 @@ const listRefusal = (entry: InventoryEntry): string | null =>
 	entry.favourite ? FAVOURITE : (entry.refusals?.market ?? null);
 
 function NothingToSell() {
+	const t = useT();
 	return (
 		<p className="text-muted-foreground text-sm">
-			Your inventory is empty, so there is nothing to sell yet.
+			{t("Your inventory is empty, so there is nothing to sell yet.")}
 		</p>
 	);
 }
@@ -79,6 +81,7 @@ export function SellItemDialog({
 	/** The copy was listed, or sold to a waiting buyer. */
 	onListed?: () => void;
 }) {
+	const t = useT();
 	const [picked, setPicked] = useState<InventoryEntry | null>(null);
 	const [price, setPrice] = useState("");
 	const form = useFormErrors();
@@ -155,7 +158,7 @@ export function SellItemDialog({
 	// What the market says about the picked item (read only), for the
 	// numbers above the price and the suggested prices under it.
 	const quote = useItemQuote(selected?.item.id, open && !forItems);
-	const limit = priceLimit(selected, price, forItems);
+	const limit = priceLimit(selected, price, forItems, t);
 	const setPriceTo = (next: string) => {
 		setPrice(next);
 		extras.setOffer(null);
@@ -169,10 +172,12 @@ export function SellItemDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-2xl">
 				<DialogHeader>
-					<DialogTitle>Sell on the Market</DialogTitle>
+					<DialogTitle>{t("Sell on the Market")}</DialogTitle>
 					<DialogDescription>
-						The item leaves your inventory while listed. Remove the listing any
-						time to get it back. {feeWords}.
+						{t(
+							"The item leaves your inventory while listed. Remove the listing any time to get it back. {fee}.",
+							{ fee: feeText(t) }
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<ShelfGate onClose={() => onOpenChange(false)} shelves={shelves}>
@@ -196,7 +201,7 @@ export function SellItemDialog({
 					<SellForSwitch mode={extras.mode} onChange={extras.setMode} />
 					{selected && !forItems ? (
 						<SellPricePanel
-							feeNote={feeWords}
+							feeNote={feeText(t)}
 							item={selected.item}
 							onSellNow={(minPrice) =>
 								extras.sellNow.mutate({
@@ -219,7 +224,7 @@ export function SellItemDialog({
 								wants={extras.wants}
 							/>
 							<span className="sr-only" id="listing-wants" tabIndex={-1}>
-								Items you want
+								{t("Items you want")}
 							</span>
 							{form.error("listing-wants")}
 						</div>
@@ -232,13 +237,16 @@ export function SellItemDialog({
 						onSubmit={form.onSubmit(
 							() => submit(),
 							() =>
-								sellErrors({
-									forItems,
-									limit,
-									picked: selected !== null,
-									price,
-									wants: extras.wants.length,
-								})
+								sellErrors(
+									{
+										forItems,
+										limit,
+										picked: selected !== null,
+										price,
+										wants: extras.wants.length,
+									},
+									t
+								)
 						)}
 					>
 						<SellPriceField
@@ -267,7 +275,7 @@ export function SellItemDialog({
 							<>
 								<SellShelfLine shelves={shelves} />
 								<ListButton
-									label={submitWords(forItems, limit.cents)}
+									label={submitWords(forItems, limit.cents, t)}
 									pending={list.isPending}
 								/>
 							</>

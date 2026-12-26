@@ -7,12 +7,13 @@ import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { countLabel, formatNumber } from "@/lib/format";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -50,23 +51,24 @@ function Rows({ count = 3 }: { count?: number }) {
 }
 
 function PanelError({
-	what,
+	title,
 	error,
 	onRetry,
 }: {
-	what: string;
+	title: string;
 	error: unknown;
 	onRetry: () => void;
 }) {
+	const t = useT();
 	return (
 		<div
 			className="mx-2 flex flex-col items-center gap-2 rounded-xl bg-tint px-4 py-6 text-center"
 			role="alert"
 		>
-			<p className="font-medium text-sm">Couldn't load {what}</p>
-			<p className="text-muted-foreground text-xs">{errorText(error)}</p>
+			<p className="font-medium text-sm">{title}</p>
+			<p className="text-muted-foreground text-xs">{errorText(error, t)}</p>
 			<Button onClick={onRetry} size="sm" variant="outline">
-				Try again
+				{t("Try again")}
 			</Button>
 		</div>
 	);
@@ -87,6 +89,7 @@ function ItemLine({
 	note: ReactNode;
 	value: ReactNode;
 }) {
+	const t = useT();
 	const href = (item ? `/market/${item.id}` : "/market") as Route;
 	return (
 		<li className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-tint">
@@ -101,7 +104,7 @@ function ItemLine({
 						{item ? (
 							<ColouredText text={shownCopyName(item)} />
 						) : (
-							"Unknown item"
+							t("Unknown item")
 						)}
 					</span>
 					{item ? <QualityTag quality={item.quality} /> : null}
@@ -126,6 +129,7 @@ function MyListings({
 	viewer: ListingViewer;
 	onSell: () => void;
 }) {
+	const t = useT();
 	const { items, pending, query } = useCursorList<Listing>({
 		path: MARKET_PATHS.myListings,
 		queryKey: [...MARKET_KEY, "mine"],
@@ -149,7 +153,10 @@ function MyListings({
 				undefined,
 				attempt
 			),
-		{ success: (d) => `${d.label} is back in your inventory.` }
+		{
+			success: (d) =>
+				t("{label} is back in your inventory.", { label: d.label }),
+		}
 	);
 	const shelves = useShelves();
 	const count = `${formatNumber(items.length)}${query.hasNextPage ? "+" : ""}`;
@@ -158,7 +165,7 @@ function MyListings({
 	if (shelves.usage) {
 		aside = shelfLabel(shelves.usage);
 	} else if (items.length > 0) {
-		aside = `${count} active`;
+		aside = t("{count} active", { count });
 	}
 	return (
 		<Panel
@@ -168,26 +175,27 @@ function MyListings({
 						<AddShelves {...shelves.expander} usage={shelves.usage} />
 					) : null}
 					<Button onClick={onSell} size="sm">
-						Sell an item
+						{t("Sell an item")}
 					</Button>
 				</span>
 			}
 			aside={aside}
 			id="my-listings"
-			title="My listings"
+			title={t("My listings")}
 		>
 			{pending ? <Rows /> : null}
 			{query.error && items.length === 0 ? (
 				<PanelError
 					error={query.error}
 					onRetry={() => query.refetch()}
-					what="your listings"
+					title={t("Couldn't load your listings")}
 				/>
 			) : null}
 			{!(pending || query.error) && items.length === 0 ? (
 				<Quiet>
-					You have nothing listed. An item you list leaves your inventory until
-					it sells or you remove the listing.
+					{t(
+						"You have nothing listed. An item you list leaves your inventory until it sells or you remove the listing."
+					)}
 				</Quiet>
 			) : null}
 			{items.length > 0 ? (
@@ -215,6 +223,7 @@ function MyListings({
 
 /** What the open buy orders hold, the newest few, and the way to all of them. */
 function MyOrders() {
+	const t = useT();
 	const summary = useQuery({
 		queryFn: fetchMyOrdersSummary,
 		queryKey: [...KEY, "orders-summary"],
@@ -234,7 +243,7 @@ function MyOrders() {
 					size="sm"
 					variant="outline"
 				>
-					Manage buy orders
+					{t("Manage buy orders")}
 				</Button>
 			}
 			aside={
@@ -246,21 +255,21 @@ function MyOrders() {
 				) : undefined
 			}
 			id="my-orders"
-			title="My buy orders"
+			title={t("My buy orders")}
 		>
 			{orders.isPending ? <Rows /> : null}
 			{orders.error && !orders.data ? (
 				<PanelError
 					error={orders.error}
 					onRetry={() => orders.refetch()}
-					what="your buy orders"
+					title={t("Couldn't load your buy orders")}
 				/>
 			) : null}
 			{orders.data && rows.length === 0 ? (
 				<Quiet>
-					No open buy order. On an item's page you can name your price and wait:
-					the credits are held until a seller takes it, you cancel, or it
-					expires.
+					{t(
+						"No open buy order. On an item's page you can name your price and wait: the credits are held until a seller takes it, you cancel, or it expires."
+					)}
 				</Quiet>
 			) : null}
 			{rows.length > 0 ? (
@@ -290,6 +299,7 @@ function MyOrders() {
 
 /** The viewer's newest sales. Purchases and the full history are on the orders page. */
 function MySales() {
+	const t = useT();
 	const sales = useQuery({
 		queryFn: () =>
 			api.get<{ items: MySale[] }>(MARKET_PATHS.mySales, {
@@ -308,23 +318,25 @@ function MySales() {
 					size="sm"
 					variant="outline"
 				>
-					All sales and purchases
+					{t("All sales and purchases")}
 				</Button>
 			}
-			aside={rows.length > 0 ? `Last ${rows.length}` : undefined}
+			aside={
+				rows.length > 0 ? t("Last {count}", { count: rows.length }) : undefined
+			}
 			id="my-sales"
-			title="My sales"
+			title={t("My sales")}
 		>
 			{sales.isPending ? <Rows /> : null}
 			{sales.error && !sales.data ? (
 				<PanelError
 					error={sales.error}
 					onRetry={() => sales.refetch()}
-					what="your sales"
+					title={t("Couldn't load your sales")}
 				/>
 			) : null}
 			{sales.data && rows.length === 0 ? (
-				<Quiet>Nothing sold yet. Your first sale shows up here.</Quiet>
+				<Quiet>{t("Nothing sold yet. Your first sale shows up here.")}</Quiet>
 			) : null}
 			{rows.length > 0 ? (
 				<ul className="px-2">
@@ -339,7 +351,7 @@ function MySales() {
 									<RelativeTime date={sale.soldAt} />
 								</>
 							}
-							value={saleValue(sale)}
+							value={saleValue(sale, t)}
 						/>
 					))}
 				</ul>
@@ -349,9 +361,9 @@ function MySales() {
 }
 
 /** What a sale brought: credits, or "For items" for an item trade. */
-function saleValue(sale: MySale): ReactNode {
+function saleValue(sale: MySale, t: Translate): ReactNode {
 	if (sale.forItems || sale.price <= 0) {
-		return "For items";
+		return t("For items");
 	}
 	return (
 		<span className="inline-flex items-center gap-1">
@@ -372,6 +384,7 @@ export function MyMarket({
 	viewer: ListingViewer | null;
 	onSell: () => void;
 }) {
+	const t = useT();
 	if (!viewer) {
 		return (
 			<MarketNotice
@@ -380,13 +393,14 @@ export function MyMarket({
 						nativeButton={false}
 						render={<a href={steamSignInUrl("/market/mine")} />}
 					>
-						Sign in with Steam
+						{t("Sign in with Steam")}
 					</Button>
 				}
-				title="Sign in to see your market"
+				title={t("Sign in to see your market")}
 			>
-				Your listings, your buy orders and what you sold are shown here once you
-				are signed in. Browsing needs no account.
+				{t(
+					"Your listings, your buy orders and what you sold are shown here once you are signed in. Browsing needs no account."
+				)}
 			</MarketNotice>
 		);
 	}

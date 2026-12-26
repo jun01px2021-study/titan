@@ -26,3 +26,10 @@ export function translate(
 			)
 		: found;
 }
+
+/**
+ * The English text with its values filled in: for a helper that is also read
+ * where no translation is at hand.
+ */
+export const plainEnglish: Translate = (text, values) =>
+	translate({}, text, values);

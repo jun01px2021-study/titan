@@ -13,6 +13,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { PetBrief } from "@/components/pets/pet-brief";
+import { useT } from "@/i18n/provider";
 import type { MarketViewer } from "./types";
 
 type Size = ComponentProps<typeof ConfirmButton>["size"];
@@ -28,7 +29,7 @@ export function BuyButton({
 	viewer,
 	pending,
 	onBuy,
-	label = "Buy",
+	label,
 	size = "sm",
 	className,
 }: {
@@ -42,6 +43,7 @@ export function BuyButton({
 	size?: Size;
 	className?: string;
 }) {
+	const t = useT();
 	const price = (
 		<span className="inline-flex items-center">
 			(<Credits cents={listing.price} />)
@@ -50,12 +52,12 @@ export function BuyButton({
 	if (!viewer) {
 		return (
 			<Link className={buttonVariants({ className, size })} href="/login">
-				Login to {label} {price}
+				Login to {label ?? "Buy"} {price}
 			</Link>
 		);
 	}
 	const own = viewer.userId === listing.seller.userId;
-	const verb = own ? "Your listing" : label;
+	const verb = own ? t("Your listing") : (label ?? t("Buy"));
 	const missing = listing.price - viewer.credits;
 	if (!own && missing > 0) {
 		return (
@@ -74,7 +76,7 @@ export function BuyButton({
 		<ConfirmButton
 			busy={pending}
 			className={className}
-			confirmLabel="Buy"
+			confirmLabel={t("Buy")}
 			description={
 				<>
 					<CurrencyAmount amount={listing.price} currency="credits" /> will be
@@ -85,7 +87,10 @@ export function BuyButton({
 			disabled={own}
 			onConfirm={() => onBuy(listing)}
 			size={size}
-			title={`Buy ${[item.quality, item.name].filter(Boolean).join(" ")} from ${listing.seller.name}?`}
+			title={t("Buy {item} from {seller}?", {
+				item: [item.quality, item.name].filter(Boolean).join(" "),
+				seller: listing.seller.name,
+			})}
 			variant="default"
 		>
 			{verb} {price}

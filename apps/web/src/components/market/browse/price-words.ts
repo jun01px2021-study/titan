@@ -2,7 +2,9 @@
 // compares with the lowest one, the prices the sell dialog suggests, the cap
 // in plain words and how much of a wanted set the viewer owns. Pure
 // functions, unit-tested in price-words.test.ts.
+
 import { LISTING_PRICE_MULTIPLIER } from "@hype/contracts/market-limits";
+import { plainEnglish, type Translate } from "@/i18n/translate";
 
 import { formatCredits } from "@/lib/format";
 
@@ -21,13 +23,14 @@ export interface PriceComparison {
  */
 export function comparePrice(
 	price: number,
-	lowest: number | null | undefined
+	lowest: number | null | undefined,
+	t: Translate = plainEnglish
 ): PriceComparison | null {
 	if (lowest === null || lowest === undefined || lowest <= 0 || price <= 0) {
 		return null;
 	}
 	if (price <= lowest) {
-		return { diff: 0, kind: "lowest", label: "Lowest" };
+		return { diff: 0, kind: "lowest", label: t("Lowest") };
 	}
 	const diff = price - lowest;
 	return {
@@ -61,27 +64,30 @@ export function undercut(lowest: number): number | null {
  * now. Each is held at the cap, and a price already offered by an earlier
  * chip is left out.
  */
-export function suggestedPrices({
-	lowest,
-	lastSale,
-	cap,
-}: {
-	/** Lowest credit listing of the item, in cents. */
-	lowest: number | null;
-	/** Price of the newest credit sale, in cents. */
-	lastSale: number | null;
-	cap: number | null;
-}): PriceSuggestion[] {
+export function suggestedPrices(
+	{
+		lowest,
+		lastSale,
+		cap,
+	}: {
+		/** Lowest credit listing of the item, in cents. */
+		lowest: number | null;
+		/** Price of the newest credit sale, in cents. */
+		lastSale: number | null;
+		cap: number | null;
+	},
+	t: Translate = plainEnglish
+): PriceSuggestion[] {
 	const raw: PriceSuggestion[] = [];
 	if (lowest !== null && lowest > 0) {
-		raw.push({ cents: lowest, id: "match", label: "Match lowest" });
+		raw.push({ cents: lowest, id: "match", label: t("Match lowest") });
 		const under = undercut(lowest);
 		if (under !== null) {
-			raw.push({ cents: under, id: "undercut", label: "Undercut by 1%" });
+			raw.push({ cents: under, id: "undercut", label: t("Undercut by 1%") });
 		}
 	}
 	if (lastSale !== null && lastSale > 0) {
-		raw.push({ cents: lastSale, id: "last", label: "Last sale" });
+		raw.push({ cents: lastSale, id: "last", label: t("Last sale") });
 	}
 	const seen = new Set<number>();
 	const out: PriceSuggestion[] = [];
@@ -104,15 +110,29 @@ export const overCap = (cents: number | null, cap: number | null): boolean =>
  * The cap in plain words, for under the price field. A Titanium item has no
  * shop price of its own: the server caps it by the item it was made from.
  */
-export function capWords(shopPrice: number, quality?: string): string {
+export function capWords(
+	shopPrice: number,
+	quality?: string,
+	t: Translate = plainEnglish
+): string {
 	const cap = listingCap(shopPrice);
 	if (cap !== null) {
-		return `The most you can ask is ${formatCredits(cap, { unit: true })}: twice the shop price of ${formatCredits(shopPrice, { unit: true })}.`;
+		return t(
+			"The most you can ask is {price}: twice the shop price of {shopPrice}.",
+			{
+				price: formatCredits(cap, { unit: true }),
+				shopPrice: formatCredits(shopPrice, { unit: true }),
+			}
+		);
 	}
 	if (quality === "Titanium") {
-		return "A Titanium item can be listed for at most twice the shop price of the item it was made from.";
+		return t(
+			"A Titanium item can be listed for at most twice the shop price of the item it was made from."
+		);
 	}
-	return "This item is not sold in the shop, so its price has no upper limit.";
+	return t(
+		"This item is not sold in the shop, so its price has no upper limit."
+	);
 }
 
 /** Cents as the text of a dollar field: 410 becomes "4.10". */
@@ -130,7 +150,8 @@ export interface WantedProgress {
  * a want of 2 with 5 owned counts as 2.
  */
 export function wantedProgress(
-	wants: readonly { have?: number; quantity: number }[]
+	wants: readonly { have?: number; quantity: number }[],
+	t: Translate = plainEnglish
 ): WantedProgress | null {
 	if (wants.length === 0) {
 		return null;
@@ -141,13 +162,19 @@ export function wantedProgress(
 		needed += want.quantity;
 		owned += Math.min(Math.max(want.have ?? 0, 0), want.quantity);
 	}
-	let label = `You have ${owned} of ${needed}`;
+	let label = t("You have {owned} of {needed}", { needed, owned });
 	if (owned >= needed) {
-		label = needed === 1 ? "You have it" : `You have all ${needed}`;
+		label =
+			needed === 1 ? t("You have it") : t("You have all {needed}", { needed });
 	}
 	return { label, needed, owned };
 }
 
 /** "Stack of 3" for a listing that sells several as one; null for a single copy. */
-export const stackLabel = (quantity: number | undefined): string | null =>
-	quantity !== undefined && quantity > 1 ? `Stack of ${quantity}` : null;
+export const stackLabel = (
+	quantity: number | undefined,
+	t: Translate = plainEnglish
+): string | null =>
+	quantity !== undefined && quantity > 1
+		? t("Stack of {quantity}", { quantity })
+		: null;

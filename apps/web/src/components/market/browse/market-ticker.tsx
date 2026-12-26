@@ -14,6 +14,7 @@ import { ItemTile } from "@/components/items/item-tile";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useIsSample } from "@/components/site/skullet";
 
+import { useT } from "@/i18n/provider";
 import { itemHref } from "./market-card";
 
 /** Seconds one sale takes to cross: the tape's speed does not depend on its length. */
@@ -81,6 +82,7 @@ function TapeEntries({
  * Nothing is rendered while there is no sale to show.
  */
 export function MarketTicker({ sales }: { sales: PulseSale[] }) {
+	const t = useT();
 	const [paused, setPaused] = useState(false);
 	const sample = useIsSample();
 	if (sales.length === 0) {
@@ -98,12 +100,12 @@ export function MarketTicker({ sales }: { sales: PulseSale[] }) {
 	} as CSSProperties;
 	return (
 		<section
-			aria-label="Recent sales"
+			aria-label={t("Recent sales")}
 			className="market-tape mb-4 flex h-10 items-center gap-1 rounded-full bg-card pr-1 pl-4"
 			data-paused={paused}
 		>
 			<p className="shrink-0 pr-2 font-display font-extrabold text-xs uppercase tracking-wide">
-				Sold
+				{t("Sold")}
 			</p>
 			{/* `relative`: the row holds words for screen readers, which are placed
 			    on this box and cut off with it. Without it they made the page as
@@ -125,12 +127,14 @@ export function MarketTicker({ sales }: { sales: PulseSale[] }) {
 				</div>
 			</div>
 			<Button
-				aria-label={paused ? "Play the sales tape" : "Pause the sales tape"}
+				aria-label={
+					paused ? t("Play the sales tape") : t("Pause the sales tape")
+				}
 				aria-pressed={paused}
 				className="shrink-0 rounded-full motion-reduce:hidden"
 				onClick={() => setPaused((p) => !p)}
 				size="icon-sm"
-				title={paused ? "Play" : "Pause"}
+				title={paused ? "Play" : t("Pause")}
 				variant="ghost"
 			>
 				{paused ? <PlayIcon /> : <PauseIcon />}

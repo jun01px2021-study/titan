@@ -3,6 +3,7 @@
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import type { BrowseGroup } from "@hype/contracts/market-browse";
 import { BROWSE_SPARK_DAYS } from "@hype/contracts/market-browse-limits";
+import { compactNumber } from "@hype/contracts/number-format";
 import { SHINY_LABEL } from "@hype/contracts/shiny";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftRightIcon } from "lucide-react";
@@ -15,7 +16,9 @@ import { ItemPicture } from "@/components/items/item-picture";
 import { ItemSoundChip } from "@/components/items/preview/item-sound";
 import { shownItem } from "@/components/items/preview/preview-from";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { countLabel, formatCredits } from "@/lib/format";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
+import { formatCredits } from "@/lib/format";
 import { isSoundItemType } from "@/lib/item-sounds";
 
 import { Sparkline } from "./sparkline";
@@ -24,18 +27,23 @@ import { Sparkline } from "./sparkline";
 export const itemHref = (itemId: string) => `/market/${itemId}` as Route;
 
 /** The quiet second line: the 24 hour median, else the highest buy order. */
-export function secondLine(group: BrowseGroup): string | null {
+export function secondLine(group: BrowseGroup, t: Translate): string | null {
 	if (group.median24h !== null) {
-		return `24 hour median ${formatCredits(group.median24h, { unit: true })}`;
+		return t("24 hour median {price}", {
+			price: formatCredits(group.median24h, { unit: true }),
+		});
 	}
 	if (group.topOrder !== null) {
-		return `Top buy order ${formatCredits(group.topOrder, { unit: true })}`;
+		return t("Top buy order {price}", {
+			price: formatCredits(group.topOrder, { unit: true }),
+		});
 	}
 	return null;
 }
 
 /** "Trade for items": some listing of the item asks for items, not credits. */
 export function TradeTag({ className }: { className?: string }) {
+	const t = useT();
 	return (
 		<span
 			className={cn(
@@ -44,7 +52,7 @@ export function TradeTag({ className }: { className?: string }) {
 			)}
 		>
 			<ArrowLeftRightIcon aria-hidden="true" className="size-3" />
-			Trade for items
+			{t("Trade for items")}
 		</span>
 	);
 }
@@ -62,8 +70,9 @@ export function MarketCard({
 	/** First-row card: eager, high-priority image. */
 	priority?: boolean;
 }) {
+	const t = useT();
 	const { item } = group;
-	const quiet = secondLine(group);
+	const quiet = secondLine(group, t);
 	const card = (
 		<Link
 			className="item-frame group flex h-full flex-col bg-card p-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -99,12 +108,12 @@ export function MarketCard({
 						)}
 						<span className="truncate">
 							{group.minPrice === null
-								? "For items"
+								? t("For items")
 								: formatCredits(group.minPrice)}
 						</span>
 					</p>
 					<p className="pt-1 text-muted-foreground text-xs">
-						{countLabel(group.count, "for sale", "for sale")}
+						{t("{count} for sale", { count: compactNumber(group.count) })}
 						{group.shinyCount ? `, ${group.shinyCount} ${SHINY_LABEL}` : null}
 					</p>
 				</div>

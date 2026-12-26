@@ -15,6 +15,7 @@ import { ItemCounter } from "@/components/stats/item-counter";
 import { useLimitedOffers } from "@/components/supply/hooks";
 import type { MarketSection } from "@/config/market-sections";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 import { livePoll } from "@/lib/query-policy";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
@@ -123,6 +124,7 @@ export function MarketBrowser({
 	initialBoxes?: CursorPage<Mysterybox>;
 	initialLimited?: SupplyPage;
 }) {
+	const t = useT();
 	const { data: me } = useMe();
 	const { view, update } = useMarketView(initialView);
 	const [sellOpen, setSellOpen] = useState(false);
@@ -171,14 +173,14 @@ export function MarketBrowser({
 	const sellAction = signedIn ? (
 		<Button onClick={openSell}>
 			<TagIcon data-icon="inline-start" />
-			Sell
+			{t("Sell")}
 		</Button>
 	) : (
 		<Button
 			nativeButton={false}
 			render={<a href={steamSignInUrl("/market")} />}
 		>
-			Sign in to sell
+			{t("Sign in to sell")}
 		</Button>
 	);
 
@@ -224,7 +226,7 @@ export function MarketBrowser({
 							{signedIn ? (
 								<Button onClick={() => setBoxOpen(true)} variant="outline">
 									<PlusIcon data-icon="inline-start" />
-									Create a bundle
+									{t("Create a bundle")}
 								</Button>
 							) : null}
 						</PhoneBar>

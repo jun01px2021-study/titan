@@ -8,9 +8,10 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits, Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useT } from "@/i18n/provider";
 import { countLabel, formatNumber } from "@/lib/format";
-
 import { BlockBody } from "./block-state";
+import { wantedNote } from "./market-stats";
 import { Panel } from "./panel";
 import type { Block, BuyOrder, BuyOrderBook } from "./types";
 
@@ -24,6 +25,7 @@ function MyOrder({
 	pending: boolean;
 	onCancel: (order: BuyOrder) => void;
 }) {
+	const t = useT();
 	return (
 		<div className="mx-2 mb-1 flex items-center gap-3 rounded-xl bg-brand/15 px-3 py-2.5 text-sm">
 			<p className="min-w-0 flex-1">
@@ -42,7 +44,7 @@ function MyOrder({
 			</p>
 			<ConfirmButton
 				busy={pending}
-				confirmLabel="Cancel order"
+				confirmLabel={t("Cancel order")}
 				description={
 					<>
 						<CurrencyAmount amount={order.held} currency="credits" /> held by
@@ -51,10 +53,10 @@ function MyOrder({
 				}
 				destructive
 				onConfirm={() => onCancel(order)}
-				title="Cancel this buy order?"
+				title={t("Cancel this buy order?")}
 			>
 				<XIcon data-icon="inline-start" />
-				Cancel
+				{t("Cancel")}
 			</ConfirmButton>
 		</div>
 	);
@@ -84,41 +86,44 @@ export function BuyOrders({
 	/** The item can't be sold any more: nobody is asked to place an order. */
 	stopped?: boolean;
 }) {
+	const t = useT();
 	const wanted = book.data?.wanted ?? 0;
 	return (
 		<Panel
 			action={
 				onPlace ? (
 					<Button onClick={onPlace} size="sm" variant="outline">
-						Place buy order
+						{t("Place buy order")}
 					</Button>
 				) : null
 			}
-			aside={wanted > 0 ? `${countLabel(wanted, "item")} wanted` : undefined}
+			aside={wanted > 0 ? wantedNote(wanted, t) : undefined}
 			id="buy-orders"
-			title="Buy orders"
+			title={t("Buy orders")}
 		>
 			{mine ? (
 				<MyOrder onCancel={onCancel} order={mine} pending={pending} />
 			) : null}
-			<BlockBody block={book} what="the buy orders">
+			<BlockBody block={book} title={t("Couldn't load the buy orders")}>
 				{({ levels }) => {
 					const peak = Math.max(1, ...levels.map((l) => l.quantity));
 					return levels.length === 0 ? (
 						<p className="px-4 py-8 text-center text-muted-foreground text-sm">
 							{stopped
-								? "No buy orders."
-								: "No buy orders. Place one and the item is yours as soon as someone sells at your price."}
+								? t("No buy orders.")
+								: t(
+										"No buy orders. Place one and the item is yours as soon as someone sells at your price."
+									)}
 						</p>
 					) : (
 						<table className="w-full text-sm">
 							<thead className="text-left text-muted-foreground text-xs">
 								<tr>
 									<th className="px-4 py-2 font-medium" scope="col">
-										Price
+										{t("Price")}
 									</th>
 									<th className="px-4 py-2 text-right font-medium" scope="col">
-										Wanted
+										{t("Wanted")}
 									</th>
 								</tr>
 							</thead>
@@ -154,17 +159,17 @@ export function BuyOrders({
 						className="underline-offset-2 hover:text-foreground hover:underline"
 						href="/market/orders"
 					>
-						All your orders and held credits
+						{t("All your orders and held credits")}
 					</Link>
 				) : null}
 				{signedIn || stopped ? null : (
 					<>
-						<span>Sign in to place a buy order.</span>
+						<span>{t("Sign in to place a buy order.")}</span>
 						<Link
 							className={buttonVariants({ size: "sm", variant: "outline" })}
 							href="/login"
 						>
-							Sign in
+							{t("Sign in")}
 						</Link>
 					</>
 				)}

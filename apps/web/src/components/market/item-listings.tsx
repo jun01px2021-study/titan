@@ -8,6 +8,7 @@ import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { useItemReveal } from "@/components/unbox/item-reveal";
 import { useMe } from "@/hooks/use-me";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 
 import { MarketItemView } from "./item-market/market-item-view";
@@ -47,6 +48,7 @@ export function ItemListings({
 	market?: ItemMarketInitial;
 	extra?: ReactNode;
 }) {
+	const t = useT();
 	const { data: me } = useMe();
 	const {
 		first,
@@ -90,8 +92,10 @@ export function ItemListings({
 				unusual: got.unusual ?? null,
 			},
 			line: seller
-				? `From ${plainText(seller)}. It is in your inventory.`
-				: "It is in your inventory.",
+				? t("From {seller}. It is in your inventory.", {
+						seller: plainText(seller),
+					})
+				: t("It is in your inventory."),
 			title,
 		});
 		invalidateInventory();
@@ -112,12 +116,14 @@ export function ItemListings({
 					showGot(d.item, d.copyId, {
 						level: d.level,
 						seller: listings.find((l) => l.id === id)?.seller.name,
-						title: "Bought",
+						title: t("Bought"),
 					});
 				}
 			},
 			success: (d) =>
-				d.item ? null : `${d.label} was successfully purchased.`,
+				d.item
+					? null
+					: t("{label} was successfully purchased.", { label: d.label }),
 		}
 	);
 	const trade = useMarketAction(
@@ -135,12 +141,14 @@ export function ItemListings({
 					showGot(d.item, d.copyId, {
 						level: d.item.level,
 						seller: trades.items.find((l) => l.id === id)?.seller.name,
-						title: "Traded",
+						title: t("Traded"),
 					});
 				}
 			},
 			success: (d) =>
-				d.item ? null : `Traded. ${d.label} is in your inventory.`,
+				d.item
+					? null
+					: t("Traded. {label} is in your inventory.", { label: d.label }),
 		}
 	);
 	const listingsBlock: Block<Listing[]> = {

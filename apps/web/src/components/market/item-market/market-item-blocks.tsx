@@ -1,6 +1,7 @@
 "use client";
 
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { useT } from "@/i18n/provider";
 
 import { BlockError } from "./block-state";
 import { MarketStats } from "./market-stats";
@@ -14,6 +15,7 @@ export function MarketStatsBlock({
 }: {
 	summary: Block<MarketSummary>;
 }) {
+	const t = useT();
 	if (summary.data) {
 		return <MarketStats summary={summary.data} />;
 	}
@@ -22,7 +24,7 @@ export function MarketStatsBlock({
 			<BlockError
 				error={summary.error}
 				onRetry={summary.retry}
-				what="the market numbers"
+				title={t("Couldn't load the market numbers")}
 			/>
 		);
 	}
@@ -51,6 +53,7 @@ export function PriceHistoryBlock({
 	/** The item has no recorded sale at all (the chart says so). */
 	neverSold: boolean;
 }) {
+	const t = useT();
 	if (history.data) {
 		return (
 			<PriceHistoryCard
@@ -68,7 +71,7 @@ export function PriceHistoryBlock({
 				<BlockError
 					error={history.error}
 					onRetry={history.retry}
-					what="the price history"
+					title={t("Couldn't load the price history")}
 				/>
 			) : (
 				<div aria-busy="true" className="px-4">

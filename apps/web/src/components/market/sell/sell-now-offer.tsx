@@ -3,11 +3,19 @@
 import { MARKET_FEE_BPS } from "@hype/contracts/market-exchange-limits";
 import { Button } from "@hype/ui/components/button";
 import { Credits } from "@/components/core/num";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 
 /** The fee in plain words, from the one constant ("No fee" while it is 0). */
 const FEE_BPS = Number(MARKET_FEE_BPS);
 export const feeWords =
 	FEE_BPS === 0 ? "No fee" : `A ${FEE_BPS / 100}% fee is taken from the price`;
+
+/** `feeWords` in the viewer's language, for a text that is translated. */
+export const feeText = (t: Translate): string =>
+	FEE_BPS === 0
+		? t("No fee")
+		: t("A {percent}% fee is taken from the price", { percent: FEE_BPS / 100 });
 
 /**
  * Shown before a listing is made at or below the highest buy order: a buyer
@@ -29,6 +37,7 @@ export function SellNowOffer({
 	onSellNow: () => void;
 	onListAnyway: () => void;
 }) {
+	const t = useT();
 	return (
 		<div
 			className="space-y-2 rounded-xl bg-brand/15 px-3 py-2.5 text-sm sm:col-span-2"
@@ -61,7 +70,7 @@ export function SellNowOffer({
 					type="button"
 					variant="outline"
 				>
-					List anyway
+					{t("List anyway")}
 				</Button>
 			</div>
 		</div>

@@ -12,9 +12,10 @@ import {
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useId, useState } from "react";
-
 import { FilterField } from "@/components/items/picker/facet-select";
 import { ListBar } from "@/components/items/picker/list-bar";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { isSubmitEnter } from "@/lib/keys";
 
 import {
@@ -33,6 +34,12 @@ const MODE_FACETS = BROWSE_MODES.filter((mode) => mode !== ANY_MODE).map(
 
 const modeName = (mode: string): string =>
 	MODE_LABELS[mode as BrowseMode] ?? mode;
+
+/** The sort orders in the viewer's language. */
+const sortLabels = (t: Translate) =>
+	Object.fromEntries(
+		BROWSE_SORTS.map((sort) => [sort, t(SORT_LABELS[sort])])
+	) as Record<BrowseSort, string>;
 
 /**
  * One end of the price range, in dollars. It is applied when the field is
@@ -94,22 +101,23 @@ function PriceRange({
 	inDrawer: boolean;
 	onChange: (patch: Partial<MarketFilters>) => void;
 }) {
+	const t = useT();
 	const id = useId();
 	return (
-		<FilterField label="Lowest price, $" show={inDrawer}>
+		<FilterField label={t("Lowest price, $")} show={inDrawer}>
 			<div className={cn("flex items-center gap-1.5", !inDrawer && "w-52")}>
 				<PriceField
 					id={`${id}-min`}
-					label="From, $"
+					label={t("From, $")}
 					onCommit={(min) => onChange({ min })}
 					value={filters.min}
 				/>
 				<span aria-hidden="true" className="text-muted-foreground text-xs">
-					to
+					{t("to")}
 				</span>
 				<PriceField
 					id={`${id}-max`}
-					label="To, $"
+					label={t("To, $")}
 					onCommit={(max) => onChange({ max })}
 					value={filters.max}
 				/>
@@ -143,6 +151,7 @@ export function MarketBar({
 	shown: number | undefined;
 	signedIn: boolean;
 }) {
+	const t = useT();
 	return (
 		<ListBar
 			action={action}
@@ -152,26 +161,26 @@ export function MarketBar({
 			extraOn={filters.min || filters.max ? 1 : 0}
 			filters={[
 				{
-					anyLabel: "All types",
+					anyLabel: t("All types"),
 					display: typeFilterName,
 					facets: facets?.types ?? [],
-					label: "Type",
+					label: t("Type"),
 					onChange: (type) => onChange({ type }),
 					value: filters.type,
 				},
 				{
-					anyLabel: "All rarities",
+					anyLabel: t("All rarities"),
 					colorOf: qualityColor,
 					facets: facets?.qualities ?? [],
-					label: "Rarity",
+					label: t("Rarity"),
 					onChange: (quality) => onChange({ quality }),
 					value: filters.quality,
 				},
 				{
-					anyLabel: "Credits or items",
-					display: modeName,
+					anyLabel: t("Credits or items"),
+					display: (mode) => t(modeName(mode)),
 					facets: MODE_FACETS,
-					label: "Sold for",
+					label: t("Sold for"),
 					onChange: (mode) =>
 						onChange({ mode: (mode || ANY_MODE) as BrowseMode }),
 					value: filters.mode === ANY_MODE ? "" : filters.mode,
@@ -180,19 +189,19 @@ export function MarketBar({
 			onClear={onClear}
 			pills={[
 				{
-					label: "Shiny only",
+					label: t("Shiny only"),
 					on: filters.shiny,
 					onChange: (shiny) => onChange({ shiny }),
 				},
 				...(signedIn
 					? [
 							{
-								label: "I can afford",
+								label: t("I can afford"),
 								on: filters.afford,
 								onChange: (afford: boolean) => onChange({ afford }),
 							},
 							{
-								label: "I can trade for it",
+								label: t("I can trade for it"),
 								on: filters.tradable,
 								onChange: (tradable: boolean) => onChange({ tradable }),
 							},
@@ -201,7 +210,7 @@ export function MarketBar({
 			]}
 			shown={shown}
 			sort={{
-				labels: SORT_LABELS,
+				labels: sortLabels(t),
 				onChange: (sort) => onChange({ sort: sort as BrowseSort }),
 				options: BROWSE_SORTS,
 				value: filters.sort,
