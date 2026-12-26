@@ -6,6 +6,8 @@
 // off screen or the tab is hidden. A still badge (reduced motion) is drawn
 // once and again only when its size changes; a calm one (a grid of many)
 // rests until the pointer is on it.
+import { MOST_LOSSES, onContextLost } from "@hype/tf-stage";
+
 import type { BadgeLook, BadgeModel, BadgeStage } from "./badge-stage";
 
 /** About 30 frames a second is plenty for a slow sway. */
@@ -52,12 +54,37 @@ let stage: Promise<BadgeStage | null> | null = null;
 let raf = 0;
 let last = 0;
 let count = 0;
+/** How often the browser took the stage's graphics away. */
+let losses = 0;
 
 function loadStage(): Promise<BadgeStage | null> {
 	stage ??= import("./badge-stage")
-		.then(({ BadgeStage: Stage }) => new Stage())
+		.then(({ BadgeStage: Stage }) => {
+			if (losses > MOST_LOSSES) {
+				return null;
+			}
+			const made = new Stage();
+			onContextLost(made.canvas, startAgain);
+			return made;
+		})
 		.catch(() => null);
 	return stage;
+}
+
+/** The graphics are gone: every badge shows its 2D one while the ones on
+ * screen ask for a new stage. */
+function startAgain() {
+	losses += 1;
+	stage = null;
+	for (const entry of entries) {
+		entry.drawn = false;
+		entry.model = null;
+		entry.started = false;
+		entry.onFail();
+		if (entry.visible) {
+			start(entry);
+		}
+	}
 }
 
 /** Turn and tilt of `e` at `now` (ms). */
@@ -159,7 +186,8 @@ if (typeof document !== "undefined") {
 
 function start(entry: Entry) {
 	entry.started = true;
-	loadStage()
+	const mine = loadStage();
+	mine
 		.then((s) => {
 			if (!s) {
 				throw new Error("no WebGL");
@@ -167,7 +195,7 @@ function start(entry: Entry) {
 			return s.build(entry.look);
 		})
 		.then((model) => {
-			if (entry.stopped) {
+			if (entry.stopped || stage !== mine) {
 				model.dispose();
 				return;
 			}
@@ -175,6 +203,10 @@ function start(entry: Entry) {
 			wake();
 		})
 		.catch(() => {
+			// A stage that was lost while it was built: the badge is on the next one.
+			if (stage !== mine) {
+				return;
+			}
 			entries.delete(entry);
 			if (!entry.stopped) {
 				entry.onFail();
@@ -197,7 +229,8 @@ export interface LiveBadge {
  * Starts drawing the badge `look` into `canvas` (`w` x `h` device pixels)
  * while it is visible; its model loads the first time it is. `still` draws
  * one frame in the rest pose (reduced motion). `onFirstFrame` runs once the
- * first frame is in, `onFail` when WebGL or the model is not available.
+ * first frame is in, `onFail` when WebGL or the model is not available or the
+ * browser took the graphics away (then a first frame may follow again).
  */
 export function addLiveBadge(
 	canvas: HTMLCanvasElement,

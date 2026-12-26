@@ -88,7 +88,13 @@ export { GAZE_PITCH, GAZE_YAW } from "./gaze";
 export { createGifWriter, type GifWriter } from "./gif";
 export { hexColorSchema } from "./hex-color";
 export { type Killstreaked, killstreakerParticles } from "./killstreaks";
-export { hasWebGL, loadStageKit, type StageKit } from "./kit";
+export {
+	hasWebGL,
+	loadStageKit,
+	MOST_LOSSES,
+	onContextLost,
+	type StageKit,
+} from "./kit";
 export {
 	isLightId,
 	LIGHT_IDS,

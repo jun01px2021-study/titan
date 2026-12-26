@@ -56,6 +56,29 @@ export const GUILD_COLORS = [
 ] as const;
 export type GuildColor = (typeof GUILD_COLORS)[number];
 
+const WHITE_INK = "#ffffff";
+const DARK_INK = "#18181b";
+/** WCAG's least contrast for a symbol. */
+const SYMBOL_CONTRAST = 3;
+
+/** How much light a colour gives, 0 black to 1 white (WCAG). */
+function lightOf(hex: string): number {
+	const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
+		const part = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+		return part <= 0.040_45 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * The colour of a guild's symbol on the guild's colour: white, or near black
+ * where white would be hard to see (yellow, orange, green and teal).
+ */
+export function guildInk(color: string): string {
+	const onWhite = 1.05 / (lightOf(color) + 0.05);
+	return onWhite < SYMBOL_CONTRAST ? DARK_INK : WHITE_INK;
+}
+
 export const GUILD_TAG_MIN = 2;
 export const GUILD_TAG_MAX = 5;
 /** Upper-case letters and digits only (input is upper-cased first). */

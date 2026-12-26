@@ -12,8 +12,10 @@ import {
 	type MercFigure,
 	type MercSpec,
 	type MercStage,
+	MOST_LOSSES,
+	onContextLost,
 } from "@hype/tf-stage";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useStageControl } from "@/components/items/inspect/stage-control";
 import { playMercEffect } from "@/components/worn-look/merc-effect";
@@ -21,16 +23,7 @@ import { reportModelFailure } from "@/lib/model-failure";
 
 export type MercStageState = "loading" | "ready" | "failed";
 
-export function MercStageView({
-	className,
-	closeUp = false,
-	grounded = false,
-	label,
-	light = "studio",
-	onFigure,
-	onState,
-	spec,
-}: {
+interface MercStageProps {
 	className?: string;
 	/** Shows his face and chest in place of all of him. */
 	closeUp?: boolean;
@@ -46,19 +39,53 @@ export function MercStageView({
 	onState: (state: MercStageState) => void;
 	/** The merc to show; changing it swaps the merc once the new one is in. */
 	spec: MercSpec;
+}
+
+/** Without its graphics (the browser took them away) the merc starts again on
+ * a new canvas, a few times at most. */
+export function MercStageView(props: MercStageProps) {
+	const [losses, setLosses] = useState(0);
+	return (
+		<MercCanvas
+			{...props}
+			key={losses}
+			onLost={() => setLosses(losses + 1)}
+			spent={losses > MOST_LOSSES}
+		/>
+	);
+}
+
+function MercCanvas({
+	className,
+	closeUp = false,
+	grounded = false,
+	label,
+	light = "studio",
+	onFigure,
+	onLost,
+	onState,
+	spec,
+	spent,
+}: MercStageProps & {
+	/** The browser took the graphics away. */
+	onLost: () => void;
+	/** That happened too often: he is not drawn any more. */
+	spent: boolean;
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stageRef = useRef<Promise<MercStage | null> | null>(null);
 	// The newest listeners, without recreating the stage when they change.
 	const report = useRef(onState);
 	const reportFigure = useRef(onFigure);
+	const reportLost = useRef(onLost);
 	const grounding = useRef(grounded);
 	/** The item viewer's zoom and reset; null anywhere else. */
 	const control = useStageControl();
 	useEffect(() => {
 		report.current = onState;
 		reportFigure.current = onFigure;
-	}, [onFigure, onState]);
+		reportLost.current = onLost;
+	}, [onFigure, onLost, onState]);
 	// The merc is swapped when what it is changes, not on every new object.
 	const specKey = JSON.stringify(spec);
 
@@ -71,7 +98,7 @@ export function MercStageView({
 			report.current(state);
 			control?.report(state);
 		};
-		if (!hasWebGL()) {
+		if (spent || !hasWebGL()) {
 			tell("failed");
 			return;
 		}
@@ -79,6 +106,10 @@ export function MercStageView({
 		/** All he was asked to wear and hold is on him. */
 		let complete = true;
 		let detach: (() => void) | undefined;
+		const forget = onContextLost(canvas, () => {
+			tell("loading");
+			reportLost.current();
+		});
 		const failed = (reason: unknown) => {
 			reportModelFailure("loadout merc", reason);
 			tell("failed");
@@ -120,11 +151,12 @@ export function MercStageView({
 		});
 		return () => {
 			live = false;
+			forget();
 			detach?.();
 			stageRef.current = null;
 			pending.then((stage) => stage?.dispose());
 		};
-	}, [control]);
+	}, [control, spent]);
 
 	useEffect(() => {
 		const next = JSON.parse(specKey) as MercSpec;

@@ -23,10 +23,17 @@ import { packRewards, writePackRewards } from "./pack-rewards";
 import {
 	categoryId,
 	type EnsurePackResult,
+	fillCategoryBanner,
 	type SeasonReward,
 } from "./season-pack";
 
 export const FIRST_STEPS_KEY = "first-steps";
+
+/** The group the contract sits in, with its picture. */
+const FIRST_STEPS_CATEGORY = {
+	banner: "/art/challenges/first-steps.webp",
+	category: "New players",
+};
 
 /** Store items the steps pay (legacy ids). */
 const XP_ITEM = 2302;
@@ -115,6 +122,7 @@ export async function ensureFirstStepsPack(
 	now = new Date()
 ): Promise<EnsurePackResult> {
 	const key = FIRST_STEPS_KEY;
+	await fillCategoryBanner(FIRST_STEPS_CATEGORY);
 	if (await ChallengeSetModel.exists({ seasonKey: key })) {
 		return { created: false, key, reason: "exists" };
 	}
@@ -146,10 +154,8 @@ export async function ensureFirstStepsPack(
 		const { missing: items } = rewards;
 		return { created: false, key, missing: items, reason: "missing-items" };
 	}
-	const category = await categoryId(
-		"New players",
-		"/og/sections/contracts.webp"
-	);
+	const { banner, category: group } = FIRST_STEPS_CATEGORY;
+	const category = await categoryId(group, banner);
 	try {
 		const setId = await withTransaction(async (session) => {
 			const [set] = await ChallengeSetModel.create(

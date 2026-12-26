@@ -329,10 +329,14 @@ export async function bannerOf(
 }
 
 /**
- * A banner the pack job once wrote, TF2's menu collage of Ghost Town. The
- * picture is gone from the site, so it counts as no banner (#1617).
+ * Banners a pack job once wrote that count as no banner now: TF2's menu
+ * collage of Ghost Town, which is gone from the site (#1617), and the share
+ * card of the contracts page (#2494).
  */
-const RETIRED_BANNER = "/servers/stock/mvm_ghost_town.webp";
+const RETIRED_BANNERS = [
+	"/servers/stock/mvm_ghost_town.webp",
+	"/og/sections/contracts.webp",
+];
 
 /** Gives the pack's category its banner while the category has none. */
 export async function fillCategoryBanner(
@@ -343,7 +347,10 @@ export async function fillCategoryBanner(
 		return;
 	}
 	await ChallengeCategoryModel.updateOne(
-		{ banner: { $in: ["", null, RETIRED_BANNER] }, name: pack.category },
+		{
+			banner: { $in: ["", null, ...RETIRED_BANNERS] },
+			name: pack.category,
+		},
 		{ $set: { banner } }
 	);
 }

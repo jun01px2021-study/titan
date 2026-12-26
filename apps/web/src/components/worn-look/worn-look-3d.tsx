@@ -75,6 +75,8 @@ export function WornLook3D({
 	const usable = useUsable();
 	const reached = useReached(stage) && usable;
 	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+	/** How often the graphics were lost; each time the figure starts again. */
+	const [losses, setLosses] = useState(0);
 	const ready = useRef(onReady);
 	const fail = useRef(onFail);
 	useEffect(() => {
@@ -125,6 +127,7 @@ export function WornLook3D({
 			document.documentElement.hasAttribute("data-quiet");
 		let viewer: Viewer | null = null;
 		let detach: (() => void) | undefined;
+		let forget: (() => void) | undefined;
 		let gone = false;
 		let onScreen = true;
 		const sync = () => viewer?.setRunning(onScreen && !document.hidden);
@@ -137,17 +140,18 @@ export function WornLook3D({
 
 		const parsed = JSON.parse(key) as WornModels;
 		Promise.all([import("@hype/tf-stage"), import("./engine")])
-			.then(([{ hasWebGL }, { createViewer }]) => {
+			.then(([{ hasWebGL, MOST_LOSSES, onContextLost }, { createViewer }]) => {
 				if (gone) {
 					return null;
 				}
 				// Checked before the model downloads. Not a failure to log: this
-				// browser draws no 3D at all.
-				if (!hasWebGL()) {
+				// browser draws no 3D at all, or keeps taking the graphics back.
+				if (!hasWebGL() || losses > MOST_LOSSES) {
 					tell("failed");
 					fail.current?.();
 					return null;
 				}
+				forget = onContextLost(canvas, () => setLosses(losses + 1));
 				return createViewer({
 					...parsed,
 					animate: !still,
@@ -188,6 +192,7 @@ export function WornLook3D({
 
 		return () => {
 			gone = true;
+			forget?.();
 			watcher.disconnect();
 			document.removeEventListener("visibilitychange", sync);
 			detach?.();
@@ -196,7 +201,7 @@ export function WornLook3D({
 			canvas.remove();
 			live.delete(me);
 		};
-	}, [hold, reached, key, view, turn, animate, shared, control]);
+	}, [hold, reached, key, view, turn, animate, shared, control, losses]);
 
 	// After the effect above, so a figure that is still loading takes these.
 	useEffect(() => {

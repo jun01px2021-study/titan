@@ -142,6 +142,7 @@ export function useClimb(opts: {
 		let frame = 0;
 		let gone = false;
 		let disposeStage: (() => void) | null = null;
+		let forget: (() => void) | null = null;
 		const rest = watchRest(canvas);
 
 		const boot = async () => {
@@ -159,7 +160,26 @@ export function useClimb(opts: {
 				playStage.dispose();
 				return;
 			}
-			disposeStage = playStage.dispose;
+			// The climb goes on once the browser hands the graphics back.
+			const watch = () => {
+				forget = tf.onContextLost(canvas, () => {
+					setStage({
+						drawn: false,
+						kind: "failed",
+						why: "This device stopped drawing 3D. Reload the page if the tower doesn't come back.",
+					});
+				});
+			};
+			const back = () => {
+				setStage({ kind: "ready" });
+				watch();
+			};
+			watch();
+			canvas.addEventListener("webglcontextrestored", back);
+			disposeStage = () => {
+				canvas.removeEventListener("webglcontextrestored", back);
+				playStage.dispose();
+			};
 			const { createClimbWorld } = await import("./world");
 			const { look } = latest.current;
 			const made = await createClimbWorld(playStage, look, {
@@ -239,6 +259,7 @@ export function useClimb(opts: {
 		});
 		return () => {
 			gone = true;
+			forget?.();
 			cancelAnimationFrame(frame);
 			rest.stop();
 			world.current?.dispose();

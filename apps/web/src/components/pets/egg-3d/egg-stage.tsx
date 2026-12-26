@@ -31,6 +31,8 @@ export function EggStage({
 	const scene = useRef<EggScene | null>(null);
 	const dragged = useRef<number | null>(null);
 	const [ready, setReady] = useState(false);
+	/** How often the graphics were lost; each time the egg starts again. */
+	const [losses, setLosses] = useState(0);
 	const { hold, offer, show } = useStill3d();
 	const egg = petEggOf(fn);
 
@@ -44,6 +46,7 @@ export function EggStage({
 		canvas.className = "absolute inset-0 size-full";
 		let gone = false;
 		let onScreen = false;
+		let forget: (() => void) | undefined;
 		const watcher = new IntersectionObserver(([entry]) => {
 			onScreen = entry?.isIntersecting === true;
 			scene.current?.setVisible(onScreen);
@@ -55,12 +58,14 @@ export function EggStage({
 			}
 		});
 		Promise.all([import("@hype/tf-stage"), import("./egg-scene")])
-			.then(async ([{ hasWebGL, loadStageKit }, { createEggScene }]) => {
-				const kit = gone || !hasWebGL() ? null : await loadStageKit();
+			.then(async ([tf, { createEggScene }]) => {
+				const draws = tf.hasWebGL() && losses <= tf.MOST_LOSSES;
+				const kit = gone || !draws ? null : await tf.loadStageKit();
 				if (gone || !kit) {
 					return;
 				}
 				box.append(canvas);
+				forget = tf.onContextLost(canvas, () => setLosses(losses + 1));
 				scene.current = createEggScene({
 					calm:
 						prefersReducedMotion() ||
@@ -77,6 +82,7 @@ export function EggStage({
 			.catch(() => canvas.remove());
 		return () => {
 			gone = true;
+			forget?.();
 			watcher.disconnect();
 			sizer.disconnect();
 			scene.current?.dispose();
@@ -84,7 +90,7 @@ export function EggStage({
 			canvas.remove();
 			setReady(false);
 		};
-	}, [egg, hold]);
+	}, [egg, hold, losses]);
 
 	const move = (event: PointerEvent) => {
 		if (dragged.current !== null) {

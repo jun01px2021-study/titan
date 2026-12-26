@@ -4,6 +4,8 @@
 // in idle time, once, and its coins keep their still picture until then. The coinflip coin is
 // drawn the same way, in poses of its own. three.js loads when the first live
 // one comes on screen, so one far down a page costs its visitors nothing.
+import { MOST_LOSSES, onContextLost } from "@hype/tf-stage";
+
 import type { CoinStage, StageKind } from "./coin-scene";
 import { coinGap, inIdle, sameFrames } from "./coin-share";
 
@@ -22,9 +24,12 @@ const SWEEP_SECONDS = 1.4;
 export type LivePose = (stage: CoinStage, now: number) => boolean;
 
 interface Entry {
+	/** It has asked for the stage and its kind. */
+	asked: boolean;
 	ctx: CanvasRenderingContext2D;
 	drawn: boolean;
 	kind: StageKind;
+	onFail: () => void;
 	onFirstFrame: () => void;
 	pose: LivePose | null;
 	px: number;
@@ -42,12 +47,64 @@ let last = 0;
 /** What the last two steady frames took to draw, ms. */
 let costs: [number, number] = [0, 0];
 const built = new Map<StageKind, Promise<void>>();
+/** How often the browser took the stage's graphics away. */
+let losses = 0;
 
 function loadStage(): Promise<CoinStage | null> {
 	stage ??= import("./coin-scene")
-		.then(({ CoinStage: Stage }) => new Stage({ kind: null, mapSize: 512 }))
+		.then(({ CoinStage: Stage }) => {
+			if (losses > MOST_LOSSES) {
+				return null;
+			}
+			const made = new Stage({ kind: null, mapSize: 512 });
+			onContextLost(made.canvas, startAgain);
+			return made;
+		})
 		.catch(() => null);
 	return stage;
+}
+
+/** The graphics are gone: every coin shows its still picture while the ones
+ * on screen ask for a new stage. */
+function startAgain() {
+	losses += 1;
+	stage = null;
+	built.clear();
+	for (const entry of entries) {
+		entry.asked = false;
+		entry.drawn = false;
+		entry.ready = false;
+		entry.onFail();
+		if (entry.visible) {
+			load(entry);
+		}
+	}
+}
+
+/** Gets the stage and the coin's kind, then has the coin drawn. */
+function load(entry: Entry) {
+	entry.asked = true;
+	const mine = loadStage();
+	mine
+		.then((s) => {
+			if (!s) {
+				throw new Error("no WebGL");
+			}
+			return buildKind(s, entry.kind);
+		})
+		.then(() => {
+			if (stage === mine) {
+				entry.ready = true;
+				wake();
+			}
+		})
+		.catch(() => {
+			// A stage that was lost while it was built: the coin is on the next one.
+			if (stage === mine) {
+				entries.delete(entry);
+				entry.onFail();
+			}
+		});
 }
 
 /** Builds `kind` in idle time: its textures, then its shaders. Once. */
@@ -145,8 +202,9 @@ if (typeof document !== "undefined") {
 /**
  * Starts drawing the turning `kind` into `canvas` (`px` device pixels
  * square) while it is visible. `onFirstFrame` runs once the first frame is
- * in, `onFail` when WebGL is not available; both come only once it has been
- * visible, which is when three.js loads. With `pose` the coin does not
+ * in, `onFail` when WebGL is not available or was taken away (then a first
+ * frame may follow again); both come only once it has been visible, which is
+ * when three.js loads. With `pose` the coin does not
  * turn with the others: `pose` sets the stage before each of its frames.
  * Returns the controls.
  */
@@ -164,9 +222,11 @@ export function addLiveCoin(
 		return { setVisible: () => undefined, stop: () => undefined };
 	}
 	const entry: Entry = {
+		asked: false,
 		ctx,
 		drawn: false,
 		kind,
+		onFail,
 		onFirstFrame,
 		pose,
 		px,
@@ -175,35 +235,16 @@ export function addLiveCoin(
 		visible: false,
 	};
 	entries.add(entry);
-	let asked = false;
-	const load = () => {
-		asked = true;
-		loadStage()
-			.then((s) => {
-				if (!s) {
-					throw new Error("no WebGL");
-				}
-				return buildKind(s, kind);
-			})
-			.then(() => {
-				entry.ready = true;
-				wake();
-			})
-			.catch(() => {
-				entries.delete(entry);
-				onFail();
-			});
-	};
 	return {
 		setVisible: (visible) => {
 			entry.visible = visible;
 			if (!visible) {
 				return;
 			}
-			if (asked) {
+			if (entry.asked) {
 				wake();
 			} else {
-				load();
+				load(entry);
 			}
 		},
 		stop: () => {

@@ -1,6 +1,11 @@
 "use client";
 
-import { hasWebGL, type TeamId, type TfClass } from "@hype/tf-stage";
+import {
+	hasWebGL,
+	onContextLost,
+	type TeamId,
+	type TfClass,
+} from "@hype/tf-stage";
 import {
 	type RefObject,
 	useEffect,
@@ -132,6 +137,18 @@ export function useMercWorld(options: {
 		},
 		[world]
 	);
+
+	// Without its graphics the scene draws nothing: the flat strip takes over.
+	useEffect(() => {
+		const element = canvas.current;
+		if (!(world && element)) {
+			return;
+		}
+		return onContextLost(element, () => {
+			setWorld(null);
+			setStatus("flat");
+		});
+	}, [canvas, world]);
 
 	// Fit the drawing to the frame. A new size empties the canvas, so the
 	// scene is drawn again at once, or it would blink.

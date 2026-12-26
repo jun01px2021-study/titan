@@ -1,4 +1,7 @@
-import type { GuildEmblem as EmblemKey } from "@hype/contracts/guilds-limits";
+import {
+	type GuildEmblem as EmblemKey,
+	guildInk,
+} from "@hype/contracts/guilds-limits";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	CrosshairIcon,
@@ -40,7 +43,7 @@ export const EMBLEM_LABELS: Record<EmblemKey, string> = {
 	wrench: "Wrench",
 };
 
-/** The guild emblem: the icon in white on the guild colour. */
+/** The guild emblem: the icon in white, or dark on a light guild colour. */
 export function GuildEmblem({
 	className,
 	color,
@@ -55,10 +58,10 @@ export function GuildEmblem({
 		<span
 			aria-hidden
 			className={cn(
-				"inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-white",
+				"inline-flex size-9 shrink-0 items-center justify-center rounded-lg",
 				className
 			)}
-			style={{ backgroundColor: color }}
+			style={{ backgroundColor: color, color: guildInk(color) }}
 		>
 			<Icon className="size-1/2" />
 		</span>

@@ -4,6 +4,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import {
+	ChallengeCategoryModel,
 	ChallengeModel,
 	ChallengeSetModel,
 	CONTRACTS_CONFIG_KEY,
@@ -147,6 +148,28 @@ async function section(steamId: string) {
 }
 
 describe("the pack", () => {
+	test("swaps the old share card for the group's own picture", async () => {
+		await ChallengeCategoryModel.create([
+			{
+				banner: "/og/sections/contracts.webp",
+				enabled: true,
+				name: "New players",
+			},
+		]);
+		await makePack();
+		const group = () =>
+			ChallengeCategoryModel.findOne({ name: "New players" }).lean();
+		expect((await group())?.banner).toBe("/art/challenges/first-steps.webp");
+
+		// A picture that staff picked stays.
+		await ChallengeCategoryModel.updateOne(
+			{ name: "New players" },
+			{ $set: { banner: "/art/picked-by-staff.webp" } }
+		);
+		await makePack();
+		expect((await group())?.banner).toBe("/art/picked-by-staff.webp");
+	});
+
 	test("is made once and then left to staff", async () => {
 		expect(await makePack()).toMatchObject({ created: true });
 		await ChallengeSetModel.updateOne(

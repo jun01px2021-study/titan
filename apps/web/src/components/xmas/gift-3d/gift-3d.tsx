@@ -33,16 +33,18 @@ const staysDrawn = () => prefersDataSaver() || isLite();
 
 /** three.js, the stage kit and the scene code, in one lazy step. */
 async function loadScene() {
-	const [{ hasWebGL, loadStageKit }, sceneModule] = await Promise.all([
+	const [tf, sceneModule] = await Promise.all([
 		import("@hype/tf-stage"),
 		import("./gift-scene"),
 	]);
-	if (!hasWebGL()) {
+	if (!tf.hasWebGL()) {
 		return null;
 	}
 	return {
 		createGiftScene: sceneModule.createGiftScene,
-		kit: await loadStageKit(),
+		kit: await tf.loadStageKit(),
+		MOST_LOSSES: tf.MOST_LOSSES,
+		onContextLost: tf.onContextLost,
 	};
 }
 
@@ -95,6 +97,8 @@ export function Gift3D({
 	const sceneRef = useRef<GiftScene | null>(null);
 	const reached = useReached(box);
 	const [live, setLive] = useState(false);
+	/** How often the graphics were lost; each time the present starts again. */
+	const [losses, setLosses] = useState(0);
 	const latest = useRef({ onLive, phase, reward });
 	latest.current = { onLive, phase, reward };
 	const key = `${wrapKey(wrap)}|${bare}|${framing}`;
@@ -116,7 +120,9 @@ export function Gift3D({
 		let cancelled = false;
 		let resizer: ResizeObserver | null = null;
 		let watcher: IntersectionObserver | null = null;
+		let forget: (() => void) | null = null;
 		const stop = () => {
+			forget?.();
 			resizer?.disconnect();
 			watcher?.disconnect();
 			scene?.dispose();
@@ -128,7 +134,7 @@ export function Gift3D({
 			if (cancelled) {
 				return;
 			}
-			if (!loaded) {
+			if (!loaded || losses > loaded.MOST_LOSSES) {
 				giveUp();
 				return;
 			}
@@ -146,6 +152,7 @@ export function Gift3D({
 				return;
 			}
 			sceneRef.current = scene;
+			forget = loaded.onContextLost(canvas, () => setLosses(losses + 1));
 			const size = canvas.getBoundingClientRect();
 			scene.resize(size.width, size.height);
 			scene.setPhase(latest.current.phase);
@@ -178,7 +185,7 @@ export function Gift3D({
 			setLive(false);
 			giveUp();
 		};
-	}, [reached, key]);
+	}, [reached, key, losses]);
 
 	useEffect(() => {
 		sceneRef.current?.setPhase(phase);
@@ -205,6 +212,9 @@ export function Gift3D({
 					canvasClassName ?? "inset-0 size-full",
 					live && "opacity-100"
 				)}
+				// A new scene needs a new canvas: the old one gave its graphics back
+				// and can never draw again.
+				key={`${key}|${losses}`}
 				ref={canvasRef}
 			/>
 		</span>

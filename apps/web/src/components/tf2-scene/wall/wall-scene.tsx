@@ -1,5 +1,6 @@
 "use client";
 
+import { onContextLost } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
@@ -75,6 +76,18 @@ export function WallScene({
 	}, [onScreen, picture]);
 
 	useEffect(() => () => world?.dispose(), [world]);
+
+	// Without its graphics the wall draws nothing: the painted one takes over.
+	useEffect(() => {
+		const element = canvas.current;
+		if (!(world && element)) {
+			return;
+		}
+		return onContextLost(element, () => {
+			setWorld(null);
+			setStatus("flat");
+		});
+	}, [world]);
 
 	useEffect(() => {
 		const element = canvas.current;

@@ -7,8 +7,8 @@ import {
 	type GuildColor,
 	type GuildEmblem,
 	type GuildJoinMode,
+	guildInk,
 } from "@hype/contracts/guilds-limits";
-import { cn } from "@hype/ui/lib/utils";
 
 import { EMBLEM_ICONS, EMBLEM_LABELS } from "@/components/guilds/emblem";
 
@@ -99,11 +99,12 @@ export function EmblemPicker({
 							<span className="sr-only">{EMBLEM_LABELS[emblem]}</span>
 							<span
 								aria-hidden
-								className={cn(
-									"flex size-9 items-center justify-center rounded-lg bg-tint text-muted-foreground hover:bg-tint-strong peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2",
-									active && "text-white"
-								)}
-								style={active ? { backgroundColor: color } : undefined}
+								className="flex size-9 items-center justify-center rounded-lg bg-tint text-muted-foreground hover:bg-tint-strong peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2"
+								style={
+									active
+										? { backgroundColor: color, color: guildInk(color) }
+										: undefined
+								}
 							>
 								<Icon className="size-4" />
 							</span>

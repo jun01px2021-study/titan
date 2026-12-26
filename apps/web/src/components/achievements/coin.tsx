@@ -1,45 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
-import {
-	BotIcon,
-	ChevronsUpIcon,
-	CoinsIcon,
-	CrosshairIcon,
-	CrownIcon,
-	HeartIcon,
-	type LucideIcon,
-	MegaphoneIcon,
-	MessageCircleIcon,
-	MessagesSquareIcon,
-	ScrollTextIcon,
-	ThumbsUpIcon,
-	TicketIcon,
-	TimerIcon,
-	TrophyIcon,
-	VaultIcon,
-	WrenchIcon,
-} from "lucide-react";
 import type { CSSProperties } from "react";
-import { type Achievement, COIN_METALS, type CoinEmblem } from "./catalog";
+import { type Achievement, COIN_METALS } from "./catalog";
 import "@/achievements.css";
-
-const EMBLEMS: Record<CoinEmblem, LucideIcon> = {
-	coins: CoinsIcon,
-	comment: MessageCircleIcon,
-	crosshair: CrosshairIcon,
-	crown: CrownIcon,
-	heart: HeartIcon,
-	ladder: ChevronsUpIcon,
-	megaphone: MegaphoneIcon,
-	robot: BotIcon,
-	scroll: ScrollTextIcon,
-	threads: MessagesSquareIcon,
-	thumb: ThumbsUpIcon,
-	ticket: TicketIcon,
-	timer: TimerIcon,
-	trophy: TrophyIcon,
-	vault: VaultIcon,
-	wrench: WrenchIcon,
-};
 
 const SIZES = { xs: 28, sm: 36, md: 56, lg: 76, xl: 112 } as const;
 
@@ -57,7 +19,8 @@ function glintDelay(name: string): string {
 
 /**
  * One achievement's coin in the metal of its tier, with a reeded rim, a
- * coin's thickness, the emblem pressed into the face, a band of light that
+ * coin's thickness, the emblem (TF2's own HUD art, public/art/achievements)
+ * pressed into the face, a band of light that
  * crosses it, and a pip for each metal struck so far. It tilts on hover.
  * Plain CSS, no WebGL; still under reduced motion.
  * Tier -1 is unstruck: a dashed blank with the emblem as a shadow.
@@ -80,7 +43,6 @@ export function AchievementCoin({
 	className?: string;
 }) {
 	const metal = COIN_METALS[tier];
-	const Emblem = EMBLEMS[achievement.emblem];
 	const px = typeof size === "number" ? size : SIZES[size];
 	const pips = metal !== undefined && px >= SIZES.md;
 	return (
@@ -96,6 +58,7 @@ export function AchievementCoin({
 			role="img"
 			style={
 				{
+					"--emblem": `url(/art/achievements/${achievement.emblem}.webp)`,
 					"--glint": glintDelay(achievement.name),
 					"--s": `${px}px`,
 				} as CSSProperties
@@ -106,7 +69,7 @@ export function AchievementCoin({
 				className="ach-coin-face"
 				data-pips={pips ? "" : undefined}
 			>
-				<Emblem />
+				<span className="ach-coin-emblem" />
 				{pips ? (
 					<span className="ach-coin-pips">
 						{COIN_METALS.map((m, i) => (

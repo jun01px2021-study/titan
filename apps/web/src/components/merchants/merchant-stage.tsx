@@ -14,6 +14,8 @@ import {
 	hasWebGL,
 	type MercSpec,
 	type MercStage,
+	MOST_LOSSES,
+	onContextLost,
 	outfitFor,
 	STAGE_YAW,
 } from "@hype/tf-stage";
@@ -88,16 +90,39 @@ interface Motion {
 	yaw: number;
 }
 
-export function MerchantStage({
-	egg,
-	merchant,
-	ref,
-	stance,
-}: {
+interface MerchantStageProps {
 	egg: boolean;
 	merchant: Merchant;
 	ref: Ref<MerchantStageHandle>;
 	stance?: MerchantStance;
+}
+
+/** Without his graphics (the browser took them away) he starts again on a new
+ * canvas, a few times at most; his picture stands there meanwhile. */
+export function MerchantStage(props: MerchantStageProps) {
+	const [losses, setLosses] = useState(0);
+	return (
+		<MerchantCanvas
+			{...props}
+			key={losses}
+			onLost={() => setLosses(losses + 1)}
+			spent={losses > MOST_LOSSES}
+		/>
+	);
+}
+
+function MerchantCanvas({
+	egg,
+	merchant,
+	onLost,
+	ref,
+	spent,
+	stance,
+}: MerchantStageProps & {
+	/** The browser took the graphics away. */
+	onLost: () => void;
+	/** That happened too often: his picture stays. */
+	spent: boolean;
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const pending = useRef<Promise<MercStage | null> | null>(null);
@@ -112,6 +137,8 @@ export function MerchantStage({
 	/** He has been drawn: from then on he is only ever changed, not awaited. */
 	const [shown, setShown] = useState(false);
 	const label = `merchant ${merchant.id}`;
+	const reportLost = useRef(onLost);
+	reportLost.current = onLost;
 	const { catalog, state } = useCatalog(merchant.class);
 	const specKey = catalog
 		? JSON.stringify(merchantSpec(merchant, egg, catalog, stance))
@@ -119,10 +146,11 @@ export function MerchantStage({
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		if (!(canvas && hasWebGL())) {
+		if (spent || !(canvas && hasWebGL())) {
 			return;
 		}
 		let live = true;
+		const forget = onContextLost(canvas, () => reportLost.current());
 		const promise = createMercStage(canvas, {
 			interactive: false,
 			onState: (next, error) => {
@@ -155,6 +183,7 @@ export function MerchantStage({
 		const moving = motion.current;
 		return () => {
 			live = false;
+			forget();
 			pending.current = null;
 			stageRef.current = null;
 			setShown(false);
@@ -162,7 +191,7 @@ export function MerchantStage({
 			window.clearTimeout(moving.timer);
 			promise.then((stage) => stage?.dispose());
 		};
-	}, [label]);
+	}, [label, spent]);
 
 	useEffect(() => {
 		if (state === "failed") {

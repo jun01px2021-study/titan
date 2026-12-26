@@ -1,5 +1,6 @@
 "use client";
 
+import { MOST_LOSSES, onContextLost } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 import { LockKeyholeIcon } from "lucide-react";
 import {
@@ -43,21 +44,30 @@ export function Safe3D({
 	const stage = useRef<SafeStage | null>(null);
 	const { hold, offer, show } = useStill3d();
 	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+	/** How often the graphics were lost; each time the safe starts again. */
+	const [losses, setLosses] = useState(0);
 
 	useEffect(() => {
 		const el = host.current;
 		if (!el || hold) {
 			return;
 		}
+		if (losses > MOST_LOSSES) {
+			setState("failed");
+			return;
+		}
 		setState("loading");
 		let gone = false;
+		let forget: (() => void) | undefined;
 		const reduced = prefersReducedMotion();
 		import("./stage")
 			.then(({ createStage }) => {
 				if (gone) {
 					return;
 				}
-				stage.current = createStage(el, { reduced });
+				const made = createStage(el, { reduced });
+				stage.current = made;
+				forget = onContextLost(made.canvas, () => setLosses(losses + 1));
 				setState("ready");
 			})
 			.catch(() => {
@@ -67,10 +77,11 @@ export function Safe3D({
 			});
 		return () => {
 			gone = true;
+			forget?.();
 			stage.current?.dispose();
 			stage.current = null;
 		};
-	}, [hold]);
+	}, [hold, losses]);
 
 	useImperativeHandle(
 		ref,

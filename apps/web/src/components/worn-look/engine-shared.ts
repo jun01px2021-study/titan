@@ -5,6 +5,7 @@
 // onto that figure's own plain 2D canvas. The shared renderer is made for the
 // first figure and given back to the GPU when the last one goes.
 
+import { onContextLost } from "@hype/tf-stage";
 import {
 	type Camera,
 	type Plane,
@@ -141,16 +142,27 @@ function sharedSurface(canvas: HTMLCanvasElement): Surface {
 	};
 	let released = false;
 	let sharpest: number | undefined;
+	// The figure's own canvas tells that the shared graphics are gone, as a
+	// figure with its own context does. The next figure makes a new renderer.
+	const forget = onContextLost(mine.renderer.domElement, () => {
+		if (shared === mine) {
+			shared = null;
+		}
+		canvas.dispatchEvent(new Event("webglcontextlost"));
+	});
 	return {
 		dispose: () => {
 			stop();
+			forget();
 			if (released) {
 				return;
 			}
 			released = true;
 			mine.users -= 1;
-			if (mine.users === 0 && shared === mine) {
-				shared = null;
+			if (mine.users === 0) {
+				if (shared === mine) {
+					shared = null;
+				}
 				mine.renderer.dispose();
 				mine.renderer.forceContextLoss();
 			}

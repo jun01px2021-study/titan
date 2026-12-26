@@ -17,13 +17,13 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { MedalIcon } from "lucide-react";
 import { Credits, Num } from "@/components/core/num";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { Section, Stat } from "@/components/social/profile-stats";
 import { classGlyph } from "@/components/stats/stat-icon";
 import { formatNumberFull } from "@/lib/format";
 
+import { LegendBadgeCoin } from "./legend-badge-coin";
 import { LegendsDamageChart } from "./legends-damage-chart";
 
 type Legend = LegendPlayerStatsBody["legends"][number];
@@ -57,13 +57,7 @@ export function hasLegendStats(
 
 const n = (value: number) => <Num value={value} />;
 
-const TIER_TONE = [
-	"text-orange-700 dark:text-orange-400",
-	"text-zinc-500 dark:text-zinc-300",
-	"text-amber-500 dark:text-amber-400",
-] as const;
-
-/** A legend badge: the legend's medal in its tier's metal. */
+/** A legend badge: the legend's face struck in its tier's metal. */
 function BadgeChip({ badge }: { badge: LegendBadge }) {
 	const tier = LEGEND_BADGE_TIERS[badge.tier] ?? LEGEND_BADGE_TIERS[0];
 	const place = badge.bestRank ? `, best place #${badge.bestRank}` : "";
@@ -72,10 +66,7 @@ function BadgeChip({ badge }: { badge: LegendBadge }) {
 			className="flex items-center gap-2 rounded-md bg-tint px-3 py-2"
 			title={`${badge.name}, ${tier}: ${badge.defeats} ${badge.defeats === 1 ? "defeat" : "defeats"}${place}`}
 		>
-			<MedalIcon
-				aria-hidden="true"
-				className={`size-5 shrink-0 ${TIER_TONE[badge.tier] ?? TIER_TONE[0]}`}
-			/>
+			<LegendBadgeCoin name={badge.name} tier={badge.tier} />
 			<span className="min-w-0">
 				<span className="block truncate font-medium text-sm">{badge.name}</span>
 				<span className="block text-muted-foreground text-xs">{tier}</span>

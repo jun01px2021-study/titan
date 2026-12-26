@@ -7,10 +7,11 @@
  * page still draws over the plot stays in place. Until the world is up, or where
  * WebGL or a model is missing, the flat farm art shows as before; once it is
  * up `onReady(true)` lets the scene hide the flat art. `hold` keeps it flat
- * (low performance mode, until the player asks for 3D).
+ * (low performance mode, until the player asks for 3D). When the browser
+ * takes the graphics away, the flat art is back while the farm starts again.
  */
 
-import { hasWebGL } from "@hype/tf-stage";
+import { hasWebGL, MOST_LOSSES, onContextLost } from "@hype/tf-stage";
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { plotFrame } from "./farm-3d-frame";
@@ -59,6 +60,8 @@ export function Farm3D({
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const [world, setWorld] = useState<FarmWorld | null>(null);
+	/** How often the graphics were lost; each time on a new canvas. */
+	const [losses, setLosses] = useState(0);
 	const now = useRef({ beds, buildings, picked, theme });
 	now.current = { beds, buildings, picked, theme };
 	const report = useRef(onReady);
@@ -67,11 +70,12 @@ export function Farm3D({
 	// The world, once it may: three.js loads on demand, so the page shows first.
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		if (hold || !(canvas && hasWebGL())) {
+		if (hold || losses > MOST_LOSSES || !(canvas && hasWebGL())) {
 			return;
 		}
 		let gone = false;
 		let made: FarmWorld | null = null;
+		const forget = onContextLost(canvas, () => setLosses(losses + 1));
 		const still =
 			prefersReducedMotion() || canvas.closest("[data-quiet]") !== null;
 		import("./farm-3d-world")
@@ -101,11 +105,12 @@ export function Farm3D({
 			});
 		return () => {
 			gone = true;
+			forget();
 			made?.dispose();
 			setWorld(null);
 			report.current(false);
 		};
-	}, [hold]);
+	}, [hold, losses]);
 
 	// Fit the bed onto the plot box whenever the page moves it. A watering
 	// draws the plot box anew, so it is looked up on each fit and the new one
@@ -206,6 +211,7 @@ export function Farm3D({
 		<canvas
 			className="tf-3d"
 			data-up={world ? "" : undefined}
+			key={losses}
 			ref={canvasRef}
 		/>
 	);

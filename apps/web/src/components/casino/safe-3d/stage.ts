@@ -37,6 +37,8 @@ export type SafeOutcome = "locked" | "unlocked" | "exploded" | "error";
 export interface SafeStage {
 	/** A new safe took the place of the old one without anyone here trying. */
 	arrive: () => void;
+	/** What it is drawn on. */
+	readonly canvas: HTMLCanvasElement;
 	dispose: () => void;
 	/** The answer to the last spin. Resolves when it is worth announcing. */
 	react: (outcome: SafeOutcome) => Promise<void>;
@@ -268,6 +270,7 @@ export function createStage(
 				wake();
 			}
 		},
+		canvas: renderer.domElement,
 		dispose() {
 			cancelAnimationFrame(frame);
 			resize.disconnect();
