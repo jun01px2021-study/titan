@@ -168,7 +168,7 @@ export function RecentClaimsTable({ rows }: { rows: BountyClaimRow[] }) {
 					/>
 				</>
 			),
-			className: "max-w-36 sm:max-w-56",
+			className: "max-w-36 sm:max-w-44 lg:max-w-56",
 			header: "Hunter",
 			id: "hunter",
 		},
@@ -190,7 +190,7 @@ export function RecentClaimsTable({ rows }: { rows: BountyClaimRow[] }) {
 					</span>
 				</span>
 			),
-			className: "max-w-40 sm:max-w-64",
+			className: "max-w-40 sm:max-w-52 lg:max-w-64",
 			header: "Target",
 			id: "target",
 		},
