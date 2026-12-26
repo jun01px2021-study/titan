@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 
-import { listenersOf, warningText } from "./log";
+import { ANSWER_LISTENERS, listenersOf, warningText } from "./log";
 
 function warning(stack: string, message = "Too many listeners") {
 	const made = new Error(message);
@@ -58,5 +59,30 @@ describe("Node's warnings in the web server's log", () => {
 		expect(lines[0]).toContain("common");
 		expect(lines[1]).toContain("1 x");
 		expect(listenersOf(warning("at a"))).toEqual([]);
+	});
+
+	/** What the server logs when one answer gets this many listeners. */
+	function logOf(listeners: number): string {
+		const script = `const { IncomingMessage, ServerResponse } = require("node:http");
+			const answer = new ServerResponse(new IncomingMessage(null));
+			for (let i = 0; i < ${listeners}; i += 1) answer.on("close", () => i);`;
+		const { stderr } = spawnSync(
+			"node",
+			["--import", "./log.ts", "-e", script],
+			{
+				cwd: import.meta.dir,
+				encoding: "utf8",
+				env: { ...process.env, NODE_ENV: "production" },
+			}
+		);
+		return stderr
+			.split("\n")
+			.filter((line) => line.startsWith("MaxListeners"))
+			.join("\n");
+	}
+
+	test("an answer passed on from the API is fine, a pile that grows is not", () => {
+		expect(logOf(11)).toBe("");
+		expect(logOf(ANSWER_LISTENERS + 1)).toContain("21 close listeners added");
 	});
 });

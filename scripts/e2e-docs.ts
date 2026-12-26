@@ -38,6 +38,7 @@ const env = {
 	DOCS_E2E_SITE_URL: siteUrl,
 	NEXT_PUBLIC_DOCS_URL: origin,
 	NEXT_PUBLIC_SITE_URL: siteUrl,
+	NEXT_SKIP_TYPECHECK: "1", // the types jobs of ci.yml check the same code
 	NEXT_TELEMETRY_DISABLED: "1",
 };
 

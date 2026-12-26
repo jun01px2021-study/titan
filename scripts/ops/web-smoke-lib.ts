@@ -26,9 +26,9 @@ export async function startServer(dir: string, extra: NodeJS.ProcessEnv) {
 	// The image's own command (apps/web/Dockerfile).
 	const command = [
 		"--import",
-		"./node-warnings.ts",
+		"./node-warnings.mts",
 		"--import",
-		"./static-br.ts",
+		"./static-br.mts",
 		"server.js",
 	];
 	const child = spawn("node", command, {

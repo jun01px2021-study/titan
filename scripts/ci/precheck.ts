@@ -10,14 +10,16 @@
 //   - No file goes back to how it was before a recent commit on main, unless the
 //     message says so (undo.ts).
 //   - File length on the pushed files as committed (pure git).
-//   - Biome and file length are not run again for changes that already passed
+//   - The lists made from the game plugins are up to date, when the push can
+//     change them (generated.ts, #2132).
+//   - These are not run again for changes that already passed
 //     (passed.ts): a push that lost the race to another one retries fast.
 //   - Type check of the touched packages, only with PRECHECK_TYPES=1 (off by
 //     default: never on the shared PC; CI type checks every push).
 //     tsc reads the disk, so while the folder has uncommitted TypeScript only
 //     errors in pushed, unedited files block; the rest is printed as a note.
 //
-//   bun run check:push                    Biome and file length
+//   bun run check:push                    all but the type check
 //   PRECHECK_TYPES=1 bun run check:push   plus the type check (CI machines)
 //   HUSKY=0 git push                    skip the hook (red-main fixes only)
 import {
@@ -31,6 +33,7 @@ import {
 import { dirname, join, posix } from "node:path";
 import { text as readAll } from "node:stream/consumers";
 import { spawn, spawnSync } from "bun";
+import { listsCheck, touchesLists } from "./generated";
 import { changeKey, hasPassed, rememberPass } from "./passed";
 import { parseChanges, undoMessage, undoneByPush } from "./undo";
 import { workspacesWith } from "./workspaces";
@@ -54,6 +57,7 @@ const PASSED = join(ROOT, "tmp", "precheck-passed");
 /** A change to one of these makes every earlier pass void. */
 const RULES = [
 	"biome.json",
+	"scripts/ci/generated.ts",
 	"scripts/ci/precheck.ts",
 	"scripts/file-lines/config.ts",
 	"scripts/file-lines/rule.ts",
@@ -237,6 +241,12 @@ async function undoCheck(span: { from: string; to: string }) {
 	return done("Undoes no recent work", undone.length === 0, started);
 }
 
+async function gameLists(span: { from: string; to: string }) {
+	const started = performance.now();
+	const ok = await listsCheck(span);
+	return done("Lists made from the game plugins", ok, started);
+}
+
 function typeCheck(span: { from: string; to: string }, files: Set<string>) {
 	const started = performance.now();
 	const label = "Type check of the touched packages";
@@ -324,9 +334,9 @@ if (!(await undoes)) {
 const key = raw !== "" && rules !== "" ? changeKey(raw, rules) : "";
 const results: boolean[] = [];
 if (key !== "" && hasPassed(PASSED, key)) {
-	console.log("ok: Biome and file length passed before for these same changes");
+	console.log("ok: everything here passed before for these same changes");
 } else {
-	const [lint, length] = await Promise.all([
+	const [lint, length, lists] = await Promise.all([
 		linted.length > 0 ? lintPushed(range.to, linted) : [],
 		step("File length", [
 			"bun",
@@ -335,8 +345,12 @@ if (key !== "" && hasPassed(PASSED, key)) {
 			range.from,
 			range.to,
 		]),
+		// Also when a push only takes a file away.
+		touchesLists(parseChanges(raw).map(({ path }) => path))
+			? gameLists(range)
+			: true,
 	]);
-	results.push(...lint, length);
+	results.push(...lint, length, lists);
 	if (key !== "" && !results.includes(false)) {
 		rememberPass(PASSED, key);
 	}

@@ -89,9 +89,10 @@ RUN chmod 755 /app/apps/web/public/update
 # varlock loads .env.schema from the working directory at startup.
 COPY --from=build --chown=root:root /repo/apps/web/.env.schema /app/apps/web/.env.schema
 # Sends the Brotli copies written beside the scripts and styles above (#1459).
-COPY --from=build --chown=root:root /repo/apps/web/src/static-br/serve.ts /app/apps/web/static-br.ts
-# Logs each of Node's own warnings once, with its place (#2104).
-COPY --from=build --chown=root:root /repo/apps/web/src/node-warnings/log.ts /app/apps/web/node-warnings.ts
+COPY --from=build --chown=root:root /repo/apps/web/src/static-br/serve.ts /app/apps/web/static-br.mts
+# Logs each of Node's own warnings once, with its place (#2104). Both are .mts
+# here: the image's package.json does not say that .ts files are modules.
+COPY --from=build --chown=root:root /repo/apps/web/src/node-warnings/log.ts /app/apps/web/node-warnings.mts
 # The launcher's release notes: /docs/help/launcher-releases lists them, and the
 # site draws its docs pages per visit (components/docs/launcher-releases.tsx).
 COPY --from=build --chown=root:root /repo/apps/desktop/release-notes /app/apps/desktop/release-notes
@@ -105,4 +106,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=2s -
   CMD wget -qO- "http://127.0.0.1:${PORT}/healthz" >/dev/null || exit 1
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/usr/local/bin/env-from-files"]
-CMD ["node", "--import", "./node-warnings.ts", "--import", "./static-br.ts", "server.js"]
+CMD ["node", "--import", "./node-warnings.mts", "--import", "./static-br.mts", "server.js"]

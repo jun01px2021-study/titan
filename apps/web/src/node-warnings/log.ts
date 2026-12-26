@@ -6,6 +6,7 @@
 // Loaded before the server (apps/web/Dockerfile: `node --import`).
 
 import type { EventEmitter } from "node:events";
+import { ServerResponse } from "node:http";
 
 /** What Node adds to "too many listeners" (MaxListenersExceededWarning). */
 interface NodeWarning extends Error {
@@ -15,6 +16,13 @@ interface NodeWarning extends Error {
 
 /** Different warnings remembered; the ones after that share one count. */
 const REMEMBERED = 200;
+/**
+ * Listeners one answer may have before Node warns. An answer that Next.js
+ * passes on from the API has 11 different ones, each added once; varlock's
+ * scan for secrets adds the last. Node's own limit of 10 warned about every
+ * such answer (#2104). A pile that grows still warns.
+ */
+export const ANSWER_LISTENERS = 20;
 const SPACES = /\s+/g;
 /** 10, 100, 1000 and so on. */
 const ROUND = /^10+$/;
@@ -54,6 +62,7 @@ export function warningText(
 }
 
 if (process.env.NODE_ENV === "production") {
+	ServerResponse.prototype.setMaxListeners(ANSWER_LISTENERS);
 	const seen = new Map<string, number>();
 	// Node's own printer is a listener too.
 	process.removeAllListeners("warning");

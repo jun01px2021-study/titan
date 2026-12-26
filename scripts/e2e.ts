@@ -376,7 +376,10 @@ try {
 		await run("build server", ["bun", "run", "build"], SERVER);
 		// `next build` must see production even when the caller exports
 		// another NODE_ENV (the seed and the sessions run as development).
+		// The types jobs of ci.yml check the same code; here it took 3 to 6
+		// minutes of every run (#2133).
 		await run("build web", ["bun", "run", "build"], WEB, {
+			NEXT_SKIP_TYPECHECK: "1",
 			NODE_ENV: "production",
 		});
 	}

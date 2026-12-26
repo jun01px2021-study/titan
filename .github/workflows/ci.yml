@@ -408,6 +408,10 @@ jobs:
       - name: Install Chromium for Playwright
         working-directory: apps/web
         run: bunx playwright install --with-deps chromium
+      # What the last Build compiled: this build then takes seconds, not minutes (#2133).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with: { path: ".turbo/cache\napps/web/.next/cache\napps/fumadocs/.next/cache", key: "turbo-build-${{ runner.os }}-${{ github.sha }}", restore-keys: "turbo-build-${{ runner.os }}-" }
       - name: Build, seed, serve, run Playwright
         env:
           E2E_WEBPERF_RUNS: "1" # short mode: one throttled load per page
@@ -455,6 +459,9 @@ jobs:
       - name: Install Chromium for Playwright
         working-directory: apps/web
         run: bunx playwright install --with-deps chromium
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with: { path: ".turbo/cache\napps/web/.next/cache\napps/fumadocs/.next/cache", key: "turbo-build-${{ runner.os }}-${{ github.sha }}", restore-keys: "turbo-build-${{ runner.os }}-" }
       - name: Build, serve, run Playwright
         run: bun run test:e2e:docs
       - name: Upload report

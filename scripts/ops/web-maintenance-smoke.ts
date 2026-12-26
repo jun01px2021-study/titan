@@ -67,6 +67,7 @@ const buildEnv: NodeJS.ProcessEnv = {
 	...process.env,
 	NODE_ENV: "production",
 	NEXT_OUTPUT: "standalone",
+	NEXT_SKIP_TYPECHECK: "1", // the types jobs check the same code
 	NEXT_TELEMETRY_DISABLED: "1",
 	// Nothing listens there (until the API-down smoke plays the API coming
 	// back): proxied /api calls fail, which is fine here.
@@ -107,8 +108,8 @@ try {
 	});
 	cpSync(join(WEB, ".env.schema"), join(work, "apps/web/.env.schema"));
 	const dir = join(work, "apps/web");
-	cpSync(join(WEB, "src/node-warnings/log.ts"), join(dir, "node-warnings.ts"));
-	cpSync(join(WEB, "src/static-br/serve.ts"), join(dir, "static-br.ts"));
+	cpSync(join(WEB, "src/node-warnings/log.ts"), join(dir, "node-warnings.mts"));
+	cpSync(join(WEB, "src/static-br/serve.ts"), join(dir, "static-br.mts"));
 	const copies = spawnSync(
 		"bun",
 		["src/static-br/write.ts", join(dir, ".next/static")],
