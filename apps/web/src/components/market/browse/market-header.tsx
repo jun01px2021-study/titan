@@ -13,7 +13,7 @@ import { useT } from "@/i18n/provider";
 
 function Fact({ value, label }: { value: number; label: string }) {
 	return (
-		<Card className="min-w-36 flex-1 flex-col-reverse gap-1 px-4" size="sm">
+		<Card className="min-w-0 flex-col-reverse gap-1 px-4" size="sm">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
 			<dd className="font-display font-extrabold text-3xl tabular-nums leading-none">
 				<Num value={value} />
@@ -39,7 +39,7 @@ function Facts({
 		return null;
 	}
 	return (
-		<dl className="flex flex-wrap gap-2">
+		<dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
 			{facts ? (
 				<>
 					<Fact

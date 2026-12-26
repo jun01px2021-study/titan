@@ -41,10 +41,3 @@
 		display: none;
 	}
 }
-
-/*
- * A shelf scrolls sideways; its last card must not sit under the page edge.
- */
-.market-shelf {
-	scroll-padding-inline: 1rem;
-}

@@ -1,19 +1,16 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import type { MarketItem } from "@hype/contracts/market";
 import { shinyName, shownCopyName } from "@hype/contracts/shiny";
 import { unusualLine } from "@hype/contracts/unusual-effects";
-import { ColouredText } from "@/components/name-tags/coloured-text";
-import "./market.css";
-
-import type { MarketItem } from "@hype/contracts/market";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { itemFrame, QualityTag } from "@/components/items/item-image";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ShinyMark } from "@/components/items/shiny-mark";
+import { ColouredText } from "@/components/name-tags/coloured-text";
 
 import { itemHref } from "./market-card";
 
@@ -52,7 +49,7 @@ export function Shelf({
 				{action}
 			</div>
 			{/* Bleeds to the page edge on a phone, so a half card shows there is more. */}
-			<ul className="market-shelf page-bleed relative flex snap-x gap-2 overflow-x-auto pt-1 pb-2 md:-mx-1 md:px-1">
+			<ul className="page-bleed relative flex snap-x scroll-px-[calc(1rem+var(--page-side,0rem))] gap-2 overflow-x-auto pt-1 pb-2 md:-mx-1 md:scroll-px-1 md:px-1">
 				{children}
 			</ul>
 		</section>
