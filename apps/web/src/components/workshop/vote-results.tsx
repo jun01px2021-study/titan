@@ -44,15 +44,11 @@ export function Results({ detail }: { detail: VoteDetail }) {
 	);
 }
 
-/** Every option as a bar; the staff list of votes shows the same ones. */
-export function ResultBars({
-	results,
-	wrap = false,
-}: {
-	results: VoteResultRow[];
-	/** Long options run over more lines instead of being cut. */
-	wrap?: boolean;
-}) {
+/**
+ * Every option as a bar; the staff list of votes shows the same ones. A long
+ * option runs over more lines: it is what the player voted for.
+ */
+export function ResultBars({ results }: { results: VoteResultRow[] }) {
 	const places = podiumPlaces(
 		results.map((r) => ({ id: r.optionId, value: r.count }))
 	);
@@ -70,9 +66,7 @@ export function ResultBars({
 								)}
 							>
 								<PlaceTrophy className="size-4" place={place} />
-								<span className={wrap ? "break-words" : "truncate"}>
-									{r.text}
-								</span>
+								<span className="min-w-0 break-words">{r.text}</span>
 							</span>
 							<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
 								<Num value={r.count} /> · {r.percentage}%

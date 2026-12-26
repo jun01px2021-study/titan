@@ -21,6 +21,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { PencilIcon } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Num } from "@/components/core/num";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryView } from "@/components/site/query-state";
@@ -61,7 +62,143 @@ const SAMPLE_VOTES: MyVote[] = SAMPLE_TITLES.map((title, n) => ({
 const hasEnded = (endsAt: string | null): boolean =>
 	endsAt !== null && Date.parse(endsAt) <= Date.now();
 
-/** "My Votes" table, newest first, endless (cursor pages). */
+/** The end of a vote, or a dash when it never ends. */
+function VoteEnd({ endsAt }: Pick<MyVote, "endsAt">) {
+	return endsAt ? DATE_FORMAT.format(new Date(endsAt)) : "–";
+}
+
+function VoteStatus({ vote }: { vote: MyVote }) {
+	return (
+		<VoteStatusBadge expired={hasEnded(vote.endsAt)} result={vote.result} />
+	);
+}
+
+function EditVote({ id }: Pick<MyVote, "id">) {
+	return (
+		<Link
+			aria-label="Edit"
+			className={cn(buttonVariants({ size: "icon-sm", variant: "ghost" }))}
+			href={`/forum/votes/${id}/edit`}
+		>
+			<PencilIcon />
+		</Link>
+	);
+}
+
+/** Wide lists: the table. */
+function VoteTable({ votes }: { votes: readonly MyVote[] }) {
+	return (
+		<div className="@4xl:block hidden rounded-lg bg-tint">
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>Title</TableHead>
+						<TableHead>Status</TableHead>
+						<TableHead>Expires</TableHead>
+						<TableHead>Created</TableHead>
+						<TableHead className="text-right">Views</TableHead>
+						<TableHead>Tags</TableHead>
+						<TableHead className="w-10" />
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{votes.map((v) => (
+						<TableRow key={v.id}>
+							<TableCell className="max-w-64">
+								<Link
+									className="block truncate font-medium hover:underline"
+									href={`/forum/votes/${v.id}`}
+								>
+									{v.title}
+								</Link>
+								{v.deleted ? (
+									<Badge variant="destructive">Deleted</Badge>
+								) : null}
+							</TableCell>
+							<TableCell>
+								<VoteStatus vote={v} />
+							</TableCell>
+							<TableCell className="text-muted-foreground">
+								<VoteEnd endsAt={v.endsAt} />
+							</TableCell>
+							<TableCell className="text-muted-foreground">
+								<RelativeTime date={v.createdAt} />
+							</TableCell>
+							<TableCell className="text-right tabular-nums">
+								<Num value={v.views} />
+							</TableCell>
+							<TableCell>
+								<TagList tags={v.tags} />
+							</TableCell>
+							<TableCell>
+								<EditVote id={v.id} />
+							</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</div>
+	);
+}
+
+/** One label and value of a card. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+	return (
+		<div className="min-w-0">
+			<dt className="text-muted-foreground text-xs">{label}</dt>
+			<dd className="text-sm">{children}</dd>
+		</div>
+	);
+}
+
+/** Phones and tablets: one card per vote. */
+function VoteCards({ votes }: { votes: readonly MyVote[] }) {
+	return (
+		<ul className="@4xl:hidden space-y-2">
+			{votes.map((v) => (
+				<li className="space-y-2 rounded-lg bg-tint p-3" key={v.id}>
+					<div className="flex items-start justify-between gap-2">
+						<Link
+							className="min-w-0 break-words font-medium text-sm hover:underline"
+							href={`/forum/votes/${v.id}`}
+						>
+							{v.title}
+						</Link>
+						<EditVote id={v.id} />
+					</div>
+					<div className="flex flex-wrap items-center gap-1.5">
+						<VoteStatus vote={v} />
+						{v.deleted ? <Badge variant="destructive">Deleted</Badge> : null}
+						<TagList tags={v.tags} />
+					</div>
+					<dl className="grid @lg:grid-cols-3 grid-cols-2 gap-x-3 gap-y-2">
+						<Fact label="Expires">
+							<VoteEnd endsAt={v.endsAt} />
+						</Fact>
+						<Fact label="Created">
+							<RelativeTime date={v.createdAt} />
+						</Fact>
+						<Fact label="Views">
+							<Num value={v.views} />
+						</Fact>
+					</dl>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/** The votes: a table where all of it fits, cards where it does not. */
+function VoteRows({ votes }: { votes: readonly MyVote[] }) {
+	return (
+		<div className="@container">
+			<VoteTable votes={votes} />
+			<VoteCards votes={votes} />
+		</div>
+	);
+}
+
+/** "My Votes", newest first, endless (cursor pages). */
 export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 	const query = useInfiniteQuery({
 		getNextPageParam: (last: MyVotesPage) => last.nextCursor ?? undefined,
@@ -105,69 +242,7 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 				onRetry={() => query.refetch()}
 				sample={SAMPLE_VOTES}
 			>
-				{(rows) => (
-					<div className="rounded-lg bg-tint">
-						<Table>
-							<TableHeader>
-								<TableRow>
-									<TableHead>Title</TableHead>
-									<TableHead>Status</TableHead>
-									<TableHead>Expires</TableHead>
-									<TableHead>Created</TableHead>
-									<TableHead className="text-right">Views</TableHead>
-									<TableHead>Tags</TableHead>
-									<TableHead className="w-10" />
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{rows.map((v) => (
-									<TableRow key={v.id}>
-										<TableCell className="max-w-64">
-											<Link
-												className="block truncate font-medium hover:underline"
-												href={`/forum/votes/${v.id}`}
-											>
-												{v.title}
-											</Link>
-											{v.deleted ? (
-												<Badge variant="destructive">Deleted</Badge>
-											) : null}
-										</TableCell>
-										<TableCell>
-											<VoteStatusBadge
-												expired={hasEnded(v.endsAt)}
-												result={v.result}
-											/>
-										</TableCell>
-										<TableCell className="text-muted-foreground">
-											{v.endsAt ? DATE_FORMAT.format(new Date(v.endsAt)) : "–"}
-										</TableCell>
-										<TableCell className="text-muted-foreground">
-											<RelativeTime date={v.createdAt} />
-										</TableCell>
-										<TableCell className="text-right tabular-nums">
-											<Num value={v.views} />
-										</TableCell>
-										<TableCell>
-											<TagList tags={v.tags} />
-										</TableCell>
-										<TableCell>
-											<Link
-												aria-label="Edit"
-												className={cn(
-													buttonVariants({ size: "icon-sm", variant: "ghost" })
-												)}
-												href={`/forum/votes/${v.id}/edit`}
-											>
-												<PencilIcon />
-											</Link>
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</div>
-				)}
+				{(rows) => <VoteRows votes={rows} />}
 			</QueryView>
 			<InfiniteEnd
 				count={votes?.length}

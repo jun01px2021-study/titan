@@ -208,7 +208,7 @@ function Answers({
 		);
 	}
 	if (results) {
-		return <ResultBars results={results} wrap />;
+		return <ResultBars results={results} />;
 	}
 	return (
 		<div className="grid gap-3">

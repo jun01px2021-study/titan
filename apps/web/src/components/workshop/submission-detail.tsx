@@ -180,8 +180,15 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 				result={s.result}
 			/>
 
-			<div className="grid gap-8 lg:grid-cols-[1fr_280px]">
+			{/* Phones read down: what it is, its facts and file, then the comments. */}
+			<div className="grid gap-x-8 gap-y-6 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr]">
 				<div className="min-w-0 space-y-6">
+					{/* Beside the text on wide screens; screenshots or a design show it already. */}
+					{s.thumbnail && !detail.images.length && !detail.design ? (
+						<div className="max-w-xs lg:hidden">
+							<SubmissionPicture submission={s} />
+						</div>
+					) : null}
 					{detail.images.length ? (
 						<SubmissionImages images={detail.images} />
 					) : null}
@@ -232,10 +239,11 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 							</ol>
 						</section>
 					) : null}
-					<PageThread closed={s.deleted} id={id} type="workshop" />
 				</div>
-				<aside className="space-y-4">
-					<SubmissionPicture submission={s} />
+				<aside className="min-w-0 space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+					<div className="max-lg:hidden">
+						<SubmissionPicture submission={s} />
+					</div>
 					<div className="space-y-4 rounded-2xl bg-card p-4">
 						<AuthorChip
 							author={s.author}
@@ -272,6 +280,9 @@ export function SubmissionDetailView({ initial }: { initial: WorkshopDetail }) {
 					<SubmittedCard detail={detail} />
 					<SubmissionLinks submission={s} />
 				</aside>
+				<div className="min-w-0">
+					<PageThread closed={s.deleted} id={id} type="workshop" />
+				</div>
 			</div>
 		</div>
 	);
