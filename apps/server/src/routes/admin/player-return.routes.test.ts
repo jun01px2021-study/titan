@@ -2,12 +2,15 @@
 import { expect, test } from "bun:test";
 import { dayAfter, type PlayerReturn } from "@hype/contracts/player-return";
 import { utcDay } from "@hype/contracts/utc-day";
-import { PlayerReturnDayModel } from "@hype/db";
+import { mongoose, PlayerReturnDayModel } from "@hype/db";
 
 import { loadParityAdminSuite } from "./parity-admin.fixtures";
 
 const { call, staff } = await loadParityAdminSuite();
 const PATH = "/api/admin/retention";
+const { ObjectId } = mongoose.Types;
+const TWO_DAYS = /^titan\.tf US \| Machine Attacks \(\d+ \w+ to \d+ \w+\)$/;
+const ONE_DAY = /^titan\.tf US \| Machine Attacks \(\d+ \w+\)$/;
 
 test("only admins read it", async () => {
 	expect((await call("GET", PATH, { user: staff.mod })).status).toBe(403);
@@ -38,4 +41,29 @@ test("a saved day reaches the page", async () => {
 		day,
 		players: { new: { connected: 7, gotIn: 3 }, returning: { connected: 0 } },
 	});
+});
+
+test("two servers of one name can be told apart in the filter", async () => {
+	const [first, second] = [new ObjectId(), new ObjectId()].map(String);
+	const today = utcDay(new Date());
+	const day = (back: number, serverIds: (string | undefined)[]) => ({
+		countedAt: new Date(),
+		day: dayAfter(today, -back),
+		rows: serverIds.map((serverId) => ({
+			connected: 1,
+			gotIn: 1,
+			map: "mvm_decoy",
+			segment: "new",
+			serverId,
+			serverName: "titan.tf US | Machine Attacks",
+		})),
+	});
+	await PlayerReturnDayModel.create([day(2, [first, second]), day(3, [first])]);
+	const res = await call("GET", `${PATH}?days=30`, { user: staff.admin });
+	const { options } = (await res.json()) as PlayerReturn;
+	const names = [first, second].map(
+		(id) => options.servers.find((server) => server.id === id)?.name
+	);
+	expect(names[0]).toMatch(TWO_DAYS);
+	expect(names[1]).toMatch(ONE_DAY);
 });

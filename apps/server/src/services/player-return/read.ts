@@ -20,6 +20,7 @@ import { publicServerName } from "../servers/costs";
 import { liveHostnames } from "../servers/live-names";
 import { medianOf } from "./count";
 import { type DayReferrals, lastDay } from "./days";
+import { type SeenServer, serverChoices } from "./server-names";
 
 const MAX_MS = 5000;
 /** The longest period, and a day of room. */
@@ -90,6 +91,8 @@ const readGroups = (
 
 interface Place {
 	_id: { map: string; serverId: string };
+	first: string;
+	last: string;
 	modes: string[][];
 	name: string;
 }
@@ -105,16 +108,25 @@ async function readOptions(
 		{
 			$group: {
 				_id: { map: "$rows.map", serverId: "$rows.serverId" },
+				first: { $min: "$day" },
+				last: { $max: "$day" },
 				modes: { $addToSet: "$rows.modes" },
 				name: { $last: "$rows.serverName" },
 			},
 		},
 		{ $limit: MAX_OPTIONS },
 	]).option({ maxTimeMS: MAX_MS });
-	const saved = new Map<string, string>();
-	for (const { _id, name } of places) {
-		if (_id.serverId) {
-			saved.set(_id.serverId, name || saved.get(_id.serverId) || "");
+	const saved = new Map<string, SeenServer>();
+	for (const { _id, first, last, name } of places) {
+		const id = _id.serverId;
+		if (id) {
+			const other = saved.get(id);
+			saved.set(id, {
+				first: other && other.first < first ? other.first : first,
+				id,
+				last: other && other.last > last ? other.last : last,
+				name: name || other?.name || "",
+			});
 		}
 	}
 	const [servers, hostnames] = await Promise.all([
@@ -135,12 +147,15 @@ async function readOptions(
 		modes: [...new Set(places.flatMap(({ modes }) => modes.flat()))].sort(
 			byName
 		),
-		servers: [...saved]
-			.map(([id, name]) => ({
-				id,
-				name: publicServerName(aliases.get(id), hostnames.get(id) || name),
+		servers: serverChoices(
+			[...saved.values()].map((server) => ({
+				...server,
+				name: publicServerName(
+					aliases.get(server.id),
+					hostnames.get(server.id) || server.name
+				),
 			}))
-			.sort((a, b) => byName(a.name, b.name)),
+		),
 	};
 }
 
