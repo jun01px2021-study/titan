@@ -1,7 +1,9 @@
 "use client";
 
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import {
 	MARKET_KEY,
@@ -11,7 +13,7 @@ import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 
-import type { PriceRange } from "./price-history";
+import { PRICE_RANGES, type PriceRange } from "./price-history";
 import type {
 	Block,
 	BuyOrder,
@@ -24,6 +26,14 @@ import type {
 	SaleRecord,
 	SellToOrderResult,
 } from "./types";
+
+/** The time the price history shows, on every item (#2220). */
+const HISTORY = defineList<{ range: PriceRange }>("market-price-history", {
+	range: oneOf(
+		PRICE_RANGES.map(({ value }) => value),
+		"7d"
+	),
+});
 
 const blockOf = <T>(query: {
 	data: T | undefined;
@@ -57,7 +67,8 @@ export function useItemMarket(
 	const touch = () => {
 		version.current = Date.now().toString(36);
 	};
-	const [range, setRange] = useState<PriceRange>("7d");
+	const { set, values } = useListMemory(HISTORY);
+	const { range } = values;
 
 	const summary = useQuery({
 		initialData: initial.summary,
@@ -144,7 +155,7 @@ export function useItemMarket(
 			...blockOf(history),
 			loading: history.isPlaceholderData,
 			range,
-			setRange,
+			setRange: (next: PriceRange) => set({ range: next }),
 		},
 		place,
 		sales: blockOf(sales),
