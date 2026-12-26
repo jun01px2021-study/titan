@@ -373,7 +373,7 @@ export const shopRoutes = new Hono<AppEnv>()
 	/** POST /gifts/giftcard { itemId, recipientId } (buy_giftcard.php). */
 	.post(
 		"/gifts/giftcard",
-		purchased("Send a credits gift card"),
+		purchased("Send a credits gift card", PRICE_CHANGED),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
@@ -386,7 +386,8 @@ export const shopRoutes = new Hono<AppEnv>()
 					b.itemId,
 					b.recipientId,
 					requestKey(c),
-					b.offFeed
+					b.offFeed,
+					b.expectedPrice
 				)
 			);
 		}
@@ -394,7 +395,7 @@ export const shopRoutes = new Hono<AppEnv>()
 	/** POST /gifts/plus { itemId, recipientId } (buy_plus.php). */
 	.post(
 		"/gifts/plus",
-		purchased("Send a Titan+ pass paid in gems"),
+		purchased("Send a Titan+ pass paid in gems", PRICE_CHANGED),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
@@ -407,7 +408,8 @@ export const shopRoutes = new Hono<AppEnv>()
 					b.itemId,
 					b.recipientId,
 					requestKey(c),
-					b.offFeed
+					b.offFeed,
+					b.expectedPrice
 				)
 			);
 		}
@@ -415,30 +417,42 @@ export const shopRoutes = new Hono<AppEnv>()
 	/** POST /exppacks/buy { amount?, itemId } (buy_exppack.php). */
 	.post(
 		"/exppacks/buy",
-		purchased("Buy EXP packs with gems"),
+		purchased("Buy EXP packs with gems", PRICE_CHANGED),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
-		validate("json", buyItemRequestSchema),
+		validate("json", shopBuyRequestSchema),
 		async (c) => {
-			const { amount, itemId } = c.req.valid("json");
+			const { amount, expectedPrice, itemId } = c.req.valid("json");
 			return c.json(
-				await buyExpPack(currentUser(c).id, itemId, requestKey(c), amount)
+				await buyExpPack(
+					currentUser(c).id,
+					itemId,
+					requestKey(c),
+					amount,
+					expectedPrice
+				)
 			);
 		}
 	)
 	/** POST /cheatcodes/buy { amount?, itemId } (gems, like EXP packs; used in game only). */
 	.post(
 		"/cheatcodes/buy",
-		purchased("Buy cheat codes with gems"),
+		purchased("Buy cheat codes with gems", PRICE_CHANGED),
 		requireUser,
 		purchaseLimit,
 		idempotent(),
-		validate("json", buyItemRequestSchema),
+		validate("json", shopBuyRequestSchema),
 		async (c) => {
-			const { amount, itemId } = c.req.valid("json");
+			const { amount, expectedPrice, itemId } = c.req.valid("json");
 			return c.json(
-				await buyCheatCode(currentUser(c).id, itemId, requestKey(c), amount)
+				await buyCheatCode(
+					currentUser(c).id,
+					itemId,
+					requestKey(c),
+					amount,
+					expectedPrice
+				)
 			);
 		}
 	)

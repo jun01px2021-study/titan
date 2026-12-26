@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { ApiError } from "@/lib/api-client";
 
-import { changedPrice, withNewPrice } from "./price-changed";
+import { changedPrice, giftsWithNewPrice, withNewPrice } from "./price-changed";
 import type { ShopItem } from "./types";
 
 const item: ShopItem = {
@@ -34,6 +34,19 @@ describe("a price that changed under an open item", () => {
 			price: 1000,
 			sale: 0,
 			salePrice: 1000,
+		});
+	});
+
+	test("in the gift shop only the refused item gets the new price (#2218)", () => {
+		const shop = {
+			cheatcodes: [{ ...item, id: "b" }],
+			exppacks: [item],
+			giftcards: [],
+			plus: [],
+		};
+		expect(giftsWithNewPrice(shop, "a", 1200)).toEqual({
+			...shop,
+			exppacks: [withNewPrice(item, 1200)],
 		});
 	});
 

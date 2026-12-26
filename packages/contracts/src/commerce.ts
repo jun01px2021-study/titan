@@ -39,12 +39,12 @@ export const buyItemRequestSchema = z.object({
 });
 export type BuyItemRequest = z.infer<typeof buyItemRequestSchema>;
 
-/** POST /api/commerce/shop/buy. */
+/** POST /api/commerce/shop/buy, /exppacks/buy and /cheatcodes/buy. */
 export const shopBuyRequestSchema = buyItemRequestSchema.extend({
 	/**
-	 * The price of one the buyer saw (credits, cents). When it costs more by
-	 * now the answer is 409 `PRICE_CHANGED` and nothing is charged; when it
-	 * costs less, the lower price is charged.
+	 * The price of one the buyer saw (credits in cents, or whole gems). When it
+	 * costs more by now the answer is 409 `PRICE_CHANGED` and nothing is
+	 * charged; when it costs less, the lower price is charged.
 	 */
 	expectedPrice: z.number().int().nonnegative().optional(),
 });
@@ -72,6 +72,8 @@ export const cartChangesSchema = z.object({
 export type CartChanges = z.infer<typeof cartChangesSchema>["changes"];
 
 export const giftRequestSchema = z.object({
+	/** The price the buyer saw, checked like `expectedPrice` of a buy-now. */
+	expectedPrice: z.number().int().nonnegative().optional(),
 	itemId: itemRefSchema,
 	/** Keep this gift off the drops feed (#1061). */
 	offFeed: z.boolean().default(false),

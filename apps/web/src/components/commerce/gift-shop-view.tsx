@@ -59,9 +59,11 @@ import {
 	type Kind,
 } from "./gift-purchase";
 import {
+	GIFTS_KEY,
 	useAttemptKeys,
 	useCommerceMeta,
 	useInvalidateCommerce,
+	useShowNewPrice,
 } from "./hooks";
 import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
@@ -104,7 +106,7 @@ export function GiftShopView({
 	const { data, error, refetch } = useQuery({
 		initialData: initial,
 		queryFn: () => api.get<GiftShop>("/api/commerce/gifts"),
-		queryKey: ["commerce", "gifts"],
+		queryKey: GIFTS_KEY,
 	});
 	const preset = usePresetRecipient(to);
 	const { data: meta } = useCommerceMeta();
@@ -115,6 +117,8 @@ export function GiftShopView({
 		item: ShopItem;
 		kind: Kind;
 	} | null>(() => giftOf(initial, item));
+	// Its price as the list has it now, not as it was when it was opened.
+	const opened = selected && (giftOf(data, selected.item.id) ?? selected);
 
 	return (
 		<PageContainer className="max-w-7xl">
@@ -184,7 +188,7 @@ export function GiftShopView({
 			<GiftDialog
 				onClose={() => setSelected(null)}
 				preset={preset}
-				selected={selected}
+				selected={opened}
 			/>
 		</PageContainer>
 	);
@@ -304,11 +308,12 @@ function GiftDialog({
 	const toFriend = recipient !== null && recipient.id !== me?.user.id;
 	const keepOff = toFriend && offFeed;
 	const attempts = useAttemptKeys();
+	const showNewPrice = useShowNewPrice();
 	const moment = usePurchaseMoment();
 	const brandReveal = useBrandReveal();
 	const buyButton = useRef<HTMLElement | null>(null);
 	const what = selected
-		? `${selected.kind}:${selected.item.id}:${recipient?.id ?? ""}:${keepOff}`
+		? `${selected.kind}:${selected.item.id}:${giftPrice(selected.item, selected.kind)}:${recipient?.id ?? ""}:${keepOff}`
 		: "";
 	const buy = useMutation({
 		mutationFn: () => {
@@ -319,6 +324,9 @@ function GiftDialog({
 		},
 		onError: (e) => {
 			attempts.settle(what, e);
+			if (selected) {
+				showNewPrice(e, selected.item.id);
+			}
 			toastError(e);
 		},
 		onSuccess: (res) => {

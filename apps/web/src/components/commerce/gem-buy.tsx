@@ -13,7 +13,11 @@ import { useMe } from "@/hooks/use-me";
 import { mostAffordable } from "@/lib/amount";
 import { api } from "@/lib/api-client";
 
-import { useAttemptKeys, useInvalidateCommerce } from "./hooks";
+import {
+	useAttemptKeys,
+	useInvalidateCommerce,
+	useShowNewPrice,
+} from "./hooks";
 import type { PurchaseResult, ShopItem } from "./types";
 import { toastBuyError } from "./use-api-error";
 
@@ -40,17 +44,19 @@ export function GemBuy({
 	const { data: me } = useMe();
 	const invalidate = useInvalidateCommerce();
 	const attempts = useAttemptKeys();
+	const showNewPrice = useShowNewPrice();
 	const [amount, setAmount] = useState(1);
 	const button = useRef<HTMLButtonElement>(null);
 	const buy = useMutation({
 		mutationFn: () =>
 			api.post<PurchaseResult>(
 				path,
-				{ amount, itemId: item.id },
-				{ idempotencyKey: attempts.keyFor("buy", amount) }
+				{ amount, expectedPrice: price, itemId: item.id },
+				{ idempotencyKey: attempts.keyFor("buy", { amount, price }) }
 			),
 		onError: (e) => {
 			attempts.settle("buy", e);
+			showNewPrice(e, item.id);
 			toastBuyError(e);
 		},
 		onSuccess: (res) => {

@@ -95,7 +95,8 @@ function giftPurchase(
 	itemRef: string,
 	recipientId: string,
 	requestId: string,
-	offFeed: boolean
+	offFeed: boolean,
+	expectedPrice?: number
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({ items: [itemRef], kind, recipientId }),
@@ -112,11 +113,14 @@ function giftPurchase(
 		const gift = [item.quality, cleanItemName(item.name)]
 			.filter(Boolean)
 			.join(" ");
+		const currency = kind === "plus" ? "gems" : "credits";
+		// Legacy charges the base price for gifts (sale ignored).
+		const price = item.price ?? 0;
+		assertShownPrice(price, expectedPrice, currency);
 		return executePurchase(buyer, req, {
-			currency: kind === "plus" ? "gems" : "credits",
+			currency,
 			kind,
-			// Legacy charges the base price for gifts (sale ignored).
-			lines: [{ item, price: item.price ?? 0 }],
+			lines: [{ item, price }],
 			offFeed,
 			giftNotice: () => ({
 				message: `${buyer.name ?? "Someone"} has gifted you ${withArticle(gift)}.`,
@@ -132,15 +136,27 @@ function giftPurchase(
 
 /**
  * buy_giftcard.php: gift card paid in credits, delivered to the recipient.
- * `offFeed` keeps the gift off the drops feed (#1061).
+ * `offFeed` keeps the gift off the drops feed (#1061). Like every purchase
+ * here it is refused (409 PRICE_CHANGED) when it costs more than
+ * `expectedPrice`, the price the buyer saw (#2218).
  */
 export const buyGiftCard = (
 	userId: Id,
 	itemRef: string,
 	recipientId: string,
 	requestId: string,
-	offFeed = false
-) => giftPurchase("giftcard", userId, itemRef, recipientId, requestId, offFeed);
+	offFeed = false,
+	expectedPrice?: number
+) =>
+	giftPurchase(
+		"giftcard",
+		userId,
+		itemRef,
+		recipientId,
+		requestId,
+		offFeed,
+		expectedPrice
+	);
 
 /** buy_plus.php: Titan+ pass paid in gems, delivered to the recipient (may be self). */
 export const buyPlusGift = (
@@ -148,15 +164,26 @@ export const buyPlusGift = (
 	itemRef: string,
 	recipientId: string,
 	requestId: string,
-	offFeed = false
-) => giftPurchase("plus", userId, itemRef, recipientId, requestId, offFeed);
+	offFeed = false,
+	expectedPrice?: number
+) =>
+	giftPurchase(
+		"plus",
+		userId,
+		itemRef,
+		recipientId,
+		requestId,
+		offFeed,
+		expectedPrice
+	);
 
 /** Cheat codes paid in gems (the `/bank` page, like EXP packs); used in game only. */
 export function buyCheatCode(
 	userId: Id,
 	itemRef: string,
 	requestId: string,
-	amount = 1
+	amount = 1,
+	expectedPrice?: number
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({
@@ -171,10 +198,12 @@ export function buyCheatCode(
 		if (!isCheatCode(item)) {
 			throw new CommerceError(404, "ITEM_NOT_FOUND", "Item not found");
 		}
+		const price = item.price ?? 0;
+		assertShownPrice(price, expectedPrice, "gems");
 		return executePurchase(buyer, req, {
 			currency: "gems",
 			kind: "cheatcode",
-			lines: copies(amount, { item, price: item.price ?? 0 }),
+			lines: copies(amount, { item, price }),
 			reason: "shop.cheatcode",
 			recipient: null,
 		});
@@ -186,7 +215,8 @@ export function buyExpPack(
 	userId: Id,
 	itemRef: string,
 	requestId: string,
-	amount = 1
+	amount = 1,
+	expectedPrice?: number
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({
@@ -201,14 +231,13 @@ export function buyExpPack(
 		if (!isExpPack(item)) {
 			throw new CommerceError(404, "ITEM_NOT_FOUND", "Item not found");
 		}
+		// A shop sale discounts EXP packs too (#311).
+		const price = salePrice(item.price ?? 0, item.sale);
+		assertShownPrice(price, expectedPrice, "gems");
 		return executePurchase(buyer, req, {
 			currency: "gems",
 			kind: "exppack",
-			// A shop sale discounts EXP packs too (#311).
-			lines: copies(amount, {
-				item,
-				price: salePrice(item.price ?? 0, item.sale),
-			}),
+			lines: copies(amount, { item, price }),
 			reason: "shop.exppack",
 			recipient: null,
 		});

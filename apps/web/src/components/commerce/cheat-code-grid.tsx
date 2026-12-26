@@ -12,6 +12,7 @@ import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
 import { GemBuy } from "./gem-buy";
+import { GIFTS_KEY } from "./hooks";
 import { ItemCard } from "./item-card";
 import { ITEM_TILES } from "./item-tiles";
 import type { GiftShop } from "./types";
@@ -20,7 +21,7 @@ import type { GiftShop } from "./types";
 export function CheatCodeGrid() {
 	const { data, error, refetch } = useQuery({
 		queryFn: () => api.get<GiftShop>("/api/commerce/gifts"),
-		queryKey: ["commerce", "gifts"],
+		queryKey: GIFTS_KEY,
 	});
 	return (
 		<QueryView

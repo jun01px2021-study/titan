@@ -46,10 +46,11 @@ export function buyGift(
 	idempotencyKey: string,
 	offFeed = false
 ) {
+	const expectedPrice = giftPrice(item, kind);
 	if (kind === "exppack") {
 		return api.post<PurchaseResult>(
 			"/api/commerce/exppacks/buy",
-			{ itemId: item.id },
+			{ expectedPrice, itemId: item.id },
 			{ idempotencyKey }
 		);
 	}
@@ -57,7 +58,7 @@ export function buyGift(
 		kind === "plus"
 			? "/api/commerce/gifts/plus"
 			: "/api/commerce/gifts/giftcard",
-		{ itemId: item.id, offFeed, recipientId: recipient?.id },
+		{ expectedPrice, itemId: item.id, offFeed, recipientId: recipient?.id },
 		{ idempotencyKey }
 	);
 }

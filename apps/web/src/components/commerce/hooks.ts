@@ -6,7 +6,8 @@ import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import type { Cart, CommerceMeta } from "./types";
+import { changedPrice, giftsWithNewPrice } from "./price-changed";
+import type { Cart, CommerceMeta, GiftShop } from "./types";
 import { toastError } from "./use-api-error";
 
 export const CART_KEY = ["commerce", "cart"] as const;
@@ -48,6 +49,26 @@ export function useInvalidateCommerce() {
 			queryClient.invalidateQueries({ queryKey: ["flair"] }),
 			queryClient.invalidateQueries({ queryKey: ["wardrobe"] }),
 		]);
+}
+
+/** The gift shop's items, also those of the EXP pack and cheat code tabs. */
+export const GIFTS_KEY = ["commerce", "gifts"] as const;
+
+/**
+ * After a purchase refused because the price went up: shows the price the
+ * refusal names. A refetch could get the old one from the browser's copy.
+ */
+export function useShowNewPrice() {
+	const queryClient = useQueryClient();
+	return (error: unknown, itemId: string) => {
+		const price = changedPrice(error);
+		if (price !== null) {
+			queryClient.setQueryData<GiftShop>(
+				GIFTS_KEY,
+				(shop) => shop && giftsWithNewPrice(shop, itemId, price)
+			);
+		}
+	};
 }
 
 export function useAddToCart() {
