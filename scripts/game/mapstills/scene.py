@@ -316,7 +316,11 @@ def _load(name: str, path: str, systems: list, texture_size: int) -> Scene:
         material = library.get(f"skybox/{skyname}{side}")
         if material is not None and not material.missing:
             pictures[side] = material.image
-    fogs = [f for f in (fog_of(ent) for ent in ents.by_class["env_fog_controller"]) if f]
+    # Of several, the game starts with the one marked as the master, else the
+    # first in the map. by_class is a set: its order changes from run to run.
+    mists = [ent for ent in ents.entities if ent["classname"].lower() == "env_fog_controller"]
+    mists.sort(key=lambda ent: not int(number(ent["spawnflags", "0"], 0.0)) & 1)
+    fogs = [f for f in map(fog_of, mists) if f]
     return Scene(name, parts, atlas, pictures, fogs[0] if fogs else None, sky["fog"] if sky else None,
                  exposure(ents), map_cameras(ents), made_cameras(ents, inside), roomy_cameras(raw, sky), inside, notes)
 

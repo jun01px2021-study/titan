@@ -11,7 +11,8 @@ fog, glass and water. It does not draw signs and stains painted on walls
 
 ## Run
 
-Linux with Mesa's software renderer (`libegl1 libgl1-mesa-dri`) and Python 3.11
+Linux with Mesa's software renderer (`libegl1 libgl1-mesa-dri`), the GL files
+(`libgl-dev libegl-dev`: without them "libGL.so not loaded") and Python 3.11
 or newer:
 
 ```sh
