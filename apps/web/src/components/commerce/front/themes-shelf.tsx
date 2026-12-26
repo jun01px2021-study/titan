@@ -37,8 +37,8 @@ function ThemeTile({ bundle, theme }: { bundle: ShopBundle; theme: string }) {
 					<BannerArt id={themePieceId(theme, "banner") ?? theme} />
 					<ThemeBannerMotion theme={theme} />
 				</span>
-				<span className="flex items-center justify-between gap-3 p-3">
-					<span className="min-w-0 truncate font-medium text-sm">
+				<span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 p-3">
+					<span className="line-clamp-2 min-w-0 font-medium text-sm">
 						{plainText(bundle.name)}
 					</span>
 					<TilePrice className="text-lg" item={dealPrice(deal)} />
@@ -73,7 +73,7 @@ export function ThemesShelf() {
 		>
 			{isPending
 				? SAMPLES.map((id) => (
-						<Skeleton className={`h-40 rounded-xl ${WIDTH}`} key={id} />
+						<Skeleton className={`h-46 rounded-xl ${WIDTH}`} key={id} />
 					))
 				: themes.map(({ bundle, theme }) => (
 						<ThemeTile bundle={bundle} key={bundle.id} theme={theme} />

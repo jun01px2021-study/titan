@@ -23,8 +23,8 @@ function BundleTile({ bundle }: { bundle: ShopBundle }) {
 				<span className="flex min-h-24 items-center bg-tint p-3">
 					<ItemStrip items={bundle.items} max={4} size={56} tooltip={false} />
 				</span>
-				<span className="flex items-center justify-between gap-3 p-3">
-					<span className="min-w-0 truncate font-medium text-sm">
+				<span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 p-3">
+					<span className="line-clamp-2 min-w-0 font-medium text-sm">
 						{bundle.name}
 					</span>
 					<TilePrice className="text-lg" item={dealPrice(deal)} />
