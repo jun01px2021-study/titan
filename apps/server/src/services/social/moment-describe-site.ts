@@ -122,7 +122,7 @@ export interface Things {
 	/** Tiles do not say it all: the names always stand under the headline. */
 	named?: true;
 	/** What to call one, when its stored name does not say it. */
-	nameOf?: (thing: NamedThing) => string;
+	nameOf?: (thing: Partial<NamedThing>) => string | undefined;
 	one: string;
 	/** The headline of one event with one name, with that name in it. */
 	oneOf?: (name: string) => string;
