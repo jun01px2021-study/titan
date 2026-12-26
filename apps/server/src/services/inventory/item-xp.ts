@@ -4,6 +4,7 @@
 import { typeHasLevel } from "@hype/contracts/item-level";
 import { addItemXp, ITEM_MAX_LEVEL } from "@hype/contracts/item-xp";
 import { PET_ITEM_TYPE } from "@hype/contracts/pets";
+import { loadoutLayer } from "@hype/contracts/preset-ids";
 import {
 	GameLoadoutRollModel,
 	InventoryItemModel,
@@ -17,9 +18,13 @@ import { type CopyProgress, setCopyLevels } from "./item-gateway-level";
 import type { ClientSession } from "./items";
 import { keptLevel } from "./levels";
 import { rollSlotId } from "./loadout-random";
-import { LOADOUT_SLOTS, slotsForItem } from "./loadout-slots";
-import { readPresets, shownLayers } from "./presets/list";
-import { wornCopyIds } from "./worn-now";
+import {
+	canRandomizeSlot,
+	SHOWN_LOADOUT_SLOTS,
+	slotsForItem,
+} from "./loadout-slots";
+import { type PresetEntry, readPresets } from "./presets/list";
+import { type LoadoutRows, wornCopyIds } from "./worn-now";
 import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -49,27 +54,46 @@ export const shownLevelXp = (
 		? Math.max(0, Math.trunc(Number(copy.levelXp ?? 0)) || 0)
 		: null;
 
-/**
- * The copies the "Random Item" slots of these presets and class layers hold
- * now, and the ones a preset in `shuffled` rolled by itself (#2024).
- */
-async function rolledCopyIds(
+/** What a preset with a shuffle of its own rolled, by slot (#2024). */
+async function shuffledRolls(
 	userId: ObjectId,
-	layers: readonly number[],
-	shuffled: { id: number; locks: readonly number[] } | null,
+	entry: PresetEntry | undefined,
+	session: ClientSession
+): Promise<{ inventoryId: ObjectId; slot: number }[]> {
+	if (!entry?.shuffle) {
+		return [];
+	}
+	const slotOf = new Map(
+		SHOWN_LOADOUT_SLOTS.flatMap(({ slot }): [string, number][] => {
+			const key = loadoutSlotKeyOf(slot);
+			return key && canRandomizeSlot(slot) && !entry.locks.includes(slot)
+				? [[rollSlotId(entry.id, key), slot]]
+				: [];
+		})
+	);
+	const rolls = await GameLoadoutRollModel.find(
+		{ slot: { $in: [...slotOf.keys()] }, userId },
+		{ inventoryId: 1, slot: 1 },
+		{ session }
+	).lean();
+	return rolls.flatMap(({ inventoryId, slot: id }) => {
+		const slot = slotOf.get(id);
+		return inventoryId && slot !== undefined ? [{ inventoryId, slot }] : [];
+	});
+}
+
+/** The copies the "Random Item" slots among these loadout rows hold now. */
+async function randomRolls(
+	userId: ObjectId,
+	rows: LoadoutRows,
 	session: ClientSession
 ): Promise<ObjectId[]> {
 	const random = await LoadoutSlotModel.find(
-		{ itemId: null, preset: { $in: [...layers] }, userId },
+		{ ...rows, itemId: null, userId },
 		{ preset: 1, slot: 1 },
 		{ session }
 	).lean();
-	const auto = shuffled
-		? LOADOUT_SLOTS.filter(({ slot }) => !shuffled.locks.includes(slot)).map(
-				({ slot }) => ({ preset: shuffled.id, slot })
-			)
-		: [];
-	const slots = [...random, ...auto].flatMap(({ preset, slot }) => {
+	const slots = random.flatMap(({ preset, slot }) => {
 		const key = loadoutSlotKeyOf(slot);
 		return key ? [rollSlotId(preset, key)] : [];
 	});
@@ -84,6 +108,51 @@ async function rolledCopyIds(
 	return rolls.flatMap(({ inventoryId }) => (inventoryId ? [inventoryId] : []));
 }
 
+/** Who plays, with which preset and as which class (1 to 9, null: unknown). */
+export interface PlayedPreset {
+	classType: number | null;
+	preset: number;
+	userId: ObjectId;
+}
+
+/**
+ * The copies a player wears as the class they play (#2024): what the preset
+ * shuffled goes before every pick, and a pick of the class before the one for
+ * all classes. The picks of the other classes are not worn. Without a class
+ * only what is for all classes counts.
+ */
+async function wornAs(
+	{ classType, preset, userId }: PlayedPreset,
+	entry: PresetEntry | undefined,
+	session: ClientSession
+): Promise<{ picked: Set<string>; rolled: ObjectId[] }> {
+	const layer =
+		entry?.perClass && classType ? loadoutLayer(preset, classType) : preset;
+	const shuffled = await shuffledRolls(userId, entry, session);
+	const taken = shuffled.map(({ slot }) => slot);
+	const own =
+		layer === preset
+			? []
+			: await LoadoutSlotModel.find(
+					{ preset: layer, userId },
+					{ slot: 1 },
+					{ session }
+				).lean();
+	const rows: LoadoutRows = {
+		$or: [
+			{ preset: layer, slot: { $nin: taken } },
+			{ preset, slot: { $nin: [...taken, ...own.map(({ slot }) => slot)] } },
+		],
+	};
+	return {
+		picked: await wornCopyIds(userId, undefined, session, rows),
+		rolled: [
+			...shuffled.map(({ inventoryId }) => inventoryId),
+			...(await randomRolls(userId, rows, session)),
+		],
+	};
+}
+
 /** One copy that reached a higher level. */
 export interface ItemLevelUp {
 	from: number;
@@ -92,33 +161,29 @@ export interface ItemLevelUp {
 }
 
 /**
- * Give every copy `userId` wears in this preset `xp`, in one write; a copy in
+ * Give every copy the player wears as this class `xp`, in one write; a copy in
  * two slots gains once. A copy without a level, at the highest one or wrapped
  * as a present gains nothing. Answers which copies reached a higher level.
  */
 export async function giveWornItemXp(
-	{ preset, userId }: { preset: number; userId: ObjectId },
+	played: PlayedPreset,
 	xp: number,
 	session: ClientSession
 ): Promise<ItemLevelUp[]> {
+	const { userId } = played;
 	const { presets } = await readPresets(userId, session);
-	const entry = presets.find(({ id }) => id === preset);
-	const layers = entry ? shownLayers(entry) : [preset];
-	const worn = await wornCopyIds(userId, undefined, session, layers);
-	const rolled = await rolledCopyIds(
-		userId,
-		layers,
-		entry?.shuffle ? entry : null,
-		session
-	);
-	if (worn.size === 0 && rolled.length === 0) {
+	const entry = presets.find(({ id }) => id === played.preset);
+	const { picked, rolled } = await wornAs(played, entry, session);
+	if (picked.size === 0 && rolled.length === 0) {
 		return [];
 	}
 	const copies = await InventoryItemModel.find(
 		{
 			$or: [
 				{
-					_id: { $in: [...worn].map((id) => new mongoose.Types.ObjectId(id)) },
+					_id: {
+						$in: [...picked].map((id) => new mongoose.Types.ObjectId(id)),
+					},
 				},
 				// A roll counts while its copy is still a favourite; a shuffle may
 				// also take from every item.

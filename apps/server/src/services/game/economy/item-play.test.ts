@@ -1,23 +1,26 @@
 // Items gain levels while they are equipped (#300): a second on a team is one
-// XP and a kill 30, for every item in the active loadout, once, and nothing
+// XP and a kill 30, for every item the played class wears, once, and nothing
 // while AFK, watching, on a developer's server or for a copy without a level.
 //
 // Run: bun test src/services/game/economy/item-play.test.ts
 import { describe, expect, test } from "bun:test";
 import { ITEM_MAX_LEVEL, itemXpForLevel } from "@hype/contracts/item-xp";
 import { ITEM_XP_PER_KILL } from "@hype/contracts/item-xp-rules";
+import { loadoutLayer } from "@hype/contracts/preset-ids";
 import {
 	BANK_COPY_FIELDS,
 	GameLoadoutRollModel,
 	InventoryItemModel,
 	ITEM_COPY_FIELDS,
 	LoadoutSlotModel,
+	ProfileModel,
 } from "@hype/db";
 import { loadoutSlotKeyOf } from "@hype/game-contract";
 
 import { giveCopy, makeStoreItem } from "../../inventory/history-test-helpers";
 import { equipItem } from "../../inventory/loadout";
 import { rollSlotId } from "../../inventory/loadout-random";
+import { changePreset } from "../../inventory/presets/edit";
 import type { SimServer } from "../testing/sim";
 import { A, setupEconomyTests, simServer } from "./economy.fixtures";
 import { ITEM_XP_BATCH } from "./item-play";
@@ -28,6 +31,8 @@ setupEconomyTests();
 const JOINED = 560;
 const TRAIL_SLOT = 16;
 const OTHER_PRESET = 5;
+const MEDIC = 5;
+const SPY = 8;
 
 /** A server with A on it for long enough to report 540 seconds. */
 async function start(options?: Parameters<typeof simServer>[0]) {
@@ -179,6 +184,68 @@ describe("which copies gain", () => {
 		});
 		// It is not saved for what they put on later.
 		expect((await accrualOf(A)).itemXp).toBe(0);
+	});
+
+	test("a class pick only while its class is played, and it alone", async () => {
+		const { now, sim } = await start();
+		const player = await playerOf(A);
+		const shared = await wornTrail({ level: 5 });
+		const medic = await wornTrail({ level: 5 }, loadoutLayer(0, MEDIC));
+		const spy = await wornTrail({ level: 5 }, loadoutLayer(0, SPY));
+		await changePreset(player, 0, { perClass: true });
+		const between = now - 240;
+		await report(
+			sim,
+			{ "playtime:active:none:medic": 300, "playtime:red": 300 },
+			{ from: now - 540, to: between }
+		);
+		expect((await progressOf(medic)).xp).toBe(300);
+		expect((await progressOf(spy)).xp).toBeUndefined();
+		expect((await progressOf(shared)).xp).toBeUndefined();
+		// Scout has no pick of its own here.
+		await report(
+			sim,
+			{
+				"playtime:active:none:scout": 240,
+				"playtime:red": 240,
+				"xp:kill": 60_000,
+			},
+			{ from: between, to: now }
+		);
+		expect((await progressOf(shared)).xp).toBe(240 + 2 * ITEM_XP_PER_KILL);
+		expect((await progressOf(medic)).xp).toBe(300);
+		expect((await progressOf(spy)).xp).toBeUndefined();
+	});
+
+	test("what a preset shuffled by itself, not the pick under it", async () => {
+		const { now, sim } = await start();
+		const player = await playerOf(A);
+		const pick = await wornTrail({ level: 5 });
+		const rolled = await copyOf({ level: 5 });
+		await changePreset(player, 0, { shuffle: { from: "owned", when: "map" } });
+		await GameLoadoutRollModel.create({
+			inventoryId: rolled,
+			slot: rollSlotId(0, loadoutSlotKeyOf(TRAIL_SLOT) ?? ""),
+			steamId: A,
+			userId: player.userId,
+		});
+		await report(sim, { "playtime:red": 540 }, { from: now - 540, to: now });
+		expect((await progressOf(rolled)).xp).toBe(540);
+		expect((await progressOf(pick)).xp).toBeUndefined();
+	});
+
+	test("the preset tied to the server, not the current one", async () => {
+		const { now, sim } = await start();
+		const current = await wornTrail({ level: 5 });
+		const here = await wornTrail({ level: 5 }, OTHER_PRESET);
+		const link = { at: new Date(), preset: OTHER_PRESET };
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ $set: { [`serverPresets.${sim.serverId}`]: link } }
+		);
+		await report(sim, { "playtime:red": 540 }, { from: now - 540, to: now });
+		expect((await progressOf(here)).xp).toBe(540);
+		expect((await progressOf(current)).xp).toBeUndefined();
 	});
 
 	test("the copy a random slot rolled, while it is a favourite", async () => {

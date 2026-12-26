@@ -38,6 +38,7 @@ import {
 	activeIncrements,
 	activeOf,
 	activeSeconds,
+	mostPlayedClass,
 } from "./active-time";
 import {
 	type BattleDay,
@@ -54,6 +55,8 @@ type TeamKey = (typeof TEAM_KEYS)[number];
 
 export interface PlaytimeSeconds {
 	afk: number;
+	/** The class played most in this flush; null when the game named none. */
+	className?: string | null;
 	team: Record<TeamKey, number>;
 	/** red + blu + spectator after clamping. */
 	total: number;
@@ -244,9 +247,10 @@ async function handlePlaytime(
 	if ((await claimEarnedTiers(ctx, steamId, weekly)).length > 0) {
 		ctx.touch(steamId, "social");
 	}
+	const className = mostPlayedClass(active);
 	for (const listener of listeners) {
 		// biome-ignore lint/performance/noAwaitInLoops: listeners run in order in the event transaction
-		await listener(ctx, { ...kept, window });
+		await listener(ctx, { ...kept, className, window });
 	}
 	await settleBattleDay(ctx, today);
 	return { ignored };

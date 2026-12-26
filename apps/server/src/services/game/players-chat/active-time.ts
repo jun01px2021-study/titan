@@ -35,6 +35,20 @@ export function activeOf(entry: {
 	return known ? { className, mode, seconds: entry.delta } : null;
 }
 
+/** The class these seconds were mostly played as, or null without any. */
+export function mostPlayedClass(entries: ActiveEntry[]): string | null {
+	const seconds = new Map<string, number>();
+	let most: string | null = null;
+	for (const { className, seconds: more } of entries) {
+		const sum = (seconds.get(className) ?? 0) + more;
+		seconds.set(className, sum);
+		if (sum > 0 && (most === null || sum > (seconds.get(most) ?? 0))) {
+			most = className;
+		}
+	}
+	return most;
+}
+
 /**
  * The seconds of one flush that count: on RED or BLU, not AFK, and only on our
  * own servers that are not idle ones.

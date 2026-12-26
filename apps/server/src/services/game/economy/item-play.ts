@@ -1,8 +1,8 @@
 // Items that gain levels while they are equipped (#300): a second on a team is
 // 1 XP and a player kill 30 (@hype/contracts/item-xp-rules) for every item in
-// the active loadout. It is counted from what the game servers send anyway,
-// inside the event's own transaction: the playtime reports and the `xp:kill`
-// counters, whose rate the foundation has already capped.
+// the active loadout, as the class they play. It is counted from what the game
+// servers send anyway, inside the event's own transaction: the playtime reports
+// and the `xp:kill` counters, whose rate the foundation has already capped.
 //
 // Cheap for every player: a report adds to one number (`accrual.itemXp`), and
 // only every five minutes of play that number is spent on the worn copies,
@@ -16,6 +16,7 @@ import {
 	ITEM_XP_PER_KILL,
 	ITEM_XP_PER_SECOND,
 } from "@hype/contracts/item-xp-rules";
+import { WEAPON_CLASSES } from "@hype/contracts/weapon-classes";
 import { GamePlayerStateModel } from "@hype/db";
 import { ECONOMY_XP_BASE } from "@hype/game-contract";
 
@@ -124,11 +125,16 @@ async function addSeconds(
 	return first;
 }
 
+/** The TFClassType number of a class name, or null when it is not known. */
+const classTypeOf = (name: string | null | undefined): number | null =>
+	WEAPON_CLASSES.find(({ id }) => id === name)?.classType ?? null;
+
 /** Playtime listener: the XP of the items the player wears. */
 export async function countItemPlay(
 	ctx: EventCtx,
-	{ afk, team, window }: PlaytimeSeconds & { window: { from: Date; to: Date } }
+	played: PlaytimeSeconds & { window: { from: Date; to: Date } }
 ): Promise<void> {
+	const { afk, className, team, window } = played;
 	const { steamId, userId } = ctx;
 	const active = activeSecondsOf({ ...team, afk });
 	if (!(steamId && userId && active > 0 && counts(ctx))) {
@@ -145,7 +151,12 @@ export async function countItemPlay(
 		{ session: ctx.session }
 	);
 	const levelUps = await giveWornItemXp(
-		{ preset: activePreset(ctx.profile), userId },
+		{
+			classType: classTypeOf(className),
+			// A preset tied to this server (#169) is the one they wear here.
+			preset: activePreset(ctx.profile, ctx.server),
+			userId,
+		},
 		waiting,
 		ctx.session
 	);

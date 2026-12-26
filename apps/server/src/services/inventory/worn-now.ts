@@ -13,11 +13,15 @@ import { NOT_WRAPPED } from "./wrapped";
 type ObjectId = mongoose.Types.ObjectId;
 type HeldCopy = WornCandidate & { _id: ObjectId; itemId: ObjectId };
 
+/** Loadout rows by preset (or its class layer), without some slots of it. */
+export interface LoadoutRows {
+	$or: { preset: number; slot: { $nin: number[] } }[];
+}
+
 const oid = (id: Id): ObjectId => new mongoose.Types.ObjectId(String(id));
 
 /**
- * The ids of the copies `userId` wears in any preset (or only in `presets`,
- * numbers of presets or of their class layers), of
+ * The ids of the copies `userId` wears in any preset (or only in `rows`), of
  * `itemIds` or of all their items. A row whose picked copy is gone wears the
  * copy that stands in for it, as the loadout shows (./worn-copy.ts); a weapon
  * slot and the Pet slot hold the picked copy or none. Inside a transaction pass
@@ -28,19 +32,19 @@ export async function wornCopyIds(
 	userId: Id,
 	itemIds?: readonly Id[],
 	session?: ClientSession | null,
-	presets?: readonly number[]
+	rows?: LoadoutRows
 ): Promise<Set<string>> {
-	const rows = await LoadoutSlotModel.find(
+	const found = await LoadoutSlotModel.find(
 		{
+			...rows,
 			itemId: itemIds ? { $in: itemIds } : { $ne: null },
-			...(presets ? { preset: { $in: [...presets] } } : {}),
 			userId,
 		},
 		{ inventoryId: 1, itemId: 1, slot: 1 }
 	)
 		.session(session ?? null)
 		.lean();
-	const worn = rows.flatMap(({ inventoryId, itemId, slot }) =>
+	const worn = found.flatMap(({ inventoryId, itemId, slot }) =>
 		itemId ? [{ inventoryId, itemId, slot }] : []
 	);
 	if (worn.length === 0) {
