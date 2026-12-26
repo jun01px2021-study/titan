@@ -15,9 +15,12 @@ const EGGS_PER_GROUP = 10;
 
 /** What a tile and the hatching need of a pet; the rest is in its own window. */
 const copyViewOf = (pet: OwnPet): PetCopyView => ({
+	born: pet.born,
 	colour: pet.colour,
 	effect: pet.effect,
+	gender: pet.gender,
 	generation: pet.generation,
+	grownAt: pet.grownAt,
 	hunger: pet.hunger,
 	level: pet.level,
 	mood: pet.mood,

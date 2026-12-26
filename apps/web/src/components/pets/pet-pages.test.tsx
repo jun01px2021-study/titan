@@ -36,9 +36,12 @@ import { PetTitleChoices } from "./pet-title-dialog";
 import { PET_NAME_RULE, petRefusal } from "./pet-words";
 
 const REX: PetCopyView = {
+	born: "2026-12-01T00:00:00.000Z",
 	colour: "74C0FC",
 	effect: "unusual_calmsnowfall_parent",
+	gender: "female",
 	generation: 1,
+	grownAt: null,
 	hunger: "hungry",
 	level: 4,
 	mood: "playful",
@@ -109,6 +112,8 @@ describe("the facts of a pet", () => {
 		for (const text of [
 			"Seal",
 			"Rare",
+			"♀ Female",
+			"1 December",
 			"Rex",
 			"Hungry, half of its perks",
 			"+2.7% XP, +1.8% credits",

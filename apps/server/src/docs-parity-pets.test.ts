@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { PET_BABY_DAYS } from "@hype/contracts/pets/age";
 import {
 	PET_FAVOURITE_BONUS,
 	PET_FED_ABOVE,
@@ -22,6 +23,7 @@ import {
 } from "@hype/contracts/pets/egg-drops";
 import { PET_EGG_POOLS } from "@hype/contracts/pets/egg-pools";
 import { PET_EGG_KEYS, PET_EGG_RARITY } from "@hype/contracts/pets/eggs";
+import { PET_FEMALE_PCT } from "@hype/contracts/pets/gender";
 import {
 	PET_MOODS,
 	PET_RARITIES,
@@ -127,6 +129,13 @@ describe("the pets docs quote the rules", () => {
 		for (const mood of PET_MOODS) {
 			expect(page).toContain(mood);
 		}
+	});
+
+	test("gender and age (#2017)", () => {
+		expect(page).toContain(
+			`- **A gender**: female in ${PET_FEMALE_PCT}% of the hatches`
+		);
+		expect(page).toContain(`a **baby for ${PET_BABY_DAYS} days**`);
 	});
 
 	test("levels", () => {

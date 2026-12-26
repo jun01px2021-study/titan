@@ -5,6 +5,7 @@
 // all follow these numbers.
 //
 // Pure data and functions, no zod: web, native and the server import this file.
+import type { PetGender } from "./pets/gender";
 import type { PetGenes } from "./pets/genes";
 
 /** Item type of a pet: one catalogue item per species and rarity. */
@@ -53,9 +54,13 @@ export interface PetCopy {
 	earned?: string[] | null;
 	/** How full it is, 0 to 100 (./pets/care). */
 	food: number;
+	/** Absent for the pets from before genders: read it with `petGender`. */
+	gender?: PetGender | null;
 	/** 1 for a pet from an egg nobody bred, one more than its older parent else. */
 	generation: number;
 	genes: PetGenes;
+	/** When it is no longer a baby (./pets/age); absent for one that never was. */
+	grownAt?: Date | null;
 	/** Its own name (./pets/names); "" when it has none. */
 	name: string;
 	/** Item serials of its two parents; empty for a pet nobody bred. */

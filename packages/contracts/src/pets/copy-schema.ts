@@ -4,15 +4,21 @@ import { z } from "zod";
 
 import { PET_HUNGER } from "./care";
 import type { PetCopyView } from "./copy-view";
+import { PET_GENDERS } from "./gender";
 import { PET_MOODS, PET_PERKS, PET_RARITIES } from "./genes";
 
 export const petCopySchema = z.object({
+	/** ISO time it hatched. */
+	born: z.string(),
 	/** Tint "RRGGBB"; "" for none. */
 	colour: z.string(),
 	/** Particle system on it; "" for none. */
 	effect: z.string(),
+	gender: z.enum(PET_GENDERS),
 	/** 1 for a pet nobody bred. */
 	generation: z.number().int(),
+	/** ISO time it is no longer a baby; null for one that never was. */
+	grownAt: z.string().nullable(),
 	hunger: z.enum(PET_HUNGER),
 	level: z.number().int(),
 	mood: z.enum(PET_MOODS),

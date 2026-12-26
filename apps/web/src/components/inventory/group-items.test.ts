@@ -18,6 +18,7 @@ const VIEW: GridView = {
 	broken: "",
 	category: "Any",
 	fresh: false,
+	gender: "",
 	item: "",
 	map: "",
 	mode: "inspect",

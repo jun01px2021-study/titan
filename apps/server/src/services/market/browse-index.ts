@@ -4,6 +4,11 @@
 // serves every filter, sort and page of GET /api/market/browse (./browse.ts)
 // and the shelves of GET /api/market/pulse (./pulse.ts).
 import { BROWSE_MAX_GROUPS } from "@hype/contracts/market-browse-limits";
+import {
+	PET_GENDERS,
+	type PetGender,
+	petGender,
+} from "@hype/contracts/pets/gender";
 import { isShownItemType } from "@hype/contracts/shop-categories";
 import { MarketListingModel } from "@hype/db";
 
@@ -32,6 +37,8 @@ export interface BrowseEntry {
 	count: number;
 	/** Of them, the listings that ask for items. */
 	forItemsCount: number;
+	/** Of a pet, the genders listed (#2017); left out for anything else. */
+	genders?: PetGender[];
 	item: ItemView;
 	/** Newest active listing, ms since epoch. */
 	listedAt: number;
@@ -47,8 +54,15 @@ interface GroupRow {
 	forItems: number;
 	listedAt: Date | null;
 	minPrice: number | null;
+	pets: { born: Date; gender?: string | null }[];
 	shiny: number;
 }
+
+/** Which genders are among these listed pets. */
+const gendersOf = (pets: GroupRow["pets"]): PetGender[] => {
+	const found = new Set(pets.map(petGender));
+	return PET_GENDERS.filter((gender) => found.has(gender));
+};
 
 async function readBrowseIndex(): Promise<BrowseEntry[]> {
 	const groups = await MarketListingModel.aggregate<GroupRow>([
@@ -63,6 +77,19 @@ async function readBrowseIndex(): Promise<BrowseEntry[]> {
 				// A listing that asks for items has no credit price ($min skips null).
 				minPrice: {
 					$min: { $cond: [{ $eq: ["$forItems", true] }, null, "$price"] },
+				},
+				// Only what tells the gender of a listed pet; nothing for other items.
+				pets: {
+					$push: {
+						$cond: [
+							{ $gt: ["$snapshot.pet.born", null] },
+							{
+								born: "$snapshot.pet.born",
+								gender: "$snapshot.pet.gender",
+							},
+							"$$REMOVE",
+						],
+					},
 				},
 				shiny: { $sum: { $cond: [{ $eq: ["$snapshot.shiny", true] }, 1, 0] } },
 			},
@@ -91,6 +118,7 @@ async function readBrowseIndex(): Promise<BrowseEntry[]> {
 			{
 				count: g.count,
 				forItemsCount: g.forItems,
+				...(g.pets.length > 0 ? { genders: gendersOf(g.pets) } : {}),
 				item,
 				listedAt: g.listedAt ? g.listedAt.getTime() : 0,
 				minPrice: g.minPrice ?? null,

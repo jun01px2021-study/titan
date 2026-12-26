@@ -5,7 +5,7 @@
 // titles come from the read `pets` of a player. pets_tf2 only shows what the
 // server sends: levels, hunger and perks are never counted in the game.
 //
-// Moods, perks and foods are pinned to @hype/contracts/pets by a server test;
+// Moods, genders, perks and foods are pinned to @hype/contracts/pets by a server test;
 // this package does not depend on contracts.
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
@@ -21,6 +21,9 @@ export const PET_MOOD_KEYS = [
 	"lazy",
 	"curious",
 ] as const;
+
+/** Half and half; it never changes (#2017). */
+export const PET_GENDER_KEYS = ["female", "male"] as const;
 
 /** Fed: food above 50. Hungry: 1 to 50. Starving: 0. */
 export const PET_HUNGER_KEYS = ["fed", "hungry", "starving"] as const;
@@ -81,6 +84,10 @@ const PetLevel = z.number().int().min(1).max(10);
 
 /** The `pet` object of the Pet slot. */
 export const PetSlotSchema = z.object({
+	/** Today (UTC) is its birthday; the day it hatched is not one (#2017). */
+	birthday: z.boolean(),
+	/** Unix time it hatched (#2017). */
+	born: z.number().int().min(0),
 	/** Its tint, "RRGGBB"; empty: none. */
 	colour: z.string(),
 	/** The copy that is worn (`inventoryId`). */
@@ -91,6 +98,12 @@ export const PetSlotSchema = z.object({
 	 * `titleEffect`, and this is empty for both.
 	 */
 	effect: z.string(),
+	gender: z.enum(PET_GENDER_KEYS),
+	/**
+	 * Unix time it is no longer a baby (#2017); 0: an adult. In the past for one
+	 * that grew up. `size` is that of the adult: the game makes a baby smaller.
+	 */
+	grownAt: z.number().int().min(0),
 	hunger: z.enum(PET_HUNGER_KEYS),
 	level: PetLevel,
 	/**
@@ -220,6 +233,10 @@ export const PlayerPetsResponse = z.object({
 	pets: z
 		.array(
 			z.object({
+				/** Its age in words, to show: "Hatched today", "12 days old", "2 years old" (#2017). */
+				age: z.string(),
+				/** Still a baby. */
+				baby: z.boolean(),
 				/** The copy (`inventoryId`). */
 				copy: ObjectIdString,
 				/** The titles it earned (#1949). */
@@ -231,6 +248,7 @@ export const PlayerPetsResponse = z.object({
 				),
 				/** Worn in the active preset. */
 				equipped: z.boolean(),
+				gender: z.enum(PET_GENDER_KEYS),
 				hunger: z.enum(PET_HUNGER_KEYS),
 				level: PetLevel,
 				/** The name its owner gave it; empty: none. */

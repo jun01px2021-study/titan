@@ -7413,9 +7413,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -7429,7 +7432,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -7551,9 +7554,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -7567,7 +7573,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -7689,9 +7695,12 @@
 																						{
 																							"type": "object",
 																							"properties": {
+																								"born": {"type":"string"},
 																								"colour": {"type":"string"},
 																								"effect": {"type":"string"},
+																								"gender": {"type":"string","enum":["female","male"]},
 																								"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																								"grownAt": {"type":["string","null"]},
 																								"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																								"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -7705,7 +7714,7 @@
 																								"speciesName": {"type":"string"},
 																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																							"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -7842,9 +7851,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -7858,7 +7870,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -7962,9 +7974,12 @@
 																						{
 																							"type": "object",
 																							"properties": {
+																								"born": {"type":"string"},
 																								"colour": {"type":"string"},
 																								"effect": {"type":"string"},
+																								"gender": {"type":"string","enum":["female","male"]},
 																								"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																								"grownAt": {"type":["string","null"]},
 																								"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																								"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -7978,7 +7993,7 @@
 																								"speciesName": {"type":"string"},
 																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																							"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -8099,9 +8114,12 @@
 																						{
 																							"type": "object",
 																							"properties": {
+																								"born": {"type":"string"},
 																								"colour": {"type":"string"},
 																								"effect": {"type":"string"},
+																								"gender": {"type":"string","enum":["female","male"]},
 																								"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																								"grownAt": {"type":["string","null"]},
 																								"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																								"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -8115,7 +8133,7 @@
 																								"speciesName": {"type":"string"},
 																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																							"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -8437,9 +8455,12 @@
 																	"pet": {
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -8453,7 +8474,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	"shiny": {"type":"boolean"},
@@ -8569,9 +8590,12 @@
 																							{
 																								"type": "object",
 																								"properties": {
+																									"born": {"type":"string"},
 																									"colour": {"type":"string"},
 																									"effect": {"type":"string"},
+																									"gender": {"type":"string","enum":["female","male"]},
 																									"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																									"grownAt": {"type":["string","null"]},
 																									"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																									"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -8585,7 +8609,7 @@
 																									"speciesName": {"type":"string"},
 																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																								"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -8682,9 +8706,12 @@
 																"pet": {
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -8698,7 +8725,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																"shiny": {"type":"boolean"},
@@ -8771,9 +8798,12 @@
 													"pet": {
 														"type": "object",
 														"properties": {
+															"born": {"type":"string"},
 															"colour": {"type":"string"},
 															"effect": {"type":"string"},
+															"gender": {"type":"string","enum":["female","male"]},
 															"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"grownAt": {"type":["string","null"]},
 															"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 															"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 															"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -8787,7 +8817,7 @@
 															"speciesName": {"type":"string"},
 															"title": {"type":"string"}
 														},
-														"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+														"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 														"additionalProperties": false
 													},
 													"shiny": {"type":"boolean"},
@@ -8845,9 +8875,12 @@
 														"pet": {
 															"type": "object",
 															"properties": {
+																"born": {"type":"string"},
 																"colour": {"type":"string"},
 																"effect": {"type":"string"},
+																"gender": {"type":"string","enum":["female","male"]},
 																"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"grownAt": {"type":["string","null"]},
 																"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -8861,7 +8894,7 @@
 																"speciesName": {"type":"string"},
 																"title": {"type":"string"}
 															},
-															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+															"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 															"additionalProperties": false
 														},
 														"shiny": {"type":"boolean"},
@@ -8931,9 +8964,12 @@
 														"pet": {
 															"type": "object",
 															"properties": {
+																"born": {"type":"string"},
 																"colour": {"type":"string"},
 																"effect": {"type":"string"},
+																"gender": {"type":"string","enum":["female","male"]},
 																"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"grownAt": {"type":["string","null"]},
 																"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -8947,7 +8983,7 @@
 																"speciesName": {"type":"string"},
 																"title": {"type":"string"}
 															},
-															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+															"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 															"additionalProperties": false
 														},
 														"shiny": {"type":"boolean"},
@@ -9252,9 +9288,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -9268,7 +9307,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -9367,9 +9406,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -9383,7 +9425,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -10414,9 +10456,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -10430,7 +10475,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -10774,9 +10819,12 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -10790,7 +10838,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -26651,7 +26699,12 @@
 										"pets": {
 											"maxItems": 100,
 											"type": "array",
-											"items": {"type":"object","properties":{"copy":{"type":"string","pattern":"^[a-f0-9]{24}$"},"earned":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["level-10","hours-100","first-mythic"]},"text":{"type":"string"}},"required":["key","text"],"additionalProperties":false}},"equipped":{"type":"boolean"},"hunger":{"type":"string","enum":["fed","hungry","starving"]},"level":{"type":"integer","minimum":1,"maximum":10},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"species":{"type":"integer","minimum":1,"maximum":9007199254740991},"title":{"type":"string"}},"required":["copy","earned","equipped","hunger","level","name","rarity","species","title"],"additionalProperties":false}
+											"items": {
+												"type": "object",
+												"properties": {"age":{"type":"string"},"baby":{"type":"boolean"},"copy":{"type":"string","pattern":"^[a-f0-9]{24}$"},"earned":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["level-10","hours-100","first-mythic"]},"text":{"type":"string"}},"required":["key","text"],"additionalProperties":false}},"equipped":{"type":"boolean"},"gender":{"type":"string","enum":["female","male"]},"hunger":{"type":"string","enum":["fed","hungry","starving"]},"level":{"type":"integer","minimum":1,"maximum":10},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"species":{"type":"integer","minimum":1,"maximum":9007199254740991},"title":{"type":"string"}},
+												"required": ["age","baby","copy","earned","equipped","gender","hunger","level","name","rarity","species","title"],
+												"additionalProperties": false
+											}
 										},
 										"titles": {"maxItems":50,"type":"array","items":{"type":"object","properties":{"copy":{"type":"string","pattern":"^[a-f0-9]{24}$"},"onPet":{"type":"string"},"text":{"type":"string"}},"required":["copy","onPet","text"],"additionalProperties":false}}
 									},
@@ -27704,9 +27757,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -27720,7 +27776,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -30506,9 +30562,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -30522,7 +30581,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -30604,9 +30663,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -30620,7 +30682,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -30692,9 +30754,12 @@
 																"pet": {
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -30708,7 +30773,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																"shiny": {"type":"boolean"},
@@ -30848,9 +30913,12 @@
 																"pet": {
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -30864,7 +30932,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																"shiny": {"type":"boolean"},
@@ -30951,9 +31019,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -30967,7 +31038,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -31044,9 +31115,12 @@
 																							{
 																								"type": "object",
 																								"properties": {
+																									"born": {"type":"string"},
 																									"colour": {"type":"string"},
 																									"effect": {"type":"string"},
+																									"gender": {"type":"string","enum":["female","male"]},
 																									"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																									"grownAt": {"type":["string","null"]},
 																									"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																									"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -31060,7 +31134,7 @@
 																									"speciesName": {"type":"string"},
 																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																								"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -31175,9 +31249,12 @@
 																"pet": {
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -31191,7 +31268,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																"shiny": {"type":"boolean"},
@@ -31301,9 +31378,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -31317,7 +31397,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -31394,9 +31474,12 @@
 																"pet": {
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -31410,7 +31493,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																"shiny": {"type":"boolean"},
@@ -31505,9 +31588,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -31521,7 +31607,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -32416,9 +32502,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -32432,7 +32521,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -32571,6 +32660,7 @@
 					{"in":"query","name":"book","required":false,"schema":{"type":"string","enum":["in","missing"]}},
 					{"in":"query","name":"broken","required":false,"schema":{"type":"string","enum":["hide","only"]}},
 					{"in":"query","name":"category","required":false,"schema":{"type":"string","maxLength":64}},
+					{"in":"query","name":"gender","required":false,"schema":{"type":"string","enum":["female","male"]}},
 					{"in":"query","name":"item","required":false,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":200,"type":"integer","minimum":1,"maximum":500}},
 					{"in":"query","name":"map","required":false,"schema":{"type":"string","maxLength":80}},
@@ -32632,9 +32722,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -32648,7 +32741,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -33015,9 +33108,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -33031,7 +33127,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -33153,9 +33249,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -33169,7 +33268,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -33377,9 +33476,12 @@
 														{
 															"type": "object",
 															"properties": {
+																"born": {"type":"string"},
 																"colour": {"type":"string"},
 																"effect": {"type":"string"},
+																"gender": {"type":"string","enum":["female","male"]},
 																"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"grownAt": {"type":["string","null"]},
 																"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -33393,7 +33495,7 @@
 																"speciesName": {"type":"string"},
 																"title": {"type":"string"}
 															},
-															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+															"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -34644,7 +34746,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"facets": {"type":"object","properties":{"qualities":{"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},"types":{"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}}},"required":["qualities","types"],"additionalProperties":false},
+										"facets": {"type":"object","properties":{"genders":{"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},"qualities":{"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}},"types":{"type":"array","items":{"type":"object","properties":{"count":{"type":"number"},"value":{"type":"string"}},"required":["count","value"],"additionalProperties":false}}},"required":["qualities","types"],"additionalProperties":false},
 										"items": {
 											"type": "array",
 											"items": {
@@ -34685,9 +34787,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -34701,7 +34806,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -34762,6 +34867,7 @@
 				"summary": "Items with active listings: filters, sorts and pages (afford and tradable need a session)",
 				"parameters": [
 					{"in":"query","name":"afford","required":false,"schema":{"default":"0","type":"string","enum":["0","1"]}},
+					{"in":"query","name":"gender","required":false,"schema":{"type":"string","enum":["female","male"]}},
 					{"in":"query","name":"items","required":false,"schema":{"type":"string","maxLength":1500,"pattern":"^[a-f0-9]{24}(,[a-f0-9]{24})*$"}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":24,"type":"integer","minimum":1,"maximum":60}},
 					{"in":"query","name":"maxPrice","required":false,"schema":{"type":"integer","minimum":0,"maximum":100000000}},
@@ -34827,9 +34933,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -34843,7 +34952,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -34939,9 +35048,12 @@
 														{
 															"type": "object",
 															"properties": {
+																"born": {"type":"string"},
 																"colour": {"type":"string"},
 																"effect": {"type":"string"},
+																"gender": {"type":"string","enum":["female","male"]},
 																"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"grownAt": {"type":["string","null"]},
 																"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -34955,7 +35067,7 @@
 																"speciesName": {"type":"string"},
 																"title": {"type":"string"}
 															},
-															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+															"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -35064,9 +35176,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -35080,7 +35195,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -35158,9 +35273,12 @@
 																				{
 																					"type": "object",
 																					"properties": {
+																						"born": {"type":"string"},
 																						"colour": {"type":"string"},
 																						"effect": {"type":"string"},
+																						"gender": {"type":"string","enum":["female","male"]},
 																						"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						"grownAt": {"type":["string","null"]},
 																						"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																						"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																						"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -35174,7 +35292,7 @@
 																						"speciesName": {"type":"string"},
 																						"title": {"type":"string"}
 																					},
-																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																					"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																					"additionalProperties": false
 																				},
 																				{"type":"null"}
@@ -35287,9 +35405,12 @@
 																				{
 																					"type": "object",
 																					"properties": {
+																						"born": {"type":"string"},
 																						"colour": {"type":"string"},
 																						"effect": {"type":"string"},
+																						"gender": {"type":"string","enum":["female","male"]},
 																						"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						"grownAt": {"type":["string","null"]},
 																						"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																						"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																						"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -35303,7 +35424,7 @@
 																						"speciesName": {"type":"string"},
 																						"title": {"type":"string"}
 																					},
-																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																					"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																					"additionalProperties": false
 																				},
 																				{"type":"null"}
@@ -35445,9 +35566,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -35461,7 +35585,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -35555,9 +35679,12 @@
 														{
 															"type": "object",
 															"properties": {
+																"born": {"type":"string"},
 																"colour": {"type":"string"},
 																"effect": {"type":"string"},
+																"gender": {"type":"string","enum":["female","male"]},
 																"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"grownAt": {"type":["string","null"]},
 																"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -35571,7 +35698,7 @@
 																"speciesName": {"type":"string"},
 																"title": {"type":"string"}
 															},
-															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+															"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -35666,9 +35793,12 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -35682,7 +35812,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -35779,9 +35909,12 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -35795,7 +35928,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -35900,9 +36033,12 @@
 																		{
 																			"type": "object",
 																			"properties": {
+																				"born": {"type":"string"},
 																				"colour": {"type":"string"},
 																				"effect": {"type":"string"},
+																				"gender": {"type":"string","enum":["female","male"]},
 																				"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				"grownAt": {"type":["string","null"]},
 																				"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																				"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																				"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -35916,7 +36052,7 @@
 																				"speciesName": {"type":"string"},
 																				"title": {"type":"string"}
 																			},
-																			"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																			"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																			"additionalProperties": false
 																		},
 																		{"type":"null"}
@@ -35973,9 +36109,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -35989,7 +36128,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -36089,9 +36228,12 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -36105,7 +36247,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -36201,9 +36343,12 @@
 														{
 															"type": "object",
 															"properties": {
+																"born": {"type":"string"},
 																"colour": {"type":"string"},
 																"effect": {"type":"string"},
+																"gender": {"type":"string","enum":["female","male"]},
 																"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"grownAt": {"type":["string","null"]},
 																"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -36217,7 +36362,7 @@
 																"speciesName": {"type":"string"},
 																"title": {"type":"string"}
 															},
-															"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+															"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 															"additionalProperties": false
 														},
 														{"type":"null"}
@@ -36292,9 +36437,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -36308,7 +36456,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -36386,9 +36534,12 @@
 																				{
 																					"type": "object",
 																					"properties": {
+																						"born": {"type":"string"},
 																						"colour": {"type":"string"},
 																						"effect": {"type":"string"},
+																						"gender": {"type":"string","enum":["female","male"]},
 																						"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						"grownAt": {"type":["string","null"]},
 																						"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																						"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																						"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -36402,7 +36553,7 @@
 																						"speciesName": {"type":"string"},
 																						"title": {"type":"string"}
 																					},
-																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																					"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																					"additionalProperties": false
 																				},
 																				{"type":"null"}
@@ -36515,9 +36666,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -36531,7 +36685,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -36609,9 +36763,12 @@
 																				{
 																					"type": "object",
 																					"properties": {
+																						"born": {"type":"string"},
 																						"colour": {"type":"string"},
 																						"effect": {"type":"string"},
+																						"gender": {"type":"string","enum":["female","male"]},
 																						"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						"grownAt": {"type":["string","null"]},
 																						"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																						"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																						"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -36625,7 +36782,7 @@
 																						"speciesName": {"type":"string"},
 																						"title": {"type":"string"}
 																					},
-																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																					"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																					"additionalProperties": false
 																				},
 																				{"type":"null"}
@@ -36746,9 +36903,12 @@
 																						{
 																							"type": "object",
 																							"properties": {
+																								"born": {"type":"string"},
 																								"colour": {"type":"string"},
 																								"effect": {"type":"string"},
+																								"gender": {"type":"string","enum":["female","male"]},
 																								"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																								"grownAt": {"type":["string","null"]},
 																								"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																								"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -36762,7 +36922,7 @@
 																								"speciesName": {"type":"string"},
 																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																							"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -36902,9 +37062,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -36918,7 +37081,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -37003,9 +37166,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -37019,7 +37185,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -37130,9 +37296,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -37146,7 +37315,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -37264,9 +37433,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -37280,7 +37452,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -37383,9 +37555,12 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -37399,7 +37574,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -37507,9 +37682,12 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -37523,7 +37701,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -37635,9 +37813,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -37651,7 +37832,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -37758,9 +37939,12 @@
 																{
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -37774,7 +37958,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																{"type":"null"}
@@ -37900,9 +38084,12 @@
 																								{
 																									"type": "object",
 																									"properties": {
+																										"born": {"type":"string"},
 																										"colour": {"type":"string"},
 																										"effect": {"type":"string"},
+																										"gender": {"type":"string","enum":["female","male"]},
 																										"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																										"grownAt": {"type":["string","null"]},
 																										"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																										"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -37916,7 +38103,7 @@
 																										"speciesName": {"type":"string"},
 																										"title": {"type":"string"}
 																									},
-																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																									"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																									"additionalProperties": false
 																								},
 																								{"type":"null"}
@@ -38008,9 +38195,12 @@
 																						{
 																							"type": "object",
 																							"properties": {
+																								"born": {"type":"string"},
 																								"colour": {"type":"string"},
 																								"effect": {"type":"string"},
+																								"gender": {"type":"string","enum":["female","male"]},
 																								"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																								"grownAt": {"type":["string","null"]},
 																								"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																								"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -38024,7 +38214,7 @@
 																								"speciesName": {"type":"string"},
 																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																							"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -38159,9 +38349,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -38175,7 +38368,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -38267,9 +38460,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -38283,7 +38479,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -38425,9 +38621,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -38441,7 +38640,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -38533,9 +38732,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -38549,7 +38751,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -38691,9 +38893,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -38707,7 +38912,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -38799,9 +39004,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -38815,7 +39023,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -38940,9 +39148,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -38956,7 +39167,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -39048,9 +39259,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -39064,7 +39278,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -39187,9 +39401,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -39203,7 +39420,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -39295,9 +39512,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -39311,7 +39531,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -39421,9 +39641,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -39437,7 +39660,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -39579,9 +39802,12 @@
 																							{
 																								"type": "object",
 																								"properties": {
+																									"born": {"type":"string"},
 																									"colour": {"type":"string"},
 																									"effect": {"type":"string"},
+																									"gender": {"type":"string","enum":["female","male"]},
 																									"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																									"grownAt": {"type":["string","null"]},
 																									"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																									"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -39595,7 +39821,7 @@
 																									"speciesName": {"type":"string"},
 																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																								"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -39687,9 +39913,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -39703,7 +39932,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -39828,9 +40057,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -39844,7 +40076,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -39936,9 +40168,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -39952,7 +40187,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -40055,9 +40290,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -40071,7 +40309,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -40188,9 +40426,12 @@
 																								{
 																									"type": "object",
 																									"properties": {
+																										"born": {"type":"string"},
 																										"colour": {"type":"string"},
 																										"effect": {"type":"string"},
+																										"gender": {"type":"string","enum":["female","male"]},
 																										"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																										"grownAt": {"type":["string","null"]},
 																										"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																										"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -40204,7 +40445,7 @@
 																										"speciesName": {"type":"string"},
 																										"title": {"type":"string"}
 																									},
-																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																									"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																									"additionalProperties": false
 																								},
 																								{"type":"null"}
@@ -40296,9 +40537,12 @@
 																						{
 																							"type": "object",
 																							"properties": {
+																								"born": {"type":"string"},
 																								"colour": {"type":"string"},
 																								"effect": {"type":"string"},
+																								"gender": {"type":"string","enum":["female","male"]},
 																								"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																								"grownAt": {"type":["string","null"]},
 																								"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																								"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																								"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -40312,7 +40556,7 @@
 																								"speciesName": {"type":"string"},
 																								"title": {"type":"string"}
 																							},
-																							"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																							"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																							"additionalProperties": false
 																						},
 																						{"type":"null"}
@@ -40437,9 +40681,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -40453,7 +40700,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -40527,9 +40774,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -40543,7 +40793,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -40621,9 +40871,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -40637,7 +40890,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -40712,9 +40965,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -40728,7 +40984,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -40874,9 +41130,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -40890,7 +41149,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -41002,9 +41261,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -41018,7 +41280,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -41141,9 +41403,12 @@
 																								{
 																									"type": "object",
 																									"properties": {
+																										"born": {"type":"string"},
 																										"colour": {"type":"string"},
 																										"effect": {"type":"string"},
+																										"gender": {"type":"string","enum":["female","male"]},
 																										"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																										"grownAt": {"type":["string","null"]},
 																										"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																										"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -41157,7 +41422,7 @@
 																										"speciesName": {"type":"string"},
 																										"title": {"type":"string"}
 																									},
-																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																									"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																									"additionalProperties": false
 																								},
 																								{"type":"null"}
@@ -41249,9 +41514,12 @@
 																								{
 																									"type": "object",
 																									"properties": {
+																										"born": {"type":"string"},
 																										"colour": {"type":"string"},
 																										"effect": {"type":"string"},
+																										"gender": {"type":"string","enum":["female","male"]},
 																										"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																										"grownAt": {"type":["string","null"]},
 																										"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																										"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -41265,7 +41533,7 @@
 																										"speciesName": {"type":"string"},
 																										"title": {"type":"string"}
 																									},
-																									"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																									"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																									"additionalProperties": false
 																								},
 																								{"type":"null"}
@@ -41432,9 +41700,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -41448,7 +41719,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -41540,9 +41811,12 @@
 																					{
 																						"type": "object",
 																						"properties": {
+																							"born": {"type":"string"},
 																							"colour": {"type":"string"},
 																							"effect": {"type":"string"},
+																							"gender": {"type":"string","enum":["female","male"]},
 																							"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																							"grownAt": {"type":["string","null"]},
 																							"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																							"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																							"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -41556,7 +41830,7 @@
 																							"speciesName": {"type":"string"},
 																							"title": {"type":"string"}
 																						},
-																						"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																						"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																						"additionalProperties": false
 																					},
 																					{"type":"null"}
@@ -41737,9 +42011,12 @@
 																	{
 																		"type": "object",
 																		"properties": {
+																			"born": {"type":"string"},
 																			"colour": {"type":"string"},
 																			"effect": {"type":"string"},
+																			"gender": {"type":"string","enum":["female","male"]},
 																			"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																			"grownAt": {"type":["string","null"]},
 																			"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																			"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																			"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -41753,7 +42030,7 @@
 																			"speciesName": {"type":"string"},
 																			"title": {"type":"string"}
 																		},
-																		"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																		"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																		"additionalProperties": false
 																	},
 																	{"type":"null"}
@@ -41866,9 +42143,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -41882,7 +42162,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -41988,9 +42268,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -42004,7 +42287,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -42069,9 +42352,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -42085,7 +42371,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -42175,9 +42461,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -42191,7 +42480,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -42256,9 +42545,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -42272,7 +42564,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -43300,7 +43592,9 @@
 													"colour": {"type":"string"},
 													"effect": {"type":"string"},
 													"favouriteFood": {"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},
+													"gender": {"type":"string","enum":["female","male"]},
 													"generation": {"type":"number"},
+													"grownAt": {"type":["string","null"]},
 													"id": {"type":"string"},
 													"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 													"level": {"type":"number"},
@@ -43325,7 +43619,7 @@
 													"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 													"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 												},
-												"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
+												"required": ["born","colour","effect","favouriteFood","gender","generation","grownAt","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 												"additionalProperties": false
 											}
 										},
@@ -43355,7 +43649,9 @@
 														"colour": {"type":"string"},
 														"effect": {"type":"string"},
 														"favouriteFood": {"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},
+														"gender": {"type":"string","enum":["female","male"]},
 														"generation": {"type":"number"},
+														"grownAt": {"type":["string","null"]},
 														"id": {"type":"string"},
 														"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 														"level": {"type":"number"},
@@ -43380,7 +43676,7 @@
 														"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 														"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 													},
-													"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
+													"required": ["born","colour","effect","favouriteFood","gender","generation","grownAt","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 													"additionalProperties": false
 												},
 												{"type":"null"}
@@ -43422,7 +43718,9 @@
 												"colour": {"type":"string"},
 												"effect": {"type":"string"},
 												"favouriteFood": {"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},
+												"gender": {"type":"string","enum":["female","male"]},
 												"generation": {"type":"number"},
+												"grownAt": {"type":["string","null"]},
 												"id": {"type":"string"},
 												"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 												"level": {"type":"number"},
@@ -43441,7 +43739,7 @@
 												"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
 												"xp": {"type":"number"}
 											},
-											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp"],
+											"required": ["born","colour","effect","favouriteFood","gender","generation","grownAt","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp"],
 											"additionalProperties": false
 										}
 									},
@@ -43481,7 +43779,9 @@
 												"colour": {"type":"string"},
 												"effect": {"type":"string"},
 												"favouriteFood": {"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},
+												"gender": {"type":"string","enum":["female","male"]},
 												"generation": {"type":"number"},
+												"grownAt": {"type":["string","null"]},
 												"id": {"type":"string"},
 												"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 												"level": {"type":"number"},
@@ -43506,7 +43806,7 @@
 												"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 												"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 											},
-											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
+											"required": ["born","colour","effect","favouriteFood","gender","generation","grownAt","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 											"additionalProperties": false
 										}
 									},
@@ -43547,7 +43847,9 @@
 												"colour": {"type":"string"},
 												"effect": {"type":"string"},
 												"favouriteFood": {"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},
+												"gender": {"type":"string","enum":["female","male"]},
 												"generation": {"type":"number"},
+												"grownAt": {"type":["string","null"]},
 												"id": {"type":"string"},
 												"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 												"level": {"type":"number"},
@@ -43572,7 +43874,7 @@
 												"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 												"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 											},
-											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
+											"required": ["born","colour","effect","favouriteFood","gender","generation","grownAt","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 											"additionalProperties": false
 										}
 									},
@@ -43613,7 +43915,9 @@
 												"colour": {"type":"string"},
 												"effect": {"type":"string"},
 												"favouriteFood": {"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},
+												"gender": {"type":"string","enum":["female","male"]},
 												"generation": {"type":"number"},
+												"grownAt": {"type":["string","null"]},
 												"id": {"type":"string"},
 												"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 												"level": {"type":"number"},
@@ -43638,7 +43942,7 @@
 												"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 												"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 											},
-											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
+											"required": ["born","colour","effect","favouriteFood","gender","generation","grownAt","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 											"additionalProperties": false
 										}
 									},
@@ -43682,7 +43986,9 @@
 												"colour": {"type":"string"},
 												"effect": {"type":"string"},
 												"favouriteFood": {"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},
+												"gender": {"type":"string","enum":["female","male"]},
 												"generation": {"type":"number"},
+												"grownAt": {"type":["string","null"]},
 												"id": {"type":"string"},
 												"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 												"level": {"type":"number"},
@@ -43707,7 +44013,7 @@
 												"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 												"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 											},
-											"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
+											"required": ["born","colour","effect","favouriteFood","gender","generation","grownAt","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 											"additionalProperties": false
 										}
 									},
@@ -43760,9 +44066,12 @@
 																"pet": {
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -43776,7 +44085,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																"shiny": {"type":"boolean"},
@@ -43823,7 +44132,9 @@
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
 																	"favouriteFood": {"type":"string","enum":["banana","bread","dalokohs","fishcake","robo_sandvich","sandvich","steak"]},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"number"},
+																	"grownAt": {"type":["string","null"]},
 																	"id": {"type":"string"},
 																	"item": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
 																	"level": {"type":"number"},
@@ -43848,7 +44159,7 @@
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"perksNow": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"number"}},"required":["key","tenths"],"additionalProperties":false}}
 																},
-																"required": ["born","colour","effect","favouriteFood","generation","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
+																"required": ["born","colour","effect","favouriteFood","gender","generation","grownAt","id","item","level","mood","name","nextLevelXp","parents","perks","rarity","serial","size","skin","species","speciesName","title","unusual","xp","earnedTitles","equipped","favourite","food","hunger","perksNow"],
 																"additionalProperties": false
 															}
 														},
@@ -47285,9 +47596,12 @@
 																"pet": {
 																	"type": "object",
 																	"properties": {
+																		"born": {"type":"string"},
 																		"colour": {"type":"string"},
 																		"effect": {"type":"string"},
+																		"gender": {"type":"string","enum":["female","male"]},
 																		"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																		"grownAt": {"type":["string","null"]},
 																		"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																		"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																		"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -47301,7 +47615,7 @@
 																		"speciesName": {"type":"string"},
 																		"title": {"type":"string"}
 																	},
-																	"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																	"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																	"additionalProperties": false
 																},
 																"shiny": {"type":"boolean"},
@@ -48475,9 +48789,12 @@
 																									{
 																										"type": "object",
 																										"properties": {
+																											"born": {"type":"string"},
 																											"colour": {"type":"string"},
 																											"effect": {"type":"string"},
+																											"gender": {"type":"string","enum":["female","male"]},
 																											"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																											"grownAt": {"type":["string","null"]},
 																											"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																											"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																											"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -48491,7 +48808,7 @@
 																											"speciesName": {"type":"string"},
 																											"title": {"type":"string"}
 																										},
-																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																										"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																										"additionalProperties": false
 																									},
 																									{"type":"null"}
@@ -48577,9 +48894,12 @@
 																							{
 																								"type": "object",
 																								"properties": {
+																									"born": {"type":"string"},
 																									"colour": {"type":"string"},
 																									"effect": {"type":"string"},
+																									"gender": {"type":"string","enum":["female","male"]},
 																									"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																									"grownAt": {"type":["string","null"]},
 																									"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																									"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -48593,7 +48913,7 @@
 																									"speciesName": {"type":"string"},
 																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																								"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -48724,9 +49044,12 @@
 																									{
 																										"type": "object",
 																										"properties": {
+																											"born": {"type":"string"},
 																											"colour": {"type":"string"},
 																											"effect": {"type":"string"},
+																											"gender": {"type":"string","enum":["female","male"]},
 																											"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																											"grownAt": {"type":["string","null"]},
 																											"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																											"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																											"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -48740,7 +49063,7 @@
 																											"speciesName": {"type":"string"},
 																											"title": {"type":"string"}
 																										},
-																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																										"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																										"additionalProperties": false
 																									},
 																									{"type":"null"}
@@ -48826,9 +49149,12 @@
 																							{
 																								"type": "object",
 																								"properties": {
+																									"born": {"type":"string"},
 																									"colour": {"type":"string"},
 																									"effect": {"type":"string"},
+																									"gender": {"type":"string","enum":["female","male"]},
 																									"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																									"grownAt": {"type":["string","null"]},
 																									"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																									"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -48842,7 +49168,7 @@
 																									"speciesName": {"type":"string"},
 																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																								"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -48958,9 +49284,12 @@
 															{
 																"type": "object",
 																"properties": {
+																	"born": {"type":"string"},
 																	"colour": {"type":"string"},
 																	"effect": {"type":"string"},
+																	"gender": {"type":"string","enum":["female","male"]},
 																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"grownAt": {"type":["string","null"]},
 																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -48974,7 +49303,7 @@
 																	"speciesName": {"type":"string"},
 																	"title": {"type":"string"}
 																},
-																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																"additionalProperties": false
 															},
 															{"type":"null"}
@@ -49085,9 +49414,12 @@
 																									{
 																										"type": "object",
 																										"properties": {
+																											"born": {"type":"string"},
 																											"colour": {"type":"string"},
 																											"effect": {"type":"string"},
+																											"gender": {"type":"string","enum":["female","male"]},
 																											"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																											"grownAt": {"type":["string","null"]},
 																											"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																											"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																											"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -49101,7 +49433,7 @@
 																											"speciesName": {"type":"string"},
 																											"title": {"type":"string"}
 																										},
-																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																										"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																										"additionalProperties": false
 																									},
 																									{"type":"null"}
@@ -49187,9 +49519,12 @@
 																							{
 																								"type": "object",
 																								"properties": {
+																									"born": {"type":"string"},
 																									"colour": {"type":"string"},
 																									"effect": {"type":"string"},
+																									"gender": {"type":"string","enum":["female","male"]},
 																									"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																									"grownAt": {"type":["string","null"]},
 																									"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																									"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -49203,7 +49538,7 @@
 																									"speciesName": {"type":"string"},
 																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																								"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -49336,9 +49671,12 @@
 																									{
 																										"type": "object",
 																										"properties": {
+																											"born": {"type":"string"},
 																											"colour": {"type":"string"},
 																											"effect": {"type":"string"},
+																											"gender": {"type":"string","enum":["female","male"]},
 																											"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																											"grownAt": {"type":["string","null"]},
 																											"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																											"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																											"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -49352,7 +49690,7 @@
 																											"speciesName": {"type":"string"},
 																											"title": {"type":"string"}
 																										},
-																										"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																										"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																										"additionalProperties": false
 																									},
 																									{"type":"null"}
@@ -49438,9 +49776,12 @@
 																							{
 																								"type": "object",
 																								"properties": {
+																									"born": {"type":"string"},
 																									"colour": {"type":"string"},
 																									"effect": {"type":"string"},
+																									"gender": {"type":"string","enum":["female","male"]},
 																									"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																									"grownAt": {"type":["string","null"]},
 																									"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																									"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																									"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -49454,7 +49795,7 @@
 																									"speciesName": {"type":"string"},
 																									"title": {"type":"string"}
 																								},
-																								"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																								"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																								"additionalProperties": false
 																							},
 																							{"type":"null"}
@@ -56218,9 +56559,12 @@
 																		{
 																			"type": "object",
 																			"properties": {
+																				"born": {"type":"string"},
 																				"colour": {"type":"string"},
 																				"effect": {"type":"string"},
+																				"gender": {"type":"string","enum":["female","male"]},
 																				"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																				"grownAt": {"type":["string","null"]},
 																				"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																				"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																				"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -56234,7 +56578,7 @@
 																				"speciesName": {"type":"string"},
 																				"title": {"type":"string"}
 																			},
-																			"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																			"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																			"additionalProperties": false
 																		},
 																		{"type":"null"}
@@ -57153,9 +57497,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -57169,7 +57516,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}
@@ -57247,9 +57594,12 @@
 																				{
 																					"type": "object",
 																					"properties": {
+																						"born": {"type":"string"},
 																						"colour": {"type":"string"},
 																						"effect": {"type":"string"},
+																						"gender": {"type":"string","enum":["female","male"]},
 																						"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																						"grownAt": {"type":["string","null"]},
 																						"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																						"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																						"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -57263,7 +57613,7 @@
 																						"speciesName": {"type":"string"},
 																						"title": {"type":"string"}
 																					},
-																					"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																					"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																					"additionalProperties": false
 																				},
 																				{"type":"null"}
@@ -57348,9 +57698,12 @@
 																			{
 																				"type": "object",
 																				"properties": {
+																					"born": {"type":"string"},
 																					"colour": {"type":"string"},
 																					"effect": {"type":"string"},
+																					"gender": {"type":"string","enum":["female","male"]},
 																					"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"grownAt": {"type":["string","null"]},
 																					"hunger": {"type":"string","enum":["fed","hungry","starving"]},
 																					"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																					"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
@@ -57364,7 +57717,7 @@
 																					"speciesName": {"type":"string"},
 																					"title": {"type":"string"}
 																				},
-																				"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																				"required": ["born","colour","effect","gender","generation","grownAt","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
 																				"additionalProperties": false
 																			},
 																			{"type":"null"}

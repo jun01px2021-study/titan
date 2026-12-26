@@ -7,6 +7,7 @@ import {
 	kindsOfType,
 } from "@hype/contracts/item-type-filter";
 import { qualityColor } from "@hype/contracts/items";
+import { PET_GENDER_LABELS, type PetGender } from "@hype/contracts/pets/gender";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
@@ -51,6 +52,14 @@ const BROKEN_NAMES: Record<string, string> = {
 	only: "Only broken",
 };
 
+const genderFacets = (genders: InventoryFacets["genders"]) =>
+	genders
+		? [
+				{ count: genders.female, value: "female" },
+				{ count: genders.male, value: "male" },
+			]
+		: [];
+
 interface ItemFiltersProps {
 	/** What each filter would list; undefined until the first page is in. */
 	facets: InventoryFacets | undefined;
@@ -60,7 +69,8 @@ interface ItemFiltersProps {
 
 /**
  * Rarity, and where the server counted them the collection book, broken
- * weapons (#1599) and the maps the kept weapons dropped on (#1652).
+ * weapons (#1599), the maps the kept weapons dropped on (#1652) and the
+ * genders of the pets (#2017).
  */
 function itemFilters(
 	{ facets, filters, onChange }: ItemFiltersProps,
@@ -107,6 +117,17 @@ function itemFilters(
 			label: t("Kept on map"),
 			onChange: (map) => onChange({ map }),
 			value: filters.map,
+		});
+	}
+	if (facets?.genders || filters.gender) {
+		shown.push({
+			anyLabel: t("Any gender"),
+			display: (value) => t(PET_GENDER_LABELS[value as PetGender].word),
+			facets: genderFacets(facets?.genders),
+			label: t("Pet gender"),
+			onChange: (gender) =>
+				onChange({ gender: gender as GridFilters["gender"] }),
+			value: filters.gender,
 		});
 	}
 	return shown;
@@ -261,6 +282,7 @@ export function InventoryFilters({
 					onChange({
 						book: "",
 						broken: "",
+						gender: "",
 						map: "",
 						quality: "",
 						shiny: false,

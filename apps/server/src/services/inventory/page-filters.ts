@@ -13,6 +13,7 @@ import {
 	typeFilterTest,
 } from "@hype/contracts/item-type-filter";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
+import type { PetGender } from "@hype/contracts/pets/gender";
 import type { ShinyFilter } from "@hype/contracts/shiny";
 import type { BrokenFilter } from "@hype/contracts/weapon-wear";
 
@@ -39,6 +40,8 @@ export interface PageFilters {
 	 * look (@hype/contracts/item-type-filter); "Any" for all.
 	 */
 	category?: string;
+	/** Pets of one gender only (#2017; ./gender-filter.ts). */
+	gender?: PetGender;
 	/** Copies of one item only: its id or its legacy number. */
 	item?: string;
 	/** Kept weapons of one map, by its readable name (#1652; ./kept-maps.ts). */

@@ -6,8 +6,10 @@
 // every page with an item card, so it does not load the list of species.
 import { formatSerial } from "../item-history-limits";
 import { quoted } from "../item-tags";
+import { petAgeWords, petBirthdayText } from "./age";
 import type { PetHunger } from "./care";
 import type { PetCopyView, PetPerkAmount } from "./copy-view";
+import { petGenderText } from "./gender";
 import { PET_COLOURS, PET_EFFECTS, PET_SIZE_NORMAL } from "./gene-looks";
 import type { PetMood, PetPerk } from "./genes";
 
@@ -121,14 +123,37 @@ export interface PetFact {
 	text: string;
 }
 
+/**
+ * Its gender, age and birthday (#2017); "" for each in the kept result of a bulk
+ * job from before a pet had them.
+ */
+function lifeOf(pet: PetCopyView, now: Date) {
+	const { born, gender, grownAt }: Partial<PetCopyView> = pet;
+	const hatched = born ? new Date(born) : null;
+	return {
+		age: hatched
+			? petAgeWords(
+					{ born: hatched, grownAt: grownAt ? new Date(grownAt) : null },
+					now
+				)
+			: "",
+		birthday: hatched ? petBirthdayText(hatched) : "",
+		gender: gender ? petGenderText(gender) : "",
+	};
+}
+
 /** Everything to know about a pet, a label and a value each. */
-export function petFacts(pet: PetCopyView): PetFact[] {
+export function petFacts(pet: PetCopyView, now = new Date()): PetFact[] {
+	const life = lifeOf(pet, now);
 	const facts: PetFact[] = [
 		{ label: "Name", text: pet.name ? quoted(pet.name) : "" },
 		{ label: "Title", text: pet.title },
 		{ label: "Species", text: pet.speciesName },
+		{ label: "Gender", text: life.gender },
 		{ label: "Rarity", text: pet.rarity },
 		{ label: "Level", text: String(pet.level) },
+		{ label: "Age", text: life.age },
+		{ label: "Birthday", text: life.birthday },
 		{ label: "Hunger", text: petHungerWords(pet.hunger) },
 		{ label: "Perks", text: petPerksText(pet.perks) },
 		{ label: "Personality", text: PET_MOOD_NAMES[pet.mood] },
@@ -153,13 +178,15 @@ export function petFacts(pet: PetCopyView): PetFact[] {
  * The same in a few short lines, for a card or a sentence that already has the
  * species and the rarity as the item's name and quality.
  */
-export function petLines(pet: PetCopyView): string[] {
+export function petLines(pet: PetCopyView, now = new Date()): string[] {
+	const { age, gender } = lifeOf(pet, now);
 	const colour = petColourName(pet.colour);
 	const effect = petEffectName(pet.effect);
 	const skin = otherSkin(pet);
 	return [
 		pet.name ? `Named ${quoted(pet.name)}` : "",
 		pet.title ? `Titled ${quoted(pet.title)}` : "",
+		[gender, age.toLowerCase()].filter(Boolean).join(", "),
 		`Level ${pet.level}, ${PET_MOOD_NAMES[pet.mood]}`,
 		petHungerWords(pet.hunger),
 		pet.perks.length > 0 ? petPerksText(pet.perks) : "",
@@ -173,5 +200,6 @@ export function petLines(pet: PetCopyView): string[] {
 	].filter(Boolean);
 }
 
-/** The same as one sentence: `Named "Rex", Level 3, Calm, Fed, +2.7% XP`. */
-export const petBrief = (pet: PetCopyView): string => petLines(pet).join(", ");
+/** The same as one sentence: `Named "Rex", ♀ Female, 12 days old, Level 3, Calm, Fed`. */
+export const petBrief = (pet: PetCopyView, now = new Date()): string =>
+	petLines(pet, now).join(", ");

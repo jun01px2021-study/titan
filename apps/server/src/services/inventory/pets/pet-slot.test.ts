@@ -11,6 +11,11 @@ import {
 	type PetCopy,
 } from "@hype/contracts/pets";
 import {
+	isPetBirthday,
+	PET_BABY_DAYS,
+	petGrownAt,
+} from "@hype/contracts/pets/age";
+import {
 	GameCosmeticsModel,
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -34,7 +39,7 @@ import {
 	unequipSlot,
 } from "../loadout";
 import { setPetLook } from "./look";
-import { givePet } from "./testing";
+import { givePet, testPet } from "./testing";
 
 setupHistoryDb();
 
@@ -80,9 +85,13 @@ describe("what the game reads", () => {
 		const slot = await gameSlot();
 		expect(slot).toMatchObject({ quality: "Rare", type: "Pet" });
 		expect(slot?.pet).toEqual({
+			birthday: isPetBirthday(testPet().born, new Date()),
+			born: Math.floor(testPet().born.getTime() / 1000),
 			colour: "74C0FC",
 			copy: id,
 			effect: "unusual_calmsnowfall_parent",
+			gender: "female",
+			grownAt: 0,
 			hunger: "fed",
 			level: 10,
 			mood: "playful",
@@ -95,6 +104,20 @@ describe("what the game reads", () => {
 			titleColour: "",
 			titleEffect: "",
 		});
+	});
+
+	test("tells when a baby is grown up (#2017)", async () => {
+		const born = new Date();
+		const { id } = await givePet(player, {
+			born,
+			gender: "male",
+			grownAt: petGrownAt(born),
+		});
+		await wear(id);
+		const pet = (await gameSlot())?.pet;
+		expect(pet).toMatchObject({ birthday: false, gender: "male" });
+		const days = ((pet?.grownAt ?? 0) - born.getTime() / 1000) / 86_400;
+		expect(days).toBeCloseTo(PET_BABY_DAYS, 3);
 	});
 
 	test("follows its hunger: half of the perks, then none", async () => {

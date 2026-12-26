@@ -10,6 +10,7 @@ import type {
 } from "@hype/contracts/pets/api";
 import { petHunger, shownPetFood } from "@hype/contracts/pets/care";
 import { earnedPetTitles } from "@hype/contracts/pets/earned-titles";
+import { petGender } from "@hype/contracts/pets/gender";
 import {
 	PET_PERKS,
 	petColour,
@@ -78,7 +79,9 @@ export function petView(
 		colour: petColour(pet.genes, species),
 		effect: unusual ? "" : petEffect(pet.genes),
 		favouriteFood: species.favourite,
+		gender: petGender(pet),
 		generation: pet.generation,
+		grownAt: pet.grownAt ? new Date(pet.grownAt).toISOString() : null,
 		id: String(row._id),
 		item: toItemDefView(item),
 		level,

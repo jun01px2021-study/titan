@@ -14,6 +14,7 @@ import {
 } from "@hype/contracts/market-browse-limits";
 import { dollarInputToCents } from "@hype/contracts/money";
 import { MAX_PAGE } from "@hype/contracts/pagination";
+import { PET_GENDERS, type PetGender } from "@hype/contracts/pets/gender";
 
 import { MARKET_SECTIONS, type MarketSection } from "@/config/market-sections";
 
@@ -34,6 +35,8 @@ export const MODE_LABELS: Record<BrowseMode, string> = {
 export interface MarketFilters {
 	/** Only what the viewer's credits cover (signed in). */
 	afford: boolean;
+	/** Only pets with a copy of this gender for sale (#2017); "" for all. */
+	gender: "" | PetGender;
 	/** Highest lowest price, dollars as typed ("" = none). */
 	max: string;
 	/** Lowest lowest price, dollars as typed ("" = none). */
@@ -52,6 +55,7 @@ export interface MarketFilters {
 
 export const DEFAULT_MARKET_FILTERS: MarketFilters = {
 	afford: false,
+	gender: "",
 	max: "",
 	min: "",
 	mode: "any",
@@ -98,6 +102,7 @@ export function parseMarketFilters(params: SearchParams): MarketFilters {
 		minCents !== undefined && maxCents !== undefined && minCents > maxCents;
 	return {
 		afford: first(params.afford) === "1",
+		gender: PET_GENDERS.find((name) => name === first(params.gender)) ?? "",
 		max: crossed ? "" : max,
 		min,
 		mode: (BROWSE_MODES as readonly string[]).includes(mode)
@@ -127,6 +132,7 @@ export function marketFiltersQuery(filters: MarketFilters): string {
 		["q", filters.q],
 		["type", filters.type],
 		["quality", filters.quality],
+		["gender", filters.gender],
 		["min", filters.min],
 		["max", filters.max],
 	];
@@ -230,6 +236,7 @@ export function browseApiQuery(
 		minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice;
 	return {
 		afford: signedIn && filters.afford ? "1" : undefined,
+		gender: filters.gender || undefined,
 		limit: BROWSE_PAGE_SIZE,
 		maxPrice: crossed ? undefined : maxPrice,
 		minPrice,
@@ -249,6 +256,7 @@ export function activeFilterCount(filters: MarketFilters): number {
 	return [
 		filters.type,
 		filters.quality,
+		filters.gender,
 		filters.min || filters.max,
 		filters.mode !== "any",
 		filters.afford,

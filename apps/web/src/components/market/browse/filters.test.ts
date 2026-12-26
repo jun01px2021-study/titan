@@ -33,6 +33,7 @@ describe("parseMarketFilters", () => {
 		expect(
 			parseMarketFilters({
 				afford: "1",
+				gender: "male",
 				max: "10",
 				min: "2.50",
 				mode: "items",
@@ -46,6 +47,7 @@ describe("parseMarketFilters", () => {
 			})
 		).toEqual({
 			afford: true,
+			gender: "male",
 			max: "10",
 			min: "2.50",
 			mode: "items",
@@ -63,6 +65,7 @@ describe("parseMarketFilters", () => {
 		expect(
 			parseMarketFilters({
 				afford: "yes",
+				gender: "both",
 				max: "abc",
 				min: "-4",
 				mode: "gems",
@@ -106,6 +109,7 @@ describe("marketFiltersQuery", () => {
 	test("round trip through the link", () => {
 		const filters = filtersWith({
 			afford: true,
+			gender: "female",
 			max: "10",
 			min: "2.50",
 			mode: "credits",

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { copyKey } from "../copy-key";
 import { PETS_PUBLIC, type PetCopy } from "../pets";
+import { petGrownAt } from "./age";
 import { petCopySchema } from "./copy-schema";
 import { type PetCopyView, petCopyView } from "./copy-view";
 import { isPublicDoc, PETS_DOC } from "./docs";
@@ -54,8 +55,13 @@ const viewOf = (fields: Partial<PetCopy> = {}): PetCopyView => {
 	return view;
 };
 
-const facts = (view: PetCopyView) =>
-	Object.fromEntries(petFacts(view).map(({ label, text }) => [label, text]));
+/** Twelve days after it hatched. */
+const NOW = new Date("2027-01-05T12:00:00Z");
+
+const facts = (view: PetCopyView, now = NOW) =>
+	Object.fromEntries(
+		petFacts(view, now).map(({ label, text }) => [label, text])
+	);
 
 describe("the names of genes", () => {
 	test("there is one for every colour and effect, none twice", () => {
@@ -90,8 +96,11 @@ describe("what is shown of a pet", () => {
 		expect(
 			facts(viewOf({ generation: 2, name: "Rex", parents: [11, 12] }))
 		).toEqual({
+			Age: "12 days old",
+			Birthday: "24 December",
 			Colour: "Blue",
 			Effect: "Calm Snowfall",
+			Gender: "♀ Female",
 			Generation: "2",
 			Hunger: "Fed",
 			Level: "10",
@@ -104,6 +113,27 @@ describe("what is shown of a pet", () => {
 			Skin: "Number 1",
 			Species: "Seal",
 		});
+	});
+
+	test("tells of its gender, a baby and a birthday (#2017)", () => {
+		const born = new Date("2026-12-24T12:00:00Z");
+		const baby = viewOf({ born, gender: "male", grownAt: petGrownAt(born) });
+		const shown = (now: string) => facts(baby, new Date(now));
+		expect(shown("2026-12-26T12:00:00Z")).toMatchObject({
+			Age: "2 days old, a baby",
+			Gender: "♂ Male",
+		});
+		expect(shown("2027-12-24T00:00:00Z").Age).toBe(
+			"1 year old, birthday today"
+		);
+	});
+
+	test("reads without them from a result that was kept before (#2017)", () => {
+		const { born, gender, grownAt, ...kept } = viewOf();
+		const old = kept as PetCopyView;
+		expect(facts(old)).not.toHaveProperty("Age");
+		expect(facts(old)).not.toHaveProperty("Gender");
+		expect(petBrief(old)).toStartWith("Level 10, ");
 	});
 
 	test("leaves out what a plain pet does not have", () => {
@@ -138,8 +168,8 @@ describe("what is shown of a pet", () => {
 	});
 
 	test("fits in a sentence for a listing", () => {
-		expect(petBrief(viewOf())).toBe(
-			"Level 10, Playful, Fed, +2.7% XP, +1.8% credits, Colour: Blue, Skin: Number 1, Size: 110%, Effect: Calm Snowfall"
+		expect(petBrief(viewOf(), NOW)).toBe(
+			"♀ Female, 12 days old, Level 10, Playful, Fed, +2.7% XP, +1.8% credits, Colour: Blue, Skin: Number 1, Size: 110%, Effect: Calm Snowfall"
 		);
 	});
 });

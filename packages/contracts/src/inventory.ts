@@ -134,14 +134,14 @@ export interface InventoryFacet {
 }
 
 /**
- * What each filter would list with the other filters as they are (#1547). What
- * would list nothing is left out. `maps`: where kept weapons dropped (#1652).
- * Rows of weapons that broke (#1599), Shiny copies (#313) and Unusuals (#1724).
+ * What each filter would list with the others as they are (#1547); nothing: left
+ * out. `maps`: where weapons dropped (#1652). Broken (#1599), Shiny (#313), Unusual (#1724).
  */
 export interface InventoryFacets {
 	/** In the collection book, and not in it yet (#1619); your own inventory only. */
 	book?: { in: number; missing: number };
 	broken?: number;
+	genders?: { female: number; male: number }; // Pets only (#2017).
 	/** Rows that stay with their owner: medals and earned Flair. */
 	locked: number;
 	maps?: InventoryFacet[];

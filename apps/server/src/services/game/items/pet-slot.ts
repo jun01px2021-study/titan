@@ -3,8 +3,10 @@
 // perks and the player skin it is shown as (#366), as long as its owner may use
 // that skin. The plugin only shows what is here.
 import { PET_SLOT_ID, PET_SLOT_KEY, type PetCopy } from "@hype/contracts/pets";
+import { isPetBirthday } from "@hype/contracts/pets/age";
 import type { PetTitleView } from "@hype/contracts/pets/api";
 import { petHunger } from "@hype/contracts/pets/care";
+import { petGender } from "@hype/contracts/pets/gender";
 import {
 	petColour,
 	petEffect,
@@ -58,9 +60,15 @@ export function petSlotView(
 		? ""
 		: (unusualGameSpec(title?.unusual?.id) ?? "");
 	return {
+		birthday: isPetBirthday(new Date(pet.born), new Date()),
+		born: Math.floor(new Date(pet.born).getTime() / 1000),
 		colour: petColour(pet.genes, species),
 		copy: String(_id),
 		effect: isUnusual || titleEffect ? "" : petEffect(pet.genes),
+		gender: petGender(pet),
+		grownAt: pet.grownAt
+			? Math.ceil(new Date(pet.grownAt).getTime() / 1000)
+			: 0,
 		hunger,
 		level,
 		mood: petMood(pet.genes),

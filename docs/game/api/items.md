@@ -1511,6 +1511,14 @@ Hot paths: none
           "pet": {
             "type": "object",
             "properties": {
+              "birthday": {
+                "type": "boolean"
+              },
+              "born": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
               "colour": {
                 "type": "string"
               },
@@ -1520,6 +1528,18 @@ Hot paths: none
               },
               "effect": {
                 "type": "string"
+              },
+              "gender": {
+                "type": "string",
+                "enum": [
+                  "female",
+                  "male"
+                ]
+              },
+              "grownAt": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               "hunger": {
                 "type": "string",
@@ -1619,9 +1639,13 @@ Hot paths: none
               }
             },
             "required": [
+              "birthday",
+              "born",
               "colour",
               "copy",
               "effect",
+              "gender",
+              "grownAt",
               "hunger",
               "level",
               "mood",

@@ -117,6 +117,7 @@ describe("the inventory's search and filters in the address", () => {
 		book: "",
 		broken: "",
 		fresh: false,
+		gender: "",
 		item: "",
 		map: "",
 		order: 1,
@@ -140,6 +141,7 @@ describe("the inventory's search and filters in the address", () => {
 			{ ...DEFAULTS, broken: "hide" as const },
 			{ ...DEFAULTS, broken: "only" as const, quality: "Mythic" },
 			{ ...DEFAULTS, map: "Coal Town", quality: "Rare" },
+			{ ...DEFAULTS, gender: "female" as const },
 			{ ...DEFAULTS, item: "6b17c15cc0fdef37b62cd290" },
 		]) {
 			const address = withFilters("", filters);
@@ -188,6 +190,15 @@ describe("the inventory's search and filters in the address", () => {
 		expect(
 			rememberedFilters("/inventory/me?broken=hide", DEFAULTS).broken
 		).toBe("hide");
+	});
+
+	test("pets of one gender, or every item (#2017)", () => {
+		expect(filtersFromParams(new URLSearchParams("gender=both"))).toEqual(
+			DEFAULTS
+		);
+		expect(
+			rememberedFilters("/inventory/me?gender=male", DEFAULTS).gender
+		).toBe("male");
 	});
 
 	test("an unknown sort is the default one", () => {

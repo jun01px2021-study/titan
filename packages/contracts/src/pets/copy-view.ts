@@ -8,6 +8,7 @@
 import type { PetCopy } from "../pets";
 import { type PetHunger, petHunger } from "./care";
 import { wornEarnedTitle } from "./earned-titles";
+import { type PetGender, petGender } from "./gender";
 import {
 	type PetMood,
 	type PetPerk,
@@ -29,12 +30,17 @@ export interface PetPerkAmount {
 }
 
 export interface PetCopyView {
+	/** ISO time it hatched. */
+	born: string;
 	/** Tint "RRGGBB"; "" for none. */
 	colour: string;
 	/** Particle system on it; "" for none, and for an Unusual pet. */
 	effect: string;
+	gender: PetGender;
 	/** 1 for a pet nobody bred. */
 	generation: number;
+	/** ISO time it is no longer a baby (./age); null for one that never was. */
+	grownAt: string | null;
 	hunger: PetHunger;
 	level: number;
 	mood: PetMood;
@@ -78,9 +84,12 @@ export function petCopyView(
 		number,
 	][];
 	return {
+		born: new Date(pet.born).toISOString(),
 		colour: petColour(genes, species),
 		effect: unusual ? "" : petEffect(genes),
+		gender: petGender(pet),
 		generation: pet.generation ?? 1,
+		grownAt: pet.grownAt ? new Date(pet.grownAt).toISOString() : null,
 		hunger: petHunger(pet.food),
 		level,
 		mood: petMood(genes),

@@ -1,6 +1,7 @@
 // The pets a player has (#1608), for the website and for the !pet menu in
 // game, and one pet for everyone. Wrapped presents and species that are no
 // more are left out everywhere.
+import { isBabyPet, petAgeText } from "@hype/contracts/pets/age";
 import {
 	type OwnPet,
 	PETS_PER_PAGE,
@@ -13,6 +14,7 @@ import {
 	PET_EARNED_TITLES,
 	wornEarnedTitle,
 } from "@hype/contracts/pets/earned-titles";
+import { petGender } from "@hype/contracts/pets/gender";
 import { petRarity } from "@hype/contracts/pets/genes";
 import { petLevel } from "@hype/contracts/pets/perks";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
@@ -122,15 +124,19 @@ export async function gamePets(
 			.lean<PetRow[]>(),
 	]);
 	const rows = worn ? [worn, ...rest] : rest;
+	const now = new Date();
 	return {
 		foods: foods.map(({ count, key, name }) => ({ count, key, name })),
 		pets: rows.slice(0, PETS_LIST_MAX).map(({ _id, pet }) => ({
+			age: petAgeText(new Date(pet.born), now),
+			baby: isBabyPet(pet.grownAt, now),
 			copy: String(_id),
 			earned: earnedPetTitles(pet).map((key) => ({
 				key,
 				text: PET_EARNED_TITLES[key].text,
 			})),
 			equipped: String(_id) === String(wornId),
+			gender: petGender(pet),
 			hunger: petHunger(pet.food),
 			level: petLevel(pet.xp),
 			name: pet.name,

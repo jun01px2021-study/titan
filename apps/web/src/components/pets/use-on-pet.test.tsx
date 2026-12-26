@@ -26,7 +26,9 @@ const pet = (over: Partial<OwnPet>): OwnPet => ({
 	favourite: false,
 	favouriteFood: "sandvich",
 	food: 40,
+	gender: "female",
 	generation: 1,
+	grownAt: null,
 	hunger: "hungry",
 	id: "rex",
 	item: {

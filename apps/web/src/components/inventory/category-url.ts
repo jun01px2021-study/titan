@@ -8,6 +8,7 @@ import {
 	typeFilterOf,
 } from "@hype/contracts/item-type-filter";
 import { itemFilterType } from "@hype/contracts/item-type-names";
+import { PET_GENDERS, type PetGender } from "@hype/contracts/pets/gender";
 import { isShownItemType } from "@hype/contracts/shop-categories";
 import { SITE_ITEM_TYPE } from "@hype/contracts/site-items";
 import { BROKEN_FILTERS, type BrokenFilter } from "@hype/contracts/weapon-wear";
@@ -90,6 +91,8 @@ export interface GridFilters {
 	broken: "" | BrokenFilter;
 	/** Only the new items (#226). */
 	fresh: boolean;
+	/** Pets of one gender (#2017); "" for every item. */
+	gender: "" | PetGender;
 	/** One item, by id or number: where "Open in inventory" leads (#1619). */
 	item: string;
 	/** Kept weapons of one map, by its name (#1652); "" for all. */
@@ -118,6 +121,9 @@ const bookFilter = (param: string | null): GridFilters["book"] =>
 const brokenFilter = (param: string | null): GridFilters["broken"] =>
 	BROKEN_FILTERS.find((name) => name === param) ?? "";
 
+const genderFilter = (param: string | null): GridFilters["gender"] =>
+	PET_GENDERS.find((name) => name === param) ?? "";
+
 /** What an address asks for; a sort the site does not know is the default. */
 export function filtersFromParams(
 	params: Pick<URLSearchParams, "get">
@@ -128,6 +134,7 @@ export function filtersFromParams(
 		book: bookFilter(params.get("book")),
 		broken: brokenFilter(params.get("broken")),
 		fresh: params.get("new") === "1",
+		gender: genderFilter(params.get("gender")),
 		item: ITEM_REF.test(item) ? item : "",
 		map: (params.get("map") ?? "").trim().slice(0, MAP_MAX),
 		order: INVENTORY_ORDERS.some(([value]) => value === order)
@@ -153,6 +160,7 @@ export function withFilters(query: string, filters: GridFilters): string {
 	return withParams(query, {
 		book: filters.book || null,
 		broken: filters.broken || null,
+		gender: filters.gender || null,
 		item: filters.item || null,
 		map: filters.map || null,
 		new: filters.fresh ? "1" : null,

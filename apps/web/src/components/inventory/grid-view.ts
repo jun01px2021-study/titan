@@ -32,6 +32,7 @@ export const isNarrowed = (view: GridView) =>
 	Boolean(
 		view.search ||
 			view.fresh ||
+			view.gender ||
 			view.quality ||
 			view.shiny ||
 			view.tradable ||
@@ -72,6 +73,7 @@ export const pageParams = (view: GridView, page: number) => ({
 	book: view.book || undefined,
 	broken: view.broken || undefined,
 	category: view.category,
+	gender: view.gender || undefined,
 	item: view.item || undefined,
 	limit: INVENTORY_FIRST_PAGE.limit,
 	map: view.map || undefined,

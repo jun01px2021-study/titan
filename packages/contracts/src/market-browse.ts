@@ -15,6 +15,7 @@ import {
 	BROWSE_SORTS,
 } from "./market-browse-limits";
 import { MAX_PAGE } from "./pagination";
+import { PET_GENDERS } from "./pets/gender";
 
 export {
 	BROWSE_DEFAULT_SORT,
@@ -48,6 +49,8 @@ export const browseQuerySchema = z
 	.object({
 		/** Only items whose lowest price the caller's credits cover (signed in). */
 		afford: flag,
+		/** Only pets with a copy of this gender listed (#2017). */
+		gender: z.enum(PET_GENDERS).optional(),
 		/**
 		 * Only these catalogue items (ids separated by commas, at most
 		 * `BROWSE_MAX_LIMIT`): the market numbers of a known set of items, such
@@ -134,6 +137,8 @@ export type BrowseFacet = z.infer<typeof browseFacetSchema>;
 /** A page of the grid, plus the filter values that exist on the market now. */
 export const browsePageSchema = z.object({
 	facets: z.object({
+		/** Pets by the genders listed (#2017); left out without a listed pet. */
+		genders: z.array(browseFacetSchema).optional(),
 		qualities: z.array(browseFacetSchema),
 		types: z.array(browseFacetSchema),
 	}),

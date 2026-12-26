@@ -75,7 +75,7 @@ export async function MarketPage({
 			<MarketMerchant />
 			<RememberedList
 				at="/market"
-				choices="type quality min max mode shiny afford tradable sort"
+				choices="type quality gender min max mode shiny afford tradable sort"
 				linkedBy="q sell item"
 				name="market"
 			>

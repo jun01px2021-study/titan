@@ -25,6 +25,7 @@ import type {
 import { PET_FOOD_KEYS, PET_HUNGER, type PetFoodKey } from "./care";
 import { PET_EARNED_TITLE_KEYS } from "./earned-titles";
 import { PET_EGG_KEYS, petEggFunction } from "./eggs";
+import { PET_GENDERS } from "./gender";
 import { PET_MOODS, PET_PERKS, PET_RARITIES } from "./genes";
 
 /** Longer than any name a pet can have; the name check gives the real answer. */
@@ -45,7 +46,9 @@ export const petViewSchema = z.object({
 	colour: z.string(),
 	effect: z.string(),
 	favouriteFood: foodKey,
+	gender: z.enum(PET_GENDERS),
 	generation: z.number(),
+	grownAt: z.string().nullable(),
 	id: z.string(),
 	item: itemDefSchema,
 	level: z.number(),

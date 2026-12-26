@@ -5,7 +5,7 @@
 //
 // Run: bun test src/services/inventory/pets/pet-moves.test.ts
 import { beforeEach, describe, expect, test } from "bun:test";
-import { PET_SLOT_ID } from "@hype/contracts/pets";
+import { PET_SLOT_ID, type PetCopy } from "@hype/contracts/pets";
 import { PET_TITLE_ITEM_TYPE } from "@hype/contracts/pets/title-item";
 import {
 	BirthdayGiftModel,
@@ -46,9 +46,11 @@ import { setPetTitle } from "./titles";
 setupHistoryDb();
 
 /** Everything a pet can have that is not its normal value. */
-const REX = {
+const REX: Partial<PetCopy> = {
 	food: 42,
+	gender: "male",
 	generation: 2,
+	grownAt: new Date("2026-12-27T12:00:00Z"),
 	name: "Rex",
 	parents: [11, 12],
 	xp: 777,

@@ -5,6 +5,7 @@
 // Run: bun test src/services/game/items/pets.test.ts
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { PET_FOOD_ITEM_TYPE } from "@hype/contracts/pets";
+import { petGrownAt } from "@hype/contracts/pets/age";
 import {
 	PET_FOODS,
 	type PetFoodKey,
@@ -294,9 +295,12 @@ describe("GET players/:id/pets", () => {
 		expect(foods).toEqual([{ count: 2, key: "bread", name: "Bread" }]);
 		expect(pets.map((pet) => pet.copy)).toEqual([worn.id, old.id, young.id]);
 		expect(pets[0]).toEqual({
+			age: expect.any(String),
+			baby: false,
 			copy: worn.id,
 			earned: [],
 			equipped: true,
+			gender: "female",
 			hunger: "hungry",
 			level: 1,
 			name: "Rex",
@@ -311,6 +315,18 @@ describe("GET players/:id/pets", () => {
 			{ key: "level-10", text: "Top Of The Class" },
 		]);
 		expect(pets[2]).toMatchObject({ equipped: false, hunger: "starving" });
+	});
+
+	test("tells the gender and age of a baby (#2017)", async () => {
+		const born = new Date();
+		await givePet(await playerOf(A), {
+			born,
+			gender: "male",
+			grownAt: petGrownAt(born),
+		});
+		expect((await list(A)).pets).toMatchObject([
+			{ age: "Hatched today", baby: true, gender: "male" },
+		]);
 	});
 
 	test("is empty for a player without pets", async () => {

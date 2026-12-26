@@ -5,10 +5,12 @@
 // Run: bun test src/services/inventory/pets/hatch.test.ts
 import { beforeEach, describe, expect, test } from "bun:test";
 import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
+import { petGrownAt } from "@hype/contracts/pets/age";
 import { petOddsResponseSchema } from "@hype/contracts/pets/api-schemas";
 import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
 import { PET_EGG_POOLS, petEggPool } from "@hype/contracts/pets/egg-pools";
 import { PET_EGG_KEYS, petEggFunction } from "@hype/contracts/pets/eggs";
+import { PET_GENDERS } from "@hype/contracts/pets/gender";
 import { PET_RARITIES, petEffect, petRarity } from "@hype/contracts/pets/genes";
 import { EGG_SPECIES } from "@hype/contracts/pets/species";
 import { UNUSUAL_PET_CHANCE_PCT } from "@hype/contracts/pets/unusual";
@@ -86,6 +88,17 @@ describe("hatching", () => {
 		const [born] = await entriesOf(await serialOfRow(pet.id));
 		expect(born).toMatchObject({ event: "created", origin: "chest" });
 		expect(String(born?.sourceItemId)).toBe(String(eggItem));
+	});
+
+	test("the pet has a gender and is a baby for three days (#2017)", async () => {
+		const { id } = await egg();
+		const { pet } = await hatchEgg(player, id);
+		const [row] = await rows();
+		expect(PET_GENDERS).toContain(pet.gender);
+		expect(row?.pet?.gender).toBe(pet.gender);
+		const grown = petGrownAt(new Date(pet.born));
+		expect(row?.pet?.grownAt).toEqual(grown);
+		expect(pet.grownAt).toBe(grown.toISOString());
 	});
 
 	test("an egg hatches once, also when it is asked four times at once", async () => {

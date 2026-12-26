@@ -56,6 +56,7 @@ export interface BrowseViewer {
 export type BrowseFilters = Pick<
 	BrowseQuery,
 	| "afford"
+	| "gender"
 	| "items"
 	| "maxPrice"
 	| "minPrice"
@@ -116,6 +117,7 @@ export function filterEntries(
 			matchesSearch(entry.item, filters.q) &&
 			matchesMode(entry, filters.mode) &&
 			matchesPrice(entry, filters) &&
+			(!filters.gender || Boolean(entry.genders?.includes(filters.gender))) &&
 			(!filters.shiny || Boolean(entry.shinyCount)) &&
 			(!filters.afford || canAfford(entry, viewer)) &&
 			(!filters.tradable || Boolean(viewer?.tradable?.has(entry.item.id)))
@@ -182,7 +184,11 @@ export function facetsOf(
 		const at = (ITEM_QUALITIES as readonly string[]).indexOf(quality);
 		return at === -1 ? ITEM_QUALITIES.length : at;
 	};
+	const genders = toFacets(tally(entries.flatMap((e) => e.genders ?? [])));
 	return {
+		...(genders.length > 0
+			? { genders: genders.sort((a, b) => a.value.localeCompare(b.value)) }
+			: {}),
 		qualities: toFacets(tally(entries.map((e) => e.item.quality))).sort(
 			(a, b) =>
 				rank(a.value) - rank(b.value) || a.value.localeCompare(b.value, "en")

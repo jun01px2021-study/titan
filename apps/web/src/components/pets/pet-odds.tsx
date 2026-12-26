@@ -3,6 +3,7 @@
 // What an egg can give, before it is hatched (#1608). The numbers come from
 // GET /api/pets/odds, which reads them from the same table the hatch rolls on.
 import type { PetOddsResponse } from "@hype/contracts/pets/api";
+import { PET_FEMALE_PCT } from "@hype/contracts/pets/gender";
 import { PET_PERK_NAMES } from "@hype/contracts/pets/words";
 
 import { formatChance } from "@/components/inventory/chest-contents";
@@ -67,6 +68,8 @@ export function PetOdds({ odds }: { odds: PetOddsResponse }) {
 				</details>
 			</div>
 			<p className="text-muted-foreground text-xs">
+				A pet is female in {formatChance(PET_FEMALE_PCT)} of the hatches and
+				male in {formatChance(100 - PET_FEMALE_PCT)}.{" "}
 				{formatChance(odds.colourPct)} of the species that can be tinted have a
 				colour, and {formatChance(odds.skinPct)} of the species with more skins
 				have another one. Every pet has a perk, each as likely as the others:{" "}

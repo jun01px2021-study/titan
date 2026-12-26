@@ -8,6 +8,7 @@ import type { ItemDef } from "../inventory";
 import type { UnusualEffectView } from "../unusual-effects";
 import type { PetFoodKey, PetHunger } from "./care";
 import type { PetEarnedTitleKey } from "./earned-titles";
+import type { PetGender } from "./gender";
 import type { PetMood, PetPerk, PetRarity } from "./genes";
 
 /** Most pets one page of `GET /api/pets` lists. */
@@ -46,8 +47,11 @@ export interface PetView {
 	effect: string;
 	/** The food its species likes best. */
 	favouriteFood: PetFoodKey;
+	gender: PetGender;
 	/** 1 for a pet nobody bred. */
 	generation: number;
+	/** ISO time it is no longer a baby (./age); null for one that never was. */
+	grownAt: string | null;
 	/** The copy (inventory id). */
 	id: string;
 	item: ItemDef;

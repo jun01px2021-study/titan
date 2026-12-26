@@ -8,6 +8,7 @@ import {
 } from "@hype/contracts/inventory-schemas";
 import { INVENTORY_ITEM_TYPES } from "@hype/contracts/inventory-types";
 import { MAX_PAGE } from "@hype/contracts/pagination";
+import { PET_GENDERS } from "@hype/contracts/pets/gender";
 import { SHINY_FILTERS } from "@hype/contracts/shiny";
 import { BROKEN_FILTERS } from "@hype/contracts/weapon-wear";
 import { ProfileModel, StoreItemModel } from "@hype/db";
@@ -122,6 +123,8 @@ export const itemRoutes = new Hono<AppEnv>()
 				// Weapons that broke in game (#1599): none, or only them.
 				broken: z.enum(BROKEN_FILTERS).optional(),
 				category: z.string().max(64).optional(),
+				// Pets of one gender only (#2017).
+				gender: z.enum(PET_GENDERS).optional(),
 				// Copies of one item: its id or its legacy number.
 				item: z
 					.string()

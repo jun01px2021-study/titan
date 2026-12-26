@@ -1,11 +1,12 @@
 // The inventory's filters that look at the copy itself and not at its item:
-// broken weapons (#1599), and the map a kept weapon dropped on
-// (./kept-maps.ts). They narrow the copies before the page groups them by
+// broken weapons (#1599), the map a kept weapon dropped on (./kept-maps.ts)
+// and the gender of a pet (./gender-filter.ts). They narrow the copies before the page groups them by
 // item for its other filters (./page-filters.ts).
 import type { InventoryFacets } from "@hype/contracts/inventory";
 import { InventoryItemModel, type mongoose } from "@hype/db";
 
 import { type CatalogItem, storeCatalog } from "./catalog-cache";
+import { petGenders } from "./gender-filter";
 import { isKept, keptItemIds, keptMaps } from "./kept-maps";
 import { oid } from "./owned-counts";
 import { type PageFilters, pageDefs, type pageFacets } from "./page-filters";
@@ -52,16 +53,16 @@ async function brokenRows(
 async function brokenPart(
 	base: Match,
 	{ broken, tradable }: PageFilters
-): Promise<{ $and?: object[] }> {
+): Promise<object[]> {
 	if (!(broken || tradable)) {
-		return {};
+		return [];
 	}
 	const rows = await brokenRows(base, await keptItemIds());
 	const ids = rows.map((row) => row._id);
 	if (broken === "only") {
-		return { $and: [{ _id: { $in: tradable ? [] : ids } }] };
+		return [{ _id: { $in: tradable ? [] : ids } }];
 	}
-	return ids.length > 0 ? { $and: [{ _id: { $nin: ids } }] } : {};
+	return ids.length > 0 ? [{ _id: { $nin: ids } }] : [];
 }
 
 /** How many rows "Only broken" would list with the other filters as they are. */
@@ -70,7 +71,7 @@ async function countBroken(
 	owned: readonly Owned[],
 	filters: PageFilters
 ): Promise<number> {
-	if (filters.tradable) {
+	if (filters.tradable || filters.gender) {
 		return 0;
 	}
 	// Hidden ones are not among what is `owned` here, so every item is asked.
@@ -116,17 +117,27 @@ export async function copyFilters(
 	) => Promise<InventoryFacets>;
 	match: Match;
 }> {
+	const [broken, genders] = await Promise.all([
+		brokenPart(base, input),
+		petGenders(base, input),
+	]);
+	const and = [...broken, ...genders.and];
 	const { facets, match } = await keptMaps<Match>(
-		{ ...base, ...(await brokenPart(base, input)) },
+		{ ...base, ...(and.length > 0 ? { $and: and } : {}) },
 		input
 	);
 	return {
 		facets: async (owned, presents) => {
-			const [counted, broken] = await Promise.all([
+			const [counted, broke, pets] = await Promise.all([
 				facets(owned, presents),
 				countBroken(match, owned, input),
+				genders.count(owned),
 			]);
-			return broken > 0 ? { ...counted, broken } : counted;
+			return {
+				...counted,
+				...(broke > 0 ? { broken: broke } : {}),
+				...(pets ? { genders: pets } : {}),
+			};
 		},
 		match,
 	};

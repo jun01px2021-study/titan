@@ -9,6 +9,7 @@ import {
 	type BrowseMode,
 	type BrowseSort,
 } from "@hype/contracts/market-browse-limits";
+import { PET_GENDER_LABELS, type PetGender } from "@hype/contracts/pets/gender";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useId, useState } from "react";
@@ -176,6 +177,20 @@ export function MarketBar({
 					onChange: (quality) => onChange({ quality }),
 					value: filters.quality,
 				},
+				...(facets?.genders || filters.gender
+					? [
+							{
+								anyLabel: t("Any gender"),
+								display: (value: string) =>
+									t(PET_GENDER_LABELS[value as PetGender].word),
+								facets: facets?.genders ?? [],
+								label: t("Pet gender"),
+								onChange: (gender: string) =>
+									onChange({ gender: gender as MarketFilters["gender"] }),
+								value: filters.gender,
+							},
+						]
+					: []),
 				{
 					anyLabel: t("Credits or items"),
 					display: (mode) => t(modeName(mode)),

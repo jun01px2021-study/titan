@@ -78,6 +78,21 @@ describe("filterEntries", () => {
 		expect(filterEntries(all, NONE, null)).toHaveLength(2);
 	});
 
+	test("a gender keeps the pets with such a copy for sale (#2017)", () => {
+		const seal = entry("Seal", { genders: ["female"], type: "Pet" });
+		const duck = entry("Duck", { genders: ["female", "male"], type: "Pet" });
+		const listed = [entry("Plain"), seal, duck];
+		const of = (gender: "female" | "male") =>
+			namesOf(filterEntries(listed, { ...NONE, gender }, null));
+		expect(of("female")).toEqual(["Seal", "Duck"]);
+		expect(of("male")).toEqual(["Duck"]);
+		expect(facetsOf(listed).genders).toEqual([
+			{ count: 2, value: "female" },
+			{ count: 1, value: "male" },
+		]);
+		expect(facetsOf([entry("Plain")]).genders).toBeUndefined();
+	});
+
 	const hat = entry("Hat", { minPrice: 500, quality: "Rare", type: "Weapon" });
 	const dye = entry("Dye", { minPrice: 50, type: "Chat Dye" });
 	const swap = entry("Swap", { count: 2, forItemsCount: 2, minPrice: null });

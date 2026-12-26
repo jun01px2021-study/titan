@@ -2,9 +2,11 @@
 // both in one transaction, the way a chest opens. The egg leaves by a
 // conditional delete, so it hatches once however often it is asked for.
 import { PET_EGG_ITEM_TYPE, type PetCopy } from "@hype/contracts/pets";
+import { petGrownAt } from "@hype/contracts/pets/age";
 import type { HatchPetResponse } from "@hype/contracts/pets/api";
 import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
 import { type PetEggPool, petEggPool } from "@hype/contracts/pets/egg-pools";
+import { rollPetGender } from "@hype/contracts/pets/gender";
 import { petRarity, rollPetGenes } from "@hype/contracts/pets/genes";
 import type { PetSpecies } from "@hype/contracts/pets/species";
 import {
@@ -30,18 +32,21 @@ import { earnedAtHatch } from "./first-mythic";
 import { ownPet } from "./list";
 import { ensurePetDef } from "./pet-def";
 
-/** A pet nobody bred, just out of its egg: full, level 1 and without a name. */
+/** A pet nobody bred, just out of its egg: a baby, full, level 1 and without a name. */
 const newPet = (
 	species: PetSpecies,
 	odds: PetEggPool["odds"],
 	unusual: boolean
 ): PetCopy => {
+	const born = new Date();
 	const genes = rollPetGenes(randomFloat, species, odds);
 	return {
-		born: new Date(),
+		born,
 		food: PET_FOOD_MAX,
+		gender: rollPetGender(randomFloat),
 		generation: 1,
 		genes: unusual ? withoutSmallEffect(genes) : genes,
+		grownAt: petGrownAt(born),
 		name: "",
 		parents: [],
 		species: species.id,

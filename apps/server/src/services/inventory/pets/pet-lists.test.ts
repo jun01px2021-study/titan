@@ -3,11 +3,13 @@
 import { expect, test } from "bun:test";
 import { PET_FOOD_KEYS, PET_HUNGER } from "@hype/contracts/pets/care";
 import { PET_EARNED_TITLE_KEYS } from "@hype/contracts/pets/earned-titles";
+import { PET_GENDERS } from "@hype/contracts/pets/gender";
 import { PET_MOODS, PET_PERKS, PET_RARITIES } from "@hype/contracts/pets/genes";
 import { PET_LEVEL_MAX, PET_PERK_CAP } from "@hype/contracts/pets/perks";
 import {
 	PET_EARNED_TITLE_ITEM_KEYS,
 	PET_FOOD_ITEM_KEYS,
+	PET_GENDER_KEYS,
 	PET_HUNGER_KEYS,
 	PET_MOOD_KEYS,
 	PET_RARITY_KEYS,
@@ -15,8 +17,9 @@ import {
 	PetSlotSchema,
 } from "@hype/game-contract";
 
-test("the game knows the same moods, hunger, rarities, foods, titles and perks", () => {
+test("the game knows the same moods, genders, hunger, rarities, foods, titles and perks", () => {
 	expect([...PET_MOOD_KEYS]).toEqual([...PET_MOODS]);
+	expect([...PET_GENDER_KEYS]).toEqual([...PET_GENDERS]);
 	expect([...PET_HUNGER_KEYS]).toEqual([...PET_HUNGER]);
 	expect([...PET_RARITY_KEYS]).toEqual([...PET_RARITIES]);
 	expect([...PET_FOOD_ITEM_KEYS]).toEqual([...PET_FOOD_KEYS]);
