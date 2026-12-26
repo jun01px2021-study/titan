@@ -200,6 +200,7 @@ describe("legacy LAW behaviour changes (§16.2 I22)", () => {
 
 	test("fixed-pace codes get their own low cap, not the magnitude one (#727)", () => {
 		expect(progressCap("play_time")).toEqual({ burst: 2, perMinute: 1 });
+		expect(progressCap("play_active")).toEqual({ burst: 2, perMinute: 1 });
 		for (const code of ["distance", "distance_air"]) {
 			expect(lawModuleClass(code)).toBe("amount");
 			expect(progressCap(code)).toEqual({ burst: 120, perMinute: 120 });

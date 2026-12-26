@@ -90,7 +90,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 		{
 			ChallengeSlot slot;
 			g_hSlots[client].GetArray(i, slot, sizeof(slot));
-			if (!slot.local || slot.completing || (slot.expiresAt > 0 && now >= slot.expiresAt))
+			if (!slot.local || slot.completing || slot.opensAt > now || (slot.expiresAt > 0 && now >= slot.expiresAt))
 			{
 				continue;
 			}

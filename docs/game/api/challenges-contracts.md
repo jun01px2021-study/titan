@@ -2522,6 +2522,27 @@ Hot paths: `challenges.items.*.progress`, `challenges.items.*.objectives.*.progr
               ]
             }
           },
+          "firstStep": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "firstSteps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "opensAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4102444800
+          },
+          "reward": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
           "categoryId": {
             "type": "string"
           },

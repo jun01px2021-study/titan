@@ -41,6 +41,8 @@ void Test_ServerType()
 void Test_CodeCounts()
 {
 	AssertTrue("time played", TitanNoPay_CodeCounts("play_time"));
+	AssertTrue("time played while not AFK", TitanNoPay_CodeCounts("play_active"));
+	AssertTrue("the inventory opened", TitanNoPay_CodeCounts("open_inventory"));
 	AssertTrue("being there at the New Year show", TitanNoPay_CodeCounts("newyear_show"));
 	AssertTrue("a job by its end", TitanNoPay_CodeCounts("finish_job_guild"));
 	static const char play[][] = { "kill", "kill_assist", "damage", "win_round", "play_round", "xp", "capture", "" };

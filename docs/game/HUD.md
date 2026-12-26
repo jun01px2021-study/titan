@@ -30,5 +30,9 @@ one exception, below.
   lines: under the level HUD and above the chat.
 - **Farm time** (Idle server only, #1754): one line above it, at 0.03 and 0.16, while a farm perk works.
 - One line of HUD text is about 3.7% of the height. Count your lines before you pick a place.
+- **First steps** (side panel, #2089): a new player's current step, what it asks for with its count and what it pays,
+  drawn by `titan-challenges` with an empty line between the parts. It shows by itself, without tracking, once they
+  picked a team and a class, and leaves when the last step is done. The step for the next day shows for 90 seconds
+  per join until it opens. A step that cannot progress on the map is left out.
 - Survival missions have no text of ours: TF2's wave panel shows them. Side objectives are on the side panel of
   `titan-hud`, at the edge of the screen.

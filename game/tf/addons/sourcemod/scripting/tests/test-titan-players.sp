@@ -2,11 +2,9 @@
 // names, model paths, attribute ranges, order and fingerprint of a look; and the
 // x10 / x1000 mod credit and the command pages of !help (titan-players/help_pure.sp);
 // the screens of !help in every mode and their size (titan-players/help_text.sp, #1562);
-// and the AFK name tag on long names (titan-players/name_pure.sp, #1451);
-// and who the spawn room protects (titan-players/idle_pure.sp, #171);
+// and the AFK name tag (name_pure.sp, #1451), who the spawn room protects (idle_pure.sp, #171);
 // and the words of the guild invites (titan-players/invites_pure.sp, #718);
-// and who hears of a found pet egg (titan-players/eggs_pure.sp, #2001). Run by
-// `bun run game:test:sm`.
+// and who hears of a found pet egg (eggs_pure.sp, #2001). Run: `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -329,7 +327,9 @@ void Test_HelpStart()
 		{
 			bytes += HelpText("F4 fits", HELP_START_READY);
 		}
-		bytes += HelpText("keep fits", HELP_START_KEEP_1) + HelpText("keep fits", HELP_START_KEEP_2);
+		int keep = HelpText("keep fits", HELP_START_KEEP_1) + HelpText("keep fits", HELP_START_KEEP_2);
+		int first = HelpText("first steps fit", HELP_START_FIRST_1) + HelpText("first steps fit", HELP_START_FIRST_2);
+		bytes += first > keep ? first : keep;
 		Format(what, sizeof(what), "%s: Start here is %d bytes", id, bytes);
 		AssertEq(what, bytes < HELP_SCREEN_MAX, true);
 	}

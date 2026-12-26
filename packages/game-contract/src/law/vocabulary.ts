@@ -9,7 +9,7 @@ import { MODE_AMOUNT_CODES } from "./mode-amount-codes";
  * cap (§9.3), for `quest:*` (`lawModuleClass`) and `challenge:*` / `community:*` /
  * `contract:*` (`progressCap`), so the same objective is capped the
  * same way everywhere. Codes the plugin sends at a fixed pace (`play_time`,
- * `distance`, `distance_air`) also have their own lower rate cap for
+ * `play_active`, `distance`, `distance_air`) also have their own lower rate cap for
  * `challenge:*` / `community:*` / `contract:*` (`LAW_PROGRESS_RATE_CAPS`).
  */
 export const LAW_AMOUNT_CODES = [
@@ -29,6 +29,7 @@ export const LAW_AMOUNT_CODES = [
 	"headshot_damage",
 	"heal",
 	"heal_building",
+	"play_active",
 	"play_time",
 	"push_payload",
 	"resist_damage",

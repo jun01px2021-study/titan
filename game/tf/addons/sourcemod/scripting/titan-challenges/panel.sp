@@ -12,12 +12,15 @@
 // ends a challenge at a line of one space (Panel_AddChallenges).
 #define PANEL_GAP "  \n"
 
+// A new player's First steps are on the panel by themselves (first_steps.sp, #2089).
+
 void Panel_Refresh(int client)
 {
 	if (!g_bHud || !Challenges_IsHuman(client))
 	{
 		return;
 	}
+	First_Panel(client);
 	if (GetFeatureStatus(FeatureType_Native, "TitanHud_IsPanelAuto") == FeatureStatus_Available
 		&& TitanHud_IsPanelAuto(client))
 	{
@@ -78,6 +81,10 @@ static void Panel_Offer(int client)
 /** Append the block of one challenge that is still running. */
 static bool Panel_Block(int client, ChallengeSlot slot, char[] text, int maxlen)
 {
+	if (slot.firstStep > 0)
+	{
+		return false; // has its own block
+	}
 	char count[256], progress[16], goal[16], left[32];
 	int now = g_bApi ? TitanAPI_Now() : GetTime();
 	if (slot.objectives > 0)

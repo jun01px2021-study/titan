@@ -27,7 +27,15 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	{
 		EmitSoundToClient(client, SND_CHALLENGE_COMPLETE);
 	}
-	Titan_PrintNamed(0, "%s completed the campaign contract '%s'", who, name);
+	ChallengeSlot slot;
+	int pos = Cache_Find(client, id, slot);
+	bool first = pos != -1 && slot.firstStep > 0;
+	// A new player's First steps (#2089): the small steps are for them alone, everyone hears of the whole pack.
+	Titan_PrintNamed(first ? client : 0, "%s completed the campaign contract '%s'", who, name);
+	if (first)
+	{
+		First_OnCompleted(client, data);
+	}
 	Rewards_Add(client, data, "rewards", false);
 	RewardLimit_Tell(client, data);
 
@@ -46,8 +54,6 @@ void Notices_OnChallengeCompleted(int client, JSONObject data)
 	}
 
 	// The completed challenge leaves the list: drop it locally until the section refetch.
-	ChallengeSlot slot;
-	int pos = Cache_Find(client, id, slot);
 	if (pos != -1)
 	{
 		g_hSlots[client].Erase(pos);

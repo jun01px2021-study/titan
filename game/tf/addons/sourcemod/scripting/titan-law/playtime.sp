@@ -7,8 +7,14 @@
 // map change disconnects and reconnects each client with the same userid, so
 // the part minute carries over (#726). A new player in the slot has another
 // userid and starts at 0.
+//
+// `play_active` (#2089) is the same minute without the seconds a player is AFK
+// (titan/afk): the First steps of a new player ask for it.
 
 #define PLAYTIME_POINT_SECONDS 60
+
+static int s_iActiveSeconds[MAXPLAYERS + 1];
+static int s_iActiveUserId[MAXPLAYERS + 1];
 
 void Playtime_Init()
 {
@@ -46,6 +52,11 @@ public Action Playtime_Tick(Handle timer)
 		if (Playtime_Step(GetClientUserId(client), g_iPlayedUserId[client], g_iPlayedSeconds[client]))
 		{
 			Law_Fire(client, 0, LAW_PLAY_TIME);
+		}
+		if (!TitanAfk_Is(client)
+			&& Playtime_Step(GetClientUserId(client), s_iActiveUserId[client], s_iActiveSeconds[client]))
+		{
+			Law_Fire(client, 0, LAW_PLAY_ACTIVE);
 		}
 	}
 	return Plugin_Continue;

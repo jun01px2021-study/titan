@@ -16,6 +16,7 @@ export const NO_ROUND_CODES = [
 	"spend_credits",
 	"supply_*",
 	"newyear_show",
+	"open_inventory",
 	"contribute_teammision",
 	"score_teammision",
 	"win_teammission",
@@ -33,6 +34,7 @@ export const ROUND_END_CODES = [
 /** What the boss, a robot or the activator has without a rule on their team. */
 export const OTHER_SIDE_CODES = [
 	"play_time",
+	"play_active",
 	"play_round",
 	"play_wave",
 	"ff2_*",

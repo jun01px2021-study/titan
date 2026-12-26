@@ -18,7 +18,7 @@
 // (Law_Fire + debug), weapon (which weapon did the damage), natives,
 // combat (deaths, damage, healing, player-vs-player events), objective
 // (payload, captures, buildings, movement, round start/end), mvm, misc
-// (halloween, pickups, goomba, Slender Fortress, spawn), playtime (play_time),
+// (halloween, pickups, goomba, Slender Fortress, spawn), playtime (play_time, play_active),
 // distance (distance, distance_air), newyear (newyear_show, #1684).
 #pragma semicolon 1
 #pragma newdecls required
@@ -37,6 +37,7 @@
 
 #undef REQUIRE_PLUGIN
 #include <titan/lawextra>
+#include <titan/afk>
 #include <titan/autoplay>
 #include <titan/modes>
 #include <titan/seasonal>
@@ -94,6 +95,7 @@ public void OnPluginStart()
 	Playtime_Init();
 	Distance_Init();
 	NewYearLaw_Init();
+	LogMessage("titan-law: play_active ready, minutes a player is not AFK (#2089)");
 
 	g_bFriendly = LibraryExists("friendlysimple");
 

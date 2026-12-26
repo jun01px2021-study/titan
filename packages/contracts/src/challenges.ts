@@ -212,6 +212,8 @@ export interface FactoryOptions {
 		expiresAt: string | null;
 		id: string;
 		name: string;
+		/** For new players only (#2089). Absent: for everyone. */
+		newPlayersOnly?: boolean;
 		/** null: imported pack without an unlock date. */
 		unlockAt: string | null;
 		uses: number;
@@ -274,6 +276,13 @@ export interface HubChallenge {
 	 * them finish the step and `progress` how many are done. Absent: one goal.
 	 */
 	objectives?: HubObjective[];
+	/** Counts from this many hours after the start of the pack (#2089). */
+	opensAfterHours?: number;
+	/**
+	 * With `opensAfterHours`: when it opens for a viewer who has the pack.
+	 * Absent once it is open.
+	 */
+	opensAt?: string;
 	/** The user has a row for this challenge (it shows in the user's tabs). */
 	owned: boolean;
 	pinned: boolean;
@@ -326,6 +335,10 @@ export interface HubSet {
 	/** Prerequisites unmet: names of the sets still to complete. */
 	lockedBy: string[];
 	name: string;
+	/** For new players only (#2089): it starts with their first join. */
+	newPlayersOnly?: boolean;
+	/** Staff put its steps in this order; otherwise their names give it. */
+	ownOrder?: boolean;
 	/** Months of Titan Plus paid with the set bonus (0: none). */
 	plusMonths: number;
 	/** sum(progress) / sum(points) over the user's unlocked challenges. */

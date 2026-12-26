@@ -37,12 +37,12 @@ stock bool TitanNoPay_Is()
 
 /**
  * Pure: the law codes that still count there, for time played, for being there at the
- * New Year show (#1684) and for what a player hands in.
+ * New Year show (#1684), for what a player hands in and for opening the inventory (#2089).
  * The same list as IDLE_LAW_CODES of the API.
  */
 stock bool TitanNoPay_CodeCounts(const char[] code)
 {
-	return StrEqual(code, "play_time") || StrEqual(code, "take_job") || strncmp(code, "finish_job", 10) == 0
+	return StrEqual(code, "play_time") || StrEqual(code, "play_active") || StrEqual(code, "take_job") || strncmp(code, "finish_job", 10) == 0
 		|| StrEqual(code, "complete_quest") || StrEqual(code, "place_bounty")
-		|| StrEqual(code, "newyear_show");
+		|| StrEqual(code, "newyear_show") || StrEqual(code, "open_inventory");
 }

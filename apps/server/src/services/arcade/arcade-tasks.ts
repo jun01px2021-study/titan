@@ -165,6 +165,7 @@ async function startArcadeChallenges(
 				expiresAt: 1,
 				freeAt: 1,
 				gemPrice: 1,
+				newPlayersOnly: 1,
 				tournamentId: 1,
 				unlockAt: 1,
 			},

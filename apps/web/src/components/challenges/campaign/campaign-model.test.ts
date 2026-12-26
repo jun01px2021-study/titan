@@ -93,6 +93,44 @@ const opened = (groups: CampaignGroup[]) =>
 const statesOf = (s: HubSet) =>
 	campaignOf(category([s]), s, "live").steps.map((step) => step.state);
 
+describe("the campaign for new players", () => {
+	const names = ["Join the fight", "Make your mark", "Get your first item"];
+	const tomorrow = {
+		...challenge("Again tomorrow"),
+		opensAfterHours: 10,
+		opensAt: "2026-12-26T08:00:00.000Z",
+	};
+	const steps = names.map((name) => challenge(name));
+
+	test("keeps the order staff gave it", () => {
+		const own = set("first", {
+			challenges: [...steps, tomorrow],
+			ownOrder: true,
+		});
+		const campaign = campaignOf(category([own]), own, "live");
+		expect(campaign.ordered).toBe(true);
+		expect(campaign.steps.map((step) => step.challenge.name)).toEqual([
+			...names,
+			"Again tomorrow",
+		]);
+	});
+
+	test("its last step is locked until the next day", () => {
+		const done = steps.map((step) => ({
+			...step,
+			owned: true,
+			progress: 10,
+			status: "completed" as const,
+		}));
+		const own = { ownOrder: true };
+		const today = set("first", { ...own, challenges: [...done, tomorrow] });
+		expect(statesOf(today).at(-1)).toBe("locked");
+		const { opensAt: _, ...open } = tomorrow;
+		const next = set("first", { ...own, challenges: [...done, open] });
+		expect(statesOf(next).at(-1)).toBe("current");
+	});
+});
+
 describe("the campaign of an event", () => {
 	test("is locked until the player joins the event's server", () => {
 		const waiting = eventSet();

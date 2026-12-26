@@ -47,6 +47,7 @@
 #undef REQUIRE_PLUGIN
 #include <basecomm>
 #include <titan/effects>
+#include <titan/law>
 #include <titan/own-weapon>
 #include <titan/store>
 #include <titan/tf2loadout>

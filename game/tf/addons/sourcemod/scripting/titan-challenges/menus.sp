@@ -404,13 +404,7 @@ void Menus_Actions(int client, const char[] id)
 	TitanMenu_Fit(pack, sizeof(pack), packName, TITAN_MENU_WIDTH - 6);
 	Objective_Number(Challenges_Current(client, slot), progress, sizeof(progress));
 	Objective_Number(slot.goal, goal, sizeof(goal));
-	left[0] = '\0';
-	if (slot.expiresAt > 0)
-	{
-		char ends[32];
-		Objective_TimeToString(slot.expiresAt - TitanAPI_Now(), ends, sizeof(ends));
-		FormatEx(left, sizeof(left), "\nEnds in %s", ends);
-	}
+	Challenges_TimeLine(slot, left, sizeof(left));
 	FormatEx(extra, sizeof(extra), "\nPack: %s\nProgress: %s/%s%s%s", pack, progress, goal, left,
 		slot.local ? "" : "\nNot on this map");
 	StrCat(about, sizeof(about), extra);

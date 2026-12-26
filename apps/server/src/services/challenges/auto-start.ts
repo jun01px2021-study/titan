@@ -6,7 +6,9 @@
 // the sets they need first are done) and brings back the sets a player had
 // disabled. Event sets (an event code) are never touched: a player starts
 // one by redeeming its code (event-codes.ts). A set players unlock with gems
-// (gem-unlock.ts) goes on for those who have it only. A run with nothing new
+// (gem-unlock.ts) goes on for those who have it only. The one for new players
+// (./first-steps.ts) starts with their first join, and here for who is still in
+// their first days (one that staff switched on after they joined). A run with nothing new
 // writes nothing.
 import {
 	ChallengeCategoryModel,
@@ -22,6 +24,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { syncRunningCampaigns } from "../events/campaign-dates";
 import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
+import { newPlayersAmong } from "./first-steps";
 import { isEventSet, isLive, needsGems, startsOnItsOwn } from "./rules";
 
 type Id = mongoose.Types.ObjectId;
@@ -30,6 +33,8 @@ export interface StartableSet {
 	/** Its challenges, in id order. */
 	challengeIds: string[];
 	id: string;
+	/** Starts for new players, and goes on for who has challenges of it (#2089). */
+	newPlayersOnly?: boolean;
 	/** Unlocked with gems (#190): only for players who have challenges of it. */
 	ownersOnly?: boolean;
 	/** Sets to finish first (challenge_requirements). */
@@ -61,7 +66,8 @@ export interface SetStart {
 export function planPlayerStart(
 	sets: readonly StartableSet[],
 	challengesBySet: ReadonlyMap<string, readonly string[]>,
-	rows: readonly PlayerRow[]
+	rows: readonly PlayerRow[],
+	isNew = false
 ): SetStart[] {
 	const owned = new Set(rows.map((r) => r.challengeId));
 	const completed = new Set(
@@ -75,7 +81,8 @@ export function planPlayerStart(
 	const started = new Set(rows.map((r) => r.setId));
 	const out: SetStart[] = [];
 	for (const set of sets) {
-		if (set.ownersOnly && !started.has(set.id)) {
+		const closed = set.ownersOnly || (set.newPlayersOnly && !isNew);
+		if (closed && !started.has(set.id)) {
 			continue;
 		}
 		if (!set.requiredSetIds.every(done)) {
@@ -141,6 +148,7 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 			freeAt: 1,
 			gemPrice: 1,
 			name: 1,
+			newPlayersOnly: 1,
 			serverId: 1,
 			tournamentId: 1,
 			unlockAt: 1,
@@ -148,7 +156,7 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 	).lean();
 	const live = docs.filter(
 		(s) =>
-			startsOnItsOwn(s, now) ||
+			startsOnItsOwn({ ...s, newPlayersOnly: false }, now) ||
 			(!isEventSet(s) && needsGems(s, now)) ||
 			(s.eventId && s.serverId && isLive(s, now))
 	);
@@ -186,6 +194,7 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 					{
 						challengeIds,
 						id: String(s._id),
+						newPlayersOnly: s.newPlayersOnly,
 						ownersOnly: !s.eventId && needsGems(s, now),
 						requiredSetIds: requirements
 							.filter((r) => String(r.setId) === String(s._id))
@@ -296,13 +305,17 @@ export async function startLiveSets(
 		});
 		rowsByUser.set(String(r.userId), list);
 	}
+	const fresh = live.sets.some((s) => s.newPlayersOnly)
+		? await newPlayersAmong(players, now)
+		: new Set<string>();
 	const ops: Write[] = [];
 	const playersBySet = new Map<string, number>();
 	for (const player of players) {
 		const plan = planPlayerStart(
 			setsFor(live.sets, player.serverIds),
 			live.challengesBySet,
-			rowsByUser.get(String(player.userId)) ?? []
+			rowsByUser.get(String(player.userId)) ?? [],
+			fresh.has(String(player.userId))
 		);
 		for (const start of plan) {
 			playersBySet.set(start.setId, (playersBySet.get(start.setId) ?? 0) + 1);

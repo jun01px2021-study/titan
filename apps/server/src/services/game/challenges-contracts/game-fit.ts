@@ -207,6 +207,7 @@ export interface KeepRow {
 		code?: string | null;
 		eventId?: unknown;
 		expiresAt?: Date | null;
+		newPlayersOnly?: boolean | null;
 		tournamentId?: unknown;
 		unlockAt?: Date | null;
 	};
@@ -319,9 +320,12 @@ export function keepForServer<T extends KeepRow>(
 			.map((objective) => fitOf(objective, modules, modes, map))
 			.sort(byFit);
 		const fit = fits[0] ?? fitOf(row.challenge, modules, modes, map);
-		const moments = hasSetMoments([row.challenge, ...objectives], modules)
-			? 0
-			: 1;
+		// A new player's First steps (#2089) are never cut either.
+		const moments =
+			row.set.newPlayersOnly ||
+			hasSetMoments([row.challenge, ...objectives], modules)
+				? 0
+				: 1;
 		ranked.push({ ...fit, moments, row, turn });
 	}
 	const order = (a: Ranked<T>, b: Ranked<T>) =>

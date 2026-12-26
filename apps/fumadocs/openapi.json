@@ -9961,6 +9961,7 @@
 			}
 		},
 		"/api/challenges/factory/sets/{id}": {
+			"get": {"operationId":"get_api_challenges_factory_sets_id","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["challenges"],"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],"security":[{"session":[]}],"x-required-role":"mod"},
 			"patch": {
 				"operationId": "patch_api_challenges_factory_sets_id",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
@@ -9970,6 +9971,65 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}},"required":["enabled"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
+			}
+		},
+		"/api/challenges/factory/sets/{id}/content": {
+			"put": {
+				"operationId": "put_api_challenges_factory_sets_id_content",
+				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["challenges"],
+				"summary": "Change the text, steps and rewards of a campaign contract",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {"type":"string","maxLength":2000},
+									"name": {"type":"string","minLength":1,"maxLength":120},
+									"newPlayersOnly": {"type":"boolean"},
+									"rewardRequirement": {"type":"integer","minimum":-1,"maximum":1000},
+									"rewards": {"default":[],"maxItems":25,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"quantity":{"type":"integer","minimum":1,"maximum":1000000}},"required":["itemId","quantity"]}},
+									"steps": {
+										"minItems": 1,
+										"maxItems": 50,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"description": {"type":"string","maxLength":2000},
+												"goal": {
+													"default": null,
+													"anyOf": [
+														{
+															"anyOf": [
+																{"type":"object","properties":{"completion":{"default":"all","type":"string","enum":["all","any"]},"objectives":{"minItems":2,"maxItems":5,"type":"array","items":{"type":"object","properties":{"lawModuleId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"map":{"default":"","type":"string","maxLength":200},"parameters":{"default":"","type":"string","maxLength":500},"points":{"type":"integer","minimum":1,"maximum":1000000000},"name":{"type":"string","minLength":1,"maxLength":120}},"required":["lawModuleId","points","name"]}}},"required":["objectives"]},
+																{"type":"object","properties":{"lawModuleId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"map":{"default":"","type":"string","maxLength":200},"parameters":{"default":"","type":"string","maxLength":500},"points":{"type":"integer","minimum":1,"maximum":1000000000},"objectives":{"not":{}}},"required":["lawModuleId","points"]}
+															]
+														},
+														{"type":"null"}
+													]
+												},
+												"id": {"type":"string","pattern":"^[a-f0-9]{24}$"},
+												"name": {"type":"string","minLength":1,"maxLength":120},
+												"opensAfterHours": {"default":null,"anyOf":[{"type":"integer","minimum":1,"maximum":720},{"type":"null"}]},
+												"points": {"default":[],"maxItems":5,"type":"array","items":{"type":"integer","minimum":1,"maximum":1000000000}},
+												"rewards": {"default":[],"maxItems":25,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"quantity":{"type":"integer","minimum":1,"maximum":1000000}},"required":["itemId","quantity"]}}
+											},
+											"required": ["description","name"]
+										}
+									},
+									"version": {"type":"string","maxLength":40}
+								},
+								"required": ["description","name","newPlayersOnly","rewardRequirement","steps","version"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/challenges/hub": {"get":{"operationId":"get_api_challenges_hub","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["challenges"],"summary":"Campaign contracts hub","security":[{"session":[]}],"x-required-role":"user"}},

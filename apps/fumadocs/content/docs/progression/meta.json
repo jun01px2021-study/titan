@@ -3,6 +3,7 @@
   "icon": "Trophy",
   "pages": [
     "index",
+    "first-steps",
     "rebirth",
     "dailies",
     "quests",

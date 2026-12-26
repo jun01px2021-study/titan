@@ -180,11 +180,15 @@ export function packSteps(challenges: HubChallenge[]): HubChallenge[] {
 	return [...open, ...later];
 }
 
-/** The steps of a pack: the campaign of an event has an order of its own. */
-const stepsOf = (set: HubSet) =>
-	set.event
-		? set.challenges.filter((c) => !c.locked)
-		: packSteps(set.challenges);
+/** The steps of a pack, in the order staff gave them when they gave one. */
+function stepsOf({ challenges, event, ownOrder }: HubSet): HubChallenge[] {
+	if (event) {
+		return challenges.filter((c) => !c.locked);
+	}
+	return ownOrder
+		? challenges.filter((c) => !c.locked || c.unlockAt !== null)
+		: packSteps(challenges);
+}
 
 /** A sequence: numbered names, or steps that open on later dates. */
 const inOrder = (steps: HubChallenge[]) =>
@@ -196,6 +200,9 @@ const goalOf = (c: HubChallenge) => Math.max(0, Math.floor(c.points ?? 0));
 function detailOf(c: HubChallenge): string {
 	const text = [
 		(c.description ?? "").trim(),
+		c.opensAfterHours
+			? `Counts from ${c.opensAfterHours} hours after you got it.`
+			: "",
 		c.rewardLimited ? noRewardWords(c.rewardLimited) : "",
 	]
 		.filter(Boolean)

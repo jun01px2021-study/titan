@@ -38,7 +38,8 @@ export async function challengeCatalog(): Promise<ChallengeCatalog> {
 			{ description: 1, name: 1 }
 		).lean(),
 		ChallengeSetModel.find(
-			{ enabled: true },
+			// Nobody can start the one for new players (#2089): it is not listed.
+			{ enabled: true, newPlayersOnly: { $ne: true } },
 			{
 				categoryId: 1,
 				description: 1,

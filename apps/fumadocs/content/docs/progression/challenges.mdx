@@ -17,6 +17,9 @@ you within a minute of its start time while you are on a server, or within a min
 joining one. Event contracts are the exception: they start once you redeem their event code (see
 [Event codes](#event-codes)). Your progress is kept with the contract.
 
+New players start with [First steps](/docs/progression/first-steps): three small steps, and a fourth
+for the next day.
+
 ## Unlock a pack with gems
 
 Two kinds of packs ask for gems first. They show with a lock and their price:
@@ -70,6 +73,7 @@ shows as done, counting or locked:
 | Active limit | The servers follow at most **60 goals** (not contracts) of yours at once: pinned goals first, then the ones that can count on the server you are on (a Mann vs. Machine server skips a goal made for another mode), then event contracts, then goals without a class, weapon or map rule, then the contracts that end soonest, taking one goal from each contract before a second from any. Event contracts have their own limit of 60 goals: an event code that would take you over it is refused. |
 | Prerequisites | Some contracts are locked until you complete **every** goal in one or more other contracts. The contract and its pack card list them. |
 | Unlock time | A goal can unlock later than its contract. Until then it shows as locked with the time it unlocks. |
+| Opens later | A step can open some hours after you got its contract, like the last one of [First steps](/docs/progression/first-steps). Until then it shows when it opens for you, and nothing counts for it. |
 | Expiry | Time-limited contracts show when they expire. Contracts that expire with unfinished goals move to **Expired**. Past packs that had expired are live again with their rewards and no longer expire, and every weekly pack is open or can be unlocked early with gems; packs tied to a battle pass are the exception. |
 | Rewards | Each goal has its own rewards. Some contracts also give **bonus rewards** for completing *all* of their goals or *any N* of them. |
 | Reward limit | Staff can limit how many goals pay you per day, per week, or both. While no limit is set, every goal pays. A day starts at **00:00 UTC** and a week on **Monday 00:00 UTC**. A goal you finish over the limit counts as completed, but it is **not paid, also not later**. The bonus rewards of a contract, the community goal, quests and goals without rewards are not part of the limit. |
@@ -242,6 +246,14 @@ goal is bound to a LAW module. Packs ideally contain **10 goals or fewer**.
 name, module, points, parameters and map, and **Done with** sets whether all of them or any
 one finish the goal. Add such goals only once every game server runs a plugin version that
 knows objectives: on an older one they show, but do not count.
+
+**Edit** next to a campaign changes its name, text, rewards and steps. A step can be added, moved
+or changed. One that a player already finished can't be removed. Two settings are for campaigns like
+[First steps](/docs/progression/first-steps):
+
+- **New players only:** it starts by itself at the first join of a Steam account, and for players
+  still in their first 7 days. Nobody else sees it.
+- **Opens after (hours):** the step opens this many hours after the player got the campaign.
 
 **Reward limit** in the factory sets how many goals can pay a player per day and per
 week. Only admins can change it, with a reason that goes to the staff log; moderators see it.

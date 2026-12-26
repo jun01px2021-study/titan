@@ -8,6 +8,7 @@ void Cache_Clear(int client)
 	delete g_hSlots[client];
 	delete g_hFilters[client];
 	delete g_hObjectives[client];
+	g_bFirstSteps[client] = false;
 }
 
 static void Cache_Path(int index, const char[] field, char[] out, int maxlen)
@@ -70,6 +71,25 @@ void Cache_OnTrackingUpdated(int client)
 	}
 }
 
+/** The First steps fields (#2089): which step it is, and from when it counts. */
+static void Cache_ReadStep(int client, ChallengeSlot slot)
+{
+	slot.firstStep = Cache_GetInt(client, slot.index, "firstStep");
+	slot.firstSteps = Cache_GetInt(client, slot.index, "firstSteps");
+	slot.opensAt = Cache_GetInt(client, slot.index, "opensAt");
+	if (slot.firstStep > 0)
+	{
+		g_bFirstSteps[client] = true;
+	}
+}
+
+/** What the First step `slot` asks for and pays, in the server's words. */
+void Cache_StepText(int client, const ChallengeSlot slot, char[] task, int taskLen, char[] pays, int paysLen)
+{
+	Cache_GetString(client, slot.index, "task", task, taskLen);
+	Cache_GetString(client, slot.index, "reward", pays, paysLen);
+}
+
 /** Rebuild every objective of `client` from the snapshot (filters compiled once). */
 void Cache_Load(int client)
 {
@@ -100,6 +120,7 @@ void Cache_Load(int client)
 		slot.progress = Cache_GetInt(client, i, "progress");
 		slot.expiresAt = Cache_GetInt(client, i, "expiresAt");
 		slot.pinned = Cache_Tracked(client, i, slot.id);
+		Cache_ReadStep(client, slot);
 		slot.completing = Titan_GoalWaiting(client, slot.id);
 		slot.filter = -1;
 		slot.local = false;
@@ -197,6 +218,10 @@ void Cache_OnSectionUpdated(int client)
 			Objectives_Patch(client, slot);
 		}
 		slot.pinned = Cache_Tracked(client, slot.index, slot.id);
+		if (slot.firstStep > 0)
+		{
+			Cache_ReadStep(client, slot);
+		}
 		if (slot.progress < slot.goal && !Titan_GoalWaiting(client, slot.id))
 		{
 			slot.completing = false;

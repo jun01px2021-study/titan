@@ -124,6 +124,8 @@ export const newCampaigns = list("campaign", async (now) => {
 			code: { $in: ["", null] },
 			enabled: true,
 			eventId: null,
+			// Nobody else can start it (#2089).
+			newPlayersOnly: { $ne: true },
 			tournamentId: null,
 			unlockAt: { $gt: oldestNews(now), $lte: now },
 		},

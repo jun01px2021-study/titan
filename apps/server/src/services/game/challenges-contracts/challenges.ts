@@ -35,18 +35,24 @@ import type {
 	EventCtx,
 	SectionLoadCtx,
 } from "../core/registry";
-import type { ActiveRow } from "./active-row";
+import {
+	type ActiveRow,
+	CHALLENGE_FIELDS,
+	opensAtOf,
+	ROW_FIELDS,
+	SET_FIELDS,
+} from "./active-row";
 import { challengeLaw } from "./bot-tasks";
 import { noteFirstPoints } from "./campaign-proof";
 import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
 import {
 	lawModulesOf,
-	OBJECTIVE_FIELDS,
 	objectiveProgress,
 	objectivesDone,
 	sectionObjectives,
 } from "./challenge-objectives";
 import { targetsOf } from "./challenge-target";
+import { firstStepViews } from "./first-steps-section";
 import {
 	type GameServerAt,
 	isStepOnHold,
@@ -98,7 +104,7 @@ async function activeRows(
 	const opts = session ? { session } : {};
 	const rows = await UserChallengeModel.find(
 		{ ...(only && { _id: { $in: only } }), status: "active", userId },
-		{ challengeId: 1, objectiveProgress: 1, pinned: 1, progress: 1, setId: 1 },
+		ROW_FIELDS,
 		opts
 	).lean();
 	if (rows.length === 0) {
@@ -107,33 +113,12 @@ async function activeRows(
 	const [challenges, sets] = await Promise.all([
 		ChallengeModel.find(
 			{ _id: { $in: rows.map((r) => r.challengeId) } },
-			{
-				...OBJECTIVE_FIELDS,
-				description: 1,
-				filter: 1,
-				lawModuleId: 1,
-				map: 1,
-				name: 1,
-				parameters: 1,
-				points: 1,
-				stepKey: 1,
-				unlockAt: 1,
-			},
+			CHALLENGE_FIELDS,
 			opts
 		).lean(),
 		ChallengeSetModel.find(
 			{ _id: { $in: [...new Set(rows.map((r) => String(r.setId)))] } },
-			{
-				categoryId: 1,
-				code: 1,
-				enabled: 1,
-				eventId: 1,
-				expiresAt: 1,
-				name: 1,
-				serverId: 1,
-				tournamentId: 1,
-				unlockAt: 1,
-			},
+			SET_FIELDS,
 			opts
 		).lean(),
 	]);
@@ -159,6 +144,7 @@ async function activeRows(
 					objectiveProgress: row.objectiveProgress,
 					pinned: row.pinned,
 					progress: row.progress,
+					receivedAt: row.receivedAt,
 					setId: row.setId,
 				},
 				set: set as ActiveRow["set"],
@@ -198,6 +184,7 @@ export async function loadChallengesSection(
 		map,
 		tags: ctx.server.tags,
 	});
+	const firstSteps = await firstStepViews(rows);
 	return {
 		...(await sectionRewardLimit(ctx.userId, now)),
 		items: rows.map(({ challenge, row, set }) => {
@@ -213,6 +200,7 @@ export async function loadChallengesSection(
 				categoryId: String(set.categoryId),
 				challengeId: String(challenge._id),
 				expiresAt: unix(set.expiresAt),
+				...firstSteps.get(String(row._id)),
 				filter: law.filter,
 				goal: Math.max(0, Math.floor(challenge.points)),
 				id: String(row._id),
@@ -296,7 +284,7 @@ export async function completeChallenge(
 	).lean();
 	const setDoc = await ChallengeSetModel.findById(
 		set._id,
-		{ plusMonths: 1, rewardRequirement: 1, rewardsFrom: 1 },
+		{ newPlayersOnly: 1, plusMonths: 1, rewardRequirement: 1, rewardsFrom: 1 },
 		{ session: ctx.session }
 	).lean();
 	const player = { steamId, userId };
@@ -320,6 +308,7 @@ export async function completeChallenge(
 			name: challenge.name,
 			pot: held ? taskPot(challenge._id) : null,
 			reason: "challenges.completed",
+			unlimited: Boolean(setDoc?.newPlayersOnly),
 		}
 	);
 
@@ -432,7 +421,14 @@ export async function applyChallengeCounters(
 	};
 	for (const entry of allowed) {
 		const target = targetOf(entry);
-		if (!(target && countsAtTime(target.code, ctx.occurredAt))) {
+		if (
+			!(
+				target &&
+				countsAtTime(target.code, ctx.occurredAt) &&
+				// The step for the next day (#2089): nothing counts before it opens.
+				opensAtOf(target.r) <= ctx.occurredAt.getTime()
+			)
+		) {
 			ignored.push(entry.key);
 			continue;
 		}

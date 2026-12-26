@@ -49,6 +49,8 @@ async function campaigns(): Promise<NamedRow[]> {
 		categoryId: { $in: categories.map((c) => c._id) },
 		code: { $in: ["", null] },
 		enabled: true,
+		// Only new players have it (#2089).
+		newPlayersOnly: { $ne: true },
 		// A round of a tournament has its own page (#108).
 		tournamentId: null,
 		unlockAt: { $lte: now },

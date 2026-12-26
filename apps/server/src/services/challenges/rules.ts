@@ -149,16 +149,65 @@ export interface GemGate {
 export const needsGems = (set: GemGate, now: Date): boolean =>
 	(set.gemPrice ?? 0) > 0 && !(set.freeAt && set.freeAt <= now);
 
+/** Whether a set is for new players only (#2089, ./first-steps.ts). */
+export interface PlayerGate {
+	newPlayersOnly?: boolean | null;
+}
+
 /**
  * A set that starts on its own for every player (#644): enabled, past its
- * unlock time, not expired, not an event set and not one to unlock with gems.
- * No player or staff action: the `challenges-auto-start` job gives players
- * its challenges.
+ * unlock time, not expired, not an event set, not one to unlock with gems and
+ * not one for new players only. No player or staff action: the
+ * `challenges-auto-start` job gives players its challenges.
  */
 export const startsOnItsOwn = (
-	set: SetWindow & EventLink & GemGate,
+	set: SetWindow & EventLink & GemGate & PlayerGate,
 	now: Date
-) => isLive(set, now) && !isEventSet(set) && !needsGems(set, now);
+) =>
+	isLive(set, now) &&
+	!isEventSet(set) &&
+	!needsGems(set, now) &&
+	!set.newPlayersOnly;
+
+/**
+ * The step for the next day (#2089): how long after the start, and when it
+ * opens while that is still to come.
+ */
+export function opensView(
+	opensAfterHours: number | null | undefined,
+	receivedAt: Date | null | undefined,
+	now: Date
+): { opensAfterHours?: number; opensAt?: string } {
+	if (!opensAfterHours) {
+		return {};
+	}
+	const at = stepOpensAt(opensAfterHours, receivedAt);
+	return {
+		opensAfterHours,
+		...(at > now.getTime() && { opensAt: new Date(at).toISOString() }),
+	};
+}
+
+/** The order of a pack's steps: their place, else their name (legacy BIN). */
+export function comparePosition(
+	a: { name: string; position?: number | null },
+	b: { name: string; position?: number | null }
+): number {
+	const place = (a.position ?? 0) - (b.position ?? 0);
+	return place || (a.name < b.name ? -1 : Number(a.name > b.name));
+}
+
+/**
+ * When a step opens for a player who got the pack at `receivedAt`, in epoch
+ * ms: "play again tomorrow" (#2089). 0: it counts at once.
+ */
+export const stepOpensAt = (
+	opensAfterHours: number | null | undefined,
+	receivedAt: Date | null | undefined
+): number =>
+	opensAfterHours && receivedAt
+		? receivedAt.getTime() + opensAfterHours * 3_600_000
+		: 0;
 
 export interface GameSlot extends EventLink {
 	expiresAt?: Date | null;
@@ -192,7 +241,8 @@ export function gamePriority(a: GameSlot, b: GameSlot): number {
 /**
  * Which hub tabs a set appears in for a user, given the user's rows for the
  * set (load_challenges.php):
- * - available: no rows, live, not an event set (`needsGems` ones too);
+ * - available: no rows, live, not an event set (`needsGems` ones too) and
+ *   not for new players only;
  * - active: has active rows, live, not all rows completed;
  * - disabled: has disabled rows, not all rows completed;
  * - completed: has rows and all are completed. A live set with challenges the
@@ -201,7 +251,7 @@ export function gamePriority(a: GameSlot, b: GameSlot): number {
  * - expired: has active rows and the set expired.
  */
 export function setBuckets(
-	set: SetWindow & EventLink,
+	set: SetWindow & EventLink & PlayerGate,
 	statuses: readonly UserChallengeStatus[],
 	now: Date,
 	total = statuses.length
@@ -209,7 +259,7 @@ export function setBuckets(
 	const buckets: SetBucket[] = [];
 	const live = isLive(set, now);
 	if (statuses.length === 0) {
-		if (live && !isEventSet(set)) {
+		if (live && !isEventSet(set) && !set.newPlayersOnly) {
 			buckets.push("available");
 		}
 		return buckets;

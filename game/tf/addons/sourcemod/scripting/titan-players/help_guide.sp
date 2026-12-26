@@ -296,8 +296,7 @@ static void HelpGuide_Start(int client, Panel panel, int mode, const char[] mod)
 	{
 		panel.DrawText(HELP_START_READY);
 	}
-	panel.DrawText(HELP_START_KEEP_1);
-	panel.DrawText(HELP_START_KEEP_2);
+	HelpFirst_Draw(client, panel);
 }
 
 static void HelpGuide_Server(Panel panel, int mode, const char[] mod)

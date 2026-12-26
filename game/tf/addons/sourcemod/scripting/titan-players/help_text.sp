@@ -187,6 +187,9 @@ int Help_ModeLines(int mode, const char[] name, const char[] mod, char[][] lines
 #define HELP_START_READY "Before a wave, press F4 when you are ready."
 #define HELP_START_KEEP_1 "Levels, credits and items are saved to your"
 #define HELP_START_KEEP_2 "Steam account, on every server."
+// Instead of the two lines above, while a new player has First steps left (#2089).
+#define HELP_START_FIRST_1 "Your First steps are on the right of your"
+#define HELP_START_FIRST_2 "screen. Each one pays at once."
 
 enum
 {

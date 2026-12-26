@@ -16,6 +16,7 @@ export type ChallengeErrorCode =
 	| "CODE_NOT_FOUND"
 	| "CODE_NOT_UNLOCKED"
 	| "CODE_TAKEN"
+	| "EDIT_CONFLICT"
 	| "FORBIDDEN"
 	| "GEMS_NEEDED"
 	| "INVALID_INPUT"
@@ -37,6 +38,7 @@ const STATUS: Record<ChallengeErrorCode, 400 | 403 | 404 | 409> = {
 	CODE_NOT_FOUND: 404,
 	CODE_NOT_UNLOCKED: 409,
 	CODE_TAKEN: 409,
+	EDIT_CONFLICT: 409,
 	FORBIDDEN: 403,
 	GEMS_NEEDED: 403,
 	INVALID_INPUT: 400,
@@ -61,6 +63,8 @@ const MESSAGES: Record<ChallengeErrorCode, string> = {
 	CODE_NOT_FOUND: "This event code does not exist.",
 	CODE_NOT_UNLOCKED: "This event code has not unlocked yet.",
 	CODE_TAKEN: "That event code is already in use.",
+	EDIT_CONFLICT:
+		"Somebody changed this campaign contract meanwhile. Open it again to see their changes.",
 	FORBIDDEN: "You are not allowed to do that.",
 	GEMS_NEEDED: "Unlock this campaign contract with gems first.",
 	INVALID_INPUT: "Invalid input.",

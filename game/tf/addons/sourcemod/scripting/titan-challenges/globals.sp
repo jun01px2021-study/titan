@@ -41,6 +41,9 @@ enum struct ChallengeSlot
 	bool ruled;            // built with its rule (false: none in the live section yet, #1501)
 	bool completing;       // goal reached locally: waiting for the server
 	int filter;            // index into g_hFilters[client], -1 = none compiled
+	int firstStep;         // which of the First steps of a new player it is, 0 = none (#2089)
+	int firstSteps;        // how many of them there are
+	int opensAt;           // unix seconds: counts from then on, 0 = now
 	int classMask;         // classes it counts for (bit 1 << TFClassType), 0 = any
 	TitanObjectiveState st;
 }
@@ -52,6 +55,9 @@ ConVar g_cvWebUrl;
 
 ArrayList g_hSlots[MAXPLAYERS + 1];
 ArrayList g_hFilters[MAXPLAYERS + 1];
+
+/** The player has First steps left (#2089, first_steps.sp). */
+bool g_bFirstSteps[MAXPLAYERS + 1];
 
 /** Scratch compiled filter (too big for the stack). */
 LawCompiledFilter g_Scratch;
@@ -184,6 +190,24 @@ int Challenges_Current(int client, ChallengeSlot slot)
 	int pending = g_bApi ? TitanAPI_GetPendingCounter(client, slot.key) : 0;
 	int current = slot.progress + pending;
 	return current > slot.goal ? slot.goal : current;
+}
+
+/** "\nOpens in 9h" or "\nEnds in 2d", empty for a contract that is always open. */
+void Challenges_TimeLine(const ChallengeSlot slot, char[] out, int maxlen)
+{
+	char time[32];
+	int now = TitanAPI_Now();
+	out[0] = '\0';
+	if (slot.opensAt > now)
+	{
+		Objective_TimeToString(slot.opensAt - now, time, sizeof(time));
+		FormatEx(out, maxlen, "\nOpens in %s", time);
+	}
+	else if (slot.expiresAt > 0)
+	{
+		Objective_TimeToString(slot.expiresAt - now, time, sizeof(time));
+		FormatEx(out, maxlen, "\nEnds in %s", time);
+	}
 }
 
 /**

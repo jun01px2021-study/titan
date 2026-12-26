@@ -116,6 +116,7 @@
 #include "titan-players/today.sp"
 #include "titan-players/help_pure.sp"
 #include "titan-players/help_text.sp"
+#include "titan-players/help_first.sp"
 #include "titan-players/help_guide.sp"
 #include "titan-players/help_actions.sp"
 #include "titan-players/help.sp"

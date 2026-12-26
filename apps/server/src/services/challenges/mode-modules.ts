@@ -20,11 +20,18 @@ export const RETIRED_MODULES: readonly string[] = ["contract_turnin"];
 /** A New Year fireworks show (./new-year-pack.ts, #1684; LAW_NEWYEAR_SHOW). */
 export const NEWYEAR_SHOW = "newyear_show";
 
+/** What the First steps ask of a new player (./first-steps-pack.ts, #2089). */
+export const OPEN_INVENTORY = "open_inventory";
+export const PLAY_ACTIVE = "play_active";
+
 const DESCRIPTIONS: Readonly<Record<string, string>> = {
 	[MVM_STEP]:
 		"A goal of a Machine Attacks, 30 Waves or Hellburg mission. The server makes these steps; nothing else counts them.",
 	[NEWYEAR_SHOW]:
 		"On a server during one of the hourly New Year fireworks shows, AFK or not. One point per show.",
+	[OPEN_INVENTORY]: "The inventory opened in the game with !inv.",
+	[PLAY_ACTIVE]:
+		"A full minute on a team in the game while not AFK. Counts in every mode, on idle servers too.",
 	collect_gargoyle:
 		"A stone gargoyle collected. One comes up on the map every 8 to 12 minutes during Halloween.",
 	collect_tombstone:

@@ -87,6 +87,7 @@ void Test_Red()
 	AssertTrue("the boss wins, a rule on BLU", Counts(kind, blu, BLU, "win_round", ONLY_BLU));
 	AssertFalse("the boss, a rule on both teams", Counts(kind, blu, BLU, "win_round", ONLY_RED | ONLY_BLU));
 	AssertTrue("the boss plays a round", Counts(kind, blu, BLU, "play_round"));
+	AssertTrue("the boss, active time played", Counts(kind, blu, BLU, "play_active"));
 	AssertTrue("kills as the boss", Counts(kind, blu, BLU, "ff2_boss_kill"));
 	AssertFalse("spectator", Counts(kind, Law_SideFor(kind, SPECTATOR), SPECTATOR, "win_round", ONLY_BLU, true));
 }
@@ -110,6 +111,8 @@ void Test_Slender()
 	AssertFalse("waits on BLU", Counts(kind, waits, BLU, "outlive"));
 	AssertFalse("waits on BLU, a rule on BLU", Counts(kind, waits, BLU, "outlive", ONLY_BLU));
 	AssertFalse("waits on BLU, time played", Counts(kind, waits, BLU, "play_time"));
+	AssertFalse("waits on BLU, active time played", Counts(kind, waits, BLU, "play_active"));
+	AssertTrue("waits on BLU, opens the inventory", Counts(kind, waits, BLU, "open_inventory"));
 	AssertFalse("waited the whole round", Counts(kind, waits, BLU, "play_round"));
 	AssertTrue("caught, played the round", Counts(kind, waits, BLU, "play_round", 0, true));
 	AssertTrue("caught, top damage", Counts(kind, waits, BLU, "top_damage_top2", 0, true));

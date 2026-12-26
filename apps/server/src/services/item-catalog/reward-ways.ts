@@ -138,6 +138,8 @@ interface SetRow {
 	/** Set on rows of the old site: those were published there. */
 	legacyId?: number | null;
 	name: string;
+	/** Only a new player gets it, with their first join (#2089). */
+	newPlayersOnly?: boolean | null;
 	parkedAt?: Date | null;
 	rewardRequirement?: number | null;
 	rewardsReturnedAt?: Date | null;
@@ -154,6 +156,7 @@ const SET_FIELDS = {
 	gemPrice: 1,
 	legacyId: 1,
 	name: 1,
+	newPlayersOnly: 1,
 	parkedAt: 1,
 	rewardRequirement: 1,
 	rewardsReturnedAt: 1,
@@ -189,8 +192,21 @@ function setHref(set: SetRow): string | null {
 	if (set.eventId) {
 		return `/events/${String(set.eventId)}`;
 	}
-	return isEventSet(set) ? null : `/contracts/campaign?set=${String(set._id)}`;
+	return isEventSet(set) || set.newPlayersOnly
+		? null
+		: `/contracts/campaign?set=${String(set._id)}`;
 }
+
+/** What a player calls it: "campaign", or whose it is. */
+function setKind(set: SetRow): string {
+	if (set.newPlayersOnly) {
+		return "campaign for new players";
+	}
+	return isEventSet(set) ? "event campaign" : "campaign";
+}
+
+const sentence = (words: string) =>
+	`${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 
 /** One reward of a campaign: of a goal (its name), or of the whole set. */
 interface SetReward {
@@ -260,7 +276,7 @@ export async function campaignWays(now: Date): Promise<WayTable> {
 			table.planned.add(String(itemId));
 			continue;
 		}
-		const event = isEventSet(set);
+		const kind = setKind(set);
 		const name = quotedName(set.name);
 		addWay(
 			table,
@@ -268,8 +284,8 @@ export async function campaignWays(now: Date): Promise<WayTable> {
 			makeWay(
 				"campaign",
 				stand === "now"
-					? `${event ? "Event campaign" : "Campaign"}${name}`
-					: `Was in the ${event ? "event campaign" : "campaign"}${name}`,
+					? `${sentence(kind)}${name}`
+					: `Was in the ${kind}${name}`,
 				{
 					detail: goalText(goal, quantity),
 					href: stand === "now" ? setHref(set) : null,

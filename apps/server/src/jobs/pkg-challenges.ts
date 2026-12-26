@@ -12,6 +12,7 @@ import { planRunningWeek } from "../services/challenges/community-goal-admin";
 import { runOvertime } from "../services/challenges/community-overtime";
 import { settleCommunityWeeks } from "../services/challenges/community-payout";
 import { ensureCommunityPool } from "../services/challenges/community-pool";
+import { ensureFirstStepsPack } from "../services/challenges/first-steps-pack";
 import { ensureModeModules } from "../services/challenges/mode-modules";
 import { ensureModePacks } from "../services/challenges/mode-packs";
 import { carryOverMvmChallenges } from "../services/challenges/mvm-carry-over";
@@ -140,6 +141,11 @@ const ensureSeasonPackJob = defineJob({
 			}
 			results.push(sleigh);
 		}
+		const firstSteps = await ensureFirstStepsPack();
+		if (firstSteps.created || firstSteps.reason !== "exists") {
+			ctx.log("season pack", firstSteps);
+		}
+		results.push(firstSteps);
 		return results;
 	},
 	schedule: "*/10 * * * *",

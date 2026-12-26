@@ -1254,7 +1254,7 @@ Each event goes through these checks:
    | `xp:<reason>` | per reason, declared with the reason in the contract (e.g. `xp:kill` ≤ 600 base XP/min; `xp:pageCollected` ≤ 8 per 10 min). Big one-shot awards (mission, episode, contract) are **not** counters: they are computed server-side by typed events, so they are never clamped |
    | `stat:kills` | ≤ 60 / min |
    | `playtime:*` | ≤ elapsed seconds; ≤ 24 h per wall-clock day across all servers |
-   | `quest:*` / `challenge:*` | 50 000 / min for damage modules, 120 / min for count modules (module class from `LawModule`); on `challenge:*` / `community:*` / `contract:*`, fixed-pace codes have their own cap: `play_time` 1 / min + 2 burst, `distance` / `distance_air` 120 / min (`LAW_PROGRESS_RATE_CAPS`) |
+   | `quest:*` / `challenge:*` | 50 000 / min for damage modules, 120 / min for count modules (module class from `LawModule`); on `challenge:*` / `community:*` / `contract:*`, fixed-pace codes have their own cap: `play_time` and `play_active` 1 / min + 2 burst, `open_inventory` 1 / min + 1 burst, `distance` / `distance_air` 120 / min (`LAW_PROGRESS_RATE_CAPS`) |
    | `dodgeball.speed` | ≤ 3 000 mph |
 
    Over-limit **counter** deltas are **clamped** (`GameEvent.clamped = true`, audit log).

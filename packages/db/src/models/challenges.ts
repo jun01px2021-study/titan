@@ -96,6 +96,11 @@ const challengeSetSchema = new Schema(
 		image: { default: "", type: String },
 		name: { required: true, trim: true, type: String }, // set_name
 		/**
+		 * For new players only (#2089): it starts with a Steam account's first
+		 * join (services/challenges/first-steps.ts) and nobody else gets it.
+		 */
+		newPlayersOnly: { default: false, type: Boolean },
+		/**
 		 * Switched off by the server because its MvM mission is out of play
 		 * (services/challenges/mvm-packs.ts): it comes back with the mission.
 		 * null: a set that is off was switched off by staff.
@@ -186,6 +191,11 @@ const challengeSchema = new Schema(
 		 * rules. `points` is then how many of them finish the challenge.
 		 */
 		objectives: { default: undefined, type: [challengeObjectiveSchema] },
+		/**
+		 * Counts from this many hours after the player got the pack (#2089):
+		 * "play again tomorrow". Unset or 0: at once.
+		 */
+		opensAfterHours: { min: 0, type: Number },
 		/** CSV module parameters (e.g. 'scout,soldier,red!SELF,alive'). */
 		parameters: { default: "", type: String }, // challenge_module_parameters
 		/** Target progress (required count). Always > 0 for new challenges. */

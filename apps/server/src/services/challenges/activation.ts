@@ -26,6 +26,7 @@ import {
 	isExpired,
 	isUnlocked,
 	needsGems,
+	type PlayerGate,
 } from "./rules";
 
 type Id = mongoose.Types.ObjectId;
@@ -112,13 +113,14 @@ async function reenableRows(
 
 async function acceptNew(
 	actor: Actor,
-	set: GemGate & {
-		_id: Id;
-		code: string;
-		eventId?: Id | null;
-		expiresAt?: Date | null;
-		tournamentId?: Id | null;
-	},
+	set: GemGate &
+		PlayerGate & {
+			_id: Id;
+			code: string;
+			eventId?: Id | null;
+			expiresAt?: Date | null;
+			tournamentId?: Id | null;
+		},
 	owned: boolean,
 	now: Date,
 	session: ClientSession
@@ -126,7 +128,7 @@ async function acceptNew(
 	if (owned) {
 		throw new ChallengeError("ALREADY_ACCEPTED");
 	}
-	if (isExpired(set, now) || isEventSet(set)) {
+	if (isExpired(set, now) || isEventSet(set) || set.newPlayersOnly) {
 		throw new ChallengeError("SET_UNAVAILABLE");
 	}
 	if (needsGems(set, now)) {

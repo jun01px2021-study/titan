@@ -11,6 +11,7 @@ import {
 	type WelcomeBoostNotice,
 } from "@hype/game-contract";
 
+import { startFirstSteps } from "../challenges/first-steps";
 import { notify } from "../core/notifications";
 import type { EventCtx } from "../game/core/registry";
 import { gameZone } from "../game/core/zone";
@@ -143,13 +144,27 @@ export async function giveWelcomeBoost(
 	return { creditPct, days, endsAt, kind, pct, start, untilText: until };
 }
 
+/**
+ * What to do next, in the same line: one welcome. A new player's own contract
+ * (#2089) and who invited them. Short: the game cuts a chat line at 250 bytes.
+ */
+const nextText = (kind: GivenBoost["kind"], [name]: readonly string[]) => {
+	if (name) {
+		return ` Do "${name.replaceAll("%", "％")}" on your screen: each step pays. Invited by a friend? !invite. Time left: !boosts`;
+	}
+	const invited =
+		kind === "new" ? " Did a friend invite you? Type !invite." : "";
+	return ` Type !boosts to see the time left.${invited}`;
+};
+
 /** The chat line. The full-width sign: the game's chat reads "%" as a format. */
-const chatLine = (given: GivenBoost) =>
-	`${given.kind === "new" ? "Welcome to Titan!" : "Welcome back!"} You get ${welcomeBonusText(given.pct, given.creditPct, "％")} for ${daysText(given.days)}, until ${given.untilText}.${given.start ? ` Play ${minutesText(given.start.minutes)} for ${dollarsText(given.start.cents)} in credits.` : ""} Type !boosts to see the time left.${given.kind === "new" ? " Did a friend invite you? Type !invite." : ""}`;
+const chatLine = (given: GivenBoost, firstSteps: readonly string[]) =>
+	`${given.kind === "new" ? "Welcome to Titan!" : "Welcome back!"} You get ${welcomeBonusText(given.pct, given.creditPct, "％")} for ${daysText(given.days)}, until ${given.untilText}.${given.start ? ` Play ${minutesText(given.start.minutes)} for ${dollarsText(given.start.cents)} in credits.` : ""}${nextText(given.kind, firstSteps)}`;
 
 /**
  * A join on a game server, before anything of it is recorded: this join must
- * not count as the player's last game. Runs in the event's transaction; when
+ * not count as the player's last game. A new player gets the First steps with
+ * it, also when the boost itself is switched off. Runs in the event's transaction; when
  * two joins arrive at once one of them runs again and finds the other.
  */
 export async function welcomeOnJoin(
@@ -158,9 +173,6 @@ export async function welcomeOnJoin(
 	session: mongoose.ClientSession
 ): Promise<void> {
 	const rules = await welcomeBoostRules(session);
-	if (!rules.enabled) {
-		return;
-	}
 	const at = ctx.occurredAt;
 	const profile = await ProfileModel.findOne(
 		{ userId: player.userId },
@@ -200,6 +212,14 @@ export async function welcomeOnJoin(
 	if (!kind) {
 		return;
 	}
+	const firstSteps =
+		kind === "new" ? await startFirstSteps(player, at, session) : [];
+	if (firstSteps.length > 0) {
+		ctx.touch(player.steamId, "challenges");
+	}
+	if (!rules.enabled) {
+		return;
+	}
 	const given = await giveWelcomeBoost(
 		{ ...player, timezone: profile?.settings?.timezone },
 		{
@@ -215,7 +235,7 @@ export async function welcomeOnJoin(
 		days: given.days,
 		kind,
 		pct: given.pct,
-		text: chatLine(given),
+		text: chatLine(given, firstSteps),
 		until: Math.floor(given.endsAt.getTime() / 1000),
 	};
 	ctx.notice(player.steamId, ECONOMY_WELCOME_BOOST_NOTICE, notice);

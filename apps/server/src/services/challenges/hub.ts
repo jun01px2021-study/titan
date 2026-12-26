@@ -39,8 +39,10 @@ import { shownSteps } from "./campaign-steps";
 import { fixedSetIds } from "./fixed-rewards";
 import { packArt } from "./mvm-pack-art";
 import {
+	comparePosition,
 	isExpired,
 	needsGems,
+	opensView,
 	percent,
 	setBonus,
 	setBuckets,
@@ -67,12 +69,6 @@ export type {
 	HubSet,
 } from "@hype/contracts/challenges";
 
-const compareName = (a: { name: string }, b: { name: string }) =>
-	a.name < b.name ? -1 : Number(a.name > b.name); // legacy ORDER BY BIN(name)
-
-const comparePosition = (a: ChallengeDoc, b: ChallengeDoc) =>
-	(a.position ?? 0) - (b.position ?? 0) || compareName(a, b);
-
 interface ChallengeDoc extends WithObjectives {
 	_id: Id;
 	description?: string | null;
@@ -81,9 +77,11 @@ interface ChallengeDoc extends WithObjectives {
 	lawModuleId?: Id | null;
 	map?: string | null;
 	name: string;
+	/** Counts from this many hours after the player got the pack (#2089). */
+	opensAfterHours?: number | null;
 	parameters?: string | null;
 	points: number;
-	/** The order of an event campaign. */
+	/** Its place in the pack. */
 	position?: number | null;
 	setId: Id;
 	/** Absent or null on 189 challenges of the legacy import. */
@@ -98,6 +96,7 @@ interface RowDoc {
 	objectiveProgress?: number[] | null;
 	pinned: boolean;
 	progress: number;
+	receivedAt?: Date | null;
 	/** Finished over the reward limit (#219). */
 	rewardLimited?: RewardSpan | null;
 	setId: Id;
@@ -206,6 +205,7 @@ function challengeView(
 		id: String(c._id),
 		locked,
 		name: c.name,
+		...opensView(c.opensAfterHours, row?.receivedAt, now),
 		owned: Boolean(row),
 		pinned: row?.pinned ?? false,
 		points: c.points,
@@ -256,6 +256,7 @@ interface SetDoc {
 	gemPrice?: number | null;
 	image?: string | null;
 	name: string;
+	newPlayersOnly?: boolean | null;
 	plusMonths?: number | null;
 	rewardRequirement: number;
 	/** The host who gives their own items as the rewards (#1496). */
@@ -268,9 +269,7 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 	const id = String(set._id);
 	const window = { ...set, ended: ctx.ended.has(id) };
 	const event = ctx.events.get(String(set.eventId));
-	const list = [...(ctx.challengesBySet.get(id) ?? [])].sort(
-		set.eventId ? comparePosition : compareName
-	);
+	const list = [...(ctx.challengesBySet.get(id) ?? [])].sort(comparePosition);
 	const statuses: UserChallengeStatus[] = [];
 	let points = 0;
 	let progress = 0;
@@ -330,6 +329,8 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 			null,
 		lockedBy: ctx.lockedBy.get(id) ?? [],
 		name: set.name,
+		...(set.newPlayersOnly && { newPlayersOnly: true }),
+		...(list.some((c) => typeof c.position === "number") && { ownOrder: true }),
 		plusMonths,
 		progressPercent: percent(progress, points),
 		rewards,
@@ -362,6 +363,7 @@ export async function buildHub(
 					lawModuleId: 1,
 					map: 1,
 					name: 1,
+					opensAfterHours: 1,
 					parameters: 1,
 					points: 1,
 					position: 1,
@@ -377,6 +379,7 @@ export async function buildHub(
 					objectiveProgress: 1,
 					pinned: 1,
 					progress: 1,
+					receivedAt: 1,
 					rewardLimited: 1,
 					setId: 1,
 					status: 1,
@@ -468,7 +471,7 @@ export async function buildHub(
 	const setsByCategory = groupBy(
 		// In reading order: "Ep 2" before "Ep 10".
 		[...sets]
-			.sort((a, b) => compareStepNames(a.name, b.name) || compareName(a, b))
+			.sort((a, b) => compareStepNames(a.name, b.name) || comparePosition(a, b))
 			.map((set) => setView(set, ctx)),
 		(s) => s.categoryId
 	);

@@ -22,6 +22,7 @@ import {
 	defineSection,
 	defineServerSection,
 } from "../registry";
+import { ChallengeFirstStepShape } from "./challenge-first-steps";
 import { ChallengeObjectivesShape } from "./challenge-objectives";
 import { ChallengeRewardLimitShape } from "./challenge-reward-limit";
 import { CommunityServerSectionSchema } from "./challenges-contracts-community";
@@ -314,6 +315,7 @@ export const contractCounterPrefix = defineCounterPrefix({
 
 export const ChallengeItemSchema = z.object({
 	...ChallengeObjectivesShape,
+	...ChallengeFirstStepShape,
 	categoryId: z.string(),
 	challengeId: z.string(),
 	/** Unix seconds when the set expires (0 = never). */

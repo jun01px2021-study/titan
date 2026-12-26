@@ -51,6 +51,10 @@ const ACCENT = {
 /** The step's place in words, for a locked step with no date. */
 const afterWords = (n: number) => (n > 1 ? `Opens after step ${n - 1}` : "");
 
+/** When a step opens: its own date, or some hours after the start (#2089). */
+const opensOn = (c: CampaignStep["challenge"]): string | null =>
+	c.locked ? c.unlockAt : (c.opensAt ?? null);
+
 /** What a campaign step shows in the shared step pieces (and the preview). */
 function viewOf(step: CampaignStep): StepView {
 	const c = step.challenge;
@@ -71,7 +75,7 @@ function viewOf(step: CampaignStep): StepView {
 		sentence: stepSentence(c.name ?? "", c.description?.trim() ?? ""),
 		state: step.state,
 		title: c.name ?? "Hidden step",
-		unlockAt: c.locked ? c.unlockAt : null,
+		unlockAt: opensOn(c),
 	};
 }
 
@@ -91,10 +95,14 @@ function Status({
 		return <span className="font-medium text-success">Done</span>;
 	}
 	if (step.state === "locked") {
-		const at = step.challenge.locked ? step.challenge.unlockAt : null;
+		const at = opensOn(step.challenge);
 		if (at) {
 			return (
-				<span className="text-destructive">
+				<span
+					className={
+						step.challenge.locked ? "text-destructive" : "text-muted-foreground"
+					}
+				>
 					Opens <LocalTime date={at} nowMs={nowMs} />
 				</span>
 			);

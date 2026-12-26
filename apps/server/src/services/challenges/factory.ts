@@ -52,7 +52,7 @@ export interface Staff {
 	userId: Id | string;
 }
 
-const actorOf = (staff: Staff) => ({
+export const actorOf = (staff: Staff) => ({
 	id: staff.userId,
 	name: staff.name ?? "Staff",
 	steamId: staff.steamId,
@@ -75,6 +75,7 @@ interface FactorySetRow {
 	enabled: boolean;
 	expiresAt?: Date | null;
 	name: string;
+	newPlayersOnly?: boolean;
 	/** Absent on 65 sets of the legacy import (no unlock date). */
 	unlockAt?: Date | null;
 	uses: number;
@@ -105,6 +106,7 @@ export async function factoryOptions(staff: Staff) {
 				enabled: 1,
 				expiresAt: 1,
 				name: 1,
+				newPlayersOnly: 1,
 				unlockAt: 1,
 				uses: 1,
 				usesRemaining: 1,
@@ -158,6 +160,7 @@ export async function factoryOptions(staff: Staff) {
 			expiresAt: isoOrNull(s.expiresAt),
 			id: String(s._id),
 			name: s.name,
+			...(s.newPlayersOnly && { newPlayersOnly: true }),
 			unlockAt: isoOrNull(s.unlockAt),
 			uses: s.uses,
 			usesRemaining: s.usesRemaining,
@@ -325,17 +328,17 @@ interface ChallengeInput {
 }
 
 /** A challenge has one module of its own, or several objectives (#248). */
-export type CreateChallengeInput = ChallengeInput &
-	(
-		| (GoalInput & { objectives?: undefined })
-		| {
-				completion: ChallengeCompletion;
-				objectives: (GoalInput & { name: string })[];
-		  }
-	);
+export type StepGoal =
+	| (GoalInput & { objectives?: undefined })
+	| {
+			completion: ChallengeCompletion;
+			objectives: (GoalInput & { name: string })[];
+	  };
+
+export type CreateChallengeInput = ChallengeInput & StepGoal;
 
 /** What the challenge asks for, as it is stored and for the staff log. */
-function goalOf(input: CreateChallengeInput) {
+export function goalOf(input: StepGoal) {
 	if (!input.objectives) {
 		const { lawModuleId, map, parameters, points } = input;
 		return {
@@ -357,6 +360,20 @@ function goalOf(input: CreateChallengeInput) {
 		moduleIds: [...new Set(objectives.map((o) => o.lawModuleId))],
 		words: `${completion} of ${objectives.length} objectives (${objectives.map((o) => `${o.name}: ${o.points}`).join(", ")})`,
 	};
+}
+
+/** Every module exists and is one staff can pick. */
+export async function assertModules(moduleIds: readonly string[]) {
+	const ids = [...new Set(moduleIds)];
+	const known = await LawModuleModel.countDocuments({
+		_id: { $in: ids },
+		code: { $nin: [...RETIRED_MODULES] },
+	});
+	if (known !== ids.length) {
+		throw new ChallengeError("INVALID_INPUT", {
+			message: "Unknown goal module.",
+		});
+	}
 }
 
 export async function createChallenge(
@@ -385,15 +402,7 @@ export async function createChallenge(
 		});
 	}
 	const goal = goalOf(input);
-	const known = await LawModuleModel.countDocuments({
-		_id: { $in: goal.moduleIds },
-		code: { $nin: [...RETIRED_MODULES] },
-	});
-	if (known !== goal.moduleIds.length) {
-		throw new ChallengeError("INVALID_INPUT", {
-			message: "Unknown goal module.",
-		});
-	}
+	await assertModules(goal.moduleIds);
 	const rewardLines = await assertRewardItems(input.rewards, {
 		isRoot: staff.isRoot,
 		seasonLooks: true,

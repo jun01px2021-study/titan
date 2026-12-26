@@ -151,6 +151,7 @@ export function ObjectiveFields({
 }) {
 	const { completion, rows } = goal;
 	const several = rows.length > 1;
+	const completionId = `${rows[0]?.key}-completion`;
 	const update = (key: string, patch: Partial<ObjectiveRow>) =>
 		onChange({
 			completion,
@@ -161,11 +162,11 @@ export function ObjectiveFields({
 			{several ? (
 				<Field
 					hint="The rewards are paid once, when the contract is done."
-					htmlFor="ch-completion"
+					htmlFor={completionId}
 					label="Done with"
 				>
 					<OptionSelect
-						id="ch-completion"
+						id={completionId}
 						onValueChange={(next) =>
 							onChange({ completion: next === "any" ? "any" : "all", rows })
 						}

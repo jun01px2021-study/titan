@@ -282,6 +282,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"PUT /api/admin/withdrawals/settings",
 		"PUT /api/admin/workshop-reviews/settings",
 		"PUT /api/challenges/factory/reward-limits",
+		// The steps and prizes of a campaign players may be on (#2089).
+		"PUT /api/challenges/factory/sets/:id/content",
 		"PUT /api/events/admin/fee",
 		"PUT /api/hire/admin/settings",
 	],

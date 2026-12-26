@@ -19,7 +19,7 @@
 // (menu of the community goal), community_overtime (its stages after the goal, #1970), rewards (reward lines), reward_limit (rewards per day and week,
 // #219), notices, cards (challenge cards players
 // make, #111: progress), cards_actions (their events), cards_create, cards_menu, menus, search
-// (!challenges <text>), panel (titan-hud lines).
+// (!challenges <text>), first_steps (the First steps of a new player, #2089), panel (titan-hud lines).
 #pragma semicolon 1
 #pragma newdecls required
 #pragma dynamic 65536
@@ -69,6 +69,8 @@
 #include "titan-challenges/rewards-pure.sp"
 #include "titan-challenges/rewards.sp"
 #include "titan-challenges/reward_limit.sp"
+#include "titan-challenges/first_steps-pure.sp"
+#include "titan-challenges/first_steps.sp"
 #include "titan-challenges/notices.sp"
 #include "titan-challenges/cards.sp"
 #include "titan-challenges/cards_actions.sp"
@@ -103,6 +105,7 @@ public void OnPluginStart()
 	Menus_Init();
 	Overtime_Init();
 	LogMessage("titan-challenges: menu sweep, no list of one pack, a card stays open after a refusal (#2029)");
+	LogMessage("titan-challenges: First steps of a new player ready on the side panel (#2089)");
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bHud = LibraryExists("titan-hud");

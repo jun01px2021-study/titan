@@ -17,12 +17,15 @@ export const playPaysNothing = (server: Pick<GameServerCtx, "tags">): boolean =>
 	server.tags.some((tag) => NO_PAY_TAG.test(tag.trim()));
 
 /**
- * Law modules that still count there: time played, being there at the New Year
+ * Law modules that still count there: time played, opening the inventory (the
+ * First steps of a new player, #2089), being there at the New Year
  * show (#1684) and what a player hands in.
  * A trailing `*` is any ending. The same list as TitanNoPay_CodeCounts.
  */
 export const IDLE_LAW_CODES = [
 	"play_time",
+	"play_active",
+	"open_inventory",
 	"take_job",
 	"finish_job*",
 	"complete_quest",

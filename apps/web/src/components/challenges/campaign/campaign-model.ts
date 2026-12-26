@@ -134,8 +134,11 @@ export function campaignOf(
 	const locked = show === "live" && isWaiting(set);
 	// The host of an event put its contracts in order, and all of them count
 	// from the start. So do those of a campaign that opens on one date.
-	const ordered = !(set.event || startsAt(set)) && inOrder(set.challenges);
-	const inPlace = set.event ? set.challenges : stepOrder(set.challenges);
+	const ordered =
+		!(set.event || startsAt(set)) &&
+		(inOrder(set.challenges) || set.challenges.some((c) => c.opensAfterHours));
+	const inPlace =
+		set.event || set.ownOrder ? set.challenges : stepOrder(set.challenges);
 	const raw = inPlace.map((challenge) => {
 		const finished = isStepDone(challenge);
 		const points = Math.max(0, Math.floor(challenge.points ?? 0));
@@ -143,7 +146,8 @@ export function campaignOf(
 		const progress = finished
 			? goal
 			: Math.min(goal, Math.max(0, Math.floor(challenge.progress)));
-		return { challenge, goal, open: !(challenge.locked || locked), progress };
+		const open = !(challenge.locked || challenge.opensAt || locked);
+		return { challenge, goal, open, progress };
 	});
 	const states = stepStates(raw, ordered);
 	const steps = raw.map((s, i) => ({
@@ -257,7 +261,7 @@ export const campaignsOf = (
 const isPlayable = (set: HubSet): boolean =>
 	isIn(set, "live") &&
 	!isWaiting(set) &&
-	set.challenges.some((c) => !(c.locked || isStepDone(c)));
+	set.challenges.some((c) => !(c.locked || c.opensAt || isStepDone(c)));
 
 /**
  * The page opens on its first campaign, so that is one the player can play:

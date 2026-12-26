@@ -184,6 +184,26 @@ static void Backpack_Show(int client, Menu menu, int sig)
 	// After DisplayAt: the list it replaces is cancelled inside the call.
 	g_Menu[client].listOpen = true;
 	g_Menu[client].listSig = sig;
+	Backpack_Opened(client);
+}
+
+/** The player looks at their inventory (#2089): told to the tasks, at most once a minute. */
+static void Backpack_Opened(int client)
+{
+	static float next[MAXPLAYERS + 1];
+	static int owner[MAXPLAYERS + 1];
+	int userid = GetClientUserId(client);
+	if (owner[client] == userid && GetEngineTime() < next[client])
+	{
+		return;
+	}
+	if (GetFeatureStatus(FeatureType_Native, "Law_Progress") != FeatureStatus_Available)
+	{
+		return;
+	}
+	owner[client] = userid;
+	next[client] = GetEngineTime() + 60.0;
+	Law_Progress(client, 0, LAW_OPEN_INVENTORY);
 }
 
 /** The menu of one list page; `sig` hashes its rows (redraw only on a change). */
