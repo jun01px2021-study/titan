@@ -3,6 +3,8 @@
 // SpawnBoss and titan/event/event.sp SpawnSkeleton). The nuke is in nuke.sp,
 // the Horsemann Egg in horsemann.sp.
 
+#include "truce.sp"
+
 #define SOUND_SNAP "items/powerup_pickup_supernova_activate.wav"
 #define SOUND_LIGHTNING "ambient/explosions/explode_9.wav"
 #define SNAP_DAMAGE 1000000.0
@@ -22,6 +24,7 @@ static bool s_bSnapUsed; // once per map on each server (#122), reset in World_P
 void World_Init()
 {
 	HookEvent("player_death", World_OnPlayerDeathPre, EventHookMode_Pre);
+	Truce_Init();
 }
 
 /** Runs on every map start (Globals_OnMapStart). */

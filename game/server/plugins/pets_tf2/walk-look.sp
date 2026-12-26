@@ -61,6 +61,7 @@ static void Look_On(int client, int pet)
 {
 	GetEntPropVector(pet, Prop_Data, "m_vecOrigin", g_Look[client].own);
 	GetEntPropVector(pet, Prop_Data, "m_angRotation", g_Look[client].ownAng);
+	g_Look[client].ownAng[1] = Motion_Between(g_Look[client].ownAng[1], 0.0); // the NPC only adds its turns (#2460)
 	g_Look[client].on = true;
 	view_as<CBaseEntity>(pet).SetAbsOrigin(g_Look[client].at);
 	view_as<CBaseEntity>(pet).SetLocalAngles(g_Look[client].ang);

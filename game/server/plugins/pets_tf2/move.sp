@@ -241,9 +241,11 @@ void Move_Think(int client, int pet, int type)
 	}
 	else
 	{
-		if (FloatAbs(ang[0]) > 720.0) // a rolling pet: back to one turn
+		// Back to one turn, for a pet that rolls or goes round and round: the engine refuses 360,000 degrees (#2460).
+		if (FloatAbs(ang[0]) > 720.0 || FloatAbs(ang[1]) > 720.0)
 		{
 			ang[0] = Motion_Between(ang[0], 0.0);
+			ang[1] = Motion_Between(ang[1], 0.0);
 			TeleportEntity(pet, NULL_VECTOR, ang, carry);
 		}
 		else
