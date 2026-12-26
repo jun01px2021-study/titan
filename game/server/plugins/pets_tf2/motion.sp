@@ -1,10 +1,10 @@
 // pets_tf2: how a pet looks while it moves (titantf/titan#1606, #2011), the same for one that flies (move.sp) and
 // one that walks (walk-look.sp): its walk and look poses, leaning into a turn, the nose for a climb, and the movement
-// by code ("motion" in pets.cfg) for models that have no walk: hop, bob, roll, hover, drive, glide.
+// by code ("motion" in pets.cfg) for models that have no walk: hop, bob, roll, hover, drive, glide, waddle.
 
-enum { MOTION_NONE, MOTION_HOP, MOTION_BOB, MOTION_ROLL, MOTION_HOVER, MOTION_DRIVE, MOTION_GLIDE, MOTION_COUNT };
+enum { MOTION_NONE, MOTION_HOP, MOTION_BOB, MOTION_ROLL, MOTION_HOVER, MOTION_DRIVE, MOTION_GLIDE, MOTION_WADDLE, MOTION_COUNT };
 
-char g_MotionName[MOTION_COUNT][] = { "none", "hop", "bob", "roll", "hover", "drive", "glide" };
+char g_MotionName[MOTION_COUNT][] = { "none", "hop", "bob", "roll", "hover", "drive", "glide", "waddle" };
 
 enum struct PetMove
 {
@@ -16,7 +16,7 @@ enum struct PetMove
 	float yaw;
 	float lean;      // roll and pitch from turning and climbing, eased
 	float nose;
-	float phase;     // of the hop, the bob or the wheels on the road
+	float phase;     // of the hop, the bob, the waddle or the wheels on the road
 	float ground;    // the floor under the pet and when to look again
 	float nextGround;
 	float behind;    // a big pet in a narrow place: this far right behind its owner, 0 = beside them
@@ -79,6 +79,12 @@ float Motion_Between(float a, float b)
 float Motion_Ease(float rate, float step)
 {
 	return 1.0 - Exponential(-rate * step);
+}
+
+/** How much of its waddle a pet of this speed shows, 0 to 1. */
+static float Motion_Steps(float speed)
+{
+	return speed < 150.0 ? speed / 150.0 : 1.0;
 }
 
 /** Leaning into a turn of `turning` degrees a second: to the left (yaw goes up) the left side is down, a negative roll. */
@@ -146,6 +152,16 @@ void Motion_Lean(PetMove move, int motion, float speed, float tilt, bool air, fl
 				sway = 1.5 * shakes * Sine(FLOAT_PI * move.phase);
 			}
 		}
+		case MOTION_WADDLE: // low on the ground, from one side to the other, a step on each; it ends as the pet stops
+		{
+			float rate = Motion_Clamp(speed / 90.0, 3.4); // short legs, quick steps
+			move.phase += (rate < 1.2 ? 1.2 : rate) * step;
+			if (move.phase >= 2.0) // two steps to one sway
+				move.phase -= 2.0;
+			float wave = Sine(FLOAT_PI * move.phase);
+			lift = 1.5 * Motion_Steps(speed) * FloatAbs(wave);
+			sway = 7.0 * Motion_Steps(speed) * wave;
+		}
 		case MOTION_GLIDE:
 			nose = Motion_Clamp(-0.8 * RadToDeg(ArcTangent2(move.vel[2], speed < 120.0 ? 120.0 : speed)), 30.0);
 	}
@@ -170,5 +186,7 @@ void Motion_Angles(int client, int type, PetMove move, float sway, float rolled,
 	float turn = DegToRad(g_Pet[type].turn), roll = move.lean + sway;
 	ang[0] = move.nose * Cosine(turn) - roll * Sine(turn);
 	ang[1] = move.yaw - g_Pet[type].turn;
+	if (g_Pet[type].motion == MOTION_WADDLE) // its head and tail go to the sides between two steps
+		ang[1] += 8.0 * Motion_Steps(speed) * Cosine(FLOAT_PI * move.phase);
 	ang[2] = move.nose * Sine(turn) + roll * Cosine(turn);
 }

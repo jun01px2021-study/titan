@@ -29,6 +29,7 @@
 #define LEGS_BONES  7      // ticks between two looks at the bones: the engine keeps them for 0.1 s
 #define LEGS_TRIES  4      // for a pet that did not get to go
 #define LEGS_TICKS  30     // it must go for this long, or it was not measured
+#define LEGS_LIFT   0.7    // units up or down that are half a step of one that waddles
 #define LEGS_REST   1.2    // seconds after it stands: does it rest?
 
 enum { Way_Stairs, Way_Ramp, Way_Ledge, Way_Count };
@@ -106,6 +107,8 @@ enum struct Leg
 	float high;
 	float tilt[4];  // the least and most pitch and roll
 	float rolled;   // degrees that it rolled, all together
+	int steps;      // how often it went from up to down or from down to up
+	float stepAt;   // the furthest up or down since
 	float pitch;
 	bool put;
 	float stood;    // since when it does not move

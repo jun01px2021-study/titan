@@ -48,7 +48,7 @@ const PETS = [
 const pet = (number: number) =>
 	new Map(PETS.find((entry) => entry.number === number)?.keys);
 
-const NUMBERS = ["move_rate", "jump_fall", "height_rest", "lift", "turn"];
+const NUMBERS = ["move_rate", "height_rest", "lift", "turn"];
 const ANIMATIONS = ["anim_idle", "anim_walk", "anim_jump"];
 const SETTINGS = [...NUMBERS, "motion", "idle_extra", "anim_kill"];
 
@@ -118,12 +118,13 @@ describe("pets.cfg movement and animations", () => {
 		}
 	});
 
-	test("the crocodile rests on the ground and dives only on a long fall", () => {
+	test("the crocodile waddles on the ground (#2011)", () => {
 		const crocodile = pet(45);
 		expect(crocodile.get("name")).toContain("Crocodile");
-		expect(crocodile.get("anim_jump")).toBe("dive");
-		expect(Number(crocodile.get("jump_fall"))).toBeGreaterThan(300);
-		expect(Number(crocodile.get("height_rest"))).toBeGreaterThanOrEqual(0);
+		// Its walk is a still pose, so the code moves it. Its origin is in its body, above its feet.
+		expect(crocodile.get("motion")).toBe("waddle");
+		expect(crocodile.get("height_type")).toBe("1");
+		expect(crocodile.get("feet")).toBe("0 0 -15.7");
 		expect(crocodile.get("anim_kill")).toStartWith("attack");
 		// "swimming" carries the model round in a wide circle, away from its owner.
 		expect(crocodile.get("anim_walk")).not.toStartWith("swimming");

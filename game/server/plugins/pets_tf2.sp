@@ -129,7 +129,6 @@ enum struct PetInfo
 	float feet[3];            // where the feet are in a model whose origin is far from them
 	float wheels[3];          // a vehicle's own wheels: their radius, its steer pose, the first of its four wheel poses
 	bool hasFeet;             // "feet" is not 0 0 0
-	float jumpFall;           // the falling speed that starts the jump animation, 0 = any time in the air
 	int acts;                 // ACT_* bits
 	int parts;                // other models on its bones
 	int partShow[ACT_PARTS];  // PART_*

@@ -82,7 +82,6 @@ void LoadConfig()
 		kv.GetVector("feet", g_Pet[i].feet);
 		g_Pet[i].hasFeet = GetVectorLength(g_Pet[i].feet) > 0.0;
 		kv.GetVector("wheels", g_Pet[i].wheels);
-		g_Pet[i].jumpFall = kv.GetFloat("jump_fall");
 		ReadActs(kv, i);
 		g_Pet[i].height = kv.GetNum("height_type");
 		g_Pet[i].heightCustom = kv.GetNum("height_custom");

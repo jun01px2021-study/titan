@@ -75,6 +75,13 @@ cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 cp "$ROOT/game/tf/addons/sourcemod/configs/pets.cfg" $SM/configs/
 cp -r /tmp/npc/addons/sourcemod/{extensions,gamedata} $SM/
 mkdir -p $SM/logs $SM/data; chown -R tf2:tf2 $TF/addons
+# The Seals (pets 1 to 8, 136, 137) are not in the game itself: from our own download, as players get them (#2011).
+SEALS=models/props_selbyen
+mkdir -p $TF/$SEALS
+for f in seal{,_small}.{mdl,vvd,dx90.vtx}; do
+	curl -fsSL --retry 3 --max-time 60 -A 'Half-Life 2' "https://fastdl.titan.tf/tf/$SEALS/$f.bz2" | bunzip2 >"$TF/$SEALS/$f" || die "no $f"
+done
+chown -R tf2:tf2 "$TF/$SEALS"
 printf 'hostname "pets"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_idledealmethod 0\ntf_bot_quota 0\nmp_autoteambalance 0\nmp_teams_unbalance_limit 0\nmp_waitingforplayers_cancel 1\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
 chown tf2:tf2 $TF/cfg/server.cfg
 

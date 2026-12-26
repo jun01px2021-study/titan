@@ -14,6 +14,7 @@
 #define ANIM_LOOP_MAX   6.0
 #define ANIM_LONGEST    15.0   // no moment or one-off is longer
 #define ANIM_STILL      0.3    // an animation that ends within this is a still pose: not played again
+#define ANIM_STEP       0.15   // a quick run may be over in less than that, but one frame is 0.1 seconds to the engine
 #define ANIM_KILL_EVERY 3.0
 
 enum { ANIM_BASE, ANIM_MOMENT, ANIM_ONCE };
@@ -127,15 +128,12 @@ static bool Ended(int client, int pet, float now)
 void Anim_Think(int client, int pet, int type, int state, float speed)
 {
 	float now = GetGameTime();
-	bool landed = g_Anim[client].jumped && state != STATE_JUMPING;
-	if (landed)
+	if (state != STATE_JUMPING)
 		g_Anim[client].jumped = false;
 	int kind = g_Anim[client].kind;
 	if (kind != ANIM_BASE)
 	{
-		// The jump for a long fall ("jump_fall") is over on the ground: the crocodile's dive is 6 seconds.
-		bool ended = Ended(client, pet, now) || (landed && g_Pet[type].jumpFall > 0.0);
-		if (!ended && (kind == ANIM_ONCE || state == STATE_IDLE))
+		if (!Ended(client, pet, now) && (kind == ANIM_ONCE || state == STATE_IDLE))
 			return;
 		if (g_Anim[client].after[0] != '\0' && (kind == ANIM_ONCE || state == STATE_IDLE))
 		{
@@ -293,7 +291,7 @@ static bool WalkMoves(int probe, int type)
 	SetVariantString(code);
 	AcceptEntityInput(probe, "RunScriptCode");
 	GetEntPropString(probe, Prop_Data, "m_iName", answer, sizeof answer);
-	return StringToFloat(answer) > ANIM_STILL;
+	return StringToFloat(answer) > ANIM_STEP;
 }
 
 /** The number of wrong names of one pet, whose model `probe` has now; -1 when the script did not answer. */

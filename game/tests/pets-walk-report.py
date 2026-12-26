@@ -8,7 +8,7 @@ import sys
 from collections import defaultdict
 
 WALKERS = ("small", "middle", "big")
-MOTIONS = ("none", "hop", "bob", "roll", "hover", "drive", "glide")  # motion.sp
+MOTIONS = ("none", "hop", "bob", "roll", "hover", "drive", "glide", "waddle")  # motion.sp
 SIZES = ("small", "normal", "big")
 LEGS_LEAST = 0.03  # of the model's size: how far two of its bones move apart or together, at least
 
@@ -83,6 +83,7 @@ def still(pet):
         "roll": pet["rolled"] >= 90,
         "hover": tilt >= 4,
         "drive": tilt >= 0.8,
+        "waddle": pet["steps"] >= 3 and pet["roll"] >= 10,  # up and down with each step; a lean into a turn only tilts
     }.get(motion, False)
     found = []
     if math.isnan(pet["bones"]):
@@ -115,7 +116,7 @@ def legs_report(legs, absent, wrong):
             wrong += [f"{where}, {size}: pet {p['type']:.0f} {p['name']}: {still(p)}" for p in bad]
     never = sorted(set(range(1, count + 1)) - absent - {p["type"] for p in legs if p["build"] == "now"})
     wrong += [f"pet {number} did not get to go over a flat floor on any map" for number in never]
-    print(f"\n{len(absent)} pets have a model that is not in the game itself, so this server cannot show them.")
+    wrong += [f"the test server does not have the model of pet {number:.0f}" for number in sorted(absent)]
     if count < 100:
         wrong.append(f"only {count} pets went over a flat floor")
     for build in sorted({p["build"] for p in legs}):

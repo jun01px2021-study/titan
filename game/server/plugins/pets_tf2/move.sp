@@ -255,8 +255,7 @@ void Move_Think(int client, int pet, int type)
 	g_Move[client] = move;
 
 	int state = STATE_IDLE;
-	bool falls = !loose && air && (g_Pet[type].jumpFall <= 0.0 || -ownerVel[2] >= g_Pet[type].jumpFall || g_State[client] == STATE_JUMPING);
-	if (falls)
+	if (!loose && air)
 		state = STATE_JUMPING;
 	else if (move.moving || (lands && FloatAbs(move.pos[2] - height) > 8.0))
 		state = STATE_WALKING;

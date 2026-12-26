@@ -339,6 +339,17 @@ void Legs_Watch(int client, int pet)
 			float over = pos[2] - floor;
 			leg.low = over < leg.low ? over : leg.low;
 			leg.high = over > leg.high ? over : leg.high;
+			// Even steps: it goes up, odd ones: down. Leaning into a turn tilts a pet, but does not lift it.
+			bool up = leg.steps % 2 == 0;
+			if (leg.ticks == 1 || (up ? over > leg.stepAt : over < leg.stepAt))
+			{
+				leg.stepAt = over;
+			}
+			else if (FloatAbs(over - leg.stepAt) >= LEGS_LIFT)
+			{
+				leg.stepAt = over;
+				leg.steps++;
+			}
 		}
 		float pitch = Turned(ang[0]), roll = Turned(ang[2]);
 		leg.tilt[0] = pitch < leg.tilt[0] ? pitch : leg.tilt[0];
@@ -406,10 +417,10 @@ void Legs_Result(int client, int pet, int state, int motion, float pace)
 	Call_StartFunction(FindPluginByFile(PETS), Pets("Test_Roams"));
 	Call_PushCell(leg.type);
 	Call_Finish(roams);
-	LogMessage("PW leg build=%s type=%d size=%d motion=%d bones=%.2f big=%.1f cycle=%.2f pose=%.2f speed=%.0f rate=%.2f fits=%.2f seen=%d roams=%d pace=%.0f height=%.1f low=%.1f pitch=%.1f roll=%.1f rolled=%.0f rests=%d walked=%.2f ticks=%d tries=%d starts=%d backs=%d name=%s",
+	LogMessage("PW leg build=%s type=%d size=%d motion=%d bones=%.2f big=%.1f cycle=%.2f pose=%.2f speed=%.0f rate=%.2f fits=%.2f seen=%d roams=%d pace=%.0f height=%.1f low=%.1f pitch=%.1f roll=%.1f rolled=%.0f steps=%d rests=%d walked=%.2f ticks=%d tries=%d starts=%d backs=%d name=%s",
 		g_sBuild, leg.type, g_iLegsSize, motion, StringToFloat(part[0]), StringToFloat(part[1]), leg.cycle, leg.poseAt >= 0 ? leg.pose : -1.0,
 		leg.speed / ticks, leg.rate / ticks, leg.fits / ticks, leg.seen, roams, pace, leg.high - leg.low, leg.low, leg.tilt[1] - leg.tilt[0], leg.tilt[3] - leg.tilt[2],
-		leg.rolled, state == 1 ? 1 : 0, float(leg.walked) / ticks, leg.ticks, leg.tries,
+		leg.rolled, leg.steps, state == 1 ? 1 : 0, float(leg.walked) / ticks, leg.ticks, leg.tries,
 		g_Calm[client].starts, g_Calm[client].backs, name);
 	Legs_Next(client);
 }
