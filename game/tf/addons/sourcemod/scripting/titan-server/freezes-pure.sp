@@ -22,5 +22,5 @@ void Freeze_Before(const char[] event, float ago, char[] buffer, int maxlen)
 		strcopy(buffer, maxlen, "nothing noted");
 		return;
 	}
-	FormatEx(buffer, maxlen, "%s %.1f s before", event, ago);
+	FormatEx(buffer, maxlen, "%s %.1f s before", event, ago + 0.05); // SourceMod cuts digits off, it does not round
 }
