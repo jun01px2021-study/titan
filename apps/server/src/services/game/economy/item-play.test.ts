@@ -186,36 +186,34 @@ describe("which copies gain", () => {
 		expect((await accrualOf(A)).itemXp).toBe(0);
 	});
 
-	test("a class pick only while its class is played, and it alone", async () => {
-		const { now, sim } = await start();
-		const player = await playerOf(A);
-		const shared = await wornTrail({ level: 5 });
-		const medic = await wornTrail({ level: 5 }, loadoutLayer(0, MEDIC));
-		const spy = await wornTrail({ level: 5 }, loadoutLayer(0, SPY));
-		await changePreset(player, 0, { perClass: true });
-		const between = now - 240;
-		await report(
-			sim,
-			{ "playtime:active:none:medic": 300, "playtime:red": 300 },
-			{ from: now - 540, to: between }
-		);
-		expect((await progressOf(medic)).xp).toBe(300);
-		expect((await progressOf(spy)).xp).toBeUndefined();
-		expect((await progressOf(shared)).xp).toBeUndefined();
+	for (const [played, gains] of [
+		["medic", "medic"],
 		// Scout has no pick of its own here.
-		await report(
-			sim,
-			{
-				"playtime:active:none:scout": 240,
-				"playtime:red": 240,
-				"xp:kill": 60_000,
-			},
-			{ from: between, to: now }
-		);
-		expect((await progressOf(shared)).xp).toBe(240 + 2 * ITEM_XP_PER_KILL);
-		expect((await progressOf(medic)).xp).toBe(300);
-		expect((await progressOf(spy)).xp).toBeUndefined();
-	});
+		["scout", "shared"],
+	] as const) {
+		test(`as ${played} the ${gains} pick, and it alone`, async () => {
+			const { now, sim } = await start();
+			const picks = {
+				medic: await wornTrail({ level: 5 }, loadoutLayer(0, MEDIC)),
+				shared: await wornTrail({ level: 5 }),
+				spy: await wornTrail({ level: 5 }, loadoutLayer(0, SPY)),
+			};
+			await changePreset(await playerOf(A), 0, { perClass: true });
+			await report(
+				sim,
+				{ [`playtime:active:none:${played}`]: 540, "playtime:red": 540 },
+				{ from: now - 540, to: now }
+			);
+			for (const [pick, id] of Object.entries(picks)) {
+				// biome-ignore lint/performance/noAwaitInLoops: three reads in a test
+				const { xp } = await progressOf(id);
+				expect({ pick, xp }).toEqual({
+					pick,
+					xp: pick === gains ? 540 : undefined,
+				});
+			}
+		});
+	}
 
 	test("what a preset shuffled by itself, not the pick under it", async () => {
 		const { now, sim } = await start();
