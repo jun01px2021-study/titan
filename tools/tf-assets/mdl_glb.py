@@ -184,6 +184,17 @@ def _drawn_materials(model, table, skins):
     return {row[ref] for row in table[: max(1, skins)] for ref in used}
 
 
+def _parts_of(model, table, number):
+    """The parts of the model that show a material in its first skin."""
+    return [
+        part
+        for _, choices in model.bodygroups
+        for choice in choices
+        for part in choice.parts
+        if (table[0][part.material] if table else part.material) == number
+    ]
+
+
 def _chosen(bodygroups, body):
     """The body groups with only the choice that a bodygroup number shows."""
     out, base = [], 1
@@ -332,7 +343,17 @@ def convert(read, model_path, size=1024, centre=False, web=False, look=Look()):
         drawn = _drawn_materials(model, skins, look.skins) if web else range(len(names))
         first = len(g["materials"])
         g["materials"] += [
-            material_of(name, folders, read, textures, warnings, number in drawn, look.masks, look.light)
+            material_of(
+                name,
+                folders,
+                read,
+                textures,
+                warnings,
+                number in drawn,
+                look.masks,
+                look.light,
+                _parts_of(model, skins, number),
+            )
             for number, name in enumerate(names)
         ]
         _add_meshes(glb, model.bodygroups, first, look.body is not None)

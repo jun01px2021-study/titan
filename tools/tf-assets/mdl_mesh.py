@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 
 from mdl import cstr
 from mdl_anim import bones as read_bones
+from mdl_eyes import iris_spots
 
 # studiohdr_t
 _BODYPARTS = 232
@@ -63,6 +64,8 @@ class Part:
     joints: list = field(default_factory=list)
     weights: list = field(default_factory=list)
     indices: list = field(default_factory=list)
+    # Of an eye: where each vertex is on its iris texture.
+    iris: list | None = None
 
 
 @dataclass
@@ -217,7 +220,9 @@ def read(mdl, vvd, vtx):
                 material, _model, _count, offset = struct.unpack_from("<4i", mdl, sb)
                 tris = strips[k] if k < len(strips) else []
                 if tris:
-                    parts.append(_part(material, tris, vertex_index // 48 + offset, vertices))
+                    part = _part(material, tris, vertex_index // 48 + offset, vertices)
+                    part.iris = iris_spots(mdl, mb, sb, bones, part.positions)
+                    parts.append(part)
             choices.append(Choice(name=cstr(mdl, mb), parts=parts))
         groups.append((name, choices))
     return Model(bones=bones, attachments=_attachments(mdl, bones), bodygroups=groups)

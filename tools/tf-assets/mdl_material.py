@@ -9,6 +9,7 @@ from itertools import product
 
 import mdl
 import vmt
+from mdl_eyes import with_iris
 
 _SIDE = {"bump": "$bumpmap", "warp": "$lightwarptexture", "exponent": "$phongexponenttexture"}
 # The longest side of those in a web file that keeps them: how shiny a
@@ -173,12 +174,13 @@ class Textures:
             lambda number: {"extensions": {"EXT_texture_webp": {"source": number}}},
         )
 
-    def get(self, name, see_through=True, glow=False, over=0.0, size=None, cube=False):
+    def get(self, name, see_through=True, glow=False, over=0.0, size=None, cube=False, eye=None):
         """The number of a texture; `glow`: as the light that it adds; `over`:
         how far its paint takes the place of its colour; `size`: its longest
-        side, when less than the others'; `cube`: it is a reflection."""
+        side, when less than the others'; `cube`: it is a reflection; `eye`: the
+        texture of the iris that goes on it, and the parts of the model it is on."""
         key = vmt.texture_key(name)
-        kept = (key, glow, over, cube)
+        kept = (key, glow, over, cube, eye and eye[0])
         if kept in self.done:
             return self.done[kept]
         self.done[kept] = None
@@ -190,6 +192,9 @@ class Textures:
             import vtf
 
             image = cube_strip(data) if cube else vtf.load(data)
+            iris = self.read(f"materials/{vmt.texture_key(eye[0])}.vtf") if eye else None
+            if iris:
+                image = with_iris(image, vtf.load(iris), eye[1])
         except Exception as error:  # an odd format: left off, noted
             self.warnings.append(f"texture {key}: {error}")
             return None
@@ -256,10 +261,11 @@ def _reflection(kv, shader):
     return bool(name and name != "env_cubemap" and not lit)
 
 
-def material_of(name, folders, read, textures, warnings, drawn=True, masks=False, light=False):
+def material_of(name, folders, read, textures, warnings, drawn=True, masks=False, light=False, parts=()):
     """`drawn`: False for a material no shown triangle uses, which gets no
     textures. `masks`: its alpha stays when the game reads it as a mask.
-    `light`: a web file keeps what shapes the light on it too."""
+    `light`: a web file keeps what shapes the light on it too. `parts`: the
+    triangles it is on, for the iris of an eye."""
 
     def text(path):
         data = read(path)
@@ -272,8 +278,8 @@ def material_of(name, folders, read, textures, warnings, drawn=True, masks=False
     vmt_path = f"materials/{path}.vmt"
     kv = vmt.params(text, vmt_path) or {}
     shader = _shader(text(vmt_path) or "")
-    eye = shader == "eyerefract"
-    base_name = kv.get("$iris" if eye else "$basetexture")
+    base_name = kv.get("$iris" if shader == "eyerefract" else "$basetexture")
+    eye = (kv["$iris"], parts) if shader == "eyes" and kv.get("$iris") else None
     pbr = {"metallicFactor": 0, "roughnessFactor": 0.75}
     alpha = _alpha_mode(kv)
     keeps = any(kv.get(key) == "1" for key in _MASKS) or (light and _reflection(kv, shader))
@@ -281,7 +287,9 @@ def material_of(name, folders, read, textures, warnings, drawn=True, masks=False
     # With a paint mask in its alpha, a texture has to stay as it is.
     painted = kv.get("$blendtintbybasealpha") == "1"
     glow = masks and kv.get("$additive") == "1" and kv.get("$translucent") != "1" and not painted
-    base = textures.get(base_name, see_through, glow, over_base(kv) if masks else 0.0) if base_name and drawn else None
+    base = None
+    if base_name and drawn:
+        base = textures.get(base_name, see_through, glow, over_base(kv) if masks else 0.0, eye=eye)
     if base is not None:
         pbr["baseColorTexture"] = {"index": base}
     side = _side_textures(kv, shader, textures, light) if drawn else {}
@@ -297,7 +305,7 @@ def material_of(name, folders, read, textures, warnings, drawn=True, masks=False
     if kv.get("$nocull") == "1":
         out["doubleSided"] = True
     extras = {"vmt": vmt_path, "shader": shader}
-    if eye:
+    if eye or shader == "eyerefract":
         extras["eye"] = True
     if "itemtintcolor" in (text(vmt_path) or "").lower():
         extras["dyed"] = True  # $colortint_base is only a colour where this proxy hands it on
