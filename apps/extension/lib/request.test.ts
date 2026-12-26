@@ -159,14 +159,22 @@ describe("popup data", () => {
 	});
 
 	test("a failed server list is an error, not an empty list", async () => {
-		const { api } = client((url) =>
-			url.pathname === "/api/servers"
-				? {
+		const { api } = client((url) => {
+			switch (url.pathname) {
+				case "/api/servers":
+					return {
 						body: { error: { code: "BUSY", message: "Too many requests" } },
 						status: 429,
-					}
-				: { body: null, status: 200 }
-		);
+					};
+				case "/api/servers/playercount":
+					return {
+						body: { ingame: 5, servers: 1, total: 9, web: 4 },
+						status: 200,
+					};
+				default:
+					return { status: 503 };
+			}
+		});
 		const data = await loadPopupData(api, "0.1.0");
 		expect(data.error).toBeNull();
 		expect(data.servers).toEqual([]);
