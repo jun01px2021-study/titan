@@ -5,7 +5,9 @@
 #   nav-mesh.sh "<map> [map ...]" <out dir> [mesh]     the maps come from FastDL; <out dir> gets <map>.nav and the logs
 #
 # With more than one map, or with "mesh", no bots play. A mesh then passes when both teams can walk from their spawn to at
-# least half of it. A map that fails is named at the end, its mesh is not kept, and the other maps go on.
+# least half of it. A map that fails is named at the end, its mesh goes in the folder failed, and the other maps go on.
+# The game can leave a spawn room apart from the rest of the mesh, at its door. Such a room is joined to the area right
+# next to it, where nothing but doors is in between (titantf/titan#2367).
 #
 # The mesh covers what can be walked to from the first spawn point. Where the only way out of the spawn room is a teleport
 # (achievement_engineer), it starts at the other end of that teleport instead: a mesh of the spawn room alone is no use.
@@ -87,38 +89,141 @@ foreach (name in ["info_player_teamspawn", "info_player_start"])
 }
 END
 cat >$TF/scripts/vscripts/navcheck.nut <<'END'
-// How many areas of the mesh each team can walk to from its best spawn point.
+// Every area that can be walked to from this one, by id.
+::Flood <- function(start)
+{
+	local seen = {}, queue = [start]
+	seen[start.GetID()] <- start
+	while (queue.len())
+	{
+		local from = queue.pop()
+		for (local dir = 0; dir < 4; dir++)
+		{
+			local next = {}
+			from.GetAdjacentAreas(dir, next)
+			foreach (to in next)
+			{
+				if (to.GetID() in seen) continue
+				seen[to.GetID()] <- to
+				queue.append(to)
+			}
+		}
+	}
+	return seen
+}
+// The areas that spawn points stand on, by id. Team 0: of all teams. A spawn point off the mesh gives the id -1.
+::SpawnAreas <- function(team)
+{
+	local areas = {}, spawn = null
+	while (spawn = Entities.FindByClassname(spawn, "info_player_teamspawn"))
+	{
+		if (team && spawn.GetTeam() != team) continue
+		local area = NavMesh.GetNearestNavArea(spawn.GetOrigin(), 256.0, false, false)
+		if (area) areas[area.GetID()] <- area
+		else areas[-1] <- null
+	}
+	return areas
+}
+// How many areas of the mesh each team can walk to from its best spawn point. In some payload race maps every spawn point
+// belongs to one team until a round starts: then the other team gets the worst of all spawn points.
 ::MeshCheck <- function(team)
 {
 	local all = {}
 	NavMesh.GetAllAreas(all)
-	local total = all.len(), best = 0, seen = {}, spawn = null
-	while (spawn = Entities.FindByClassname(spawn, "info_player_teamspawn"))
+	local spawns = SpawnAreas(team), own = spawns.len() > 0, result = -1
+	if (!own) spawns = SpawnAreas(0)
+	foreach (area in spawns)
 	{
-		if (spawn.GetTeam() != team) continue
-		local area = NavMesh.GetNearestNavArea(spawn.GetOrigin(), 256.0, false, false)
-		if (!area || area.GetID() in seen) continue
-		local queue = [area], count = 0
-		seen[area.GetID()] <- true
-		while (queue.len())
+		local count = area ? Flood(area).len() : 0
+		if (result < 0 || (own ? count > result : count < result)) result = count
+	}
+	if (result < 0) result = 0
+	printl("Mesh check: team " + team + " reaches " + result + " of " + all.len() + " areas" + (own ? "" : ", the worst of all spawn points"))
+}
+// Only doors between two points: they open for the team that spawns there.
+::OnlyDoors <- function(from, to)
+{
+	local ignore = null
+	for (local i = 0; i < 6; i++)
+	{
+		local trace = { start = from, end = to, mask = 81931, ignore = ignore } // MASK_PLAYERSOLID_BRUSHONLY
+		TraceLineEx(trace)
+		if (!trace.hit) return true
+		if (!("enthit" in trace) || !trace.enthit) return false
+		local what = trace.enthit.GetClassname()
+		if (what != "func_door" && what != "func_door_rotating" && what != "func_respawnroomvisualizer") return false
+		ignore = trace.enthit
+		from = trace.pos
+	}
+	return false
+}
+::Box <- function(area)
+{
+	local a = area.GetCorner(0), b = area.GetCorner(2)
+	return { area = area, x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y, z = area.GetCenter().z }
+}
+::JoinRooms <- function()
+{
+	local all = {}, done = {}
+	NavMesh.GetAllAreas(all)
+	foreach (id, area in SpawnAreas(0))
+	{
+		if (!area || id in done) continue
+		local room = Flood(area)
+		if (room.len() * 2 >= all.len()) continue
+		local inside = [], x0 = 99999.0, y0 = 99999.0, x1 = -99999.0, y1 = -99999.0
+		foreach (roomId, part in room)
 		{
-			local from = queue.pop()
-			count++
-			for (local dir = 0; dir < 4; dir++)
+			done[roomId] <- true
+			local a = Box(part)
+			inside.append(a)
+			if (a.x0 < x0) x0 = a.x0
+			if (a.y0 < y0) y0 = a.y0
+			if (a.x1 > x1) x1 = a.x1
+			if (a.y1 > y1) y1 = a.y1
+		}
+		local reach = 80.0, near = 0, doors = 0
+		foreach (other in all)
+		{
+			if (other.GetID() in room) continue
+			local b = Box(other)
+			if (b.x0 > x1 + reach || b.x1 < x0 - reach || b.y0 > y1 + reach || b.y1 < y0 - reach) continue
+			foreach (a in inside)
 			{
-				local next = {}
-				from.GetAdjacentAreas(dir, next)
-				foreach (to in next)
+				local z = b.z - a.z
+				if (z > 40 || z < -40) continue
+				// The gap on each axis. Below zero they overlap there, by that much.
+				local gx = b.x0 - a.x1 > a.x0 - b.x1 ? b.x0 - a.x1 : a.x0 - b.x1
+				local gy = b.y0 - a.y1 > a.y0 - b.y1 ? b.y0 - a.y1 : a.y0 - b.y1
+				local alongX = gx > gy, gap = alongX ? gx : gy, overlap = alongX ? -gy : -gx
+				if (gap < -1 || gap > reach || overlap < 20) continue
+				near++
+				local p, q
+				if (alongX)
 				{
-					if (to.GetID() in seen) continue
-					seen[to.GetID()] <- true
-					queue.append(to)
+					local y = ((a.y0 > b.y0 ? a.y0 : b.y0) + (a.y1 < b.y1 ? a.y1 : b.y1)) / 2
+					local east = b.x0 >= a.x1 - 1
+					p = Vector(east ? a.x1 - 8 : a.x0 + 8, y, a.z + 40)
+					q = Vector(east ? b.x0 + 8 : b.x1 - 8, y, b.z + 40)
 				}
+				else
+				{
+					local x = ((a.x0 > b.x0 ? a.x0 : b.x0) + (a.x1 < b.x1 ? a.x1 : b.x1)) / 2
+					local south = b.y0 >= a.y1 - 1
+					p = Vector(x, south ? a.y1 - 8 : a.y0 + 8, a.z + 40)
+					q = Vector(x, south ? b.y0 + 8 : b.y1 - 8, b.z + 40)
+				}
+				if (!OnlyDoors(p, q)) continue
+				local side = alongX ? (b.x0 >= a.x1 - 1 ? 1 : 3) : (b.y0 >= a.y1 - 1 ? 2 : 0) // north 0, east 1, south 2, west 3
+				a.area.ConnectTo(b.area, side)
+				b.area.ConnectTo(a.area, (side + 2) % 4)
+				doors++
+				printl("Join: " + p + " to " + q + ", gap " + gap)
 			}
 		}
-		if (count > best) best = count
+		if (doors) printl("Rooms joined: " + room.len() + " areas at " + area.GetCenter() + ", in " + doors + " places")
+		else printl("Room apart: " + room.len() + " areas at " + area.GetCenter() + ", no way out found, " + near + " areas are near")
 	}
-	printl("Mesh check: team " + team + " reaches " + best + " of " + total + " areas")
 }
 END
 chmod -R a+rX $TF/scripts
@@ -150,15 +255,21 @@ stop() {
 }
 reach() { grep -aoE "Mesh check: team $1 reaches [0-9]+ of [0-9]+" $LOG | tail -1 | grep -oE '[0-9]+ of [0-9]+' || true; }
 check_mesh() { # the game loads the map again when it has saved the mesh
-	local end=$((SECONDS + 120)) team got
+	local end=$((SECONDS + 120)) team got before
 	while ((SECONDS < end)); do
 		sleep 10
 		alive || die "the server stopped after it made the mesh"
-		send "sv_cheats 1"; send "script_execute navcheck"; send "script MeshCheck(2)"; send "script MeshCheck(3)"
+		send "sv_cheats 1"; send "script_execute navcheck"; send "script JoinRooms()"; send "script MeshCheck(2)"; send "script MeshCheck(3)"
 		sleep 5
 		got=$(reach 3)
 		[[ -n $got && ${got##* } != 0 ]] && break
 	done
+	grep -aE '(Room apart|Rooms joined|Join): ' $LOG || true
+	if grep -aq 'Rooms joined: ' $LOG; then
+		before=$(sha256sum <"$TF/maps/$MAP.nav")
+		send "nav_save"; sleep 8
+		[[ $(sha256sum <"$TF/maps/$MAP.nav") != "$before" ]] || die "the joined mesh was not saved"
+	fi
 	for team in 2 3; do
 		got=$(reach $team)
 		echo "team $team walks to $got areas"
@@ -183,6 +294,7 @@ if [[ $ONLY == mesh ]]; then
 			ROWS+="| $MAP | passed | $(reach 2) | $(reach 3) | \`$(sha256sum "$OUT/$MAP.nav" | cut -d' ' -f1)\` |"$'\n'
 		else
 			BAD+=("$MAP")
+			mkdir -p "$OUT/failed"; cp "$TF/maps/$MAP.nav" "$OUT/failed/" 2>/dev/null || true
 			ROWS+="| $MAP | **failed** | $(reach 2) | $(reach 3) | |"$'\n'
 		fi
 		: >$LOG
