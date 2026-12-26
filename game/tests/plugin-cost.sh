@@ -84,6 +84,11 @@ at_commit sapphonie/sourcemod-nativevotes-updated $NATIVEVOTES $WORK/nativevotes
 (cd $WORK/nativevotes/addons/sourcemod/scripting && $SPCOMP nativevotes.sp -i"${SPCOMP%/*}/include" -v0 -o$WORK/nativevotes.smx) || die "NativeVotes does not compile"
 
 tf2_server binutils bzip2 iptables
+# The live servers had SourceMod before setup.sh, which needs that: it copies into cfg/sourcemod before it makes the folder.
+for i in metamod sourcemod; do bash "$ROOT/game/scripts/vendor.sh" fetch $i $TF; done
+bash "$ROOT/game/scripts/vendor.sh" install $TF || die "no SourceMod"
+chown -R tf2:tf2 $TF/addons $TF/cfg
+[[ -d $TF/cfg/sourcemod ]] || die "SourceMod has no cfg/sourcemod"
 
 say "game/server/setup.sh"
 systemctl stop cron 2>/dev/null || true # setup writes cron jobs and units: none of them may run here
