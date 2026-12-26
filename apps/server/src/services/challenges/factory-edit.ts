@@ -249,9 +249,30 @@ export async function challengeSetDetail(
 	};
 }
 
+const covers = (row: RewardRow, reward: RewardInput) =>
+	String(row.itemId) === reward.itemId && row.quantity >= reward.quantity;
+
+/** The picked rewards a place does not pay yet; each one it pays covers one. */
+function addedRewards(
+	picked: readonly RewardInput[],
+	now: readonly RewardRow[]
+): RewardInput[] {
+	const left = [...now].sort((a, b) => b.quantity - a.quantity);
+	return [...picked]
+		.sort((a, b) => b.quantity - a.quantity)
+		.filter((reward) => {
+			const at = left.findIndex((row) => covers(row, reward));
+			if (at >= 0) {
+				left.splice(at, 1);
+			}
+			return at < 0;
+		});
+}
+
 /**
- * The rewards of the form may be picked by this staff member. One the contract
- * pays already stays allowed, up to the amount it pays now.
+ * The rewards of the form may be picked by this staff member. What a step or
+ * the bonus pays already stays allowed there, up to the amount it pays now;
+ * root may also move it within the contract.
  */
 async function assertRewards(
 	staff: Staff,
@@ -263,19 +284,22 @@ async function assertRewards(
 		ChallengeSetRewardModel.find({ setId }, { itemId: 1, quantity: 1 }).lean(),
 		ChallengeRewardModel.find(
 			{ challengeId: { $in: stepIds } },
-			{ itemId: 1, quantity: 1 }
+			{ challengeId: 1, itemId: 1, quantity: 1 }
 		).lean(),
 	]);
-	const most = new Map<string, number>();
-	for (const { itemId, quantity } of [...bonus, ...pays]) {
-		const id = String(itemId);
-		most.set(id, Math.max(most.get(id) ?? 0, quantity));
-	}
-	const picked = [input.rewards, ...input.steps.map((s) => s.rewards)].flat();
-	await assertRewardItems(
-		picked.filter((r) => r.quantity > (most.get(r.itemId) ?? 0)),
-		{ isRoot: staff.isRoot, seasonLooks: true }
-	);
+	const all = [...bonus, ...pays];
+	const byStep = groupRewards(pays, (row) => String(row.challengeId));
+	const added = staff.isRoot
+		? [input.rewards, ...input.steps.map((step) => step.rewards)]
+				.flat()
+				.filter((reward) => !all.some((row) => covers(row, reward)))
+		: [
+				...addedRewards(input.rewards, bonus),
+				...input.steps.flatMap((step) =>
+					addedRewards(step.rewards, byStep.get(step.id ?? "") ?? [])
+				),
+			];
+	await assertRewardItems(added, { isRoot: staff.isRoot, seasonLooks: true });
 }
 
 /** The form fits the steps the contract has. */

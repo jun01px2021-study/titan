@@ -45,6 +45,7 @@ let kill: Id;
 let wave: Id;
 let gems: Id;
 let trail: Id;
+let giftCard: Id;
 
 beforeAll(async () => {
 	await mongoose.connect(SERVER_TEST_DB_URL);
@@ -73,9 +74,17 @@ beforeEach(async () => {
 	const items = await StoreItemModel.insertMany([
 		{ legacyId: 2303, name: "Gems", quality: "Mythic", type: "Display" },
 		{ legacyId: 1, name: "Trail: Test", quality: "Rare", type: "Trail" },
+		{
+			function: "Item_GiftCard",
+			legacyId: 2,
+			name: "Gift Card",
+			quality: "Rare",
+			type: "Consumable",
+		},
 	]);
 	gems = items[0]?._id as Id;
 	trail = items[1]?._id as Id;
+	giftCard = items[2]?._id as Id;
 });
 
 /** Two steps, "One" and "Two", each paying 10 gems. */
@@ -279,6 +288,52 @@ describe("refused", () => {
 		expect(await saveChallengeSet(mod, own, form)).toMatchObject({
 			name: "Pack",
 		});
+	});
+
+	test("a reward of root anywhere but where root put it", async () => {
+		const id = await seed({ authorId: mod.userId });
+		const gift = { itemId: String(giftCard), quantity: 1 };
+		const first = formOf(await challengeSetDetail(root, id));
+		await saveChallengeSet(root, id, {
+			...first,
+			steps: first.steps.map((step, i) =>
+				i === 0 ? { ...step, rewards: [gift] } : step
+			),
+		});
+		const form = formOf(await challengeSetDetail(mod, id));
+		const [one, two] = form.steps;
+		if (!(one && two)) {
+			throw new Error("no steps");
+		}
+		const added = {
+			...two,
+			goal: {
+				lawModuleId: String(kill),
+				map: "",
+				parameters: "",
+				points: 1,
+			},
+			id: undefined,
+			rewards: [gift],
+		};
+		const copies: Partial<EditSetInput>[] = [
+			{ rewards: [gift] },
+			{ steps: [one, { ...two, rewards: [gift] }] },
+			{ steps: [one, two, added] },
+			{ steps: [{ ...one, rewards: [gift, gift] }, two] },
+			{ steps: [{ ...one, rewards: [{ ...gift, quantity: 2 }] }, two] },
+		];
+		for (const copy of copies) {
+			// biome-ignore lint/performance/noAwaitInLoops: each is refused on the same form
+			await expect(
+				saveChallengeSet(mod, id, { ...form, ...copy })
+			).rejects.toMatchObject({ code: "FORBIDDEN" });
+		}
+		const saved = await saveChallengeSet(mod, id, form);
+		expect(saved.steps.map((step) => step.rewards.map((r) => r.name))).toEqual([
+			["Gift Card"],
+			["Gems"],
+		]);
 	});
 
 	test("the campaign of an event, which the server keeps itself", async () => {
