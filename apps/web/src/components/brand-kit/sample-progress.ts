@@ -41,7 +41,10 @@ export function showProgress(at = 0) {
 		close();
 		return;
 	}
-	showBulkToast({ jobs: [sample(done)], onSee: close, onStop: close }, ID);
+	showBulkToast(
+		{ jobs: [sample(done)], onClose: close, onSee: close, onStop: close },
+		ID
+	);
 	step = setTimeout(
 		() => showProgress(at + 1),
 		done < TOTAL ? STEP_MS : 2 * STEP_MS

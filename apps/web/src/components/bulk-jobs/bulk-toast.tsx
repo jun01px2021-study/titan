@@ -17,6 +17,7 @@ import {
 	PackageOpenIcon,
 	ScrollTextIcon,
 	TicketIcon,
+	XIcon,
 } from "lucide-react";
 
 import { toast } from "@/lib/toast";
@@ -48,10 +49,12 @@ function toneOf(job: BulkJob): ToastTone {
 
 function JobRow({
 	job,
+	onClose,
 	onSee,
 	onStop,
 }: {
 	job: BulkJob;
+	onClose: (id: string) => void;
 	onSee: (id: string) => void;
 	onStop: (id: string) => void;
 }) {
@@ -78,13 +81,24 @@ function JobRow({
 							{job.stopping ? "Stopping…" : "Stop"}
 						</button>
 					) : (
-						<button
-							className={toastActionClass}
-							onClick={() => onSee(job.id)}
-							type="button"
-						>
-							See result
-						</button>
+						<>
+							<button
+								className={toastActionClass}
+								onClick={() => onSee(job.id)}
+								type="button"
+							>
+								See result
+							</button>
+							<button
+								aria-label={`Close: ${title}`}
+								className="-mr-2 grid size-7 shrink-0 place-items-center rounded-full opacity-70 outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring"
+								onClick={() => onClose(job.id)}
+								title="Close"
+								type="button"
+							>
+								<XIcon aria-hidden="true" className="size-4" />
+							</button>
+						</>
 					)
 				}
 				badge={<Icon />}
@@ -107,17 +121,25 @@ function JobRow({
 
 interface BulkToastProps {
 	jobs: readonly BulkJob[];
+	/** Puts a finished job away without a look at its result. */
+	onClose: (id: string) => void;
 	onSee: (id: string) => void;
 	onStop: (id: string) => void;
 }
 
 /** A row per job. The Toaster draws it, so all it needs comes in as props. */
-function BulkToast({ jobs, onSee, onStop }: BulkToastProps) {
+function BulkToast({ jobs, onClose, onSee, onStop }: BulkToastProps) {
 	return (
 		// The full toast width all the time: the counter must not resize it.
 		<div className="flex w-(--width) flex-col gap-2">
 			{jobs.slice(0, MAX_ROWS).map((job) => (
-				<JobRow job={job} key={job.id} onSee={onSee} onStop={onStop} />
+				<JobRow
+					job={job}
+					key={job.id}
+					onClose={onClose}
+					onSee={onSee}
+					onStop={onStop}
+				/>
 			))}
 		</div>
 	);
@@ -125,8 +147,8 @@ function BulkToast({ jobs, onSee, onStop }: BulkToastProps) {
 
 /**
  * Shows or updates the one toast of all bulk jobs (#1721): Stop while a job
- * runs, and "See result" until the player looked at it. The brand kit's sample
- * has an `id` of its own.
+ * runs, and "See result" until the player looked at it or closed it. The brand
+ * kit's sample has an `id` of its own.
  */
 export function showBulkToast(props: BulkToastProps, id = TOAST_ID) {
 	toast.custom(() => <BulkToast {...props} />, {

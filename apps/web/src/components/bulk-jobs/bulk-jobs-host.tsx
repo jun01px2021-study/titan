@@ -11,7 +11,7 @@ import { CONTRACTS_HUB_KEY, NEWS_KEY } from "@/lib/live/query-keys";
 import { endedKinds, toastJobs } from "./bulk-model";
 import { closeBulkResult, openBulkResult, useBulkStore } from "./bulk-store";
 import { hideBulkToast, showBulkToast } from "./bulk-toast";
-import { useBulkJobs, useStopBulkJob } from "./use-bulk-jobs";
+import { useBulkJobs, useMarkSeen, useStopBulkJob } from "./use-bulk-jobs";
 
 /* The result window loads with the first result. */
 const BulkResultWindow = dynamic(
@@ -45,6 +45,7 @@ function useRefreshEnded(jobs: BulkJob[] | undefined) {
 function useJobsToast(jobs: BulkJob[] | undefined) {
 	const { held, resultId } = useBulkStore();
 	const stop = useStopBulkJob();
+	const markSeen = useMarkSeen();
 	const firstSeen = useRef(new Map<string, number>());
 	const shown = useRef<boolean>(false);
 	// Moves on when a held reel may show.
@@ -68,7 +69,12 @@ function useJobsToast(jobs: BulkJob[] | undefined) {
 		});
 		if (rows.length > 0) {
 			shown.current = true;
-			showBulkToast({ jobs: rows, onSee: openBulkResult, onStop: stop });
+			showBulkToast({
+				jobs: rows,
+				onClose: markSeen,
+				onSee: openBulkResult,
+				onStop: stop,
+			});
 		} else if (shown.current) {
 			shown.current = false;
 			hideBulkToast();
@@ -81,7 +87,7 @@ function useJobsToast(jobs: BulkJob[] | undefined) {
 			Math.max(0, nextAt - today)
 		);
 		return () => window.clearTimeout(timer);
-	}, [held, jobs, now, resultId, stop]);
+	}, [held, jobs, markSeen, now, resultId, stop]);
 
 	// Signed out: another account's jobs leave the screen.
 	useEffect(
