@@ -10,9 +10,9 @@
 // a mission would add to that list (MissionFiles_Weigh), so a map can start with one that brings little.
 
 #include "mission-files-offer.sp"
+#include "mission-files-popfile.sp"
 #include "mission-files-stock.sp"
 
-#define MISSION_FILES_LINE 2048
 // Entries of a precache or download table left free for the game and the other plugins.
 #define MISSION_FILES_HEADROOM 256
 
@@ -277,44 +277,6 @@ void MissionFiles_Missing(const char[] path)
 	{
 		strcopy(g_sMissionFilesMissing, sizeof(g_sMissionFilesMissing), path);
 	}
-}
-
-/** Queues the custom files a popfile names: models, materials, icons, sounds, particles, #base. */
-void MissionFiles_ReadPopfile(const char[] path)
-{
-	File file = OpenFile(path, "r", true);
-	if (file == null)
-	{
-		MissionFiles_Missing(path);
-		return;
-	}
-	char line[MISSION_FILES_LINE], key[64], value[PLATFORM_MAX_PATH], other[PLATFORM_MAX_PATH];
-	while (file.ReadLine(line, sizeof(line)))
-	{
-		MissionFiles_Uncomment(line);
-		TrimString(line);
-		int next = BreakString(line, key, sizeof(key));
-		value[0] = '\0';
-		if (next != -1)
-		{
-			BreakString(line[next], value, sizeof(value));
-		}
-		if (StrEqual(key, "#base", false) && value[0] != '\0')
-		{
-			FormatEx(other, sizeof(other), "%s%s", POPULATION_PATH, value);
-			MissionFiles_Queue(other, false);
-		}
-		else if (StrEqual(key, "ClassIcon", false) && value[0] != '\0')
-		{
-			FormatEx(other, sizeof(other), "materials/hud/leaderboard_class_%s.vmt", value);
-			MissionFiles_Queue(other, false);
-		}
-		else
-		{
-			MissionFiles_ScanLine(line);
-		}
-	}
-	delete file;
 }
 
 /** Every file name in a line, also inside outputs ("!activator,$SetModel,models/x.mdl"). */
