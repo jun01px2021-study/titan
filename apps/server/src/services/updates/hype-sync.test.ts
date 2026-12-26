@@ -174,7 +174,11 @@ describe("syncHypeRecords", () => {
 			{ startAt: day("2026-11-03"), title: "No campaign" },
 		]);
 		const image = "/art/challenges/events/paint-the-chat.webp";
-		const pack = (eventId: unknown, name: string, picture: string) =>
+		const pack = (
+			eventId: InstanceType<typeof mongoose.Types.ObjectId> | undefined,
+			name: string,
+			picture: string
+		) =>
 			ChallengeSetModel.create({
 				categoryId: new mongoose.Types.ObjectId(),
 				eventId,
