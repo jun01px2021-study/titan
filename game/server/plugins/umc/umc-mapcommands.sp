@@ -49,7 +49,7 @@ public OnConfigsExecuted()
 		new Handle:kv = GetKvFromFile("umc_mapcycle.txt", "umc_mapcycle");
 		decl String:CurrentMapGroup[64], String:CurrentMap[64];
 
-		GetCurrentMap(CurrentMap, sizeof(CurrentMap));
+		UMC_CurrentMap(CurrentMap, sizeof(CurrentMap));
 		KvFindGroupOfMap(kv, CurrentMap, CurrentMapGroup, sizeof(CurrentMapGroup));
 
 		if (KvJumpToKey(kv, CurrentMapGroup))

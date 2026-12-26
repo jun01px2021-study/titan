@@ -32,6 +32,7 @@
 // netlimits.sp keeps values in the range TF2 can send, so the console stays readable (#1580).
 // challenge.sp changes an empty server to the map and mission of a Challenge now request (#1894).
 // botred.sp moves bots to RED on maps where every player must join RED (#173).
+// botstuck.sp sends a bot that is wedged on a normal map back to its spawn (#2301).
 // voicechat.sp switches voice chat between players (#1919).
 // voicelines.sp precaches a listed voice line when it first plays (#1579).
 //
@@ -124,6 +125,8 @@
 #include "titan-server/setspawn.sp"
 #include "titan-server/teamguard.sp"
 #include "titan-server/botred.sp"
+#include "titan-server/botstuck-pure.sp"
+#include "titan-server/botstuck.sp"
 #include "titan-server/afkvotes.sp"
 #include "titan-server/votetally.sp"
 #include "titan-server/reserved.sp"
@@ -190,6 +193,7 @@ public void OnPluginStart()
 	Setspawn_Init();
 	TeamGuard_Init();
 	BotRed_Init();
+	BotStuck_Init();
 	AfkVotes_Init();
 	Staged_Init();
 	Reserved_Init();
@@ -260,6 +264,7 @@ public void OnMapStart()
 	Reserved_OnMapStart();
 	Door_OnMapStart();
 	Challenge_OnMapStart();
+	BotStuck_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -271,6 +276,7 @@ public void OnMapEnd()
 	Tf2Update_OnMapEnd();
 	BotQuota_OnMapEnd();
 	BotRed_OnMapEnd();
+	BotStuck_OnMapEnd();
 }
 
 public void OnGameFrame()
@@ -352,6 +358,7 @@ public void OnClientDisconnect(int client)
 	Version_OnClientDisconnect(client);
 	Setspawn_OnClientDisconnect(client);
 	TeamGuard_OnClientDisconnect(client);
+	BotStuck_OnClientDisconnect(client);
 	AfkVotes_OnClientDisconnect(client);
 	NetLimits_OnClientDisconnect(client);
 	PackWarn_OnClientDisconnect(client);

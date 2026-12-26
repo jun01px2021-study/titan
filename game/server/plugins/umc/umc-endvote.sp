@@ -443,7 +443,7 @@ public OnConfigsExecuted()
 	}
 
 	// Grab the name of the current map.
-	GetCurrentMap(current_map_name, sizeof(current_map_name));
+	UMC_CurrentMap(current_map_name, sizeof(current_map_name));
 	LogUMCMessage("DEBUG: Current map name is %s", current_map_name);
 
 	decl String:groupName[MAP_LENGTH];

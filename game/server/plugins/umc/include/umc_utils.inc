@@ -28,6 +28,7 @@ along with this plugin.  If not, see <http://www.gnu.org/licenses/>.
 #include <sdktools_stringtables>
 #include <regex>
 #include <emitsoundany>
+#include <umc_workshop>
 
 //************************************************************************************************//
 //                                        GENERAL UTILITIES                                       //
@@ -591,7 +592,9 @@ public Action:Handle_MapChangeTimer(Handle:timer, Handle:pack)
 	ReadPackString(pack, reason, sizeof(reason));
 
 	//Change the map.
-	ForceChangeLevel(map, reason);
+	decl String:gameMap[MAP_LENGTH];
+	UMC_GameMap(map, gameMap, sizeof(gameMap));
+	ForceChangeLevel(gameMap, reason);
 }
 
 

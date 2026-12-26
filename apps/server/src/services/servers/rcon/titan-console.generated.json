@@ -1705,6 +1705,14 @@
 			"plugin": "titan-server"
 		},
 		{
+			"default": "1",
+			"description": "1 = a bot that the game reports stuck for 20 seconds goes back to where it last spawned (#2301). Never in MvM or Slender Fortress.",
+			"max": "1",
+			"min": "0",
+			"name": "titan_bots_unstick",
+			"plugin": "titan-server"
+		},
+		{
 			"default": "2",
 			"description": "Last free slots kept for Titan+ members and staff (0 = off).",
 			"max": "16",

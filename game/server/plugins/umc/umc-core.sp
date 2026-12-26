@@ -1216,7 +1216,7 @@ public Native_UMCSetNextMap(Handle:plugin, numParams)
 		GetNativeString(3, group, len+1);
 	}
 
-	if (!IsMapValid(map))
+	if (!UMC_IsGameMap(map))
 	{
 		LogError("SETMAP: Map %s is invalid!", map);
 		return;
@@ -1386,7 +1386,7 @@ public Action:Command_SetNextmap(client, args)
 	decl String:map[MAP_LENGTH];
 	GetCmdArg(1, map, sizeof(map));
 
-	if (!IsMapValid(map))
+	if (!UMC_IsGameMap(map))
 	{
 		ReplyToCommand(client, "[UMC] Map '%s' was not found.", map);
 		return Plugin_Handled;
@@ -3845,12 +3845,20 @@ DoMapChange(UMC_ChangeMapTime:when, Handle:kv, const String:map[], const String:
 
 	//Set the next map in SM
 	LogUMCMessage("Setting nextmap to: %s", map);
-	SetNextMap(map);
+	decl String:gameMap[MAP_LENGTH], String:workshopId[UMC_WORKSHOP_ID_LENGTH];
+	UMC_GameMap(map, gameMap, sizeof(gameMap));
+	SetNextMap(gameMap);
+
+	//Download a Workshop map now, so the map change does not wait for it.
+	if (UMC_WorkshopId(map, workshopId, sizeof(workshopId)))
+	{
+		ServerCommand("tf_workshop_map_sync %s", workshopId);
+	}
 
 	//GE:S Fix
 	if (cvar_nextlevel != INVALID_HANDLE)
 	{
-		SetConVarString(cvar_nextlevel, map);
+		SetConVarString(cvar_nextlevel, gameMap);
 	}
 
 	//Call UMC forward for next map being set
@@ -3965,7 +3973,7 @@ bool:IsValidMap(Handle:kv, Handle:mapcycle, const String:groupName[], bool:isNom
 	decl String:mapName[MAP_LENGTH];
 	KvGetSectionName(kv, mapName, sizeof(mapName));
 
-	if (!IsMapValid(mapName))
+	if (!UMC_IsGameMap(mapName))
 	{
 		LogUMCMessage("WARNING: Map \"%s\" does not exist on the server. (Group: \"%s\")", mapName, groupName);
 		return false;

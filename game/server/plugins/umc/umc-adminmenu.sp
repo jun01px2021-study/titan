@@ -339,7 +339,7 @@ public OnConfigsExecuted()
 
 	//Grab the name of the current map.
 	decl String:mapName[MAP_LENGTH];
-	GetCurrentMap(mapName, sizeof(mapName));
+	UMC_CurrentMap(mapName, sizeof(mapName));
 
 	decl String:groupName[MAP_LENGTH];
 	UMC_GetCurrentMapGroup(groupName, sizeof(groupName));
