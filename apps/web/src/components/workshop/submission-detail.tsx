@@ -46,11 +46,14 @@ const SubmissionDesign = dynamic(() =>
 const PlacementPanel = dynamic(() =>
 	import("./destination-picker").then((m) => m.PlacementPanel)
 );
-const PublishPanel = dynamic(() =>
-	import("./publish-panel").then((m) => m.PublishPanel)
+const PublishPanel = dynamic(
+	() => import("./publish-panel").then((m) => m.PublishPanel),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
-const StaffStepNote = dynamic(() =>
-	import("./staff-step-note").then((m) => m.StaffStepNote)
+const StaffStepNote = dynamic(
+	() => import("./staff-step-note").then((m) => m.StaffStepNote),
+	{ loading: () => null }
 );
 
 /* Only a mission page loads what it says about waves and servers (#1531). */

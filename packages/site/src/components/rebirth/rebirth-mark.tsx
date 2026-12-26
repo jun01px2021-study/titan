@@ -10,10 +10,13 @@ import dynamic from "next/dynamic";
  * the server already carry the art in their HTML; until the chunk is in, the
  * holder below keeps the badge's room.
  */
-const Art = dynamic(() =>
-	import("@/components/rebirth/rebirth-badge-art").then(
-		(m) => m.RebirthBadgeArt
-	)
+const Art = dynamic(
+	() =>
+		import("@/components/rebirth/rebirth-badge-art").then(
+			(m) => m.RebirthBadgeArt
+		),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 /**

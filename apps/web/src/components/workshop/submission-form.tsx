@@ -49,8 +49,10 @@ import { PlacementSection, placementBody } from "./submission-placement";
 import type { WorkshopDetail, WorkshopFilters } from "./types";
 
 /* Only a YouTube link loads the player's box. */
-const SourceVideo = dynamic(() =>
-	import("./studio/source-video").then((m) => m.SourceVideo)
+const SourceVideo = dynamic(
+	() => import("./studio/source-video").then((m) => m.SourceVideo),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 const SectionLoading = () => <Skeleton className="h-96 w-full" />;

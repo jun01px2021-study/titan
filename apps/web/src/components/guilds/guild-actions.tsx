@@ -28,17 +28,22 @@ import { useGuildAction } from "./use-guild-action";
  * is a chunk of its own (still rendered on the server): the guild page's
  * first load stays inside the bundle budget.
  */
-const InviteDialog = dynamic(() =>
-	import("./invite-dialog").then((m) => m.InviteDialog)
+const InviteDialog = dynamic(
+	() => import("./invite-dialog").then((m) => m.InviteDialog),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
-const SettingsDialog = dynamic(() =>
-	import("./guild-dialogs").then((m) => m.SettingsDialog)
+const SettingsDialog = dynamic(
+	() => import("./guild-dialogs").then((m) => m.SettingsDialog),
+	{ loading: () => null }
 );
-const StaffRename = dynamic(() =>
-	import("./guild-staff-actions").then((m) => m.StaffRename)
+const StaffRename = dynamic(
+	() => import("./guild-staff-actions").then((m) => m.StaffRename),
+	{ loading: () => null }
 );
-const StaffDisband = dynamic(() =>
-	import("./guild-staff-actions").then((m) => m.StaffDisband)
+const StaffDisband = dynamic(
+	() => import("./guild-staff-actions").then((m) => m.StaffDisband),
+	{ loading: () => null }
 );
 
 type Detail = GuildDetail;

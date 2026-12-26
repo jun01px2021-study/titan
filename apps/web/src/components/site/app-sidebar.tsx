@@ -57,8 +57,10 @@ const CustomiseRail = dynamic(
 	() => import("./customise-sidebar").then((m) => m.CustomiseRail),
 	{ loading: () => <div className="flex-1" /> }
 );
-const CustomiseSheet = dynamic(() =>
-	import("./customise-sidebar").then((m) => m.CustomiseSheet)
+const CustomiseSheet = dynamic(
+	() => import("./customise-sidebar").then((m) => m.CustomiseSheet),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 function RailFooter({ onNavigate }: { onNavigate?: () => void }) {

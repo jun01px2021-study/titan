@@ -61,8 +61,10 @@ const PollCard = dynamic(() =>
 );
 
 /* The same for the answer: most threads have none. */
-const ThreadAnswer = dynamic(() =>
-	import("./thread-answer").then((module) => module.ThreadAnswer)
+const ThreadAnswer = dynamic(
+	() => import("./thread-answer").then((module) => module.ThreadAnswer),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 /* Only a signed-in reader has it; its list and phone drawer are big. Its place

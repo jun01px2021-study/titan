@@ -16,8 +16,10 @@ import { GravestoneCallout } from "./gravestone-callout";
 import { CHAT_WHITE } from "./preview/chat-lines";
 import { useViewerName } from "./preview/viewer-name";
 
-const UnusualBackdrop = dynamic(() =>
-	import("./preview/unusual-backdrop").then((m) => m.UnusualBackdrop)
+const UnusualBackdrop = dynamic(
+	() => import("./preview/unusual-backdrop").then((m) => m.UnusualBackdrop),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 /** Text in the middle of the screen, in the game's HUD letters. */

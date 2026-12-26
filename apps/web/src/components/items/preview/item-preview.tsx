@@ -33,24 +33,33 @@ import { SoundPreview } from "./sound-preview";
 import { SpritePreview } from "./sprite-preview";
 import { useMissingSound } from "./use-missing-sound";
 
-const SiteLookPreview = dynamic(() =>
-	import("./site-look-preview").then((m) => m.SiteLookPreview)
+const SiteLookPreview = dynamic(
+	() => import("./site-look-preview").then((m) => m.SiteLookPreview),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
-const SizedTitle = dynamic(() =>
-	import("../../title-size/sized-title").then((m) => m.SizedTitle)
+const SizedTitle = dynamic(
+	() => import("../../title-size/sized-title").then((m) => m.SizedTitle),
+	{ loading: () => null }
 );
 
-const TitleOverBuilding = dynamic(() =>
-	import("../../workshop/designer/game-scenes").then((m) => m.TitleOverBuilding)
+const TitleOverBuilding = dynamic(
+	() =>
+		import("../../workshop/designer/game-scenes").then(
+			(m) => m.TitleOverBuilding
+		),
+	{ loading: () => null }
 );
 
-const UnusualBackdrop = dynamic(() =>
-	import("./unusual-backdrop").then((m) => m.UnusualBackdrop)
+const UnusualBackdrop = dynamic(
+	() => import("./unusual-backdrop").then((m) => m.UnusualBackdrop),
+	{ loading: () => null }
 );
 
-const UnusualPicture = dynamic(() =>
-	import("./unusual-picture").then((m) => m.UnusualPicture)
+const UnusualPicture = dynamic(
+	() => import("./unusual-picture").then((m) => m.UnusualPicture),
+	{ loading: () => null }
 );
 
 // The kept weapon in 3D: its place is as high as its stage while it loads.

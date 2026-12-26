@@ -34,8 +34,10 @@ export const GUILD_POSTS_FIRST = 5;
 const NEXT_PAGE = 10;
 
 /* Only members write, so the composer and its editor load for them alone. */
-const GuildComposer = dynamic(() =>
-	import("./guild-composer").then((m) => m.GuildComposer)
+const GuildComposer = dynamic(
+	() => import("./guild-composer").then((m) => m.GuildComposer),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 interface PinChange {

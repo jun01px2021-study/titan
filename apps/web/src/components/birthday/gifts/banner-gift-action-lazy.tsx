@@ -7,6 +7,8 @@
 
 import dynamic from "next/dynamic";
 
-export const BannerGiftActionLazy = dynamic(() =>
-	import("./banner-gift-action").then((m) => m.BannerGiftAction)
+export const BannerGiftActionLazy = dynamic(
+	() => import("./banner-gift-action").then((m) => m.BannerGiftAction),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );

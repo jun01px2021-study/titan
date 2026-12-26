@@ -40,11 +40,14 @@ import { MARKET_KEY } from "./use-market-action";
  * still draws the one a link opens on); the sell and new-box dialogs load on
  * first open.
  */
-const MysteryboxGrid = dynamic(() =>
-	import("./mysterybox-grid").then((m) => m.MysteryboxGrid)
+const MysteryboxGrid = dynamic(
+	() => import("./mysterybox-grid").then((m) => m.MysteryboxGrid),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => <div className="min-h-96" /> }
 );
-const MyMarket = dynamic(() =>
-	import("./browse/my-market").then((m) => m.MyMarket)
+const MyMarket = dynamic(
+	() => import("./browse/my-market").then((m) => m.MyMarket),
+	{ loading: () => <div className="min-h-96" /> }
 );
 const SellItemDialog = dynamic(
 	() => import("./sell-item-dialog").then((m) => m.SellItemDialog),

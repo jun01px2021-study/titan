@@ -33,8 +33,10 @@ const HeadStage = dynamic(() =>
 );
 
 // Only the owner of the copy has something to press.
-const OwnCopyActions = dynamic(() =>
-	import("./own-copy-actions").then((m) => m.OwnCopyActions)
+const OwnCopyActions = dynamic(
+	() => import("./own-copy-actions").then((m) => m.OwnCopyActions),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 /** Where a copy is now: the chip, and the words before its holder. */

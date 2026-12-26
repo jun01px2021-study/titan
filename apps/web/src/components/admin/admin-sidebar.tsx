@@ -55,8 +55,10 @@ function AccountLoading() {
 }
 
 // Only a phone has the drawer, so only a phone downloads it.
-const AdminDrawer = dynamic(() =>
-	import("@/components/admin/admin-drawer").then((m) => m.AdminDrawer)
+const AdminDrawer = dynamic(
+	() => import("@/components/admin/admin-drawer").then((m) => m.AdminDrawer),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 // The account menu is the site rail's own, in its own chunk as there.

@@ -19,8 +19,13 @@ export interface SponsoredServers {
 	servers: ServerView[];
 }
 
-const ProfileSponsoredServers = dynamic(() =>
-	import("./profile-sponsored-servers").then((m) => m.ProfileSponsoredServers)
+const ProfileSponsoredServers = dynamic(
+	() =>
+		import("./profile-sponsored-servers").then(
+			(m) => m.ProfileSponsoredServers
+		),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 export function ProfileSponsoredSlot({

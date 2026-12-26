@@ -8,8 +8,10 @@ import dynamic from "next/dynamic";
 import type { ThreadDetail } from "./types";
 import { useForumViewer } from "./use-forum-viewer";
 
-const ThreadInsightsCard = dynamic(() =>
-	import("./thread-insights-card").then((m) => m.ThreadInsightsCard)
+const ThreadInsightsCard = dynamic(
+	() => import("./thread-insights-card").then((m) => m.ThreadInsightsCard),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 export function ThreadInsightsSlot({

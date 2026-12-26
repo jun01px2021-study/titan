@@ -50,8 +50,10 @@ import { FeedCard } from "./feed-settings";
 
 // Shows nothing until its own data is here, so its code comes after the page
 // too (#966).
-const BadgesCard = dynamic(() =>
-	import("./badge-settings").then((module) => module.BadgesCard)
+const BadgesCard = dynamic(
+	() => import("./badge-settings").then((module) => module.BadgesCard),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 const PRIVACY_SETTINGS = settingsIn("privacy");

@@ -15,8 +15,10 @@ import { LazyMercScene } from "@/components/tf2-scene/merc/lazy-merc-scene";
 import { MercFlat } from "@/components/tf2-scene/merc/merc-flat";
 import type { TrailLook } from "@/components/tf2-scene/merc/trail";
 
-const UnusualPicture = dynamic(() =>
-	import("./unusual-picture").then((m) => m.UnusualPicture)
+const UnusualPicture = dynamic(
+	() => import("./unusual-picture").then((m) => m.UnusualPicture),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 const CAPTION = "text-muted-foreground text-xs";

@@ -22,9 +22,17 @@ import { api, errorMessage } from "@/lib/api-client";
 
 import { PickedContracts } from "./picked-contracts-lazy";
 
+const PoolLoading = () => (
+	<div className="flex justify-center py-6">
+		<Spinner />
+	</div>
+);
+
 /* Only officers pick, so the list is a chunk of its own. */
-const PickContractList = dynamic(() =>
-	import("./pick-contract-list").then((m) => m.PickContractList)
+const PickContractList = dynamic(
+	() => import("./pick-contract-list").then((m) => m.PickContractList),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: PoolLoading }
 );
 
 const base = (tag: string) =>
@@ -41,11 +49,7 @@ function PoolBody({
 	pool: UseQueryResult<GuildContractPool>;
 }) {
 	if (pool.isPending) {
-		return (
-			<div className="flex justify-center py-6">
-				<Spinner />
-			</div>
-		);
+		return <PoolLoading />;
 	}
 	if (pool.isError) {
 		return (

@@ -50,15 +50,20 @@ import { LanguageSelect } from "./language-select";
 
 // These three show nothing until their own data is here, so their code comes
 // after the page too (#966).
-const EmailCard = dynamic(() =>
-	import("./email-card").then((module) => module.EmailCard)
+const EmailCard = dynamic(
+	() => import("./email-card").then((module) => module.EmailCard),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
-const NewsCard = dynamic(() =>
-	import("./news-card").then((module) => module.NewsCard)
+const NewsCard = dynamic(
+	() => import("./news-card").then((module) => module.NewsCard),
+	{ loading: () => null }
 );
 
-const NotificationsCard = dynamic(() =>
-	import("./notifications-card").then((module) => module.NotificationsCard)
+const NotificationsCard = dynamic(
+	() =>
+		import("./notifications-card").then((module) => module.NotificationsCard),
+	{ loading: () => null }
 );
 
 export function GeneralSettings() {

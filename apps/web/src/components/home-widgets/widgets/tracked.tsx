@@ -30,8 +30,10 @@ import {
 } from "../widget-card";
 
 /* Only a finished contract needs it: the home page loads without it. */
-const ClaimTracked = dynamic(() =>
-	import("./claim-tracked").then((m) => m.ClaimTracked)
+const ClaimTracked = dynamic(
+	() => import("./claim-tracked").then((m) => m.ClaimTracked),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 const LINK = "font-semibold text-brand-text hover:underline";

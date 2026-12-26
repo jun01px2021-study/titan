@@ -20,8 +20,10 @@ import { fieldId } from "./editor-inputs";
 import type { ItemForm } from "./use-item-form";
 
 /* The lists, colours and paints of every kind come after the page (#966). */
-const KindInputs = dynamic(() =>
-	import("./kind-inputs").then((module) => module.KindInputs)
+const KindInputs = dynamic(
+	() => import("./kind-inputs").then((module) => module.KindInputs),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 /**

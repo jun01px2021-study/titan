@@ -41,8 +41,10 @@ const PICKED_KINDS = new Set<string | null>([...POSE_FILTERS, "unusual"]);
 
 // The kind chips of Site Look and Consumable, and the Titan+ perks listed with
 // Site Look: chunks of their own, loaded there or by a search that finds a perk.
-const SiteKindChips = dynamic(() =>
-	import("./site-shop-shelf").then((m) => m.SiteKindChips)
+const SiteKindChips = dynamic(
+	() => import("./site-shop-shelf").then((m) => m.SiteKindChips),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 const SiteShopShelf = dynamic(
 	() => import("./site-shop-shelf").then((m) => m.SiteShopShelf),

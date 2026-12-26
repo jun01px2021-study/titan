@@ -18,8 +18,10 @@ import { StrangePanel } from "@/components/strange/strange-panel";
 import { TitleSizePanel } from "@/components/title-size/title-size-panel";
 import { WeaponKitPanel } from "@/components/weapon-repair/weapon-kit-panel";
 
-const PetPanel = dynamic(() =>
-	import("@/components/pets/pet-panel").then((m) => m.PetPanel)
+const PetPanel = dynamic(
+	() => import("@/components/pets/pet-panel").then((m) => m.PetPanel),
+	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
 );
 
 /** Is this item used from its own card, not with the window's main button? */
