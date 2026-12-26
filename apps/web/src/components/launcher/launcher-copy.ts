@@ -16,5 +16,5 @@ export const LAUNCHER_COPY = {
 	unnotarizedMac:
 		"macOS blocks the first open because the app is not notarized yet. Open it once, then choose Open Anyway in System Settings > Privacy & Security.",
 	unsignedWindows:
-		"Windows shows an unknown publisher warning because the installer is not signed yet. Check the file's SHA-256 before you run it.",
+		"Windows warns about an unknown publisher because the installer is not signed yet. Choose More info, then Run anyway. To make sure it is our file, compare its checksum first.",
 } as const;
