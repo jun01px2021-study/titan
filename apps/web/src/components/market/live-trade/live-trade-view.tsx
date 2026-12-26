@@ -20,7 +20,7 @@ import { eventLine } from "./table-view";
 import { TradeActions } from "./trade-actions";
 import { TradeChat } from "./trade-chat";
 import { TradeDone, TradeEnded } from "./trade-ending";
-import { TradeInventory } from "./trade-inventory";
+import { TradeInventory } from "./trade-inventory-lazy";
 import { InviteCard, InviteWaiting } from "./trade-invite";
 import { CalmNotices, swapsToCheck } from "./trade-notices";
 import { TradeTable } from "./trade-table";
