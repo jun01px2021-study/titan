@@ -54,6 +54,7 @@
 #include "titan-cosmetics/skin_apply.sp"
 #include "titan-cosmetics/skin_prop.sp"
 #include "titan-cosmetics/skin_statue.sp"
+#include "titan-cosmetics/skin_tail.sp"
 #include "titan-cosmetics/skin_offered.sp"
 #include "titan-cosmetics/skin_cast_data.sp"
 #include "titan-cosmetics/skin_cast.sp"
@@ -217,9 +218,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	Respawn_OnMapStart();
-	SkinStatue_OnMapStart();
-	SkinCast_OnMapStart();
-	SkinFitted_OnMapStart();
+	Skin_OnMapStart();
 	BodiesOff_OnMapStart();
 	CustomTaunts_OnMapStart();
 	TauntLoadout_OnMapStart();

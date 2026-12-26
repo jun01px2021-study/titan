@@ -15,6 +15,11 @@ export const COSMETIC_RANDOM = "Random";
 export const SKIN_GOLDEN = "Golden";
 export const SKIN_ICE = "Ice";
 export const SKIN_SILVER = "Silver";
+/**
+ * Skin value of the Fox Tail (Titan+, every class; #368): a tail on the
+ * player's own class model (titan-cosmetics skin_tail.sp).
+ */
+export const SKIN_FOX_TAIL = "Fox Tail";
 
 // Same lists as titan-cosmetics/skin_data.sp. The Civilian's and the Yeti's
 // path stands for one fitted model per class (skin_fitted.sp, #1591): their own

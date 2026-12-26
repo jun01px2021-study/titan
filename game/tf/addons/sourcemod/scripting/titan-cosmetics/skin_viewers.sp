@@ -85,7 +85,7 @@ static int SkinViewers_Skin(int client, bool &disguise, bool &leftOut)
 {
 	SkinMode mode = g_eSkinMode[client];
 	disguise = mode == SkinMode_None;
-	if (mode == SkinMode_Prop || !IsPlayerAlive(client))
+	if (mode == SkinMode_Prop || mode == SkinMode_Tail || !IsPlayerAlive(client))
 	{
 		return -1;
 	}
@@ -229,7 +229,7 @@ public Action Hook_SkinStand(int entity, int viewer)
 	return s_bDisguise[client] && !Titan_SeesDisguise(GetClientTeam(client), GetClientTeam(viewer)) ? Plugin_Handled : Plugin_Continue;
 }
 
-/** The skin itself, only while there is a stand-in for it. */
+/** The skin itself, only while there is a stand-in for it. The Fox Tail always: the body under it is there. */
 public Action Hook_SkinFiles(int entity, int viewer)
 {
 	Effects_SetFlags(entity);
@@ -252,6 +252,7 @@ void SkinViewers_Remove(int client)
 	int skin = EntRefToEntIndex(s_iOver[client]), stand = EntRefToEntIndex(s_iStand[client]);
 	s_iOver[client] = INVALID_ENT_REFERENCE;
 	s_iStand[client] = INVALID_ENT_REFERENCE;
+	s_bLeftOut[client] = false; // a Fox Tail put on next is offered to everyone
 	if (skin > MaxClients && IsValidEntity(skin))
 	{
 		SDKUnhook(skin, SDKHook_SetTransmit, Hook_SkinFiles);

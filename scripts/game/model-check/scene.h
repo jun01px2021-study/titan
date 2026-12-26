@@ -36,6 +36,17 @@ static matrix3x4_t Local( const mstudiobone_t *bone )
 	return m;
 }
 
+// Where a class stands and which way it looks. The class models and ours lie on their backs in their files (y is up there);
+// the stock animations stand them up, and so does this.
+static matrix3x4_t Standing( const Vector &place, float yaw )
+{
+	const matrix3x4_t up( 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0 );
+	matrix3x4_t turn, out;
+	AngleMatrix( QAngle( 0, yaw, 0 ), place, turn );
+	ConcatTransforms( turn, up, out );
+	return out;
+}
+
 // The body in the pose it was made in, moved by `root`.
 static std::vector<matrix3x4_t> Body( const studiohdr_t *hdr, const matrix3x4_t &root )
 {

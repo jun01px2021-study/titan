@@ -277,7 +277,7 @@ Action Command_Look(int args)
 		}
 		Call_StartFunction(PluginOf(plugin), give);
 		Call_PushCell(g_iBot[who]);
-		Call_PushCell(plugin != 4 && look == 4 ? 1 : look);
+		Call_PushCell(plugin != 4 && look >= 4 ? 1 : look);
 		Call_Finish();
 	}
 	LogMessage("DSG look %d on %s", look, g_sWho[who]);

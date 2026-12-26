@@ -14,6 +14,7 @@ import {
 	PET_LOOKS,
 	RESPAWN_EFFECTS_FREE,
 	RESPAWN_EFFECTS_PLUS,
+	SKIN_FOX_TAIL,
 	SKIN_GOLDEN,
 	SKIN_ICE,
 	SKIN_MODELS_FREE,
@@ -33,11 +34,12 @@ import {
 } from "./common";
 
 const SKIN_FREE = new Set<string>(SKIN_MODELS_FREE);
-/** Titan+ skins: the models and the statue skins (#1346, #1487, #1677). */
+/** Titan+ skins: the models, the statue skins (#1346, #1487, #1677) and the Fox Tail (#368). */
 const SKIN_PLUS = new Set<string>([
 	...SKIN_MODELS_PLUS,
 	SKIN_GOLDEN,
 	SKIN_ICE,
+	SKIN_FOX_TAIL,
 	SKIN_SILVER,
 ]);
 const RESPAWN_FREE = new Set<string>(RESPAWN_EFFECTS_FREE);

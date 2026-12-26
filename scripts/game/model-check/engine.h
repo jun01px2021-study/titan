@@ -34,7 +34,6 @@ static std::vector<HMODULE> s_modules;
 static std::vector<IAppSystem *> s_systems;
 static std::string s_ours; // the model's folder and name without ".mdl": a message with it is about our files
 static int s_bad;
-static bool s_expectRefusal;
 static int s_refusals;
 
 static void Say( const char *kind, const char *fmt, ... )
@@ -72,11 +71,12 @@ static SpewRetval_t Heard( SpewType_t type, const tchar *message )
 	std::string low( line );
 	for ( char &c : low )
 		c = c == '\\' ? '/' : (char)tolower( (unsigned char)c );
-	const bool ours = low.find( s_ours ) != std::string::npos;
+	const bool damaged = low.find( "damaged" ) != std::string::npos; // the copy that must be refused (check.py)
+	const bool ours = !damaged && low.find( s_ours ) != std::string::npos;
 	Say( "engine", "[%d] %s", (int)type, line.c_str() );
-	if ( ours && s_expectRefusal )
+	if ( damaged )
 		s_refusals++;
-	else if ( ours )
+	if ( ours )
 		Check( false, "the game said this about our files: %s", line.c_str() );
 	if ( type == SPEW_ERROR )
 	{

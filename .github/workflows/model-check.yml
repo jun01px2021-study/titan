@@ -1,7 +1,7 @@
 # Loads the Fox Tail (titantf/titan#368) with the TF2 client's own model, material and drawing parts and draws it on the
 # nine stock class models, before players get the files: the parts come from the free dedicated server, so no Steam
 # account and no installed game are needed. Steps: scripts/game/model-check/run.sh. Valve's files stay on the runner;
-# only the result and a picture sheet are kept.
+# only the result, a picture sheet and our own files are kept.
 #
 #   gh workflow run model-check.yml --repo titantf/titan
 # `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>

@@ -34,6 +34,11 @@ CACHE = 24  # corners a graphics card of that time remembers
 POSITION_STEP, TURN_STEP = 128 / 32767, math.pi / 8 / 32767  # units of packed movement; nothing here moves
 
 
+def even(values):
+    """Five decimals. The last bit of a sine is not the same on every computer, and the files must be."""
+    return np.round(np.asarray(values, float), 5) + 0.0  # + 0.0: no minus zero
+
+
 def hip():
     """The hip bone in the model's space (y up, front +z)."""
     m = np.eye(4)
@@ -94,12 +99,13 @@ def ready_mesh():
     """(vertices, tangents, triangles) as the files want them."""
     places, normals, uvs, spots, triangles = build()
     turn = hip()
-    places, normals = places @ turn[:3, :3].T + turn[:3, 3], normals @ turn[:3, :3].T
-    side = tangents(places, normals, uvs, triangles)
+    places, normals, uvs = even(places @ turn[:3, :3].T + turn[:3, 3]), even(normals @ turn[:3, :3].T), even(uvs)
+    side = even(tangents(places, normals, uvs, triangles)).astype("<f4")
     triangles = in_cache_order(triangles[:, [0, 2, 1]])  # the game's triangles run clockwise
-    share = weights(spots)
+    share = even(weights(spots))
     order = np.argsort(-share, axis=1, kind="stable")[:, :3]
     share = np.take_along_axis(share, order, 1)
+    share[:, 0] = even(1 - share[:, 1] - share[:, 2])
     out = np.zeros(len(places), VERTEX)
     out["share"], out["bone"], out["bones"] = share, np.where(share > 0, order, 0), (share > 0).sum(1)
     out["place"], out["normal"], out["uv"] = places, normals, uvs
@@ -157,8 +163,9 @@ def quaternion(m):
 
 
 def angles(m):
-    """The three turns of a matrix: about x, then y, then z."""
-    return math.atan2(m[2, 1], m[2, 2]), math.asin(np.clip(-m[2, 0], -1, 1)), math.atan2(m[1, 0], m[0, 0])
+    """The three turns of a matrix: about x, then y, then z. A half turn is always written as plus."""
+    turns = math.atan2(m[2, 1], m[2, 2]), math.asin(np.clip(-m[2, 0], -1, 1)), math.atan2(m[1, 0], m[0, 0])
+    return [abs(turn) if abs(turn) > 3.14159 else turn for turn in turns]
 
 
 class Tables:
@@ -197,10 +204,10 @@ def add_bones(t, vertices):
         row = {
             "flags": [HAS_VERTICES | HAS_BOX | (MOVED if swings else 0)],
             "parent": [k - 1],
-            "place": local[:3, 3],
-            "quat": quaternion(local),
-            "turn": angles(local),
-            "to_bone": np.linalg.inv(m)[:3].ravel(),
+            "place": even(local[:3, 3]),
+            "quat": even(quaternion(local)),
+            "turn": even(angles(local)),
+            "to_bone": even(np.linalg.inv(m)[:3].ravel()),
             "step": [POSITION_STEP] * 3,
             "turn_step": [TURN_STEP] * 3,
             "align": [0.0] * 4,
@@ -213,7 +220,7 @@ def add_bones(t, vertices):
         t.ints(at + 176, t.surface - at, 1)
         if swings:
             stiff, damp, limit = SWING[k - 1 - STILL]
-            length = float(np.linalg.norm(line.place(ends[k]) - line.place(ends[k - 1])))
+            length = even(np.linalg.norm(line.place(ends[k]) - line.place(ends[k - 1])))
             swing = t.add(JIGGLE)
             t.ints(swing, FLEXIBLE | ANGLE_LIMIT | KEEP_LENGTH)
             # length, weight of the tip, sideways, up and down, along (not used: the length is kept), limit
@@ -237,14 +244,14 @@ def add_bones(t, vertices):
         mine = mine if len(mine) else m[None, :3, 3]
         own = np.column_stack([mine, np.ones(len(mine))]) @ np.linalg.inv(m)[:3].T
         t.ints(first + BOX * k, k, 0)
-        t.floats(first + BOX * k + 8, *own.min(0), *own.max(0))
+        t.floats(first + BOX * k + 8, *even(own.min(0)), *even(own.max(0)))
     return n, rest[0]
 
 
 def add_pose(t, bones, root, box):
     """One pose that stands still. Only the hip bone is written down; the others rest where the table has them."""
     bits = 0
-    quat = quaternion(root)
+    quat = even(quaternion(root))
     for i, v in enumerate(quat[:3]):
         bits |= min(int(v * 2**20) + 2**20, 2**21 - 1) << (21 * i)
     bits |= (quat[3] < 0) << 63

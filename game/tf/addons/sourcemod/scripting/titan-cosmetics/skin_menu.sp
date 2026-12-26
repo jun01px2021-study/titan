@@ -114,7 +114,7 @@ static void Skin_Count(int cls, int count[GROUP_COUNT])
 			count[GROUP_FREE]++;
 		}
 	}
-	count[GROUP_PLUS] = 1 + sizeof(g_sStatueSkin); // with "Random"
+	count[GROUP_PLUS] = 1 + sizeof(g_sStatueSkin) + (SkinTail_Ready() ? 1 : 0); // with "Random"
 	for (int i = 0; i < sizeof(g_sSkinPlus); i++)
 	{
 		if (Skin_Fits(g_sSkinPlus[i], cls))
@@ -124,7 +124,7 @@ static void Skin_Count(int cls, int count[GROUP_COUNT])
 	}
 }
 
-/** The menu name of a skin; "Random" and the statue skins are their own name. */
+/** The menu name of a skin; "Random", the statue skins and the Fox Tail are their own name. */
 static void Skin_Name(const char[] model, char[] name, int size)
 {
 	strcopy(name, size, model);
@@ -255,6 +255,10 @@ void Skin_List(int client, int group, int position = -1)
 		for (int i = 0; i < sizeof(g_sStatueSkin); i++)
 		{
 			Skin_AddRow(client, menu, current, g_sStatueSkin[i], g_sStatueSkin[i]);
+		}
+		if (SkinTail_Ready())
+		{
+			Skin_AddRow(client, menu, current, SKIN_FOX_TAIL, SKIN_FOX_TAIL);
 		}
 		for (int i = 0; i < sizeof(g_sSkinPlus); i++)
 		{

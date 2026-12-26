@@ -8,11 +8,13 @@
 // without a respawn (skin_apply.sp). "Golden" (#1346) and "Ice" (#1487), Titan+
 // and every class, are no menu model paths: the class's own statue models, with
 // hats and weapons to match (skin_statue.sp). "Silver" (#1677) is the third one.
-// The menu: skin_menu.sp.
+// "Fox Tail" (#368), Titan+ and every class, is no body at all: a tail on the
+// player's own (skin_tail.sp). The menu: skin_menu.sp.
 
 #define SKIN_GOLDEN "Golden"
 #define SKIN_ICE "Ice"
 #define SKIN_SILVER "Silver"
+#define SKIN_FOX_TAIL "Fox Tail"
 /** The statue skins: indexes of the g_*Statue* tables. */
 #define STATUE_GOLD 0
 #define STATUE_ICE 1
@@ -21,6 +23,15 @@
 char g_sStatueSkin[][] = { SKIN_GOLDEN, SKIN_ICE, SKIN_SILVER };
 /** What hats and weapons are tinted (skin_copy.sp). Gold: the shade of TF2's Australium, as the body (titan/gold-body, #1659). */
 int g_iStatueTint[][] = { { 190, 146, 38 }, { 120, 190, 255 }, { 225, 232, 245 } };
+
+/** Readies the models of the skins that are no menu model paths, and their downloads. */
+void Skin_OnMapStart()
+{
+	SkinStatue_OnMapStart();
+	SkinCast_OnMapStart();
+	SkinFitted_OnMapStart();
+	SkinTail_OnMapStart();
+}
 
 void Skin_Init()
 {
@@ -57,10 +68,10 @@ void Skin_Current(int client, char[] model, int size)
 	}
 }
 
-/** "Random" or a statue skin: a menu value that is not a model path. */
+/** "Random", a statue skin or the Fox Tail: a menu value that is not a model path. */
 bool Skin_IsSpecial(const char[] model)
 {
-	return StrEqual(model, "Random") || Skin_Statue(model) != -1;
+	return StrEqual(model, "Random") || Skin_Statue(model) != -1 || SkinTail_Is(model);
 }
 
 /** STATUE_GOLD, STATUE_ICE, STATUE_SILVER, or -1 for any other skin. */

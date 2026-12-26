@@ -27,6 +27,9 @@
 // Those and the fitted models are files of ours: who does not have them sees
 // the class model instead (skin_viewers.sp, #2074).
 //
+// The Fox Tail (#368) is a wearable merged onto the player's own model, which
+// stays visible: only the wearable goes on and comes off (skin_tail.sp).
+//
 // Death: a bone merged skin becomes the custom model for the ragdoll, so the
 // body looks like the skin; a Dead Ringer's fake death does the same, so it
 // cannot be told apart. The next spawn starts clean.
@@ -44,7 +47,8 @@ enum SkinMode
 	SkinMode_Golden,        // Golden (skin_statue.sp): statue model, gold statue ragdoll on death
 	SkinMode_Ice,           // Ice (skin_statue.sp): the same in ice
 	SkinMode_Silver,        // Silver (skin_statue.sp): the same in silver, no statue ragdoll
-	SkinMode_Prop           // a prop (skin_prop.sp) in place of the hidden class model
+	SkinMode_Prop,          // a prop (skin_prop.sp) in place of the hidden class model
+	SkinMode_Tail           // Fox Tail (skin_tail.sp): a wearable only, the class model stays visible
 }
 
 SkinMode g_eSkinMode[MAXPLAYERS + 1];
@@ -174,6 +178,11 @@ void SkinApply_Put(int client)
 		SkinStatue_Put(client, statue);
 		return;
 	}
+	if (SkinTail_Is(g_sSkinLive[client]))
+	{
+		SkinTail_Put(client);
+		return;
+	}
 	char model[SKIN_VALUE_MAX];
 	strcopy(model, sizeof(model), g_sSkinLive[client]);
 	int index = PrecacheModel(model, true);
@@ -215,10 +224,10 @@ void SkinApply_Put(int client)
 	SkinViewers_Check(client);
 }
 
-/** Gives the skin wearable (merged onto the player's bones) showing `modelIndex`; -1 when it cannot. */
-int SkinApply_GiveWearable(int client, int modelIndex)
+/** Gives the skin wearable (the item definition `item`, merged onto the player's bones) showing `modelIndex`; -1 when it cannot. */
+int SkinApply_GiveWearable(int client, int modelIndex, int item = SKIN_WEARABLE_ITEM)
 {
-	int wearable = SkinApply_GiveItem(client, SKIN_WEARABLE_ITEM);
+	int wearable = SkinApply_GiveItem(client, item);
 	if (wearable != -1)
 	{
 		// Vision mode 0 (none); the client falls back to it in Pyro, Halloween and Romevision (#890).
@@ -336,7 +345,7 @@ void SkinApply_Conceal(int client)
 	{
 		return;
 	}
-	if (SkinApply_LeavesStatue(client))
+	if (SkinApply_LeavesStatue(client) || g_eSkinMode[client] == SkinMode_Tail)
 	{
 		SkinApply_Remove(client);
 		return;
@@ -356,6 +365,11 @@ void SkinApply_Remove(int client)
 	if (SkinApply_LeavesStatue(client))
 	{
 		SkinStatue_Remove(client);
+		return;
+	}
+	if (g_eSkinMode[client] == SkinMode_Tail)
+	{
+		g_eSkinMode[client] = SkinMode_None; // the body was never hidden
 		return;
 	}
 	if (g_eSkinMode[client] == SkinMode_CustomModel && !SkinApply_ForeignModel(client))
@@ -385,6 +399,11 @@ void SkinApply_OnDeath(int client, bool feign)
 	if (SkinApply_LeavesStatue(client))
 	{
 		SkinStatue_OnDeath(client, feign);
+		return;
+	}
+	if (g_eSkinMode[client] == SkinMode_Tail)
+	{
+		SkinApply_Remove(client);
 		return;
 	}
 	SkinApply_KillWearable(client);

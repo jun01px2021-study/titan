@@ -24,7 +24,8 @@ static void CheckMaterials( const Model &model )
 			if ( !vars[v] || vars[v]->GetType() != MATERIAL_VAR_TYPE_TEXTURE )
 				continue;
 			ITexture *texture = vars[v]->GetTextureValue();
-			if ( texture )
+			// The torch is the shader's own, in every material, and no file of the free server.
+			if ( texture && stricmp( vars[v]->GetName(), "$flashlighttexture" ) )
 				Check( !texture->IsError(), "%s = %s, %dx%d", vars[v]->GetName(), texture->GetName(),
 					texture->GetActualWidth(), texture->GetActualHeight() );
 		}
@@ -63,9 +64,7 @@ static void CheckSwing( const Model &ours, const Model &body, const std::string 
 			speed.z -= 800 * step;
 		if ( place.z < 0 )
 			place.z = speed.z = 0;
-		matrix3x4_t root;
-		AngleMatrix( QAngle( 0, yaw, 0 ), place, root );
-		const std::vector<matrix3x4_t> on = Body( body.hdr, root );
+		const std::vector<matrix3x4_t> on = Body( body.hdr, Standing( place, yaw ) );
 		const std::vector<matrix3x4_t> stiff = Worn( ours.hdr, body.hdr, on, nullptr, 0, nullptr );
 		const std::vector<matrix3x4_t> worn = Worn( ours.hdr, body.hdr, on, &swing, 10 + t, nullptr );
 		whole = whole && Sound( worn );
@@ -82,7 +81,7 @@ static void CheckSwing( const Model &ours, const Model &body, const std::string 
 		{
 			Vector hip;
 			MatrixPosition( on[0], hip );
-			const Shot from = { hip, yaw + 90, 150, 36 };
+			const Shot from = { hip, yaw + 90, 190, 36 };
 			char name[64];
 			snprintf( name, sizeof( name ), "/swing-%d.ppm", ++shot );
 			Save( pictures + name, Picture( from, [&] {
@@ -201,11 +200,9 @@ int main( int argc, char **argv )
 		if ( !Check( Open( argv[i], bodies[i - 4] ), "the game loads the stock model %s", argv[i] ) )
 			return 1;
 	Model broken;
-	s_expectRefusal = true;
 	const std::string damaged = model.substr( 0, model.rfind( '.' ) ) + "_damaged.mdl";
 	const bool opened = Open( damaged.c_str(), broken );
-	s_expectRefusal = false;
-	Check( !opened, "the game refuses a damaged copy (%d message(s) about it)", s_refusals );
+	Check( !opened && s_refusals > 0, "the game refuses a damaged copy (%d message(s) about it)", s_refusals );
 
 	Model ours;
 	if ( !Check( Open( model.c_str(), ours ), "the game loads %s", model.c_str() ) )
@@ -214,11 +211,14 @@ int main( int argc, char **argv )
 	CheckMaterials( ours );
 
 	IMaterial *grey = s_materials->FindMaterial( "titan_check/grey", TEXTURE_GROUP_MODEL );
-	matrix3x4_t still;
-	SetIdentityMatrix( still );
+	grey->IncrementReferenceCount();
+	grey->Refresh();
+	ITexture *plain = grey->FindVar( "$basetexture", nullptr )->GetTextureValue();
+	Say( "note", "the bodies are drawn in %s, %dx%d%s", plain->GetName(), plain->GetActualWidth(),
+		plain->GetActualHeight(), plain->IsError() ? ", missing" : "" );
 	for ( const Model &body : bodies )
 	{
-		const std::vector<matrix3x4_t> on = Body( body.hdr, still );
+		const std::vector<matrix3x4_t> on = Body( body.hdr, Standing( Vector( 0, 0, 0 ), 0 ) );
 		int merged = 0;
 		const std::vector<matrix3x4_t> worn = Worn( ours.hdr, body.hdr, on, nullptr, 0, &merged );
 		std::string name = body.name.substr( body.name.rfind( '/' ) + 1 );

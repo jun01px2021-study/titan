@@ -2,7 +2,7 @@
 # The Fox Tail (titantf/titan#368) in the TF2 client's own model, material and drawing parts, on a Windows runner
 # (.github/workflows/model-check.yml): run.sh <folder for the results>
 # Valve's files stay on the runner: the free dedicated server (app 232250, anonymous) and Valve's public SDK. The results
-# are result.txt and sheet.png with our model on the stock bodies.
+# are result.txt, sheet.png with our model on the stock bodies, and our own files.
 set -euo pipefail
 OUT=$(cygpath -m "$1")
 HERE=$(cygpath -m "$(cd "$(dirname "$0")" && pwd)")
@@ -17,6 +17,7 @@ echo "== our files"
 python -m venv py
 py/Scripts/python -m pip install -q --only-binary :all: numpy==2.2.6
 py/Scripts/python "$ROOT/scripts/game/fox-tail/make.py" ours
+cp -r ours "$OUT/files" # what a content release takes
 : > "$OUT/result.txt"
 while IFS=$'\t' read -r sha _ path; do
   made=$(git hash-object --no-filters "ours/$path")
@@ -26,7 +27,7 @@ done < <(grep -v '^#' "$ROOT/game/server/fox-tail-files.txt" 2>/dev/null | tr -d
 echo "== Valve's SDK"
 git init -q sdk
 git -C sdk config core.autocrlf false
-git -C sdk sparse-checkout set --no-cone /src/public/ /src/common/ /src/tier1/ /src/mathlib/ '!/src/lib/' /src/lib/public/x64/tier0.lib /src/lib/public/x64/vstdlib.lib
+MSYS_NO_PATHCONV=1 git -C sdk sparse-checkout set --no-cone /src/public/ /src/common/ /src/tier1/ /src/mathlib/ '!/src/lib/' /src/lib/public/x64/tier0.lib /src/lib/public/x64/vstdlib.lib
 git -C sdk fetch -q --depth 1 --filter=blob:none https://github.com/ValveSoftware/source-sdk-2013 "$SDK_COMMIT"
 git -C sdk remote add origin https://github.com/ValveSoftware/source-sdk-2013
 git -C sdk config remote.origin.promisor true
@@ -41,7 +42,7 @@ cmd //c "$(cygpath -w "$HERE/build.bat")" "$(cygpath -w "$WORK/sdk/src")" "$(cyg
 
 echo "== the game's parts"
 curl -fsSL --retry 3 -o dd.zip https://github.com/SteamRE/DepotDownloader/releases/download/DepotDownloader_3.4.0/DepotDownloader-windows-x64.zip
-unzip -q dd.zip -d dd
+py/Scripts/python -m zipfile -e dd.zip dd
 cat > files.txt <<'LIST'
 regex:^bin[\\/]x64[\\/][^\\/]+\.dll$
 regex:^bin[\\/][^\\/]+\.cfg$

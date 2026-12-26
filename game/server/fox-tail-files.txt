@@ -1,0 +1,10 @@
+# The Fox Tail of !skins (titantf/titan#368). Original art by Titan's Designer, made from scratch in code for Titan. No
+# part of any other tail or of Valve's art is in it. scripts/game/fox-tail makes these files. Players and servers get
+# them from the FastDL, where a content-* release put them (.github/workflows/fastdl-content.yml). setup-fox-tail.sh
+# fetches them, each checked against its git blob hash. One per line, tab separated:
+# <git blob SHA-1>\t<bytes>\t<path below tf/>.
+0b7be04c6616e14e837d8583e8f85e38660102b8	864	materials/models/titan/fox_tail/fox_tail.vmt
+77b8458a2da0b0da7ffd6bb7d3ec5057a9e1d073	43912	materials/models/titan/fox_tail/fox_tail.vtf
+91175b474c6e89b8e2d893cbcab4c4c08f070429	17184	models/titan/fox_tail/fox_tail.dx90.vtx
+20b3bd02a5bb48159b22d07769db30bb0221ed7a	5144	models/titan/fox_tail/fox_tail.mdl
+c576d68f594ee668f20814927e357c1598b1caf4	63040	models/titan/fox_tail/fox_tail.vvd

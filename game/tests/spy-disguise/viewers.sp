@@ -23,9 +23,9 @@ Action Command_Files(int args)
 }
 
 /**
- * dsg_sees <who> <viewer> skin|stand|nostand|plain <name>: what the engine sends to the viewer. skin: the skin and not
+ * dsg_sees <who> <viewer> skin|stand|nostand|plain|bare <name>: what the engine sends to the viewer. skin: the skin and not
  * the class model that stands in for it. stand: that class model and not the skin. nostand: no class model, whatever
- * else. plain: neither is there, and the body itself shows.
+ * else. plain: neither is there, and the body itself shows. bare: the body itself, and not the tail that is on it.
  */
 Action Command_Sees(int args)
 {
@@ -55,6 +55,10 @@ Action Command_Sees(int args)
 	else if (StrEqual(what, "nostand"))
 	{
 		good = !getsStand;
+	}
+	else if (StrEqual(what, "bare"))
+	{
+		good = !hidden && skin > MaxClients && !getsSkin && !getsStand;
 	}
 	else
 	{

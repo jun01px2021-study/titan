@@ -1,5 +1,5 @@
-// Statue skins Golden, Ice and Silver (#1346, #1487, #1677): Titan+ only, one
-// pick per class.
+// Statue skins Golden, Ice and Silver (#1346, #1487, #1677) and the Fox Tail
+// (#368): Titan+ only, one pick per class.
 import {
 	beforeAll,
 	beforeEach,
@@ -11,6 +11,7 @@ import {
 import { ProfileModel } from "@hype/db";
 import {
 	CosmeticsSectionSchema,
+	SKIN_FOX_TAIL,
 	SKIN_GOLDEN,
 	SKIN_ICE,
 	SKIN_SILVER,
@@ -64,4 +65,21 @@ test("Golden, Ice and Silver need Titan+ and are saved per class", async () => {
 	const sections = snap.body?.sections as Record<string, unknown> | undefined;
 	const body = CosmeticsSectionSchema.parse(sections?.cosmetics);
 	expect(body.skins.scout).toBe(SKIN_SILVER);
+});
+
+test("the Fox Tail needs Titan+ and is saved", async () => {
+	const sim = await createSimServer(app);
+	sim.connect(PLAYER, "Name 21");
+	await sim.heartbeat();
+	await sim.drain();
+	expect(await pick(sim, SKIN_FOX_TAIL)).toBe("PLUS_REQUIRED");
+	await ProfileModel.updateOne(
+		{ steamId: PLAYER },
+		{ $set: { plusUntil: new Date(Date.now() + 86_400_000) } }
+	);
+	expect(await pick(sim, SKIN_FOX_TAIL)).toBe("applied");
+	const snap = await sim.snapshot(PLAYER, { sections: ["cosmetics"] });
+	const sections = snap.body?.sections as Record<string, unknown> | undefined;
+	const body = CosmeticsSectionSchema.parse(sections?.cosmetics);
+	expect(body.skins.scout).toBe(SKIN_FOX_TAIL);
 });

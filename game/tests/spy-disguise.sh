@@ -9,7 +9,8 @@
 # and Test_Look gives a look that the website would give (spy-disguise/*.inc). What the engine sends to each of the
 # bots is read on every tick (spy-disguise-test.sp). What a client draws of it is not tested here.
 # Then come the dances on a player with a skin (titantf/titan#2075): nobody stays hidden with nothing over them.
-# Last, a skin whose files a player does not have (titantf/titan#2074): the class model is sent to them, not the skin.
+# Then a skin whose files a player does not have (titantf/titan#2074): the class model is sent to them, not the skin.
+# Then the Fox Tail (titantf/titan#368): made here by scripts/game/fox-tail, read by the game, worn by all nine classes.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
@@ -45,6 +46,7 @@ add consumables "$SCRIPTING/titan-consumables/disguise.sp"
 add cosmetics-respawn "$SCRIPTING/titan-cosmetics/disguise.sp"
 add cosmetics-statue "$SCRIPTING/titan-cosmetics/disguise_skin.sp"
 add cosmetics "$SCRIPTING/titan-cosmetics/disguise_model.sp"
+add cosmetics-tail "$SCRIPTING/titan-cosmetics/skin_tail.sp"
 add tf2loadout "$SCRIPTING/titan-tf2loadout/fetch.sp"
 add pets "$PETS/pets_tf2/disguise.sp"
 # Of the skins of ours only the statues are on this server, and a disguise wears those another way: here the Soldier robot is one too.
@@ -66,6 +68,13 @@ build "$PETS/default-dance.sp"; mv /tmp/plugins/default-dance.smx /tmp/ # it com
 build "$ROOT/game/tests/spy-disguise-test.sp"
 ((BAD == 0)) || die "a plugin does not compile"
 
+say "the Fox Tail's files"
+TAIL=/tmp/fox-tail
+python3 -m venv /tmp/py && /tmp/py/bin/pip -q install numpy==2.2.6 && /tmp/py/bin/python "$ROOT/scripts/game/fox-tail/make.py" $TAIL || die "no Fox Tail"
+while IFS=$'\t' read -r sha _ p; do
+	if [[ $(git hash-object --no-filters $TAIL/"$p") == "$sha" ]]; then echo "ok: made the same ${p##*/}"; else echo "FAIL: ${p##*/} is not the file that game/server/fox-tail-files.txt names"; fi
+done < <(grep -v '^#' "$ROOT/game/server/fox-tail-files.txt") | tee -a "$OUT/lines.txt"
+
 tf2_server
 for a in metamod sourcemod ripext tf2items; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
@@ -79,7 +88,8 @@ sha256sum -c <<<"80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca6
 mkdir -p $SM/logs $SM/data $TF/custom
 echo "$(date +%s) smug" >$SM/data/titan-used-smugdance.txt # danced here lately: else the dance waits for the next map
 (G=$ROOT/game; tf2_install() { install "$@"; }; . "$ROOT/game/server/setup-golden.sh") || die "no Golden skin"
-chown -R tf2:tf2 $TF/addons $TF/custom
+cp -r $TAIL/models $TAIL/materials $TF/
+chown -R tf2:tf2 $TF/addons $TF/custom $TF/models $TF/materials
 
 say "the server"
 printf 'hostname "disguises"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_idledealmethod 0\nmp_autoteambalance 0\nmp_teams_unbalance_limit 0\nmp_bonusroundtime 4\ntf_bot_quota 0\ntitan_tf2loadout_enabled 2\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
@@ -122,6 +132,7 @@ sleep 5
 files() { send "dsg_files $1 $2"; } # who, 0 or 1: a bot can't answer what its game has
 for who in target spy enemy friend; do files $who 1; done
 send 'sm plugins list'
+if smlog | grep -q 'Fox Tail skin: ready\.'; then echo "ok: the Fox Tail is ready"; else echo "FAIL: the Fox Tail is not ready"; fi | tee -a "$OUT/lines.txt"
 
 say "the Spy as they are"
 send "dsg_look target 1 loadout"; send "dsg_look spy 2 loadout"
@@ -204,6 +215,29 @@ disguise; sleep 3; sees spy enemy stand "a disguise with that skin"; sees spy ta
 send "dsg_end off"; sleep 1; sees spy enemy nostand "that disguise is off"; sleep 1
 send "dsg_end target-death"; sleep 1; sees target enemy nostand "the player is dead"; sleep 1
 files enemy 1
+
+say "the Fox Tail"
+send "dsg_model models/titan/fox_tail/fox_tail.mdl"
+class() { fresh 5; send "dsg_class target $1"; sleep 0.5; send "dsg_look target 5"; sleep 1; send "dsg_body target tail \"the tail on class $1\""; sleep 0.5; }
+for c in {1..9}; do class "$c"; done
+send "dsg_look target 0"; sleep 1; send 'dsg_body target plain "the tail is off"'; sleep 1
+fresh 5; send "dsg_resupply target"; sleep 1; send 'dsg_body target tail "the tail after a resupply"'; sleep 1
+send "dsg_dance target"; sleep 2; send 'dsg_body target dance "a dance with the tail"'; send "dsg_dance_end target"; sleep 1; send 'dsg_body target tail "the tail after a dance"'; sleep 1
+sees target enemy skin "the tail"; sees target friend skin "the tail"
+files enemy 0; sleep 1; sees target enemy bare "the tail without the files"; sees target friend skin "the tail with the files"
+disguise; sleep 3; sees spy enemy bare "a disguise with the tail, without the files"; sees spy target skin "a disguise with the tail"; files enemy 1; sleep 1
+end off "the tail's disguise taken off"
+fresh 5; mark; send "dsg_watch"; disguise; sleep 3; send 'dsg_judge copy "with the tail" "statue lost-6"'; send 'dsg_items "with the tail"'; sleep 1
+check "the log says the tail" 'Disguise: Test Spy copies the Fox Tail of Test Target for the enemy team, on'
+send "dsg_cloak 1"; sleep 0.5; send "dsg_watch hidden"; sleep 3; send 'dsg_judge nothing "cloaked with the tail"'
+send "dsg_cloak 0"; sleep 0.5; send "dsg_watch"; sleep 3; send 'dsg_judge copy "the tail after the cloak" "statue lost-6 respawn-effect"'; sleep 1
+send "dsg_end target-death"; sleep 1; send 'dsg_body target gone "the tail is off a dead player"'; send "dsg_watch"; sleep 2
+send 'dsg_judge copy "the target with the tail is dead" "statue lost-6 respawn-effect"'; sleep 1
+end off "the tail's disguise taken off after that"
+fresh; send "dsg_look spy 5"; sleep 1; send "dsg_watch"; sleep 3; send 'dsg_judge own "the Spy has the tail" "statue lost-6 title-letter respawn-effect"'; sleep 1
+send "dsg_watch"; disguise; sleep 3; send 'dsg_judge copy "the Spy with the tail, disguised" "statue lost-6 respawn-effect"'; sleep 1
+send "dsg_end off"; sleep 2; send 'dsg_body spy tail "the Spy has the tail back"'; sleep 1
+if grep -i 'fox_tail' "$LOG" | grep -iE 'error|missing|bad |wrong|mismatch|invalid|fail|cannot|can.t|unable|old' | head -n 5; then echo "FAIL: the server says something is wrong with the tail"; else echo "ok: the server says nothing bad of the tail"; fi | tee -a "$OUT/lines.txt"
 
 say "the target leaves"
 fresh; disguise; sleep 2; mark; send "dsg_end target-leaves"; sleep 1; send "dsg_watch"; sleep 2

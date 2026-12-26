@@ -121,14 +121,19 @@ def paint():
         skin = paint_tuft(kind, d - b, c - a)
         out[b - edge : d + edge, a - edge : c + edge] = np.pad(skin, ((edge, edge), (edge, edge), (0, 0)), "edge")
     small = out.reshape(SIZE, FINE, SIZE, FINE, 3).mean((1, 3))
-    return (np.clip(small, 0, 1) * 255 + 0.5).astype(np.uint8)
+    return (settle(np.clip(small, 0, 1) * 255) + 0.5).astype(np.uint8)
 
 
 # ---------------------------------------------------------------- files
 
 
+def settle(values):
+    """Six decimals: choices between two colours then do not hang on the last bit, which differs by processor."""
+    return np.round(values, 6)
+
+
 def pack565(c):
-    c = np.clip(np.round(c / 255 * (31, 63, 31)), 0, (31, 63, 31)).astype(int)
+    c = np.clip(np.round(settle(c / 255 * (31, 63, 31))), 0, (31, 63, 31)).astype(int)
     return c[..., 0] << 11 | c[..., 1] << 5 | c[..., 2]
 
 
@@ -142,6 +147,17 @@ def palette(high, low):
     return np.stack([a, b, (2 * a + b) / 3, (a + 2 * b) / 3], 1)
 
 
+def main_axis(away):
+    """Per block the way in which its colours differ most. Turned again and again from the same start: a library's
+    answer would depend on the processor where two ways are equally good."""
+    spread = np.einsum("nki,nkj->nij", away, away)
+    axis = np.ones((len(away), 3)) * (0.3, 0.6, 0.1)
+    for _ in range(12):
+        axis = settle(np.einsum("nij,nj->ni", spread, axis))
+        axis = settle(axis / np.maximum(np.abs(axis).max(1, keepdims=True), 1e-3))
+    return axis / np.maximum(np.linalg.norm(axis, axis=1, keepdims=True), 1e-3)
+
+
 def dxt1(pixels):
     """DXT1 blocks: two end colours on the main axis of each 4x4 block, then a few rounds of least squares."""
     high, wide = pixels.shape[:2]
@@ -149,18 +165,18 @@ def dxt1(pixels):
     high, wide = pixels.shape[:2]
     blocks = pixels.reshape(high // 4, 4, wide // 4, 4, 3).transpose(0, 2, 1, 3, 4).reshape(-1, 16, 3)
     middle = blocks.mean(1, keepdims=True)
-    axis = np.linalg.eigh(np.einsum("nki,nkj->nij", blocks - middle, blocks - middle))[1][:, :, 2]
-    along = np.einsum("nki,ni->nk", blocks - middle, axis)
+    axis = main_axis(blocks - middle)
+    along = settle(np.einsum("nki,ni->nk", blocks - middle, axis))
     ends = [middle[:, 0] + axis * along.max(1)[:, None], middle[:, 0] + axis * along.min(1)[:, None]]
     best = np.full(len(blocks), np.inf)
     keep = [np.zeros(len(blocks), int), np.zeros(len(blocks), int), np.zeros((len(blocks), 16), int)]
     for _ in range(5):
         a, b = pack565(ends[0]), pack565(ends[1])
         a, b = np.maximum(a, b), np.minimum(a, b)  # the larger first: four colours, no see-through
-        far = ((blocks[:, :, None] - palette(a, b)[:, None]) ** 2).sum(-1)
+        far = settle(((blocks[:, :, None] - palette(a, b)[:, None]) ** 2).sum(-1))
         far[a == b, :, 1:] = np.inf  # equal ends mean the other mode: only the first colour is safe
         pick = far.argmin(2)
-        error = far.min(2).sum(1)
+        error = settle(far.min(2).sum(1))
         better = error < best
         best = np.where(better, error, best)
         for old, new in zip(keep, (a, b, pick)):

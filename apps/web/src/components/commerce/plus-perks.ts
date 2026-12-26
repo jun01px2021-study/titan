@@ -143,7 +143,8 @@ export const GAME_PERKS: Perk[] = [
 	{
 		art: "/art/tf2/disguise-kit.webp",
 		command: "!skins",
-		description: "Gain access to more player skins normal players don't have.",
+		description:
+			"Gain access to more player skins normal players don't have, and a fox tail for every class.",
 		rarity: "legendary",
 		title: "Player skins",
 	},

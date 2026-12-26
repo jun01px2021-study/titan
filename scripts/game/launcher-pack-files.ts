@@ -30,6 +30,7 @@ const SHOWN = 20;
 export const LIST_PACK: Readonly<Record<string, string>> = {
 	"amplifier-files.txt": "core",
 	"dances.sha256": "core",
+	"fox-tail-files.txt": "core",
 	"golden-files-cast.txt": "core",
 	"golden-files.txt": "core",
 	"ma-music-files.txt": "mode-mvm",

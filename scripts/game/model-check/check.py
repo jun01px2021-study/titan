@@ -42,6 +42,8 @@ def extra(ours, model, client):
         data = bytearray((ours / (model + end)).read_bytes())
         if end == ".vvd":
             data[8] ^= 0xFF
+        if end == ".mdl":
+            data = data.replace(b"/fox_tail.mdl", b"/_damaged.mdl")  # what its messages call it
         (ours / (model + "_damaged" + end)).write_bytes(data)
 
     game = Path(client).read_bytes().lower()
@@ -49,7 +51,7 @@ def extra(ours, model, client):
         text = re.sub(r"//.*", "", vmt.read_text())
         for proxies in re.findall(r'"Proxies"\s*\{((?:[^{}]*\{[^{}]*\})*)', text, re.I):
             for name in re.findall(r'"(\w+)"\s*\{', proxies):
-                known = name.lower().encode() + b"imaterialproxy" in game
+                known = b"\0" + name.lower().encode() + b"\0" in game
                 bad += not known
                 print("ok" if known else "BAD", f"the client {'has' if known else 'does not have'} the material proxy {name}")
     return bad

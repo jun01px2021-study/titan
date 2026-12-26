@@ -14,6 +14,8 @@
 //     models, merged onto the hidden class model like the others, with the hat
 //     and the weapon in the hands covered (Golden) or tinted (Ice), and off
 //     again with the skin;
+//   - the Fox Tail (#368), where the server has its files, is a wearable on each
+//     class's bot with the class model visible, and off again;
 //   - on the Spy's bot (#109): while disguised the plain class model shows (no
 //     wearable, no custom model, not hidden), also when a skin is picked during
 //     the disguise; when it drops the skin is back. Cloaked: no wearable and
@@ -164,6 +166,17 @@ static void SkinLiveTest_Class(int client, int cls)
 		SkinLiveTest_Off(client, "%s off %s", g_sStatueSkin[kind], g_sClassNames[cls]);
 		TitanTest_Check(SkinCovers_Clean(client), "%s off %s: the hats look normal", g_sStatueSkin[kind], g_sClassNames[cls]);
 		TitanTest_Check(SkinWeapons_Clean(client), "%s off %s: the weapons look normal", g_sStatueSkin[kind], g_sClassNames[cls]);
+	}
+	if (SkinTail_Ready())
+	{
+		SkinLiveTest_Pick(client, SKIN_FOX_TAIL);
+		int wearable = EntRefToEntIndex(g_iSkinWearable[client]);
+		TitanTest_Check(g_eSkinMode[client] == SkinMode_Tail && wearable > MaxClients
+			&& GetEntPropEnt(wearable, Prop_Send, "m_hOwnerEntity") == client
+			&& GetEntProp(client, Prop_Send, "m_nRenderFX") == 0 && !SkinApply_ForeignModel(client),
+			"Fox Tail on %s: tail worn, class model visible", g_sClassNames[cls]);
+		SkinLiveTest_Pick(client, "");
+		SkinLiveTest_Off(client, "Fox Tail off %s", g_sClassNames[cls]);
 	}
 }
 

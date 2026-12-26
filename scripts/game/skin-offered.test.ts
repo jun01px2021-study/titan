@@ -32,7 +32,10 @@ describe("a first join downloads the class models in use (#1690)", () => {
 	});
 
 	test("the saved skins are read before the models are offered, and all are offered without them", () => {
-		const main = body(read("titan-cosmetics.sp"), "public void OnMapStart()");
+		const main = body(
+			read("titan-cosmetics", "skin.sp"),
+			"void Skin_OnMapStart()"
+		);
 		expect(main.indexOf("SkinStatue_OnMapStart();")).toBeLessThan(
 			main.indexOf("SkinFitted_OnMapStart();")
 		);
