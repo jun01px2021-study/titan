@@ -257,11 +257,12 @@ bool UpExt_Own(char[] why, int size)
 	return s_bUpExtMission;
 }
 
-/** The list the game rules name, "" for TF2's own. */
+/** The list the game rules name, "" for TF2's own. A server that stops has no game rules left (#2410). */
 static void UpExt_Now(char[] path, int size)
 {
 	path[0] = '\0';
-	if (FindSendPropInfo("CTFGameRulesProxy", "m_pszCustomUpgradesFile") != -1)
+	if (FindEntityByClassname(-1, "tf_gamerules") != -1
+		&& FindSendPropInfo("CTFGameRulesProxy", "m_pszCustomUpgradesFile") != -1)
 	{
 		GameRules_GetPropString("m_pszCustomUpgradesFile", path, size);
 	}
