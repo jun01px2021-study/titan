@@ -31,6 +31,7 @@ import { GuildNoticeAnswer } from "@/components/guilds/guild-notice-answer";
 import { InterestedAnswer } from "@/components/servers/interested/interested-answer";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { useOpenHref } from "@/hooks/use-feature-switches";
+import { useHydrated } from "@/hooks/use-hydrated";
 import type { CursorPage } from "@/lib/types";
 import { ActorFace, NotificationBody } from "./notification-actor";
 import { notificationRows, rowLabel } from "./notification-bundles";
@@ -56,7 +57,7 @@ export function NotificationList({
 	endRef: RefObject<HTMLDivElement | null>;
 }) {
 	const items = list.data?.pages.flatMap((p) => p.items) ?? [];
-	const groups = groupByDay(items);
+	const groups = groupByDay(items, !useHydrated());
 	return (
 		<>
 			{list.isPending ? <ListSkeleton /> : null}

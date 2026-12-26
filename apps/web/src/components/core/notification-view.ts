@@ -71,14 +71,20 @@ export function categoryTabs(
 	return tabs.filter((t) => !t.key || t.total > 0 || t.key === active);
 }
 
-/** Day groups in list order: Today, Yesterday, This week, then by month. */
-export function groupByDay(items: CoreNotification[]) {
-	const now = new Date();
-	const startOfToday = new Date(
-		now.getFullYear(),
-		now.getMonth(),
-		now.getDate()
-	).getTime();
+/**
+ * Day groups in list order: Today, Yesterday, This week, then by month.
+ * Days start at midnight where the viewer is. `utc` uses UTC days instead: the
+ * server does not know the viewer's time zone, so the first render in the
+ * browser has to match the server's page.
+ */
+export function groupByDay(
+	items: CoreNotification[],
+	utc = false,
+	now = new Date()
+) {
+	const startOfToday = utc
+		? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+		: new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 	const day = 86_400_000;
 	const label = (iso: string) => {
 		const d = new Date(iso);
@@ -92,8 +98,9 @@ export function groupByDay(items: CoreNotification[]) {
 		if (t >= startOfToday - 6 * day) {
 			return "This week";
 		}
-		return d.toLocaleDateString(undefined, {
+		return d.toLocaleDateString(utc ? "en-US" : undefined, {
 			month: "long",
+			timeZone: utc ? "UTC" : undefined,
 			year: "numeric",
 		});
 	};
