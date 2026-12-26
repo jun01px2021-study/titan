@@ -100,24 +100,25 @@ export function MarketCard({
 				</p>
 				<QualityTag quality={item.quality} />
 			</div>
-			<div className="mt-auto flex items-end justify-between gap-2 pt-3">
-				<div className="min-w-0">
-					<p className="flex items-center gap-1.5 font-display font-extrabold text-2xl uppercase tabular-nums leading-none">
-						{group.minPrice === null ? null : (
-							<CreditsIcon className="size-6 scale-100" />
-						)}
-						<span className="truncate">
-							{group.minPrice === null
-								? t("For items")
-								: formatCredits(group.minPrice)}
-						</span>
-					</p>
-					<p className="pt-1 text-muted-foreground text-xs">
+			<div className="mt-auto pt-3">
+				<p className="flex items-center gap-1.5 font-display font-extrabold text-2xl uppercase tabular-nums leading-none">
+					{group.minPrice === null ? null : (
+						<CreditsIcon className="size-6 scale-100" />
+					)}
+					<span className="truncate">
+						{group.minPrice === null
+							? t("For items")
+							: formatCredits(group.minPrice)}
+					</span>
+				</p>
+				{/* As high as the trend line, so the prices of a row stay level. */}
+				<div className="flex min-h-6 items-center justify-between gap-2 pt-1">
+					<p className="min-w-0 text-muted-foreground text-xs">
 						{t("{count} for sale", { count: compactNumber(group.count) })}
 						{group.shinyCount ? `, ${group.shinyCount} ${SHINY_LABEL}` : null}
 					</p>
+					<Sparkline days={BROWSE_SPARK_DAYS} values={group.spark} />
 				</div>
-				<Sparkline days={BROWSE_SPARK_DAYS} values={group.spark} />
 			</div>
 			{quiet ? (
 				<p className="truncate pt-1.5 text-muted-foreground text-xs tabular-nums">
