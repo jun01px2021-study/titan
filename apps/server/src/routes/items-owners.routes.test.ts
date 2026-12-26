@@ -23,7 +23,7 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { mongoose, ProfileModel } = await import("@hype/db");
+const { InventoryItemModel, mongoose, ProfileModel } = await import("@hype/db");
 const { routeHarness } = await import("../testing/route-harness");
 const { giveCopy, makeStoreItem } = await import(
 	"../services/inventory/history-test-helpers"
@@ -137,6 +137,28 @@ describe("GET /api/items/catalog/:ref/owners", () => {
 		const { body } = await owners();
 		expect(JSON.stringify(body)).not.toContain(hidden.name);
 		expect(JSON.stringify(body)).not.toContain(hidden.steamId);
+	});
+
+	test("owners with as many copies are listed by user id", async () => {
+		await give(one, 1);
+		const { body } = await owners();
+		const tied = [one, two].sort((a, b) => (a.id < b.id ? -1 : 1));
+		expect(listed(body)).toEqual([
+			[hidden.name, 4],
+			[three.name, 3],
+			...tied.map((user): [string, number] => [user.name, 2]),
+		]);
+	});
+
+	test("an owner without a profile counts in the totals only", async () => {
+		await InventoryItemModel.collection.insertOne({
+			itemId: new mongoose.Types.ObjectId(itemId),
+			quantity: 5,
+			userId: new mongoose.Types.ObjectId(),
+		});
+		const { body } = await owners();
+		expect(body).toMatchObject({ copies: 15, owners: 5, total: 4 });
+		expect(listed(body)[0]).toEqual([hidden.name, 4]);
 	});
 
 	test("an item nobody owns has an empty list", async () => {

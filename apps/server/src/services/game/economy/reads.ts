@@ -9,6 +9,7 @@ import {
 	InventoryItemModel,
 	mongoose,
 	ProfileModel,
+	StoreItemModel,
 } from "@hype/db";
 import { pickWeighted } from "@hype/db/lib/fair";
 import {
@@ -45,32 +46,39 @@ export function clearReadCaches(): void {
 	summaryCache = null;
 }
 
-/** Σ price × quantity of inventory rows matching `match` (cents). */
+/**
+ * Σ price × quantity of inventory rows matching `match` (cents). The prices
+ * are one read of the items by `_id`, not a join per item: with the join a
+ * large inventory took 2 s, and the same rows summed per item without it take
+ * 0.15 s (#1459). An item the store no longer knows is worth nothing.
+ */
 async function inventoryValueCents(
 	match: Record<string, unknown>
 ): Promise<number> {
-	const [row] = await InventoryItemModel.aggregate<{ total: number }>([
+	const owned = await InventoryItemModel.aggregate<{
+		_id: unknown;
+		quantity: number;
+	}>([
 		{ $match: match },
 		{ $group: { _id: "$itemId", quantity: { $sum: "$quantity" } } },
-		{
-			$lookup: {
-				as: "item",
-				foreignField: "_id",
-				from: "store_items",
-				localField: "_id",
-			},
-		},
-		{ $unwind: "$item" },
-		{
-			$group: {
-				_id: null,
-				total: {
-					$sum: { $multiply: ["$quantity", { $ifNull: ["$item.price", 0] }] },
-				},
-			},
-		},
 	]);
-	return Math.round(row?.total ?? 0);
+	// A pipeline, so that an odd item id of an old import matches nothing
+	// instead of failing the read.
+	const items = await StoreItemModel.aggregate<{
+		_id: unknown;
+		price?: number | null;
+	}>([
+		{ $match: { _id: { $in: owned.map((row) => row._id) } } },
+		{ $project: { price: 1 } },
+	]);
+	const prices = new Map(
+		items.map((item) => [String(item._id), item.price ?? 0])
+	);
+	let total = 0;
+	for (const { _id, quantity } of owned) {
+		total += quantity * (prices.get(String(_id)) ?? 0);
+	}
+	return Math.round(total);
 }
 
 export async function netWorth(

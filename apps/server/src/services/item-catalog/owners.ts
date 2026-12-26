@@ -15,14 +15,9 @@ import {
 import { pageResult } from "@hype/db/lib/pagination";
 
 import { itemRefFilter } from "../commerce/items";
-import {
-	hidesItems,
-	loadHistoryPlayers,
-	PRIVACY_FIELDS,
-	type PrivacySettings,
-} from "../inventory/history-players";
+import { loadHistoryPlayers } from "../inventory/history-players";
 import { copies } from "../inventory/staff-items/facts";
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached } from "../stats/cache";
 import { isCatalogItem } from "./list";
 import { CATALOG_FIELDS, type CatalogDoc } from "./view";
 
@@ -30,6 +25,15 @@ type ObjectId = mongoose.Types.ObjectId;
 
 /** How long one count of an item's owners is shared by its pages. */
 const OWNERS_TTL_MS = 60_000;
+/** Holders the database sends at once, and asks the profiles of at once. */
+const HOLDER_CHUNK = 5000;
+/** Reads of profiles that run side by side. */
+const PROFILE_READS = 4;
+/** `hidesItems` as a query: neither the inventory nor the profile is private. */
+const OPEN_PROFILE = {
+	"settings.privateInventory": { $ne: true },
+	"settings.privateProfile": { $ne: true },
+} as const;
 /** The cache keys of the counts (tests clear them). */
 export const OWNERS_CACHE_PREFIX = "items:catalog:owners:";
 
@@ -45,31 +49,51 @@ interface Holders {
 	owners: number;
 }
 
-interface PrivacyRow {
-	settings?: PrivacySettings | null;
-	userId: ObjectId;
+/** Which holders have a public profile and inventory, as user ids. */
+async function openHolders(all: readonly Holder[]): Promise<Set<string>> {
+	const chunks: ObjectId[][] = [];
+	for (let start = 0; start < all.length; start += HOLDER_CHUNK) {
+		chunks.push(
+			all.slice(start, start + HOLDER_CHUNK).map((holder) => holder._id)
+		);
+	}
+	const open = new Set<string>();
+	for (let start = 0; start < chunks.length; start += PROFILE_READS) {
+		// biome-ignore lint/performance/noAwaitInLoops: a few reads at a time
+		const found = await Promise.all(
+			chunks
+				.slice(start, start + PROFILE_READS)
+				.map((userIds) =>
+					ProfileModel.find(
+						{ ...OPEN_PROFILE, userId: { $in: userIds } },
+						{ _id: 0, userId: 1 }
+					).lean<{ userId: ObjectId }[]>()
+				)
+		);
+		for (const profile of found.flat()) {
+			open.add(String(profile.userId));
+		}
+	}
+	return open;
 }
 
+/**
+ * Everybody who holds the item. In parts (#1459): a common item has hundreds
+ * of thousands of inventory rows, and reading every holder in one reply, then
+ * every holder's profile in another, could take 5 s and hold up the process.
+ */
 async function loadHolders(itemId: ObjectId): Promise<Holders> {
 	const all = await InventoryItemModel.aggregate<Holder>([
 		{ $match: { itemId } },
 		{ $group: { _id: "$userId", n: copies } },
-		{ $sort: { _id: 1 } },
-	]);
-	const profiles = await ProfileModel.find(
-		{ userId: { $in: all.map((holder) => holder._id) } },
-		{ ...PRIVACY_FIELDS, userId: 1 }
-	).lean<PrivacyRow[]>();
-	const open = new Set(
-		profiles
-			.filter((profile) => !hidesItems(profile.settings))
-			.map((profile) => String(profile.userId))
-	);
+		{ $sort: { n: -1, _id: 1 } },
+	])
+		.allowDiskUse(true)
+		.option({ batchSize: HOLDER_CHUNK });
+	const open = await openHolders(all);
 	return {
 		copies: all.reduce((sum, holder) => sum + holder.n, 0),
-		named: all
-			.filter((holder) => open.has(String(holder._id)))
-			.sort((a, b) => b.n - a.n),
+		named: all.filter((holder) => open.has(String(holder._id))),
 		owners: all.length,
 	};
 }
@@ -90,7 +114,9 @@ export async function catalogOwners(
 	const holders = await cached(
 		`${OWNERS_CACHE_PREFIX}${String(itemId)}`,
 		OWNERS_TTL_MS,
-		() => loadHolders(itemId)
+		() => loadHolders(itemId),
+		// Only the counts can be this old: the players of a page are read below.
+		BRIEF_STALE_MS
 	);
 	const start = (query.page - 1) * query.limit;
 	const shown = holders.named.slice(start, start + query.limit);

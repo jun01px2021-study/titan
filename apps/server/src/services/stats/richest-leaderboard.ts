@@ -197,10 +197,13 @@ export async function computeRichest(
 		}))
 		.sort(byNetWorth)
 		.slice(0, PRICED);
-	const worths = await Promise.all(best.map((c) => netWorth(c.steamId)));
 	const rows: { profile: ProfileLean; row: RichestRow }[] = [];
-	best.forEach((c, i) => {
-		const worth = worths[i];
+	for (const c of best) {
+		signal?.throwIfAborted();
+		// These are the largest inventories of the game: all 50 at once held the
+		// database for seconds (#1459), and nobody waits for the job.
+		// biome-ignore lint/performance/noAwaitInLoops: one inventory at a time
+		const worth = await netWorth(c.steamId);
 		if (worth) {
 			rows.push({
 				profile: c.profile,
@@ -213,7 +216,7 @@ export async function computeRichest(
 				},
 			});
 		}
-	});
+	}
 	const top = rows
 		.sort((a, b) =>
 			byNetWorth(

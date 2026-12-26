@@ -1,7 +1,7 @@
 // bun test apps/server/src/services/stats/richest-leaderboard.test.ts
 // The Richest board (#107): the `!networth` figure (credits plus the store
 // value of the items owned), most first, private players left out.
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
 
 import { netWorth } from "../game/economy/reads";
@@ -123,6 +123,25 @@ describe("richest", () => {
 		expect(values.get(String(hats.userId))).toBe(3 * 1500 + 4 * 250);
 		expect(values.get(String(keys.userId))).toBe(250);
 		expect(values.size).toBe(2);
+	});
+
+	test("an item the store no longer knows is worth nothing", async () => {
+		await seedStore();
+		const hats = await makeProfile({ credits: 5, name: "hats" });
+		await give(hats.userId, HAT, 2);
+		await give(hats.userId, new ObjectId(), 9);
+		const items = spyOn(InventoryItemModel, "aggregate");
+		try {
+			expect(await netWorth(hats.steamId)).toMatchObject({
+				creditsCents: 5,
+				itemsCents: 3000,
+				totalCents: 3005,
+			});
+			// The prices are read on their own, not joined to the inventory.
+			expect(JSON.stringify(items.mock.calls)).not.toContain("$lookup");
+		} finally {
+			items.mockRestore();
+		}
 	});
 
 	test("skips inventory rows with no user or a user id that is not an ObjectId", async () => {

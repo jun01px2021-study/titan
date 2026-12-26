@@ -55,6 +55,29 @@ describe("owner count", () => {
 		expect(owners.get(String(rare._id))).toBe(1);
 	});
 
+	test("reads the inventories item by item, never all of them at once", async () => {
+		await giveCopies(await makeOwner(), (await makeItem())._id, 1);
+		await giveCopies(await makeOwner(), (await makeItem())._id, 1);
+		const count = spyOn(InventoryItemModel, "aggregate");
+		try {
+			expect(await countItemOwners()).toBe(2);
+			expect(count).toHaveBeenCalledTimes(2);
+			for (const [pipeline] of count.mock.calls) {
+				expect(Object.keys(pipeline?.[0] ?? {})).toEqual(["$match"]);
+			}
+		} finally {
+			count.mockRestore();
+		}
+	});
+
+	test("a stopped count stores nothing", async () => {
+		await giveCopies(await makeOwner(), (await makeItem())._id, 1);
+		await expect(
+			countItemOwners(new Date(), AbortSignal.abort())
+		).rejects.toThrow();
+		expect(await stored()).toBeNull();
+	});
+
 	test("counts again only when the stored count is old", async () => {
 		await giveCopies(await makeOwner(), (await makeItem())._id, 1);
 		const start = new Date();

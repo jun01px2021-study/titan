@@ -387,14 +387,14 @@ export const keptWeaponPicturesJob = defineJob({
 
 /**
  * How many players own each item (#1721), for the target of a Chemistry Set
- * that drops from a chest. A pass over every inventory, minutes long, so it is
+ * that drops from a chest. A pass over every inventory, item by item, so it is
  * counted here and an opening only reads the last count. Every hour (UTC) and
  * at a deploy: nothing but one small read while the count is under 6 hours old.
  */
 export const countItemOwnersJob = defineJob({
 	name: "count-item-owners",
 	async run(ctx) {
-		const items = await countItemOwners();
+		const items = await countItemOwners(new Date(), ctx.signal);
 		if (items !== null) {
 			ctx.log("counted the owners of every item", { items });
 		}

@@ -33,8 +33,10 @@ import {
 import { GLOBAL_SCOPE, inScope, type Scope } from "./scope";
 import {
 	countByUserField,
+	countGiven,
 	countLinkedGiven,
 	countLinkedReceived,
+	givenLinks,
 	type LinkSpec,
 	NOT_DELETED,
 } from "./sources";
@@ -147,6 +149,9 @@ async function topPosters(limit: number, scope: Scope): Promise<string[]> {
 async function countersFor(
 	ids: mongoose.Types.ObjectId[]
 ): Promise<Record<keyof ActivityCounts, Map<string, number>>> {
+	// Posts and replies share one likes collection: read once, counted twice.
+	const likes = givenLinks(POST_LIKES, ids);
+	const likedOn = async (spec: LinkSpec) => countGiven(spec, await likes);
 	const [
 		posts,
 		threads,
@@ -168,8 +173,8 @@ async function countersFor(
 		countByUserField(ReplyModel, "authorId", ids, NOT_DELETED),
 		countByUserField(ForumCommentModel, "authorId", ids, NOT_DELETED),
 		countLinkedGiven(POST_SUBSCRIPTIONS, ids),
-		countLinkedGiven(POST_LIKES, ids),
-		countLinkedGiven(COMMENT_LIKES, ids),
+		likedOn(POST_LIKES),
+		likedOn(COMMENT_LIKES),
 		countLinkedReceived(POST_LIKES, ids),
 		countLinkedReceived(COMMENT_LIKES, ids),
 		countLinkedGiven(THREAD_SUBSCRIPTIONS, ids),

@@ -143,17 +143,20 @@ export async function loadAllowedTarget(
 
 /** How old the owner count may get before the job counts again. */
 export const OWNER_COUNT_MAX_AGE_MS = 6 * 60 * 60 * 1000;
-/** The count takes minutes on the live inventories; it is stopped after this. */
-const OWNER_COUNT_MAX_MS = 10 * 60 * 1000;
+/** One item is counted in about a second at most; it is stopped after this. */
+const ITEM_COUNT_MAX_MS = 60 * 1000;
 
 /**
  * Counts how many players own each item and stores it (the job
  * `count-item-owners`). A pass over every inventory: never call it from a
  * request (#1721: one bonus set held a chest opening for two minutes).
- * Null when the stored count is still recent.
+ * One item after the other over the {itemId, userId, quantity} index: a single
+ * group of every item and player read all the inventory documents for two to
+ * four minutes (#1459). Null when the stored count is still recent.
  */
 export async function countItemOwners(
-	now: Date = new Date()
+	now: Date = new Date(),
+	signal?: AbortSignal
 ): Promise<number | null> {
 	const stored = await ItemOwnerCountModel.findById(ITEM_OWNER_COUNT_ID, {
 		countedAt: 1,
@@ -162,16 +165,27 @@ export async function countItemOwners(
 	if (age !== null && age < OWNER_COUNT_MAX_AGE_MS) {
 		return null;
 	}
-	const items = await InventoryItemModel.aggregate<{
-		itemId: mongoose.Types.ObjectId;
-		owners: number;
-	}>([
-		{ $group: { _id: { item: "$itemId", user: "$userId" } } },
-		{ $group: { _id: "$_id.item", owners: { $sum: 1 } } },
-		{ $project: { _id: 0, itemId: "$_id", owners: 1 } },
-	])
-		.allowDiskUse(true)
-		.option({ maxTimeMS: OWNER_COUNT_MAX_MS });
+	const itemIds: (mongoose.Types.ObjectId | null)[] =
+		await InventoryItemModel.distinct("itemId");
+	const items: { itemId: mongoose.Types.ObjectId; owners: number }[] = [];
+	for (const itemId of itemIds) {
+		signal?.throwIfAborted();
+		if (!itemId) {
+			continue;
+		}
+		// biome-ignore lint/performance/noAwaitInLoops: one item at a time keeps the count light on the database
+		const [row] = await InventoryItemModel.aggregate<{ owners: number }>([
+			{ $match: { itemId } },
+			{ $group: { _id: "$userId" } },
+			{ $count: "owners" },
+		])
+			.allowDiskUse(true)
+			.option({ maxTimeMS: ITEM_COUNT_MAX_MS });
+		// Null when the last copy went away since the list of items was read.
+		if (row) {
+			items.push({ itemId, owners: row.owners });
+		}
+	}
 	await ItemOwnerCountModel.updateOne(
 		{ _id: ITEM_OWNER_COUNT_ID },
 		{ $set: { countedAt: now, items } },
