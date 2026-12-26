@@ -85,6 +85,8 @@ describe("drawableName", () => {
 
 	test("turns styled letters and numbers into plain ones", async () => {
 		expect(await drawn("𝕻𝖞𝖗𝖔 Ⅳ ₃")).toBe("Pyro IV 3");
+		// This one has no plain form, and no font draws it.
+		expect(await drawn("Pyro \u2187")).toBe("Pyro");
 	});
 
 	test("keeps the marks of the scripts next/og has a font for", async () => {

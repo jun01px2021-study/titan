@@ -14,6 +14,7 @@ const SIGN = /[\p{S}\p{Math}]/u;
 const EMOJI = /[\p{Emoji}\p{Emoji_Component}]/u;
 /** Roman numerals, small digits and joined letters: they have a plain form. */
 const STYLED = /[\p{Nl}\p{No}\u2071\u207F\u2090-\u209C\uFB00-\uFB06]/u;
+const LATIN = /\p{scx=Latn}/u;
 /** Not drawn at all, apart from the joiners that shape a word. */
 const INVISIBLE = /(?![\u200C\u200D])[\p{Default_Ignorable_Code_Point}\p{Cc}]/u;
 const MARK = /\p{M}/u;
@@ -153,6 +154,10 @@ function fallback(char: string, drawn: (char: string) => boolean): string {
 		const plain = char.normalize("NFKC");
 		if (plain !== char && [...plain].every(drawn)) {
 			return plain;
+		}
+		// A rare Roman numeral: its script has a font, which lacks it.
+		if (LATIN.test(char)) {
+			return "";
 		}
 	}
 	const loads =
