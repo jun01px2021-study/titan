@@ -4,11 +4,11 @@ import { isPetType, PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import dynamic from "next/dynamic";
 import { type ReactNode, type Ref, useState } from "react";
 
+import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { useT } from "@/i18n/provider";
-import { BuyOrderDialog } from "./buy-order-dialog";
 import { BuyOrders } from "./buy-orders";
 import { ForSaleList } from "./for-sale-list";
 import { ForTradeList } from "./for-trade-list";
@@ -20,7 +20,6 @@ import {
 } from "./market-item-blocks";
 import { Panel } from "./panel";
 import { RecentSales } from "./recent-sales";
-import { TradeForItDialog } from "./trade-for-it-dialog";
 import type {
 	Block,
 	BuyOrder,
@@ -35,6 +34,15 @@ import type {
 // Only an egg's page loads the odds of its pets.
 const EggOdds = dynamic(() =>
 	import("@/components/pets/egg-odds").then((m) => m.EggOdds)
+);
+/* The two forms are chunks of their own, loaded on first open. */
+const BuyOrderDialog = dynamic(
+	() => import("./buy-order-dialog").then((m) => m.BuyOrderDialog),
+	{ ssr: false }
+);
+const TradeForItDialog = dynamic(
+	() => import("./trade-for-it-dialog").then((m) => m.TradeForItDialog),
+	{ ssr: false }
 );
 
 export interface ItemMarketProps {
@@ -92,6 +100,8 @@ export function MarketItemView({
 	const t = useT();
 	const [orderOpen, setOrderOpen] = useState(false);
 	const [trading, setTrading] = useState<Listing | null>(null);
+	const orderMounted = useOpenedOnce(orderOpen);
+	const tradeMounted = useOpenedOnce(Boolean(trading));
 	const { summary, history, sales, book, viewerState } = market;
 	const cheapest = stopped
 		? undefined
@@ -171,36 +181,36 @@ export function MarketItemView({
 				</div>
 			</div>
 			{extra}
-			{viewer ? (
-				<>
-					<BuyOrderDialog
-						cheapest={cheapest}
-						credits={viewer.credits}
-						item={item}
-						onBuyNow={onBuy}
-						onOpenChange={setOrderOpen}
-						onSubmit={(body) => {
-							market.onPlaceOrder(body);
-							setOrderOpen(false);
-						}}
-						open={orderOpen}
-						pending={market.pending}
-						suggested={summary.data?.topOrder}
-					/>
-					<TradeForItDialog
-						listing={trading}
-						onConfirm={(listing, give) => {
-							market.onTrade(listing, give);
+			{viewer && orderMounted ? (
+				<BuyOrderDialog
+					cheapest={cheapest}
+					credits={viewer.credits}
+					item={item}
+					onBuyNow={onBuy}
+					onOpenChange={setOrderOpen}
+					onSubmit={(body) => {
+						market.onPlaceOrder(body);
+						setOrderOpen(false);
+					}}
+					open={orderOpen}
+					pending={market.pending}
+					suggested={summary.data?.topOrder}
+				/>
+			) : null}
+			{viewer && tradeMounted ? (
+				<TradeForItDialog
+					listing={trading}
+					onConfirm={(listing, give) => {
+						market.onTrade(listing, give);
+						setTrading(null);
+					}}
+					onOpenChange={(open) => {
+						if (!open) {
 							setTrading(null);
-						}}
-						onOpenChange={(open) => {
-							if (!open) {
-								setTrading(null);
-							}
-						}}
-						pending={market.pending}
-					/>
-				</>
+						}
+					}}
+					pending={market.pending}
+				/>
 			) : null}
 		</PageContainer>
 	);
