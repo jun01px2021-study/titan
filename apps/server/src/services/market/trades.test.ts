@@ -180,6 +180,29 @@ describe("trade offers", () => {
 		expect(await balanceOf(bob)).toEqual({ credits: 500, gems: 5 });
 	});
 
+	test("the player who accepts is short: the offer stays, and works once they can pay (#2217)", async () => {
+		const { alice, bob, secret } = await setupTrade();
+		const offer = await sendOffer(
+			alice,
+			offerInput(bob, secret, { theirCredits: 500 })
+		);
+		await ProfileModel.updateOne({ userId: bob.userId }, { credits: 10 });
+		await expect(acceptOffer(bob, offer.id)).rejects.toMatchObject({
+			code: "INSUFFICIENT_FUNDS",
+			details: { currency: "credits", required: 500 },
+		});
+		expect((await TradeOfferModel.findById(offer.id).lean())?.status).toBe(
+			"pending"
+		);
+		expect(await balanceOf(alice)).toEqual({ credits: 1000, gems: 10 });
+		expect(await balanceOf(bob)).toEqual({ credits: 10, gems: 5 });
+
+		await ProfileModel.updateOne({ userId: bob.userId }, { credits: 500 });
+		await acceptOffer(bob, offer.id);
+		expect(await balanceOf(alice)).toEqual({ credits: 1500, gems: 10 });
+		expect(await balanceOf(bob)).toEqual({ credits: 0, gems: 5 });
+	});
+
 	test("credits never buy gems: such an offer is refused, gems still trade for gems and items", async () => {
 		const { a1, alice, b1, bob, secret } = await setupTrade();
 		const refused = [

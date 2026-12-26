@@ -250,7 +250,10 @@ export const marketTradeRoutes = new Hono<AppEnv>()
 		describe({
 			description:
 				"Send the `taxPercent` of the offer the player saw. When the trade tax is another one now, nothing moves and `message` has the new numbers.",
-			errors: [{ code: "TRADE_TAX_CHANGED", status: 409 }],
+			errors: [
+				{ code: "INSUFFICIENT_FUNDS", status: 400 },
+				{ code: "TRADE_TAX_CHANGED", status: 409 },
+			],
 			response: offerTransitionSchema,
 			summary: "Accept a trade offer (partner only)",
 		}),

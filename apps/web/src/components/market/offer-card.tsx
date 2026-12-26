@@ -6,6 +6,10 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { RepeatIcon } from "lucide-react";
+import {
+	GetCurrencyButton,
+	MissingNote,
+} from "@/components/commerce/swap/get-currency-button";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { HistoryTileLink } from "@/components/items/history/history-link";
@@ -17,6 +21,7 @@ import { TodoMark } from "@/components/site/section-count";
 import { NewHere } from "@/components/site/section-visit";
 import { FinishedTrade } from "@/components/trade-reputation/finished-trade";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
+import { useMe } from "@/hooks/use-me";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { acceptSummary } from "./offer-summary";
@@ -146,6 +151,69 @@ function AcceptTerms({
 	);
 }
 
+/** What this player still needs before they can accept, or null (#2217). */
+function useShortOf(offer: TradeOffer) {
+	const balances = useMe().data?.balances;
+	if (!balances || offer.status !== "pending" || offer.role !== "partner") {
+		return null;
+	}
+	const currency = (["credits", "gems"] as const).find(
+		(c) => offer.partner[c] > balances[c]
+	);
+	return currency
+		? { amount: offer.partner[currency] - balances[currency], currency }
+		: null;
+}
+
+/** What the player who got the offer still needs for it. */
+function ShortNote({ offer }: { offer: TradeOffer }) {
+	const short = useShortOf(offer);
+	return short ? (
+		<MissingNote {...short} className="text-muted-foreground" />
+	) : null;
+}
+
+/** Accept, or the way to what is missing for it. */
+function AcceptButton({
+	busy,
+	offer,
+	onAccept,
+}: {
+	busy: boolean;
+	offer: TradeOffer;
+	onAccept: () => void;
+}) {
+	const t = useT();
+	const short = useShortOf(offer);
+	const { oneSided } = acceptSummary(offer);
+	if (short) {
+		return <GetCurrencyButton {...short} size="xs" />;
+	}
+	return (
+		<ConfirmButton
+			busy={busy}
+			confirmLabel={t("Accept trade")}
+			description={
+				<AcceptTerms
+					mine={offer.partner}
+					oneSided={oneSided}
+					taxPercent={offer.taxPercent}
+					theirs={offer.sender}
+				/>
+			}
+			destructive={oneSided}
+			onConfirm={onAccept}
+			size="xs"
+			title={t("Accept the trade from {name}?", {
+				name: offer.sender.user.name,
+			})}
+			variant="default"
+		>
+			{t("Accept")}
+		</ConfirmButton>
+	);
+}
+
 /** One trade offer (received / sent / history card) with its actions. */
 export function OfferCard({
 	offer,
@@ -159,7 +227,6 @@ export function OfferCard({
 	const mine = offer.role === "sender" ? offer.sender : offer.partner;
 	const theirs = offer.role === "sender" ? offer.partner : offer.sender;
 	const pending = offer.status === "pending";
-	const summary = acceptSummary(offer);
 	const action = useMarketAction(
 		(kind: "accept" | "decline" | "cancel", attempt) =>
 			api.post(
@@ -229,27 +296,11 @@ export function OfferCard({
 					</span>
 					{pending && offer.role === "partner" ? (
 						<>
-							<ConfirmButton
+							<AcceptButton
 								busy={action.isPending}
-								confirmLabel={t("Accept trade")}
-								description={
-									<AcceptTerms
-										mine={mine}
-										oneSided={summary.oneSided}
-										taxPercent={offer.taxPercent}
-										theirs={theirs}
-									/>
-								}
-								destructive={summary.oneSided}
-								onConfirm={() => action.mutate("accept")}
-								size="xs"
-								title={t("Accept the trade from {name}?", {
-									name: theirs.user.name,
-								})}
-								variant="default"
-							>
-								{t("Accept")}
-							</ConfirmButton>
+								offer={offer}
+								onAccept={() => action.mutate("accept")}
+							/>
 							<Button
 								busy={action.isPending}
 								onClick={() => action.mutate("decline")}
@@ -288,6 +339,7 @@ export function OfferCard({
 				/>
 			</div>
 			<footer className="space-y-2 border-t px-3 py-2 text-sm">
+				<ShortNote offer={offer} />
 				{offer.message ? (
 					<p className="whitespace-pre-line break-words">
 						<Highlight text={offer.message} words={words} />

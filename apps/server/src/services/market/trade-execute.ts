@@ -5,7 +5,7 @@
 import { tradesCreditsForGems } from "@hype/contracts/market-limits";
 import { tradeTaxOf } from "@hype/contracts/trade-tax-limits";
 import { TradeItemModel } from "@hype/db";
-import { applyDeltas } from "@hype/db/lib/wallet";
+import { applyDeltas, InsufficientFunds } from "@hype/db/lib/wallet";
 
 import { handOver, pruneLoadout } from "../inventory";
 import { originOfTradeGift, TRADE_GIFT_VIA } from "../inventory/item-origin";
@@ -15,10 +15,29 @@ import { offerAmounts, offerTaxPercent } from "./trade-tax";
 import type { OfferLean } from "./trade-views";
 
 /**
- * An item is gone, a side cannot pay, or the offer swaps credits for gems
+ * An item is gone, the sender cannot pay, or the offer swaps credits for gems
  * (sent before that was refused): the offer is voided by the caller.
  */
 export class TradeInvalid extends Error {}
+
+/** The player who accepts is short: they can pay later, so the offer stays (#2217). */
+export class PartnerShort extends InsufficientFunds {}
+
+/** One wallet move of the swap; says so when it is the partner who is short. */
+async function pay(
+	userId: ObjectId,
+	deltas: Record<string, number>,
+	partnerId: ObjectId,
+	options: Parameters<typeof applyDeltas>[2]
+) {
+	try {
+		await applyDeltas(userId, deltas, options);
+	} catch (error) {
+		throw userId === partnerId && error instanceof InsufficientFunds
+			? new PartnerShort(error.currency, error.required)
+			: error;
+	}
+}
 
 export async function executeOffer(offer: OfferLean, session: Session) {
 	if (
@@ -113,7 +132,7 @@ export async function executeOffer(offer: OfferLean, session: Session) {
 	for (const [userId, deltas, reason] of moves) {
 		if (Object.values(deltas).some((v) => v !== 0)) {
 			// biome-ignore lint/performance/noAwaitInLoops: ordered wallet ops inside one transaction
-			await applyDeltas(userId, deltas, { reason, ref, session });
+			await pay(userId, deltas, offer.partnerId, { reason, ref, session });
 		}
 	}
 }

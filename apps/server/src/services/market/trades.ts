@@ -3,6 +3,7 @@
 // ./trade-send.ts, trade URLs / partner checks in ./trade-partner, reads in
 // ./trade-views.
 import type { OfferTransition } from "@hype/contracts/market";
+import { fullCents, fullNumber } from "@hype/contracts/number-format";
 import { TRADE_OFFER_TTL_MS, TradeOfferModel } from "@hype/db";
 import { InsufficientFunds } from "@hype/db/lib/wallet";
 import { Effect } from "effect";
@@ -19,7 +20,7 @@ import {
 	type Session,
 	toObjectId,
 } from "./common";
-import { executeOffer, TradeInvalid } from "./trade-execute";
+import { executeOffer, PartnerShort, TradeInvalid } from "./trade-execute";
 import { notifyTrade } from "./trade-notify";
 import { markPostTraded } from "./trade-post-offers";
 import {
@@ -39,7 +40,10 @@ export {
 	sendOfferEffect,
 } from "./trade-send";
 
-/** An item of the offer is gone or a side cannot pay: the offer is voided. */
+/**
+ * The offer cannot go through now. It is voided, except when only the player
+ * who accepts is short (`PartnerShort`).
+ */
 const isTradeVoiding = (
 	error: unknown
 ): error is InsufficientFunds | TradeInvalid =>
@@ -48,6 +52,18 @@ const isTradeVoiding = (
 const NOT_FOUND_MESSAGE = "This trade offer no longer or does not exist.";
 const INVALID_MESSAGE =
 	"This trade offer is no longer valid due to one or more items no longer existing, or not enough money or gems on either or both sides of the trade.";
+
+/** Tells the player who accepts what the offer costs them. */
+const partnerShort = ({ currency, required }: PartnerShort) => {
+	const amount =
+		currency === "credits" ? fullCents(required) : fullNumber(required);
+	return marketFail(
+		400,
+		"INSUFFICIENT_FUNDS",
+		`You need ${amount} ${currency} for this trade, which is more than you have. The offer stays open.`,
+		{ currency, required }
+	);
+};
 
 /* ------------------------------ accept / end ------------------------------ */
 
@@ -215,11 +231,17 @@ export const acceptOfferEffect = Effect.fn("market.acceptOffer")(function* (
 				marketFail(409, "TRADE_TAX_CHANGED", taxChangedMessage(change))
 			)
 		),
-		Effect.catchIf(isTradeVoiding, () =>
-			Effect.andThen(
-				voidOffer(actor, offerId),
-				marketFail(409, "TRADE_INVALID", "This trade offer is no longer valid.")
-			)
+		Effect.catchIf(isTradeVoiding, (error) =>
+			error instanceof PartnerShort
+				? partnerShort(error)
+				: Effect.andThen(
+						voidOffer(actor, offerId),
+						marketFail(
+							409,
+							"TRADE_INVALID",
+							"This trade offer is no longer valid."
+						)
+					)
 		)
 	);
 	// Committed, and accepted by this request (not a retry of an earlier one).
