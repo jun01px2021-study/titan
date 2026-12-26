@@ -170,7 +170,7 @@ function MyListings({
 	return (
 		<Panel
 			action={
-				<span className="flex flex-wrap items-center justify-end gap-2">
+				<span className="flex flex-wrap items-center gap-2">
 					{shelves.usage && shelves.expander ? (
 						<AddShelves {...shelves.expander} usage={shelves.usage} />
 					) : null}

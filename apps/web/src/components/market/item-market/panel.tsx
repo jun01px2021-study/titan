@@ -25,8 +25,8 @@ export function Panel({
 			className="overflow-hidden rounded-2xl bg-card pb-2"
 			id={id}
 		>
-			<div className="flex min-h-12 items-center justify-between gap-3 px-4 pt-3 pb-1">
-				<div className="flex min-w-0 items-baseline gap-2">
+			<div className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 pt-3 pb-1">
+				<div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
 					<h2 className="font-semibold text-sm" id={`${id}-title`}>
 						{title}
 					</h2>
