@@ -72,21 +72,23 @@ export function ProfileChat({ steamId }: { steamId: string }) {
 				<Table>
 					<TableHeader>
 						<TableRow>
-							<TableHead>Server</TableHead>
-							<TableHead>Map</TableHead>
-							<TableHead>Date</TableHead>
+							<TableHead className="max-sm:hidden">Server</TableHead>
+							<TableHead className="max-sm:hidden">Map</TableHead>
+							<TableHead className="max-sm:hidden">Date</TableHead>
 							<TableHead>Message</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody>
 						{page.items.map((r) => (
 							<TableRow key={r.id}>
-								<TableCell className="max-w-40 truncate">{r.server}</TableCell>
-								<TableCell>{r.map}</TableCell>
-								<TableCell className="whitespace-nowrap">
+								<TableCell className="max-w-40 truncate max-sm:hidden">
+									{r.server}
+								</TableCell>
+								<TableCell className="max-sm:hidden">{r.map}</TableCell>
+								<TableCell className="whitespace-nowrap max-sm:hidden">
 									{r.createdAt ? formatDateTime(r.createdAt) : ""}
 								</TableCell>
-								<TableCell className="whitespace-normal">
+								<TableCell className="w-full max-w-0 whitespace-normal break-words sm:w-auto sm:max-w-none">
 									{r.message}
 									{r.bubble ? (
 										<span className="text-muted-foreground">
@@ -94,6 +96,11 @@ export function ProfileChat({ steamId }: { steamId: string }) {
 											(chat bubble)
 										</span>
 									) : null}
+									{/* A phone has no room for these as columns of their own. */}
+									<span className="mt-0.5 block text-muted-foreground text-xs sm:hidden">
+										{r.server} · {r.map}
+										{r.createdAt ? ` · ${formatDateTime(r.createdAt)}` : null}
+									</span>
 								</TableCell>
 							</TableRow>
 						))}

@@ -96,7 +96,7 @@ export function ProfileSessions({ steamId }: { steamId: string }) {
 						<TableHeader>
 							<TableRow>
 								<TableHead>Server</TableHead>
-								<TableHead>Map</TableHead>
+								<TableHead className="max-sm:hidden">Map</TableHead>
 								<TableHead className="text-right">Length</TableHead>
 								<TableHead className="hidden sm:table-cell">Reason</TableHead>
 								<TableHead className="text-right">Ended</TableHead>
@@ -105,10 +105,14 @@ export function ProfileSessions({ steamId }: { steamId: string }) {
 						<TableBody>
 							{rows.map((s) => (
 								<TableRow key={s.id}>
-									<TableCell className="max-w-48 truncate">
+									<TableCell className="w-full max-w-0 truncate sm:w-auto sm:max-w-48">
 										{s.server}
+										{/* A phone has no room for a map column. */}
+										<span className="mt-0.5 block truncate text-muted-foreground text-xs sm:hidden">
+											<SessionMap map={s.map} />
+										</span>
 									</TableCell>
-									<TableCell className="font-mono text-xs">
+									<TableCell className="font-mono text-xs max-sm:hidden">
 										<SessionMap map={s.map} />
 									</TableCell>
 									<TableCell className="text-right font-mono tabular-nums">
