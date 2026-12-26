@@ -18,6 +18,11 @@ const FIT_MARGIN = 1.1;
 const CLIP_SAMPLES = 6;
 /** Room above the head for an unusual effect, in model units. */
 const EFFECT_ROOM = 0.32;
+/** Lower than this share of its width, a figure is only its edge from the
+ * side: the Control Point pet. */
+const FLAT = 0.2;
+/** How far the camera looks down on a flat figure, in radians (30 degrees). */
+const LOOK_DOWN = Math.PI / 6;
 
 /**
  * What the turning figure sweeps through: a solid around the turn axis.
@@ -33,6 +38,8 @@ export interface Sweep {
 	points: { r: number; y: number }[];
 	/** Furthest any point gets from the turn axis. */
 	reach: number;
+	/** How far the camera looks down on it, in radians; level without it. */
+	tilt?: number;
 }
 
 /**
@@ -43,6 +50,8 @@ export interface Sweep {
  * `distance >= r + |y - centerY| / tan(vertical / 2)`; sideways it is widest
  * on the line that grazes its circle, which needs
  * `distance >= reach * sqrt(1 + 1 / tan(horizontal / 2)^2)`.
+ * With a `tilt` the camera looks down at that middle: a point's height and its
+ * distance from the axis then both count for how near and how high it comes.
  * `fovDegrees` is the camera's vertical field of view; `aspect` is width
  * over height.
  */
@@ -53,9 +62,17 @@ export function fitDistance(
 ): number {
 	const tanV = Math.tan(((fovDegrees / 2) * Math.PI) / 180) / FIT_MARGIN;
 	const tanH = tanV * aspect;
-	let distance = sweep.reach * Math.sqrt(1 + 1 / (tanH * tanH));
+	const cos = Math.cos(sweep.tilt ?? 0);
+	const sin = Math.sin(sweep.tilt ?? 0);
+	const wide = sweep.reach * Math.sqrt(1 + 1 / (tanH * tanH));
+	let distance = wide;
 	for (const { r, y } of sweep.points) {
-		distance = Math.max(distance, r + Math.abs(y - sweep.centerY) / tanV);
+		const off = Math.abs(y - sweep.centerY);
+		distance = Math.max(
+			distance,
+			wide + off * sin,
+			r * cos + off * sin + (off * cos + r * sin) / tanV
+		);
 	}
 	return distance;
 }
@@ -120,17 +137,20 @@ export function measureSweep(
 	if (bands.size === 0) {
 		return null;
 	}
+	const points = [...bands].map(([band, r]) => ({ r, y: band / 100 }));
+	const reach = Math.max(...points.map((p) => p.r));
+	const flat = maxY - minY < FLAT * 2 * reach;
 	if (effect) {
 		maxY += EFFECT_ROOM;
 	}
-	const points = [...bands].map(([band, r]) => ({ r, y: band / 100 }));
 	if (effect) {
 		points.push({ r: 0, y: maxY });
 	}
 	return {
 		centerY: (minY + maxY) / 2,
 		points,
-		reach: Math.max(...points.map((p) => p.r)),
+		reach,
+		...(flat ? { tilt: LOOK_DOWN } : {}),
 	};
 }
 
@@ -155,7 +175,8 @@ export function withFeetEffect(sweep: Sweep): Sweep {
 	};
 }
 
-/** Stands the camera back on the view axis, level with the figure's middle. */
+/** Stands the camera back on the view axis, level with the figure's middle, or
+ * above it to look down on a flat one. */
 export function aimSweep(
 	camera: PerspectiveCamera,
 	group: Group,
@@ -164,7 +185,12 @@ export function aimSweep(
 	const axis = group.getWorldPosition(new Vector3());
 	const centerY = axis.y + sweep.centerY;
 	const distance = fitDistance(sweep, camera.fov, camera.aspect || 1);
-	camera.position.set(axis.x, centerY, axis.z + distance);
+	const tilt = sweep.tilt ?? 0;
+	camera.position.set(
+		axis.x,
+		centerY + distance * Math.sin(tilt),
+		axis.z + distance * Math.cos(tilt)
+	);
 	camera.lookAt(axis.x, centerY, axis.z);
 	camera.far = Math.max(camera.far, distance + sweep.reach + 1);
 	camera.updateProjectionMatrix();

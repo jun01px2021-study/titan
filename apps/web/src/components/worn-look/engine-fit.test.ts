@@ -1,6 +1,21 @@
 import { describe, expect, test } from "bun:test";
 
-import { fitDistance, type Sweep, withFeetEffect } from "./engine-fit";
+import {
+	BufferAttribute,
+	BufferGeometry,
+	Group,
+	Mesh,
+	PerspectiveCamera,
+	Vector3,
+} from "three";
+
+import {
+	aimSweep,
+	fitDistance,
+	measureSweep,
+	type Sweep,
+	withFeetEffect,
+} from "./engine-fit";
 
 /** Where a point lands on screen (-1 to 1 each way) at one turn angle. */
 function project(
@@ -55,6 +70,58 @@ describe("fitDistance", () => {
 		expect(fitDistance(figure, 30, 0.6)).toBeGreaterThan(
 			fitDistance(figure, 30, 2.4)
 		);
+	});
+});
+
+/** A box this wide and this high, standing on the floor. */
+function box(width: number, height: number): Group {
+	const w = width / 2;
+	const corners = [0, height].flatMap((y) =>
+		[-w, w].flatMap((x) => [-w, w].map((z) => [x, y, z]))
+	);
+	const geometry = new BufferGeometry();
+	geometry.setAttribute(
+		"position",
+		new BufferAttribute(new Float32Array(corners.flat()), 3)
+	);
+	return new Group().add(new Mesh(geometry));
+}
+
+describe("a flat figure", () => {
+	const still = () => undefined;
+
+	test("is looked down on, and stays inside the picture all the way round", () => {
+		const plate = box(1, 0.05);
+		const sweep = measureSweep(plate, still, 0, false);
+		expect(sweep?.tilt).toBeGreaterThan(0.4);
+		if (!sweep) {
+			return;
+		}
+		for (const aspect of [0.5, 1, 2]) {
+			const camera = new PerspectiveCamera(30, aspect, 0.05, 50);
+			aimSweep(camera, plate, sweep);
+			camera.updateMatrixWorld(true);
+			expect(camera.position.y).toBeGreaterThan(0.5);
+			for (let step = 0; step < 72; step += 1) {
+				const yaw = (step * Math.PI) / 36;
+				for (const { r, y } of sweep.points) {
+					const at = new Vector3(
+						r * Math.sin(yaw),
+						y,
+						r * Math.cos(yaw)
+					).project(camera);
+					expect(Math.max(Math.abs(at.x), Math.abs(at.y))).toBeLessThan(1);
+				}
+			}
+		}
+	});
+
+	test("with an effect over it is still looked down on", () => {
+		expect(measureSweep(box(1, 0.05), still, 0, true)?.tilt).toBeGreaterThan(0);
+	});
+
+	test("any other figure is seen level", () => {
+		expect(measureSweep(box(1, 0.5), still, 0, false)?.tilt).toBeUndefined();
 	});
 });
 
