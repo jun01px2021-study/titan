@@ -8,6 +8,7 @@ import {
 	WalletCardsIcon,
 } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 
 import { useHuntInMenu } from "@/components/hunt/use-hunt-menu";
@@ -31,9 +32,22 @@ import {
 	festiveNavAt,
 } from "@/lib/festive-nav";
 
-import { CalendarArt, HuntArt, PresentArt } from "./festive-art";
 import { IntentLink } from "./intent-link";
 import { SpokenCount } from "./nav-row-parts";
+
+// Every page ships the menu, so the drawings are a chunk of their own that
+// loads with the first row that shows one (#2280).
+const CalendarArt = dynamic(
+	() => import("./festive-art").then((m) => m.CalendarArt),
+	{ ssr: false }
+);
+const HuntArt = dynamic(() => import("./festive-art").then((m) => m.HuntArt), {
+	ssr: false,
+});
+const PresentArt = dynamic(
+	() => import("./festive-art").then((m) => m.PresentArt),
+	{ ssr: false }
+);
 
 interface Row {
 	/** Its own picture, while the Christmas look is on unless `allYear`. */

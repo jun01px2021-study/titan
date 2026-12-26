@@ -92,6 +92,15 @@ describe("signed-out shell stays light", () => {
 		expect(source).toContain('import("./customise-sidebar")');
 	});
 
+	test("the festive rows load their drawings with next/dynamic only", () => {
+		expect(staticImports("./festive-nav.tsx")).not.toContain("./festive-art");
+		const source = readFileSync(
+			new URL("./festive-nav.tsx", import.meta.url),
+			"utf8"
+		);
+		expect(source).toContain('import("./festive-art")');
+	});
+
 	test("only lib/auth-client.ts imports @hype/auth/client (Better Auth access control)", () => {
 		const offenders: string[] = [];
 		const src = fileURLToPath(new URL("../../", import.meta.url));
