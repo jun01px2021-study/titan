@@ -673,7 +673,7 @@ population
 			WaitBetweenSpawns	10
 			WaitForAllDead	torchlance
 			Where	spawnbot
-			FirstSpawnWarningSound   "Taank"
+			FirstSpawnWarningSound   "MVM.TankStart"
 			Squad
 			{
 				TFBot
@@ -1030,7 +1030,7 @@ population
 			WaitBeforeStarting	0
 			WaitBetweenSpawns	10
 			Where	spawnbot_side
-			FirstSpawnWarningSound   "Taank"
+			FirstSpawnWarningSound   "MVM.TankStart"
 			Squad
 			{
 				TFBot

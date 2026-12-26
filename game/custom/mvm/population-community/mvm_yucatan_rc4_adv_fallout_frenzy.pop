@@ -1854,7 +1854,7 @@ WaveSchedule
 			MaxActive 1
 			SpawnCount 1
 			TotalCurrency 0
-			FirstSpawnWarningSound "misc\doomsday_lift_warning"
+			FirstSpawnWarningSound "misc\doomsday_lift_warning.wav"
 			Support 1
 
 			TFBot
@@ -1926,7 +1926,7 @@ WaveSchedule
 			MaxActive 1
 			SpawnCount 1
 			TotalCurrency 0
-			FirstSpawnWarningSound "misc\doomsday_lift_warning"
+			FirstSpawnWarningSound "misc\doomsday_lift_warning.wav"
 			Support 1
 
 			TFBot

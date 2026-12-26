@@ -2070,7 +2070,7 @@ WaveSchedule
 			WaitBetweenSpawns	0
 			Where	spawnbot_main_invasion
 			WaitForAllDead	wave6a
-			FirstSpawnWarningSound	"vo/mvm/mght/soldier_mvm_m_battlecry05"
+			FirstSpawnWarningSound	"vo/mvm/mght/soldier_mvm_m_battlecry05.mp3"
 			TFBot
 			{
 				Template	Crin_TFBot_Medieval_Soldier_Crusader
