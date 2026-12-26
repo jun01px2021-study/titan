@@ -24,6 +24,7 @@ import {
 	resetTestDatabase,
 	SERVER_TEST_DB_URL,
 } from "../../testing/db";
+import { createChallenge } from "./factory";
 import {
 	challengeSetDetail,
 	type EditSetInput,
@@ -288,6 +289,104 @@ describe("refused", () => {
 		expect(await saveChallengeSet(mod, own, form)).toMatchObject({
 			name: "Pack",
 		});
+	});
+
+	test.each(["step", "bonus"])(
+		"other work while the %s pays a reward of root",
+		async (place) => {
+			const gift = { itemId: String(giftCard), quantity: 1 };
+			const own = { itemId: String(trail), quantity: 1 };
+			const id = await seed({ authorId: mod.userId, rewardRequirement: 2 });
+			const [first, last] = formOf(await challengeSetDetail(root, id)).steps;
+			if (!(first && last)) {
+				throw new Error("no steps");
+			}
+			await saveChallengeSet(root, id, {
+				...formOf(await challengeSetDetail(root, id)),
+				rewards: place === "bonus" ? [gift] : [],
+				steps: [
+					{ ...first, rewards: place === "step" ? [gift] : [own] },
+					{ ...last, rewards: [own] },
+				],
+			});
+			const form = formOf(await challengeSetDetail(mod, id));
+			const [one, two] = form.steps;
+			if (!(one && two)) {
+				throw new Error("no steps");
+			}
+			const goal = {
+				lawModuleId: String(kill),
+				map: "",
+				parameters: "",
+				points: 1,
+			};
+			const changes: Partial<EditSetInput>[] = [
+				{ rewardRequirement: 1 },
+				{ steps: [one] },
+				{ steps: [one, two, { ...two, goal, id: undefined }] },
+				{ steps: [{ ...one, goal }, two] },
+				{ steps: [{ ...one, points: [1] }, two] },
+				{ steps: [one, { ...two, opensAfterHours: 1 }] },
+			];
+			for (const change of changes) {
+				// biome-ignore lint/performance/noAwaitInLoops: each is refused on the same form
+				await expect(
+					saveChallengeSet(mod, id, { ...form, ...change })
+				).rejects.toMatchObject({ code: "FORBIDDEN" });
+			}
+			await expect(
+				createChallenge(mod, {
+					...goal,
+					description: "",
+					name: "Three",
+					rewards: [],
+					setId: id,
+					unlockAt: null,
+				})
+			).rejects.toMatchObject({ code: "FORBIDDEN" });
+			// Words and order are free, and so is the work once the card is off.
+			const saved = await saveChallengeSet(mod, id, {
+				...form,
+				name: "Renamed",
+				steps: [two, one],
+			});
+			expect(saved.name).toBe("Renamed");
+			const off = await saveChallengeSet(mod, id, {
+				...form,
+				rewardRequirement: 1,
+				rewards: [],
+				steps: [{ ...one, points: [1], rewards: [own] }, two],
+				version: saved.version,
+			});
+			expect(off.steps[0]?.goals[0]?.points).toBe(1);
+		}
+	);
+
+	test("more than the limit of one item, spread over several rows", async () => {
+		const id = await seed({ authorId: mod.userId });
+		const form = formOf(await challengeSetDetail(mod, id));
+		const [one, two] = form.steps;
+		if (!(one && two)) {
+			throw new Error("no steps");
+		}
+		const three = { itemId: String(trail), quantity: 3 };
+		await expect(
+			saveChallengeSet(mod, id, { ...form, rewards: [three, three] })
+		).rejects.toMatchObject({ code: "INVALID_INPUT" });
+		// The limit is for one place: a step and the bonus have their own.
+		const saved = await saveChallengeSet(mod, id, {
+			...form,
+			rewards: [three],
+			steps: [{ ...one, rewards: [...one.rewards, three] }, two],
+		});
+		// What the bonus pays already counts too.
+		await expect(
+			saveChallengeSet(mod, id, {
+				...form,
+				rewards: [three, three],
+				version: saved.version,
+			})
+		).rejects.toMatchObject({ code: "INVALID_INPUT" });
 	});
 
 	test("a reward of root anywhere but where root put it", async () => {

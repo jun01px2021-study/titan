@@ -122,15 +122,26 @@ export interface RewardLine {
 	quantity: number;
 }
 
+/** The most of one item a list of rewards gives, over all its rows. */
+function mostOfOneItem(rewards: readonly RewardInput[]): number {
+	const total = new Map<string, number>();
+	for (const { itemId, quantity } of rewards) {
+		total.set(itemId, (total.get(itemId) ?? 0) + quantity);
+	}
+	return Math.max(0, ...total.values());
+}
+
 /**
  * Check the rewards a staff member attaches (types, Titanium, value items and
  * quantity caps for non-root) and return them with item names for the audit
- * log.
+ * log. `places`: the rewards of each step, bonus or prize; the cap is for one
+ * item in one place.
  */
-export async function assertRewardItems(
-	rewards: RewardInput[],
+export async function assertRewardPlaces(
+	places: readonly (readonly RewardInput[])[],
 	{ isRoot = false, seasonLooks = false }: RewardPicker = {}
 ): Promise<RewardLine[]> {
+	const rewards = places.flat();
 	if (rewards.length === 0) {
 		return [];
 	}
@@ -161,6 +172,11 @@ export async function assertRewardItems(
 			});
 		}
 	}
+	if (places.some((place) => mostOfOneItem(place) > max)) {
+		throw new ChallengeError("INVALID_INPUT", {
+			message: `A reward can have at most ${max} of the same item.`,
+		});
+	}
 	const names = new Map(
 		items.map((i) => [String(i._id), cleanItemText(i.name)])
 	);
@@ -170,6 +186,12 @@ export async function assertRewardItems(
 		quantity: r.quantity,
 	}));
 }
+
+/** The rewards of one place: a step, a bonus or a contract. */
+export const assertRewardItems = (
+	rewards: readonly RewardInput[],
+	picker?: RewardPicker
+) => assertRewardPlaces([rewards], picker);
 
 /** "3 × Name Tag, 1 × Trail" for the staff audit log. */
 export const describeRewards = (lines: RewardLine[]) =>

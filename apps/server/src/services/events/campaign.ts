@@ -32,7 +32,7 @@ import {
 } from "@hype/db";
 
 import { eventCategoryId } from "../challenges/factory";
-import { assertRewardItems } from "../challenges/factory-rewards";
+import { assertRewardPlaces } from "../challenges/factory-rewards";
 import { challengeRewards, setRewards } from "../challenges/views";
 import {
 	closeCampaign,
@@ -73,9 +73,9 @@ interface Prepared {
 	campaign: EventCampaignInput;
 }
 
-const allRewards = (plan: EventCampaignPlan) => [
-	...plan.contracts.flatMap((c) => c.rewards),
-	...plan.finish.rewards,
+const rewardPlaces = (plan: EventCampaignPlan) => [
+	...plan.contracts.map((c) => c.rewards),
+	plan.finish.rewards,
 ];
 
 /**
@@ -106,7 +106,9 @@ export async function prepareCampaign(
 		"Contract"
 	);
 	if (isStaff(actor)) {
-		await assertRewardItems(allRewards(plan), { isRoot: isRootActor(actor) });
+		await assertRewardPlaces(rewardPlaces(plan), {
+			isRoot: isRootActor(actor),
+		});
 	}
 	const giver = isStaff(actor) ? null : await prepareGiver(actor, plan);
 	return { built: { by: actor, giver, plan, tasks }, campaign };

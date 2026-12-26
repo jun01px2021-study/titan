@@ -33,7 +33,13 @@ import {
 	type Staff,
 	type StepGoal,
 } from "./factory";
-import { assertRewardItems, type RewardInput } from "./factory-rewards";
+import {
+	assertRewards,
+	assertWorkChange,
+	paidNow,
+	type RewardRow,
+} from "./factory-edit-rewards";
+import type { RewardInput } from "./factory-rewards";
 import { cleanItemText, comparePosition, unescapeNewlines } from "./rules";
 
 type Id = mongoose.Types.ObjectId;
@@ -78,11 +84,6 @@ interface StepRow extends GoalRow {
 	opensAfterHours?: number | null;
 	position?: number | null;
 	stepKey?: string | null;
-}
-
-interface RewardRow {
-	itemId: Id;
-	quantity: number;
 }
 
 const invalid = (message: string) =>
@@ -150,17 +151,6 @@ async function editable(staff: Staff, setId: string) {
 const goalsOf = (step: StepRow): GoalRow[] =>
 	step.objectives?.length ? step.objectives : [{ ...step, name: "" }];
 
-function groupRewards<T extends RewardRow>(
-	rows: readonly T[],
-	key: (row: T) => string
-): Map<string, T[]> {
-	const out = new Map<string, T[]>();
-	for (const row of rows) {
-		out.set(key(row), [...(out.get(key(row)) ?? []), row]);
-	}
-	return out;
-}
-
 /** Item cards by id, for the rewards a contract pays now. */
 async function rewardCards(rows: readonly RewardRow[]) {
 	const items = await StoreItemModel.find(
@@ -188,16 +178,8 @@ export async function challengeSetDetail(
 ): Promise<FactorySetDetail> {
 	const { set, steps } = await editable(staff, setId);
 	const stepIds = steps.map((step) => step._id);
-	const [bonus, pays, finished, modules] = await Promise.all([
-		ChallengeSetRewardModel.find({ setId }, { itemId: 1, quantity: 1 })
-			.sort({ _id: 1 })
-			.lean(),
-		ChallengeRewardModel.find(
-			{ challengeId: { $in: stepIds } },
-			{ challengeId: 1, itemId: 1, quantity: 1 }
-		)
-			.sort({ _id: 1 })
-			.lean(),
+	const [{ bonus, byStep }, finished, modules] = await Promise.all([
+		paidNow(setId, stepIds),
 		UserChallengeModel.aggregate<{ _id: Id; players: number }>([
 			{ $match: { challengeId: { $in: stepIds }, status: "completed" } },
 			{ $group: { _id: "$challengeId", players: { $sum: 1 } } },
@@ -213,8 +195,7 @@ export async function challengeSetDetail(
 			{ code: 1 }
 		).lean(),
 	]);
-	const card = await rewardCards([...bonus, ...pays]);
-	const paysByStep = groupRewards(pays, (row) => String(row.challengeId));
+	const card = await rewardCards([bonus, ...byStep.values()].flat());
 	const players = new Map(finished.map((f) => [String(f._id), f.players]));
 	const codes = new Map(modules.map((m) => [String(m._id), m.code]));
 	const goalView = (goal: GoalRow): FactoryGoal => ({
@@ -242,64 +223,11 @@ export async function challengeSetDetail(
 				id: String(step._id),
 				name: step.name,
 				opensAfterHours: step.opensAfterHours ?? null,
-				rewards: (paysByStep.get(String(step._id)) ?? []).map(card),
+				rewards: (byStep.get(String(step._id)) ?? []).map(card),
 			})
 		),
 		version: versionOf(set),
 	};
-}
-
-const covers = (row: RewardRow, reward: RewardInput) =>
-	String(row.itemId) === reward.itemId && row.quantity >= reward.quantity;
-
-/** The picked rewards a place does not pay yet; each one it pays covers one. */
-function addedRewards(
-	picked: readonly RewardInput[],
-	now: readonly RewardRow[]
-): RewardInput[] {
-	const left = [...now].sort((a, b) => b.quantity - a.quantity);
-	return [...picked]
-		.sort((a, b) => b.quantity - a.quantity)
-		.filter((reward) => {
-			const at = left.findIndex((row) => covers(row, reward));
-			if (at >= 0) {
-				left.splice(at, 1);
-			}
-			return at < 0;
-		});
-}
-
-/**
- * The rewards of the form may be picked by this staff member. What a step or
- * the bonus pays already stays allowed there, up to the amount it pays now;
- * root may also move it within the contract.
- */
-async function assertRewards(
-	staff: Staff,
-	input: EditSetInput,
-	setId: string,
-	stepIds: readonly Id[]
-) {
-	const [bonus, pays] = await Promise.all([
-		ChallengeSetRewardModel.find({ setId }, { itemId: 1, quantity: 1 }).lean(),
-		ChallengeRewardModel.find(
-			{ challengeId: { $in: stepIds } },
-			{ challengeId: 1, itemId: 1, quantity: 1 }
-		).lean(),
-	]);
-	const all = [...bonus, ...pays];
-	const byStep = groupRewards(pays, (row) => String(row.challengeId));
-	const added = staff.isRoot
-		? [input.rewards, ...input.steps.map((step) => step.rewards)]
-				.flat()
-				.filter((reward) => !all.some((row) => covers(row, reward)))
-		: [
-				...addedRewards(input.rewards, bonus),
-				...input.steps.flatMap((step) =>
-					addedRewards(step.rewards, byStep.get(step.id ?? "") ?? [])
-				),
-			];
-	await assertRewardItems(added, { isRoot: staff.isRoot, seasonLooks: true });
 }
 
 /** The form fits the steps the contract has. */
@@ -317,6 +245,30 @@ function assertSteps(input: EditSetInput, known: ReadonlyMap<string, StepRow>) {
 			throw new ChallengeError("EDIT_CONFLICT");
 		}
 	}
+}
+
+/** The form asks for other work than the contract does now; order is no work. */
+function changesWork(
+	input: EditSetInput,
+	set: { rewardRequirement: number },
+	steps: readonly StepRow[]
+): boolean {
+	if (
+		input.rewardRequirement !== set.rewardRequirement ||
+		input.steps.length !== steps.length
+	) {
+		return true;
+	}
+	const form = new Map(input.steps.map((step) => [step.id, step]));
+	return steps.some((row) => {
+		const step = form.get(String(row._id));
+		return (
+			!step ||
+			step.goal !== null ||
+			(step.opensAfterHours || null) !== (row.opensAfterHours || null) ||
+			goalsOf(row).some((goal, i) => goal.points !== step.points[i])
+		);
+	});
 }
 
 /** Takes the steps out that the form dropped; never one a player finished. */
@@ -438,12 +390,14 @@ export async function saveChallengeSet(
 	await assertModules(
 		input.steps.flatMap(({ goal }) => (goal ? goalOf(goal).moduleIds : []))
 	);
-	await assertRewards(
-		staff,
-		input,
+	const pays = await paidNow(
 		setId,
 		steps.map((step) => step._id)
 	);
+	await assertRewards(staff, input, pays);
+	if (!staff.isRoot && changesWork(input, set, steps)) {
+		await assertWorkChange(input);
+	}
 	const kept = new Set(input.steps.map((step) => step.id));
 	const removed = steps.filter((step) => !kept.has(String(step._id)));
 	await withTransaction(async (session) => {

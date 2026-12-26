@@ -26,6 +26,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { logStaffAction } from "../admin/logs";
 import { objectivesNeeded } from "../game/challenges-contracts/challenge-objectives";
 import { ChallengeError } from "./errors";
+import { assertStepAdded } from "./factory-edit-rewards";
 import {
 	assertRewardItems,
 	describeRewards,
@@ -401,6 +402,7 @@ export async function createChallenge(
 			message: "You can only add goals to campaign contracts you created.",
 		});
 	}
+	await assertStepAdded(staff, input.setId);
 	const goal = goalOf(input);
 	await assertModules(goal.moduleIds);
 	const rewardLines = await assertRewardItems(input.rewards, {

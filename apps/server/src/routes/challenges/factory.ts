@@ -57,7 +57,7 @@ const idParam = z.object({ id: objectId });
 const rewardsSchema = z
 	.array(
 		z.object({
-			itemId: objectId,
+			itemId: objectId.toLowerCase(),
 			quantity: z.number().int().min(1).max(1_000_000),
 		})
 	)

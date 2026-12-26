@@ -16,7 +16,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
 import {
-	assertRewardItems,
+	assertRewardPlaces,
 	describeRewards,
 } from "../challenges/factory-rewards";
 import { refreshPlayers } from "../events/campaign-dates";
@@ -93,8 +93,8 @@ async function prepareRewards(
 	{ isRoot }: TournamentStaff,
 	rewards: TournamentValues["rewards"]
 ) {
-	const lines = await assertRewardItems(
-		rewards.flatMap((tier) => tier.items),
+	const lines = await assertRewardPlaces(
+		rewards.map((tier) => tier.items),
 		{ isRoot }
 	);
 	const names = new Map(lines.map((l) => [l.itemId, l.name]));
