@@ -30,6 +30,7 @@ public void OnPluginStart()
 	Tests_Run("Scale_KindStay", Test_KindStay);
 	Tests_Run("Scale_AliveCap", Test_AliveCap);
 	Tests_Run("Scale_OwnLimit (#2084)", Test_OwnLimit);
+	Tests_Run("Scale_RoomLimit (#2195)", Test_RoomLimit);
 	Tests_Run("Scale_ComesBack (#2084)", Test_ComesBack);
 	Tests_Run("Scale_CanCut", Test_CanCut);
 	Tests_Run("Scale_SpawnCountOf", Test_SpawnCountOf);
@@ -194,6 +195,18 @@ void Test_OwnLimit()
 	AssertEq("a mission with a higher limit", Scale_OwnLimit(24, 22), 24);
 	AssertEq("no limit set", Scale_OwnLimit(0, 22), 0);
 	AssertEq("a group of 16 fits again with 2 defenders", Scale_AliveCap(Scale_OwnLimit(15, 22), 2, 10.0, 17), 17);
+}
+
+void Test_RoomLimit()
+{
+	AssertEq("32 places, 10 players", Scale_RobotPlaces(32, 10, 22), 22);
+	AssertEq("32 places, 6 players", Scale_RobotPlaces(32, 6, 22), 26);
+	AssertEq("never under TF2's own limit", Scale_RobotPlaces(24, 10, 22), 22);
+	AssertEq("a mission that asks for 50", Scale_RoomLimit(50, 22, 21), 22);
+	AssertEq("a mission that asks for 26", Scale_RoomLimit(26, 22, 13), 22);
+	AssertEq("a group of 20 next to 5 support robots still fits", Scale_RoomLimit(50, 22, 26), 26);
+	AssertEq("never over the mission's limit", Scale_RoomLimit(26, 22, 40), 26);
+	AssertEq("a limit under the places stays", Scale_RoomLimit(22, 22, 1000), 22);
 }
 
 void Test_ComesBack()

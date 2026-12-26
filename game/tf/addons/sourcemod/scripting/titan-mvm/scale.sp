@@ -197,11 +197,12 @@ int Scale_AliveFor(int defenders)
 	{
 		return -1;
 	}
+	int most = ScaleSupport_Most(g_cvMaxInvaders);
 	if (defenders <= 0 || defenders >= SCALE_BASE || !Scale_CountOn())
 	{
-		return g_iScaleAliveBase;
+		return most;
 	}
-	return Scale_AliveCap(g_iScaleAliveBase, defenders, g_cvScaleAlive.FloatValue, Scale_PopLeast() + g_iScaleSupport);
+	return Scale_AliveCap(most, defenders, g_cvScaleAlive.FloatValue, Scale_PopLeast() + g_iScaleSupport);
 }
 
 /** tf_mvm_max_invaders now (22 in TF2), 0 without it. */
@@ -229,7 +230,7 @@ void Scale_SetAlive(int cap)
  * One more than the biggest SpawnCount in the mission's popfile: TF2 spawns a group only when all
  * of it fits under tf_mvm_max_invaders. A big number (no cut) when the popfile cannot be read.
  */
-static int Scale_PopLeast()
+int Scale_PopLeast()
 {
 	char path[PLATFORM_MAX_PATH];
 	Mvm_PopPath(path, sizeof(path));

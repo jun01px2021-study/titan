@@ -4,12 +4,29 @@
 // never get free. scale.sp lowers the limit for few defenders to no less than the mission's biggest group: with nine
 // such robots alive next to a group of 10, the group never came and the wave never ended. So the limit grows by the
 // most of them seen alive at once in the wave, up to the server's own limit. It goes back at the next wave start.
+//
+// A mission can raise the limit itself (RobotLimit), up to 50 in one. TF2 makes that many bots when a wave is set up,
+// so they took the players' places and nobody could join (titantf/titan#2195). ScaleSupport_Most keeps those free.
 
 static bool g_bScaleSupportLook;    // a look waits for the next frame
 
 void ScaleSupport_Init()
 {
 	HookEvent("player_spawn", Event_ScaleSupportSpawn);
+}
+
+/** The mission's own limit of robots alive at once, less when it takes players' places and every group still fits. */
+int ScaleSupport_Most(ConVar invaders)
+{
+	char normal[12];
+	invaders.GetDefault(normal, sizeof(normal));
+	ConVar players = FindConVar("tf_mvm_max_connected_players");
+	int places = Scale_RobotPlaces(MaxClients, players == null ? 0 : players.IntValue, StringToInt(normal));
+	if (g_iScaleAliveBase <= places)
+	{
+		return g_iScaleAliveBase;
+	}
+	return Scale_RoomLimit(g_iScaleAliveBase, places, Scale_PopLeast() + g_iScaleSupport);
 }
 
 public void Event_ScaleSupportSpawn(Event event, const char[] name, bool dontBroadcast)

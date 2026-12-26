@@ -133,9 +133,9 @@ describe("MvM scale-down below 6 defenders (#1073)", () => {
 
 	test("fewer alive at once, never under the mission's biggest group, put back at a map end and unload", () => {
 		expect(body(scale, "int Scale_AliveFor(int defenders)")).toContain(
-			"Scale_AliveCap(g_iScaleAliveBase, defenders, g_cvScaleAlive.FloatValue, Scale_PopLeast() + g_iScaleSupport)"
+			"Scale_AliveCap(most, defenders, g_cvScaleAlive.FloatValue, Scale_PopLeast() + g_iScaleSupport)"
 		);
-		expect(body(scale, "static int Scale_PopLeast()")).toContain(
+		expect(body(scale, "int Scale_PopLeast()")).toContain(
 			"g_iScalePopLeast = most + 1;"
 		);
 		expect(body(scale, "void Scale_Reset()")).toContain(

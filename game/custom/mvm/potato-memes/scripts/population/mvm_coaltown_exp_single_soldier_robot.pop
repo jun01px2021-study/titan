@@ -7252,7 +7252,7 @@ WaveSchedule
 
 			TotalCount 30
 			MaxActive  30
-			SpawnCount 30
+			SpawnCount 10
 			TotalCurrency 0
 
 			WaitBeforeStarting 22.5
@@ -8362,7 +8362,7 @@ WaveSchedule
 
 			TotalCount 50
 			MaxActive  50
-			SpawnCount 50
+			SpawnCount 10
 
 			WaitBeforeStarting 12.8
 			WaitBetweenSpawns 1.5

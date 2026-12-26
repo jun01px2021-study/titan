@@ -185,6 +185,22 @@ int Scale_OwnLimit(int value, int normal)
 	return value > 0 && value < normal ? normal : value;
 }
 
+/** Places for robots on a server with `slots` places, `players` of them for players: never under TF2's own `normal` (#2195). */
+int Scale_RobotPlaces(int slots, int players, int normal)
+{
+	return slots - players > normal ? slots - players : normal;
+}
+
+/**
+ * A mission's own limit (`base`, RobotLimit) without the players' places: no more than `places`, but
+ * `least` when a group needs more to fit (#2084). Never over `base`.
+ */
+int Scale_RoomLimit(int base, int places, int least)
+{
+	int most = places > least ? places : least;
+	return most < base ? most : base;
+}
+
 /**
  * Most robots alive at once (tf_mvm_max_invaders): `base` times the cut, rounded up, never under
  * `least` (one more than the mission's biggest SpawnCount, plus the support and mission robots alive,
