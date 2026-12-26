@@ -15,12 +15,13 @@ name: CI
 # is `true`.
 #
 # A push to main gets its machines first (#966). Its jobs never wait in a line;
-# the other regular heavy work takes turns in eleven lines shared by all workflows,
-# one job each, so about half of the 20 machines are left for the jobs of a push:
+# the other regular heavy work takes turns in lines shared by all workflows, one
+# job each, so that most of the 20 machines are free or soon free for a push:
 #   side-1                         web-shots alone, so a proof picture never waits for art
 #   side-2                         web-speed, native-speed, theme-art
-#   side-3 to side-7               tests: try, hand-started runs of this file
+#   side-3 to -6, side-10 to -13   trials (try) alone: odd runs in the first four, even in the others
 #   side-8, side-9                 one browser suite (e2e-one), so a slow one never holds up a trial
+#   full-1, full-2                 a hand-started run of this file: 4 hours of work, about 2 hours in all
 #   game-server-tests-1, -2        the tests on a real game server
 # A new heavy workflow joins one of these lines (`concurrency` with `queue: max`).
 #
@@ -63,7 +64,7 @@ jobs:
   # Two jobs side by side: together they run out of memory, in a row they take 4 minutes (#991).
   types:
     name: Type check (${{ matrix.part }})
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && format('side-{0}', fromJSON('[6,7]')[strategy.job-index]) || format('ci-{0}-types-{1}', github.run_id, matrix.part) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-{0}-types-{1}', github.run_id, matrix.part) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 19 # normally 5, two cut-off tries 17; a hung runner blocks every later push
     strategy: { fail-fast: false, matrix: { part: [packages, web] } }
@@ -96,7 +97,7 @@ jobs:
 
   audit:
     name: Lint & audit
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-8' || format('ci-{0}-audit', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-{0}-audit', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -155,7 +156,7 @@ jobs:
 
   test:
     name: Tests (MongoDB replica set)
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && format('side-{0}', fromJSON('[3,4,5,6,7,8,3,4,5]')[strategy.job-index]) || format('ci-{0}-tests-{1}', github.run_id, matrix.group) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-{0}-tests-{1}', github.run_id, matrix.group) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
@@ -188,7 +189,7 @@ jobs:
   game-probe:
     name: Game API protocol probe (short mode)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -224,7 +225,7 @@ jobs:
   chaos:
     name: Chaos (fault injection)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -253,7 +254,7 @@ jobs:
 
   build:
     name: Build
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-8' || format('ci-{0}-build', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-{0}-build', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 30
     outputs:
@@ -314,7 +315,7 @@ jobs:
   extension-e2e:
     name: Extension e2e
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -340,7 +341,7 @@ jobs:
   native-bundle:
     name: Native bundle (expo export, Android)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -375,7 +376,7 @@ jobs:
   e2e:
     name: E2E (${{ matrix.part }})
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && format('side-{0}', fromJSON('[0,3,4,5,6]')[matrix.line]) || format('ci-full-{0}-{1}', github.run_id, matrix.line) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && format('full-{0}', fromJSON('[1,2,2,1,1]')[strategy.job-index]) || format('ci-full-{0}-{1}', github.run_id, matrix.line) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 45
     strategy:
@@ -433,7 +434,7 @@ jobs:
   e2e-docs:
     name: E2E (docs site)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-1' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -474,7 +475,7 @@ jobs:
   native-e2e:
     name: E2E (native app, web target)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-2' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
@@ -513,7 +514,7 @@ jobs:
   ops-smoke:
     name: Ops runtime checks
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-4' || format('ci-full-{0}-2', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-1' || format('ci-full-{0}-2', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
@@ -543,7 +544,7 @@ jobs:
   docker-images:
     name: Docker images (build + run read-only)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-5' || format('ci-full-{0}-3', github.run_id) }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'full-1' || format('ci-full-{0}-3', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 45
     env:
