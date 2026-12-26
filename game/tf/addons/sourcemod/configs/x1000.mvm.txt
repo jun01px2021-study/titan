@@ -1,7 +1,9 @@
 // TF2x1000 on Mann vs. Machine servers (titantf/titan#1517). map-cfg/unload_gamemodes.cfg of the MvM
 // servers picks this list with tf2x1000_list "mvm"; every other x1000 mode keeps x1000.default.txt.
 // A weapon here replaces its whole block of the default, so ammo, reload and the rest are copied.
-// Items that are not here (watches, Medi Guns, banners, shields, lunch) follow the default.
+// Items that are not here (watches, Medi Guns, banners, shields, food) follow the default.
+// Drinks and milk are here so that no release of the default brings back a recharge far below 0: a
+// player's game draws one box in the upgrade station for each step, and stopped at 413,000 (#2073).
 //
 // "damage bonus HIDDEN" is the damage factor: the damage upgrade of the upgrade station uses
 // "damage bonus" and multiplies it. `bun run x1000:cap` (scripts/game/x1000-cap.ts) lowers it for every
@@ -2981,5 +2983,26 @@
 		"move speed bonus"	"301"
 		"damage penalty"	"1"
 		"damage bonus HIDDEN"	"18.4"
+	}
+	"46" //Bonk!
+	{
+		"effect bar recharge rate increased"	"0.0001"
+	}
+	"1145" //Festive Bonk
+	{
+		"effect bar recharge rate increased"	"0.0001"
+	}
+	"163" //Crit-a-Cola
+	{
+		"effect bar recharge rate increased"	"0.0001"
+		"mod_mark_attacker_for_death"	"1"
+	}
+	"222" //Mad Milk
+	{
+		"effect bar recharge rate increased"	"0.0001"
+	}
+	"1121" //Mutated Milk
+	{
+		"effect bar recharge rate increased"	"0.0001"
 	}
 }

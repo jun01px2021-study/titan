@@ -181,5 +181,10 @@
   "Thermal Thruster | 1179 | item_meter_charge_rate=0.03 | thermal_thruster_air_launch=1 | self dmg push force increased=1000 | airblast vertical pushback scale=1000 | damage bonus HIDDEN=20",
   "Holy Mackerel | 221,999 | fire rate bonus=0.4 | damage bonus HIDDEN=8.57",
   "Bazaar Bargain | 402 | maxammo primary increased=1000 | damage bonus HIDDEN=13.3",
-  "Gloves of Running Urgently (MvM) | 1184 | move speed bonus=301 | damage penalty=1 | damage bonus HIDDEN=18.4"
+  "Gloves of Running Urgently (MvM) | 1184 | move speed bonus=301 | damage penalty=1 | damage bonus HIDDEN=18.4",
+  "Bonk! | 46 | effect bar recharge rate increased=0.0001",
+  "Bonk | 1145 | effect bar recharge rate increased=0.0001",
+  "Crit-a-Cola | 163 | effect bar recharge rate increased=0.0001 | mod_mark_attacker_for_death=1",
+  "Mad Milk | 222 | effect bar recharge rate increased=0.0001",
+  "Mutated Milk | 1121 | effect bar recharge rate increased=0.0001"
 ]
