@@ -175,6 +175,33 @@ describe("the packs", () => {
 		expect((await stepOf(second ?? "")).description).toBe("By staff");
 	});
 
+	test("each has its own picture; staff's picture stays", async () => {
+		await roster();
+		await ensureTitlePacks();
+		const pictures = async () =>
+			Object.fromEntries(
+				(await ChallengeSetModel.find({}).lean()).map((set) => [
+					set.seasonKey,
+					set.image,
+				])
+			);
+		const own = {
+			"legends-s1": "/art/challenges/legends-s1.webp",
+			"special-robots": "/art/challenges/special-robots.webp",
+		};
+		expect(await pictures()).toEqual(own);
+		await ChallengeSetModel.updateMany({}, { $set: { image: "" } });
+		await ensureTitlePacks();
+		expect(await pictures()).toEqual(own);
+		const staff = "/uploads/staff.webp";
+		await ChallengeSetModel.updateMany({}, { $set: { image: staff } });
+		await ensureTitlePacks();
+		expect(await pictures()).toEqual({
+			"legends-s1": staff,
+			"special-robots": staff,
+		});
+	});
+
 	test("without a roster there is only the robots pack", async () => {
 		expect((await ensureTitlePacks()).created).toEqual(["special-robots"]);
 	});

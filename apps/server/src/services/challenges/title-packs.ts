@@ -43,6 +43,10 @@ import {
 type Id = mongoose.Types.ObjectId;
 
 const BANNER = "/servers/covers/mvm.webp";
+/** The picture shows the Legends of one roster, so each season needs its own. */
+const LEGENDS_ART: Readonly<Record<number, string>> = {
+	1: "/art/challenges/legends-s1.webp",
+};
 const LEGENDS_KEY = "legends-s";
 const LEGENDS_KEY_RE = /^legends-s\d+$/u;
 
@@ -99,6 +103,7 @@ async function legendPack(now: Date): Promise<TitlePack | null> {
 		category: "Legends",
 		description:
 			"Help destroy each Legend once and wear its title. A contract pays by itself, in any order.",
+		image: LEGENDS_ART[hunt.season],
 		key: `${LEGENDS_KEY}${hunt.season}`,
 		name: "Defeat the Legends",
 		steps: bosses.map((boss) => legendStep(hunt.season, boss)),
@@ -150,11 +155,22 @@ async function stepTitles(steps: readonly TitleStep[]) {
 	return out;
 }
 
+/** Gives a pack that was made before its picture that picture. Staff's stays. */
+async function fillImage({ image, key }: TitlePack) {
+	if (image) {
+		await ChallengeSetModel.updateOne(
+			{ image: { $in: [null, ""] }, seasonKey: key },
+			{ $set: { image } }
+		);
+	}
+}
+
 /** Makes the pack, or adds the steps an existing one lacks; the number of new steps. */
 async function ensurePack(
 	pack: TitlePack,
 	at: { have: ReadonlySet<string>; modules: ReadonlyMap<string, Id>; now: Date }
 ): Promise<{ added: number; created: boolean }> {
+	await fillImage(pack);
 	const steps = pack.steps.filter((step) => !at.have.has(step.key));
 	const nothing = { added: 0, created: false };
 	if (steps.length === 0) {
@@ -183,6 +199,7 @@ async function ensurePack(
 						description: pack.description,
 						enabled: true,
 						expiresAt: null,
+						image: pack.image ?? "",
 						name: pack.name,
 						parkedAt: null,
 						publishedAt: at.now,

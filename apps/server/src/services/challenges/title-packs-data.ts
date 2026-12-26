@@ -25,6 +25,8 @@ export interface TitlePack {
 	bonus: TitleDefinitionInput | null;
 	category: string;
 	description: string;
+	/** The pack's own picture, set while staff chose none. */
+	image?: string;
 	/** `ChallengeSet.seasonKey`. */
 	key: string;
 	name: string;
@@ -54,6 +56,7 @@ export const SPECIAL_ROBOT_PACK: TitlePack = {
 	category: "Special Robots",
 	description:
 		"Overclocked, Australium and Cursed robots carry more health and hit harder. A title for each kind, and one more for all three.",
+	image: "/art/challenges/special-robots.webp",
 	key: "special-robots",
 	name: "Special Robots",
 	steps: [

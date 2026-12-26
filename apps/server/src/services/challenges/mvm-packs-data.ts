@@ -136,6 +136,7 @@ const wave30Set = (id: string, mission: MvmChallengeMission): MvmSet => ({
 			? "Goals that count on every 30 Waves mission."
 			: "Goals for a 30 Waves mission. Start at wave 1: a run that skips a wave does not count as finished."
 	} Everything here is worth ${bonusText(WAVE30_BONUS)} on top.`,
+	image: `/art/challenges/wave30/${id}.webp`,
 	key: `wave30-${id}`,
 	mission,
 	name: mission.name,
