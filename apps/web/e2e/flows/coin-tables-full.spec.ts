@@ -27,6 +27,7 @@ import {
 import {
 	crowdedIn,
 	expectInReach,
+	expectNoFloats,
 	look,
 	seatsFor,
 	send,
@@ -47,6 +48,7 @@ async function expectClear(
 ): Promise<void> {
 	for (const player of players) {
 		await expectFits(player);
+		await expectNoFloats(player);
 		expect
 			.soft(await crowdedIn(boxes(player)), `the page of ${player.name}`)
 			.toEqual([]);

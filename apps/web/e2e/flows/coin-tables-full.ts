@@ -111,6 +111,14 @@ export async function look(
 
 /* ---------------------------------- places -------------------------------- */
 
+/** On a phone the announcement and the plus button would lie on the cards. */
+export async function expectNoFloats({ page }: Player): Promise<void> {
+	if ((page.viewportSize()?.width ?? 0) < 768) {
+		await expect(page.locator("[data-post-button]")).toBeHidden();
+		await expect(page.locator("[data-announcement-float]")).toBeHidden();
+	}
+}
+
 /**
  * What cannot be read in `boxes`: boxes over each other, words that hang out,
  * are cut off or lie on other words, cards that hang out, and cards or chips

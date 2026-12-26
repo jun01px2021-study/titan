@@ -14,7 +14,8 @@
  * too narrow to have room beside it. A bar with more than one row says how tall
  * it is in `--bottom-bar` (casino/tables/slip-bar.tsx). An open reply bar hides
  * them there. A bar in the right column (`data-bottom-bar="end"`) reaches the
- * corner on wider windows too.
+ * corner on wider windows too. At a table of the casino (`data-table-bar`) a
+ * phone has no room for them: the cards and the board are there, so they hide.
  *
  * What is on the page is asked for once, on :root, which passes it down as a
  * number: `:root:has(x) .corner-pill` would make every element that is added
@@ -43,6 +44,14 @@
 /* The banner of a Storm stands above the pill, or above the panel's button. */
 :root:has([data-announcement-float]) {
 	--storm-lift: 3.5rem;
+}
+@media (width < 48rem) {
+	:root:has([data-table-bar]) {
+		--corner-lift: 0rem;
+		--post-room: 0rem;
+		--storm-lift: 0rem;
+		--table-hides: hidden;
+	}
 }
 :root:has([data-panel-button]) {
 	--storm-lift: 3.75rem;
@@ -110,6 +119,9 @@ html[data-quiet]:has([data-panel-button]) {
 	}
 	.corner-float {
 		visibility: var(--corner-show, inherit);
+	}
+	.corner-float:is([data-announcement-float], [data-post-button]) {
+		visibility: var(--corner-show, var(--table-hides, inherit));
 	}
 }
 /* The right column shows the announcements itself (SiteAlertRail). */
