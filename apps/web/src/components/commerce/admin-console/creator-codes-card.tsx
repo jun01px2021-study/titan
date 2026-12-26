@@ -13,9 +13,7 @@ import {
 } from "@hype/ui/components/card";
 import { Input } from "@hype/ui/components/input";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -28,6 +26,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Person } from "@/components/admin/kit/person";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { CopyButton } from "@/components/core/copy-button";
 import { Credits, Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
@@ -112,7 +111,7 @@ function CodeRow({
 }) {
 	return (
 		<TableRow>
-			<TableCell>
+			<StackCell lead>
 				<div className="flex items-center gap-1">
 					<span className="font-medium tracking-wide">{row.code}</span>
 					<CopyButton
@@ -124,8 +123,8 @@ function CodeRow({
 						<Badge variant="destructive">Disabled</Badge>
 					) : null}
 				</div>
-			</TableCell>
-			<TableCell>
+			</StackCell>
+			<StackCell label="Creator">
 				<Person
 					avatar={row.creator.avatar}
 					id={row.creator.id}
@@ -133,25 +132,27 @@ function CodeRow({
 					size="sm"
 					steamId={row.creator.steamId || null}
 				/>
-			</TableCell>
-			<TableCell className="tabular-nums">{row.percent}%</TableCell>
-			<TableCell className="tabular-nums">
+			</StackCell>
+			<StackCell className="tabular-nums" label="Percent">
+				{row.percent}%
+			</StackCell>
+			<StackCell className="tabular-nums" label="Supporters">
 				<Num value={row.supporters} />
-			</TableCell>
-			<TableCell className="tabular-nums">
+			</StackCell>
+			<StackCell className="tabular-nums" label="Sales">
 				<Num value={row.sales} />
-			</TableCell>
-			<TableCell className="tabular-nums">
+			</StackCell>
+			<StackCell className="tabular-nums" label="Paid this month">
 				<Credits cents={row.monthCents} /> of{" "}
 				<Credits cents={row.monthMaxCents} />
-			</TableCell>
-			<TableCell className="tabular-nums">
+			</StackCell>
+			<StackCell className="tabular-nums" label="Next payout">
 				<Credits cents={row.waitingCents} />
-			</TableCell>
-			<TableCell className="tabular-nums">
+			</StackCell>
+			<StackCell className="tabular-nums" label="Paid in all">
 				<Credits cents={row.earnedCents} />
-			</TableCell>
-			<TableCell>
+			</StackCell>
+			<StackCell>
 				<div className="flex justify-end gap-1.5">
 					<ToggleButton row={row} />
 					{isRoot ? (
@@ -160,7 +161,7 @@ function CodeRow({
 						</Button>
 					) : null}
 				</div>
-			</TableCell>
+			</StackCell>
 		</TableRow>
 	);
 }
@@ -229,33 +230,31 @@ export function CreatorCodesCard({ isRoot }: { isRoot: boolean }) {
 				>
 					{(shown) => (
 						<>
-							<div className="overflow-x-auto">
-								<Table>
-									<TableHeader>
-										<TableRow>
-											<TableHead>Code</TableHead>
-											<TableHead>Creator</TableHead>
-											<TableHead>Percent</TableHead>
-											<TableHead>Supporters</TableHead>
-											<TableHead>Sales</TableHead>
-											<TableHead>Paid this month</TableHead>
-											<TableHead>Next payout</TableHead>
-											<TableHead>Paid in all</TableHead>
-											<TableHead className="text-right">Actions</TableHead>
-										</TableRow>
-									</TableHeader>
-									<TableBody>
-										{shown.items.map((row) => (
-											<CodeRow
-												isRoot={isRoot}
-												key={row.id}
-												onEdit={() => setEditing(row)}
-												row={row}
-											/>
-										))}
-									</TableBody>
-								</Table>
-							</div>
+							<StackTable aria-label="Creator codes" stack="5xl">
+								<TableHeader>
+									<TableRow>
+										<TableHead>Code</TableHead>
+										<TableHead>Creator</TableHead>
+										<TableHead>Percent</TableHead>
+										<TableHead>Supporters</TableHead>
+										<TableHead>Sales</TableHead>
+										<TableHead>Paid this month</TableHead>
+										<TableHead>Next payout</TableHead>
+										<TableHead>Paid in all</TableHead>
+										<TableHead className="text-right">Actions</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{shown.items.map((row) => (
+										<CodeRow
+											isRoot={isRoot}
+											key={row.id}
+											onEdit={() => setEditing(row)}
+											row={row}
+										/>
+									))}
+								</TableBody>
+							</StackTable>
 							{shown.pages > 1 ? (
 								<div className="flex items-center justify-center gap-2">
 									<Button

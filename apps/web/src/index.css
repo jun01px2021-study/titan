@@ -69,6 +69,56 @@
  */
 @source "../../../packages/site/src/**/*.{ts,tsx}";
 
+/* A table whose rows stand as blocks, for a width with no room for its columns
+   (components/admin/kit/stack-table.tsx): the lead cell on top, the others under
+   it with the name of their column above them. */
+@utility stack-rows {
+	display: block;
+
+	& > thead {
+		display: none;
+	}
+
+	& > tbody {
+		display: block;
+	}
+
+	& > tbody > tr {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.25rem;
+		padding: 0.75rem 1rem;
+	}
+
+	& > tbody > tr > td {
+		display: block;
+		min-width: 0;
+		max-width: 100%;
+		padding: 0;
+		text-align: start;
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+
+	& > tbody > tr > td:empty {
+		display: none;
+	}
+
+	& > tbody > tr > td[data-lead] {
+		flex-basis: 100%;
+		order: -1;
+	}
+
+	& > tbody > tr > td[data-label]::before {
+		display: block;
+		font-family: var(--font-sans);
+		font-size: 0.75rem;
+		line-height: 1rem;
+		color: var(--muted-foreground);
+		content: attr(data-label);
+	}
+}
+
 /*
  * A row that runs to both screen edges from inside a page's own side padding
  * (16px, or `--page-gutter`) and the shell's (`--page-side`, set once in

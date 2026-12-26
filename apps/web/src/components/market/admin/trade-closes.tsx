@@ -134,32 +134,64 @@ function CloseCounts({ stats }: { stats: CloseStats }) {
 							<TableHead className="text-right">Total</TableHead>
 							<TableHead className="text-right">TF2</TableHead>
 							<TableHead className="text-right">Titan</TableHead>
-							{stats.weeks.map(({ week }) => (
-								<TableHead className="text-right" key={week}>
-									{formatUtcDate(week)}
-								</TableHead>
-							))}
 						</TableRow>
 					</TableHeader>
 					<TableBody>
 						{CLOSE_STAT_KEYS.map((key) => (
 							<TableRow key={key}>
-								<TableCell className="font-medium">
+								<TableCell className="whitespace-normal font-medium">
 									{CLOSE_STAT_LABELS[key]}
 								</TableCell>
 								<CountCell strong value={all[key]} />
 								<CountCell value={tf2[key]} />
 								<CountCell value={titan[key]} />
-								{stats.weeks.map(({ counts, week }) => (
-									<CountCell key={week} value={counts[key]} />
-								))}
 							</TableRow>
 						))}
 					</TableBody>
 				</Table>
 			</Panel>
+			<WeekCounts weeks={stats.weeks} />
 			{stats.other.length > 0 ? <OtherAnswers other={stats.other} /> : null}
 		</div>
+	);
+}
+
+/** "Titan servers 3, No answer 5": the answers a week had. */
+const answersOf = (counts: Counts) =>
+	CLOSE_STAT_KEYS.filter((key) => counts[key])
+		.map(
+			(key) => `${CLOSE_STAT_LABELS[key]} ${formatNumberFull(counts[key] ?? 0)}`
+		)
+		.join(", ");
+
+/** One row a week, newest first, so any number of weeks fits the page. */
+function WeekCounts({ weeks }: { weeks: CloseStats["weeks"] }) {
+	return (
+		<Panel flush>
+			<PanelTitle className="p-4" title="Week by week" />
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>Week of</TableHead>
+						<TableHead className="text-right">Closed</TableHead>
+						<TableHead className="w-full">Answers</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{weeks
+						.toSorted((a, b) => b.week.localeCompare(a.week))
+						.map(({ counts, total, week }) => (
+							<TableRow key={week}>
+								<TableCell>{formatUtcDate(week)}</TableCell>
+								<CountCell strong value={total} />
+								<TableCell className="whitespace-normal text-muted-foreground">
+									{answersOf(counts) || "None"}
+								</TableCell>
+							</TableRow>
+						))}
+				</TableBody>
+			</Table>
+		</Panel>
 	);
 }
 

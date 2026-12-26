@@ -2,9 +2,10 @@
 
 import { Badge } from "@hype/ui/components/badge";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { TableCell, TableRow } from "@hype/ui/components/table";
+import { TableRow } from "@hype/ui/components/table";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
+import { StackCell } from "@/components/admin/kit/stack-table";
 import { formatUsd } from "@/components/commerce/format";
 import {
 	InfiniteEnd,
@@ -63,23 +64,24 @@ export function DonationsTab() {
 			}
 			rows={items.map((d) => (
 				<TableRow key={d.id}>
-					<TableCell className="text-muted-foreground">
+					<StackCell className="text-muted-foreground" label="Received">
 						<RelativeTime date={d.at} />
-					</TableCell>
-					<TableCell>
+					</StackCell>
+					<StackCell lead>
 						<PlayerName name={d.name} steamId={d.steamId} userId={d.userId} />
-					</TableCell>
-					<TableCell className="max-w-md whitespace-normal">
+					</StackCell>
+					<StackCell className="max-w-md whitespace-normal" label="Items">
 						{donationItems(d.items)}{" "}
 						{d.reversed ? (
 							<Badge variant="destructive">reversed on Steam</Badge>
 						) : null}
-					</TableCell>
-					<TableCell className="text-right tabular-nums">
+					</StackCell>
+					<StackCell className="text-right tabular-nums" label="Value">
 						{d.valueCents > 0 ? formatUsd(d.valueCents) : "No price"}
-					</TableCell>
+					</StackCell>
 				</TableRow>
 			))}
+			stack="xl"
 		/>
 	);
 }

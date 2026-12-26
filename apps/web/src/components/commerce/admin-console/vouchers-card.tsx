@@ -17,9 +17,7 @@ import {
 } from "@hype/ui/components/card";
 import { Input } from "@hype/ui/components/input";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -32,6 +30,7 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { FilterChips } from "@/components/admin/kit/controls";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { CopyButton } from "@/components/core/copy-button";
 import { Credits, Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
@@ -121,8 +120,10 @@ function VoucherRow({ row }: { row: AdminVoucher }) {
 	const state = STATE[row.state];
 	return (
 		<TableRow>
-			<TableCell className="font-medium">{row.name}</TableCell>
-			<TableCell>
+			<StackCell className="font-medium" lead>
+				{row.name}
+			</StackCell>
+			<StackCell label="Code or item">
 				{row.code ? (
 					<div className="flex items-center gap-1">
 						<span className="tracking-wide">{row.code}</span>
@@ -135,12 +136,14 @@ function VoucherRow({ row }: { row: AdminVoucher }) {
 				) : (
 					(row.item?.name ?? "")
 				)}
-			</TableCell>
-			<TableCell className="tabular-nums">{discountText(row)}</TableCell>
-			<TableCell className="min-w-48 whitespace-normal">
+			</StackCell>
+			<StackCell className="tabular-nums" label="Discount">
+				{discountText(row)}
+			</StackCell>
+			<StackCell className="min-w-48 whitespace-normal" label="Counts for">
 				{coversText(row.items)}
-			</TableCell>
-			<TableCell className="tabular-nums">
+			</StackCell>
+			<StackCell className="tabular-nums" label="Used">
 				<Num value={row.used} />
 				{row.uses > 0 ? (
 					<>
@@ -148,17 +151,17 @@ function VoucherRow({ row }: { row: AdminVoucher }) {
 						of <Num value={row.uses} />
 					</>
 				) : null}
-			</TableCell>
-			<TableCell className="tabular-nums">
+			</StackCell>
+			<StackCell className="tabular-nums" label="Taken off">
 				<Credits cents={row.givenCents} />
-			</TableCell>
-			<TableCell>{formatDate(row.expiresAt)}</TableCell>
-			<TableCell>
+			</StackCell>
+			<StackCell label="Ends">{formatDate(row.expiresAt)}</StackCell>
+			<StackCell label="State">
 				<Badge variant={state.variant}>{state.label}</Badge>
-			</TableCell>
-			<TableCell className="text-right">
+			</StackCell>
+			<StackCell className="text-right">
 				{row.state === "live" ? <EndButton row={row} /> : null}
-			</TableCell>
+			</StackCell>
 		</TableRow>
 	);
 }
@@ -233,28 +236,26 @@ export function VouchersCard({ isRoot }: { isRoot: boolean }) {
 				>
 					{(shown) => (
 						<>
-							<div className="overflow-x-auto">
-								<Table>
-									<TableHeader>
-										<TableRow>
-											<TableHead>Name</TableHead>
-											<TableHead>Code or item</TableHead>
-											<TableHead>Discount</TableHead>
-											<TableHead>Counts for</TableHead>
-											<TableHead>Used</TableHead>
-											<TableHead>Taken off</TableHead>
-											<TableHead>Ends</TableHead>
-											<TableHead>State</TableHead>
-											<TableHead className="text-right">Actions</TableHead>
-										</TableRow>
-									</TableHeader>
-									<TableBody>
-										{shown.items.map((row) => (
-											<VoucherRow key={row.id} row={row} />
-										))}
-									</TableBody>
-								</Table>
-							</div>
+							<StackTable aria-label="Shop vouchers" stack="5xl">
+								<TableHeader>
+									<TableRow>
+										<TableHead>Name</TableHead>
+										<TableHead>Code or item</TableHead>
+										<TableHead>Discount</TableHead>
+										<TableHead>Counts for</TableHead>
+										<TableHead>Used</TableHead>
+										<TableHead>Taken off</TableHead>
+										<TableHead>Ends</TableHead>
+										<TableHead>State</TableHead>
+										<TableHead className="text-right">Actions</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{shown.items.map((row) => (
+										<VoucherRow key={row.id} row={row} />
+									))}
+								</TableBody>
+							</StackTable>
 							{shown.pages > 1 ? (
 								<div className="flex items-center justify-center gap-2">
 									<Button

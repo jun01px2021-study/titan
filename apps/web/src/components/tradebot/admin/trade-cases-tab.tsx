@@ -3,11 +3,12 @@
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { TableCell, TableRow } from "@hype/ui/components/table";
+import { TableRow } from "@hype/ui/components/table";
 import { useQuery } from "@tanstack/react-query";
 
 import { OnePlayerFilter } from "@/components/admin/kit/one-player-filter";
 import { staffPlayerHref } from "@/components/admin/kit/person";
+import { StackCell } from "@/components/admin/kit/stack-table";
 import {
 	IN_PLACE,
 	useUrlFilters,
@@ -105,10 +106,10 @@ function HoldCell({ hold }: { hold: TradeCase["hold"] }) {
 function CaseRow({ row }: { row: TradeCase }) {
 	return (
 		<TableRow>
-			<TableCell className="whitespace-nowrap">
+			<StackCell className="whitespace-nowrap" label="When">
 				{row.at ? <RelativeTime date={row.at} /> : "—"}
-			</TableCell>
-			<TableCell className="font-mono text-xs">
+			</StackCell>
+			<StackCell className="font-mono text-xs" lead>
 				<PlayerLink
 					className="hover:underline"
 					href={staffPlayerHref(row.userId)}
@@ -116,24 +117,26 @@ function CaseRow({ row }: { row: TradeCase }) {
 				>
 					{row.steamId}
 				</PlayerLink>
-			</TableCell>
-			<TableCell className="font-mono text-xs">{row.code ?? "—"}</TableCell>
-			<TableCell>
+			</StackCell>
+			<StackCell className="font-mono text-xs" label="Code">
+				{row.code ?? "—"}
+			</StackCell>
+			<StackCell label="Status">
 				<Badge variant="secondary">{row.status}</Badge>
-			</TableCell>
-			<TableCell>
+			</StackCell>
+			<StackCell label="Trade hold">
 				<HoldCell hold={row.hold} />
-			</TableCell>
-			<TableCell className="max-w-80">
+			</StackCell>
+			<StackCell className="max-w-80" label="Reason">
 				<div className="font-mono text-xs">{row.reason ?? "—"}</div>
 				{row.message ? (
 					<div className="text-muted-foreground text-xs">{row.message}</div>
 				) : null}
-			</TableCell>
-			<TableCell className="text-right tabular-nums">
+			</StackCell>
+			<StackCell className="text-right tabular-nums" label="Taken back">
 				{row.revoked || "—"}
-			</TableCell>
-			<TableCell className="text-right tabular-nums">
+			</StackCell>
+			<StackCell className="text-right tabular-nums" label="Owed">
 				{row.owed ? (
 					<>
 						<span className="font-medium text-destructive">{row.owed}</span>
@@ -145,8 +148,8 @@ function CaseRow({ row }: { row: TradeCase }) {
 				) : (
 					"—"
 				)}
-			</TableCell>
-			<TableCell className="font-mono text-xs">
+			</StackCell>
+			<StackCell className="font-mono text-xs" label="Trade offer">
 				{row.tradeOfferId ? (
 					<a
 						className="underline-offset-4 hover:underline"
@@ -159,7 +162,7 @@ function CaseRow({ row }: { row: TradeCase }) {
 				) : (
 					"—"
 				)}
-			</TableCell>
+			</StackCell>
 		</TableRow>
 	);
 }

@@ -4,9 +4,10 @@ import { Badge } from "@hype/ui/components/badge";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Label } from "@hype/ui/components/label";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { TableCell, TableRow } from "@hype/ui/components/table";
+import { TableRow } from "@hype/ui/components/table";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
+import { StackCell } from "@/components/admin/kit/stack-table";
 import {
 	InfiniteEnd,
 	nextPageParam,
@@ -85,35 +86,35 @@ export function PaymentsTab() {
 					}
 					rows={items.map((p) => (
 						<TableRow key={p.id}>
-							<TableCell className="text-muted-foreground">
+							<StackCell className="text-muted-foreground" label="Received">
 								<RelativeTime date={p.receivedAt} />
-							</TableCell>
-							<TableCell>
+							</StackCell>
+							<StackCell lead>
 								<PlayerCell row={p} />
-							</TableCell>
-							<TableCell className="tabular-nums">
+							</StackCell>
+							<StackCell className="tabular-nums" label="Gave">
 								{p.refined
 									? itemsLabel("refined", p.refined)
 									: itemsLabel("keys", p.keys)}
-							</TableCell>
-							<TableCell className="tabular-nums">
+							</StackCell>
+							<StackCell className="tabular-nums" label="Got">
 								<ProductAmount
 									months={p.months}
 									payout={p.payout}
 									product={p.product}
 								/>
 								{p.bonusMonth ? " +1" : ""}
-							</TableCell>
-							<TableCell>
+							</StackCell>
+							<StackCell label="Source">
 								<Badge variant="outline">{p.source}</Badge>
-							</TableCell>
-							<TableCell className="font-mono text-xs">
+							</StackCell>
+							<StackCell className="font-mono text-xs" label="Trade offer">
 								{p.tradeOfferId}
-							</TableCell>
-							<TableCell className="text-xs">
+							</StackCell>
+							<StackCell className="text-xs" label="Refund">
 								<RefundState payment={p} />
-							</TableCell>
-							<TableCell className="text-right">
+							</StackCell>
+							<StackCell className="text-right">
 								<PaymentActions
 									onFlag={() => setRefundFor(p)}
 									onRevoke={() => {
@@ -122,9 +123,10 @@ export function PaymentsTab() {
 									}}
 									payment={p}
 								/>
-							</TableCell>
+							</StackCell>
 						</TableRow>
 					))}
+					stack="3xl"
 				/>
 			)}
 			<NoteDialog

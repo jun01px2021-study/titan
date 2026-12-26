@@ -1,9 +1,10 @@
 "use client";
 
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { TableCell, TableRow } from "@hype/ui/components/table";
+import { TableRow } from "@hype/ui/components/table";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
+import { StackCell } from "@/components/admin/kit/stack-table";
 import {
 	InfiniteEnd,
 	nextPageParam,
@@ -80,34 +81,38 @@ export function OrdersTab() {
 					}
 					rows={items.map((o) => (
 						<TableRow key={o.id}>
-							<TableCell className="text-muted-foreground">
+							<StackCell className="text-muted-foreground" label="Created">
 								<RelativeTime date={o.createdAt} />
-							</TableCell>
-							<TableCell>
+							</StackCell>
+							<StackCell lead>
 								<PlayerCell row={o} />
-							</TableCell>
-							<TableCell className="font-mono">{o.code}</TableCell>
-							<TableCell className="tabular-nums">{orderGives(o)}</TableCell>
-							<TableCell className="tabular-nums">
+							</StackCell>
+							<StackCell className="font-mono" label="Code">
+								{o.code}
+							</StackCell>
+							<StackCell className="tabular-nums" label="Gives">
+								{orderGives(o)}
+							</StackCell>
+							<StackCell className="tabular-nums" label="Gets">
 								<ProductAmount
 									months={o.months}
 									payout={o.payout}
 									product={o.product}
 								/>
-							</TableCell>
-							<TableCell>
+							</StackCell>
+							<StackCell label="Status">
 								<OrderStatus order={o} />
-							</TableCell>
-							<TableCell className="font-mono text-xs">
+							</StackCell>
+							<StackCell className="font-mono text-xs" label="Trade offer">
 								{o.tradeOfferId ?? "—"}
-							</TableCell>
-							<TableCell className="space-x-1 text-right">
+							</StackCell>
+							<StackCell className="space-x-1 text-right">
 								<OrderActions
 									onClose={() => actions.setFailFor(o)}
 									onFulfil={() => actions.setFulfilFor(o)}
 									order={o}
 								/>
-							</TableCell>
+							</StackCell>
 						</TableRow>
 					))}
 				/>

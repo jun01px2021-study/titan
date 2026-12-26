@@ -10,6 +10,12 @@ import type {
 import { ECONOMY_RANGE_LABELS } from "@hype/contracts/economy";
 import type { LedgerCurrency } from "@hype/contracts/ledger";
 import { Button } from "@hype/ui/components/button";
+import {
+	TableBody,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@hype/ui/components/table";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftRightIcon, CrownIcon, GlobeIcon } from "lucide-react";
 import type { Route } from "next";
@@ -17,6 +23,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Person } from "@/components/admin/kit/person";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { Panel, PanelTitle, StatTile } from "@/components/admin/kit/surface";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { formatNumberFull } from "@/lib/format";
@@ -111,52 +118,54 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 				</ul>
 			)}
 			{flows.reasons.length === 0 ? null : (
-				<div className="relative -mx-4 overflow-x-auto md:-mx-5">
-					<table className="w-full min-w-[36rem] text-sm">
-						<caption className="sr-only">
-							What moved the most {label.toLowerCase()}
-						</caption>
-						<thead className="text-left text-muted-foreground text-xs">
-							<tr>
-								<th className="px-4 py-2 font-medium md:px-5">What happened</th>
-								<th className="px-2 py-2 text-right font-medium">Entries</th>
-								<th className="px-2 py-2 text-right font-medium">In</th>
-								<th className="px-2 py-2 text-right font-medium">Out</th>
-								<th className="px-4 py-2 text-right font-medium md:px-5">
-									Net
-								</th>
-							</tr>
-						</thead>
-						<tbody>
+				<div className="-mx-4 md:-mx-5">
+					<StackTable
+						aria-label={`What moved the most ${label.toLowerCase()}`}
+						stack="xl"
+					>
+						<TableHeader>
+							<TableRow>
+								<TableHead className="pl-4 md:pl-5">What happened</TableHead>
+								<TableHead className="text-right">Entries</TableHead>
+								<TableHead className="text-right">In</TableHead>
+								<TableHead className="text-right">Out</TableHead>
+								<TableHead className="pr-4 text-right md:pr-5">Net</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
 							{flows.reasons.map((r) => (
-								<tr className="even:bg-tint/50" key={r.reason}>
-									<td className="px-4 py-2 md:px-5">
+								<TableRow key={r.reason}>
+									<StackCell className="whitespace-normal pl-4 md:pl-5" lead>
 										<span className="block">{r.text}</span>
 										<span className="text-muted-foreground text-xs">
 											{LEDGER_GROUP_LABELS[r.group]}
 										</span>
-									</td>
-									<td className="px-2 py-2 text-right tabular-nums">
+									</StackCell>
+									<StackCell
+										className="text-right tabular-nums"
+										label="Entries"
+									>
 										{formatNumberFull(r.entries)}
-									</td>
-									<td className="px-2 py-2 text-right tabular-nums">
+									</StackCell>
+									<StackCell className="text-right tabular-nums" label="In">
 										<CurrencyAmount amount={r.in} currency={currency} />
-									</td>
-									<td className="px-2 py-2 text-right tabular-nums">
+									</StackCell>
+									<StackCell className="text-right tabular-nums" label="Out">
 										<CurrencyAmount amount={r.out} currency={currency} />
-									</td>
-									<td
+									</StackCell>
+									<StackCell
 										className={cn(
-											"px-4 py-2 text-right tabular-nums md:px-5",
+											"pr-4 text-right tabular-nums md:pr-5",
 											signTone(r.net)
 										)}
+										label="Net"
 									>
 										<SignedAmount currency={currency} delta={r.net} />
-									</td>
-								</tr>
+									</StackCell>
+								</TableRow>
 							))}
-						</tbody>
-					</table>
+						</TableBody>
+					</StackTable>
 				</div>
 			)}
 		</Panel>
@@ -185,63 +194,60 @@ export function CountriesPanel({
 				icon={GlobeIcon}
 				title="By country"
 			/>
-			<div className="relative overflow-x-auto">
-				<table className="w-full min-w-[36rem] text-sm">
-					<caption className="sr-only">Economy by country</caption>
-					<thead className="text-left text-muted-foreground text-xs">
-						<tr>
-							<th className="px-4 py-2 font-medium md:px-5">Country</th>
-							<th className="px-2 py-2 text-right font-medium">Players</th>
-							<th className="px-2 py-2 text-right font-medium">Held</th>
-							<th className="px-2 py-2 text-right font-medium">In</th>
-							<th className="px-2 py-2 text-right font-medium">Out</th>
-							<th className="px-4 py-2 text-right font-medium md:px-5">Net</th>
-						</tr>
-					</thead>
-					<tbody>
-						{shown.map((c) => (
-							<tr
-								className={cn(
-									"even:bg-tint/50",
-									c.country === selected && "bg-brand/15 even:bg-brand/15"
-								)}
-								key={c.country}
-							>
-								<td className="px-4 py-1.5 md:px-5">
-									<button
-										aria-pressed={c.country === selected}
-										className="text-left font-medium hover:underline"
-										onClick={() => onPick(c.country)}
-										type="button"
-									>
-										{c.country}
-									</button>
-								</td>
-								<td className="px-2 py-1.5 text-right tabular-nums">
-									{formatNumberFull(c.players)}
-								</td>
-								<td className="px-2 py-1.5 text-right tabular-nums">
-									<CurrencyAmount amount={c.total} currency={currency} />
-								</td>
-								<td className="px-2 py-1.5 text-right tabular-nums">
-									<CurrencyAmount amount={c.in} currency={currency} />
-								</td>
-								<td className="px-2 py-1.5 text-right tabular-nums">
-									<CurrencyAmount amount={c.out} currency={currency} />
-								</td>
-								<td
-									className={cn(
-										"px-4 py-1.5 text-right tabular-nums md:px-5",
-										signTone(c.net)
-									)}
+			<StackTable aria-label="Economy by country" stack="xl">
+				<TableHeader>
+					<TableRow>
+						<TableHead className="pl-4 md:pl-5">Country</TableHead>
+						<TableHead className="text-right">Players</TableHead>
+						<TableHead className="text-right">Held</TableHead>
+						<TableHead className="text-right">In</TableHead>
+						<TableHead className="text-right">Out</TableHead>
+						<TableHead className="pr-4 text-right md:pr-5">Net</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{shown.map((c) => (
+						<TableRow
+							className={cn(
+								c.country === selected && "bg-brand/15 even:bg-brand/15"
+							)}
+							key={c.country}
+						>
+							<StackCell className="whitespace-normal pl-4 md:pl-5" lead>
+								<button
+									aria-pressed={c.country === selected}
+									className="text-left font-medium hover:underline"
+									onClick={() => onPick(c.country)}
+									type="button"
 								>
-									<SignedAmount currency={currency} delta={c.net} />
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+									{c.country}
+								</button>
+							</StackCell>
+							<StackCell className="text-right tabular-nums" label="Players">
+								{formatNumberFull(c.players)}
+							</StackCell>
+							<StackCell className="text-right tabular-nums" label="Held">
+								<CurrencyAmount amount={c.total} currency={currency} />
+							</StackCell>
+							<StackCell className="text-right tabular-nums" label="In">
+								<CurrencyAmount amount={c.in} currency={currency} />
+							</StackCell>
+							<StackCell className="text-right tabular-nums" label="Out">
+								<CurrencyAmount amount={c.out} currency={currency} />
+							</StackCell>
+							<StackCell
+								className={cn(
+									"pr-4 text-right tabular-nums md:pr-5",
+									signTone(c.net)
+								)}
+								label="Net"
+							>
+								<SignedAmount currency={currency} delta={c.net} />
+							</StackCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</StackTable>
 			{countries.length > COUNTRIES_SHOWN ? (
 				<div className="p-3 text-center">
 					<Button onClick={() => setAll((v) => !v)} size="sm" variant="ghost">

@@ -9,9 +9,7 @@ import type {
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -22,6 +20,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { toastError } from "@/components/commerce/use-api-error";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
@@ -137,7 +136,7 @@ function OfferRow({
 }) {
 	return (
 		<TableRow>
-			<TableCell className="max-w-64 whitespace-normal">
+			<StackCell className="max-w-64 whitespace-normal" lead>
 				<p className="font-medium">
 					{offer.title}
 					{offer.rotation ? (
@@ -154,33 +153,36 @@ function OfferRow({
 					{limitText(offer)}
 					{offer.valueItems ? "Holds value items." : ""}
 				</p>
-			</TableCell>
-			<TableCell className="text-right tabular-nums">
+			</StackCell>
+			<StackCell className="text-right tabular-nums" label="Price">
 				<CurrencyAmount amount={offer.price} currency={offer.currency} />
-			</TableCell>
-			<TableCell className="tabular-nums">
+			</StackCell>
+			<StackCell className="tabular-nums" label="Stock">
 				{offer.stock
 					? `${formatNumber(offer.stock.remaining)} of ${formatNumber(offer.stock.total)} left`
 					: "Unlimited"}
 				<p className="text-muted-foreground text-xs">
 					<Num value={offer.sold} /> ordered
 				</p>
-			</TableCell>
-			<TableCell className="whitespace-normal text-xs tabular-nums">
+			</StackCell>
+			<StackCell
+				className="whitespace-normal text-xs tabular-nums"
+				label="On sale"
+			>
 				<p>{formatViewerDateTime(offer.startsAt)}</p>
 				<p className="text-muted-foreground">
 					{offer.endsAt ? `to ${formatViewerDateTime(offer.endsAt)}` : "No end"}
 				</p>
-			</TableCell>
-			<TableCell>{hoursLabel(offer.deliveryHours)}</TableCell>
-			<TableCell>
+			</StackCell>
+			<StackCell label="Delivery">{hoursLabel(offer.deliveryHours)}</StackCell>
+			<StackCell label="State">
 				<span
 					className={`rounded-full px-2 py-0.5 font-medium text-xs ${STATE_TONE[offer.state]}`}
 				>
 					{STATE_LABEL[offer.state]}
 				</span>
-			</TableCell>
-			<TableCell>{actions}</TableCell>
+			</StackCell>
+			<StackCell>{actions}</StackCell>
 		</TableRow>
 	);
 }
@@ -253,7 +255,7 @@ export function OffersTable({
 			) : null}
 			{rows.length > 0 ? (
 				<div className="rounded-xl bg-card p-2">
-					<Table aria-label="Supply offers">
+					<StackTable aria-label="Supply offers" stack="xl">
 						<TableHeader>
 							<TableRow>
 								<TableHead>Offer</TableHead>
@@ -284,7 +286,7 @@ export function OffersTable({
 								/>
 							))}
 						</TableBody>
-					</Table>
+					</StackTable>
 				</div>
 			) : null}
 			<InfiniteEnd

@@ -11,9 +11,7 @@ import type {
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -27,6 +25,7 @@ import { XIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { staffPlayerHref } from "@/components/admin/kit/person";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { toastError } from "@/components/commerce/use-api-error";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
@@ -223,7 +222,7 @@ export function OrdersQueue({
 			) : null}
 			{rows.length > 0 ? (
 				<div className="rounded-xl bg-card p-2">
-					<Table aria-label="Supply orders">
+					<StackTable aria-label="Supply orders" stack="3xl">
 						<TableHeader>
 							<TableRow>
 								<TableHead>Order</TableHead>
@@ -237,7 +236,7 @@ export function OrdersQueue({
 						<TableBody>
 							{rows.map((order) => (
 								<TableRow key={order.id}>
-									<TableCell className="max-w-64 whitespace-normal">
+									<StackCell className="max-w-64 whitespace-normal" lead>
 										<p className="font-medium">{order.title}</p>
 										<p className="text-muted-foreground text-xs">
 											{linesLabel(order.items)}
@@ -247,37 +246,40 @@ export function OrdersQueue({
 												Staff reason: {order.reason}
 											</p>
 										) : null}
-									</TableCell>
-									<TableCell className="whitespace-normal">
+									</StackCell>
+									<StackCell className="whitespace-normal" label="Buyer">
 										<Player player={order.buyer} />
 										{order.recipient ? (
 											<p className="text-muted-foreground text-xs">
 												Gift for <Player player={order.recipient} />
 											</p>
 										) : null}
-									</TableCell>
-									<TableCell className="text-right tabular-nums">
+									</StackCell>
+									<StackCell className="text-right tabular-nums" label="Paid">
 										<CurrencyAmount
 											amount={order.price}
 											currency={order.currency}
 										/>
-									</TableCell>
-									<TableCell>
+									</StackCell>
+									<StackCell label="Status">
 										<span
 											className={`rounded-full px-2 py-0.5 font-medium text-xs ${STATUS_TONE[order.status]}`}
 										>
 											{ORDER_STATUS_LABEL[order.status]}
 										</span>
-									</TableCell>
-									<TableCell className="whitespace-normal text-xs tabular-nums">
+									</StackCell>
+									<StackCell
+										className="whitespace-normal text-xs tabular-nums"
+										label="Ordered / arrives"
+									>
 										<p>{formatDateTime(order.orderedAt)}</p>
 										<p className="text-muted-foreground">
 											{order.deliveredAt
 												? `Arrived ${formatDateTime(order.deliveredAt)}`
 												: `Due ${formatDateTime(order.deliverAt)}`}
 										</p>
-									</TableCell>
-									<TableCell>
+									</StackCell>
+									<StackCell>
 										<div className="flex flex-wrap gap-1.5">
 											{(Object.keys(ACTIONS) as SupplyOrderAction[])
 												.filter((a) => ACTIONS[a].from.includes(order.status))
@@ -307,11 +309,11 @@ export function OrdersQueue({
 													</ReasonDialog>
 												))}
 										</div>
-									</TableCell>
+									</StackCell>
 								</TableRow>
 							))}
 						</TableBody>
-					</Table>
+					</StackTable>
 				</div>
 			) : null}
 			<InfiniteEnd

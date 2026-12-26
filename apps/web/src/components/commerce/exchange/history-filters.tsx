@@ -226,10 +226,10 @@ export function HistoryFilterForm(props: FormProps) {
 			/>
 			<form
 				className={cn(
-					"mb-4 hidden gap-3 rounded-xl bg-card p-4 md:grid md:items-end",
+					"mb-4 hidden gap-3 rounded-xl bg-card p-4 md:grid md:grid-cols-4 md:items-end",
 					currencies
-						? "md:grid-cols-[1fr_1fr_1fr_1fr_auto]"
-						: "md:grid-cols-[1fr_1fr_1fr_auto]"
+						? "lg:grid-cols-[1fr_1fr_1fr_1fr_auto]"
+						: "lg:grid-cols-[1fr_1fr_1fr_auto]"
 				)}
 				onSubmit={(e) => e.preventDefault()}
 			>

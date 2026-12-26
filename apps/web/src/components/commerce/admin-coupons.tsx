@@ -15,9 +15,7 @@ import { Input } from "@hype/ui/components/input";
 import { ListReset } from "@hype/ui/components/list-reset";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -32,6 +30,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { SortSelect } from "@/components/admin/kit/controls";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { CopyButton } from "@/components/core/copy-button";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
@@ -274,70 +273,68 @@ export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
 				>
 					{(shown) => (
 						<>
-							<div className="overflow-x-auto">
-								<Table>
-									<TableHeader>
-										<TableRow>
-											<TableHead>Code</TableHead>
-											<TableHead>State</TableHead>
-											<TableHead>Reward</TableHead>
-											<TableHead>Uses left</TableHead>
-											<TableHead>Expires</TableHead>
-											<TableHead className="text-right">Actions</TableHead>
-										</TableRow>
-									</TableHeader>
-									<TableBody>
-										{shown.items.map((c) => (
-											<TableRow key={c.id}>
-												<TableCell>
-													<div className="flex items-center gap-1">
-														<span className="font-medium tracking-wide">
-															{c.code}
-														</span>
-														<CopyButton
-															label={`Copy code ${c.code}`}
-															size="icon-xs"
-															value={c.code}
-														/>
-													</div>
-													<span className="block text-muted-foreground text-xs">
-														{kindLabel(c)}
-														{c.comments ? `. ${c.comments}` : ""}
+							<StackTable aria-label="Codes" stack="5xl">
+								<TableHeader>
+									<TableRow>
+										<TableHead>Code</TableHead>
+										<TableHead>State</TableHead>
+										<TableHead>Reward</TableHead>
+										<TableHead>Uses left</TableHead>
+										<TableHead>Expires</TableHead>
+										<TableHead className="text-right">Actions</TableHead>
+									</TableRow>
+								</TableHeader>
+								<TableBody>
+									{shown.items.map((c) => (
+										<TableRow key={c.id}>
+											<StackCell lead>
+												<div className="flex items-center gap-1">
+													<span className="font-medium tracking-wide">
+														{c.code}
 													</span>
-												</TableCell>
-												<TableCell>
-													<Badge variant={STATE_VARIANT[c.state]}>
-														{STATE_LABEL[c.state]}
-													</Badge>
-												</TableCell>
-												<TableCell>
-													<CurrencyText>{c.reward}</CurrencyText>
-												</TableCell>
-												<TableCell className="tabular-nums">
-													{usesLabel(c)}
-												</TableCell>
-												<TableCell>
-													{c.expiresAt ? formatDateTime(c.expiresAt) : "Never"}
-												</TableCell>
-												<TableCell>
-													<div className="flex justify-end gap-1.5">
-														<ToggleButton coupon={c} />
-														{isRoot ? (
-															<Button
-																onClick={() => setEditing(c)}
-																size="sm"
-																variant="outline"
-															>
-																Edit
-															</Button>
-														) : null}
-													</div>
-												</TableCell>
-											</TableRow>
-										))}
-									</TableBody>
-								</Table>
-							</div>
+													<CopyButton
+														label={`Copy code ${c.code}`}
+														size="icon-xs"
+														value={c.code}
+													/>
+												</div>
+												<span className="block text-muted-foreground text-xs">
+													{kindLabel(c)}
+													{c.comments ? `. ${c.comments}` : ""}
+												</span>
+											</StackCell>
+											<StackCell label="State">
+												<Badge variant={STATE_VARIANT[c.state]}>
+													{STATE_LABEL[c.state]}
+												</Badge>
+											</StackCell>
+											<StackCell label="Reward">
+												<CurrencyText>{c.reward}</CurrencyText>
+											</StackCell>
+											<StackCell className="tabular-nums" label="Uses left">
+												{usesLabel(c)}
+											</StackCell>
+											<StackCell label="Expires">
+												{c.expiresAt ? formatDateTime(c.expiresAt) : "Never"}
+											</StackCell>
+											<StackCell>
+												<div className="flex justify-end gap-1.5">
+													<ToggleButton coupon={c} />
+													{isRoot ? (
+														<Button
+															onClick={() => setEditing(c)}
+															size="sm"
+															variant="outline"
+														>
+															Edit
+														</Button>
+													) : null}
+												</div>
+											</StackCell>
+										</TableRow>
+									))}
+								</TableBody>
+							</StackTable>
 							{shown.pages > 1 ? (
 								<InfiniteEnd
 									count={shown.items.length}

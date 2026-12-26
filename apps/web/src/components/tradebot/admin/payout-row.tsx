@@ -8,8 +8,9 @@ import { unmetRequirementsText } from "@hype/contracts/withdrawal-limits";
 import type { MetalLookup } from "@hype/contracts/withdrawal-requirements";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
-import { TableCell, TableRow } from "@hype/ui/components/table";
+import { TableRow } from "@hype/ui/components/table";
 import type { ReactNode } from "react";
+import { StackCell } from "@/components/admin/kit/stack-table";
 import {
 	LOOKUP_NOTE_LABEL,
 	METAL_STILL_THERE,
@@ -206,26 +207,26 @@ export function PayoutRow({
 }) {
 	return (
 		<TableRow>
-			<TableCell className="text-muted-foreground">
+			<StackCell className="text-muted-foreground" label="Ordered">
 				<RelativeTime date={row.date} />
-			</TableCell>
-			<TableCell>
+			</StackCell>
+			<StackCell lead>
 				<PlayerName name={row.name} steamId={row.steamId} userId={row.userId} />
 				<PlayerFlags row={row} />
-			</TableCell>
-			<TableCell className="tabular-nums">
+			</StackCell>
+			<StackCell className="tabular-nums" label="Metal">
 				{goodsLabel(row)}
 				<ItemNames items={row.items} />
-			</TableCell>
-			<TableCell>
+			</StackCell>
+			<StackCell label="Bot">
 				<BotState row={row} />
-			</TableCell>
-			<TableCell className="font-mono text-xs">
+			</StackCell>
+			<StackCell className="font-mono text-xs" label="Trade offer">
 				{row.offerIds.length > 0
 					? row.offerIds.map((id) => <div key={id}>{id}</div>)
 					: "none"}
-			</TableCell>
-			<TableCell className="space-x-1 text-right">
+			</StackCell>
+			<StackCell className="space-x-1 text-right">
 				{canApprove(row, enabled) ? (
 					<ApproveButton busy={busy} onApprove={onApprove} row={row} />
 				) : null}
@@ -241,7 +242,7 @@ export function PayoutRow({
 						Take back
 					</ConfirmButton>
 				) : null}
-			</TableCell>
+			</StackCell>
 		</TableRow>
 	);
 }
