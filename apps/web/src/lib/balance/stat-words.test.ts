@@ -40,6 +40,9 @@ test("an extreme value says what happens in play (#1870)", () => {
 	);
 	expect(words("fire rate bonus", "-149")).toBe("No delay between shots");
 	expect(words("Reload time decreased", "0")).toBe("Reloads instantly");
+	expect(words("effect bar recharge rate increased", "0.0001")).toBe(
+		"Recharges instantly"
+	);
 	expect(words("damage bonus", "3000")).toBe("3,000× damage");
 	expect(words("dmg taken from fire reduced", "-4")).toBe("Immune to fire");
 	expect(words("dmg taken increased", "301")).toBe("Takes 301× damage");

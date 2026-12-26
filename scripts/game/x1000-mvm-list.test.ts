@@ -61,6 +61,11 @@ const LIMITS: [string, number][] = [
 	["stickybomb_charge_damage_increase", 6],
 	["charge impact damage increased", 60],
 ];
+/** An upgrade of a weapon at the station (group 0, 1 is the player): its attribute and one step. */
+const UPGRADE =
+	/"attribute"\s+"([^"]+)"[^}]*?"increment"\s+"([^"]+)"[^}]*?"ui_group"\s+"0"/gu;
+/** The ammo of the Rocket Jumper: 2001 in steps of 0.5. Players load that without a wait. */
+const MOST_BOXES = 4002;
 const AMMO =
 	/^(?:maxammo|hidden primary max ammo|clip size|reload time|faster reload)/iu;
 
@@ -147,6 +152,32 @@ describe("x1000.mvm.txt (#1517)", () => {
 				expect(ammo(attributes), weapon).toEqual(ammo(old));
 			}
 		}
+	});
+
+	test("no value makes the upgrade station draw thousands of boxes (#2073)", () => {
+		// A player's game draws one box for each step between nothing and the value, also far over the
+		// upgrade's cap. Bonk! at -61999 was 413,000 boxes, and the game stopped as the station's list came.
+		const station = [
+			...read("custom/mvm/scripts/titan_upgrades/extended.txt").matchAll(
+				UPGRADE
+			),
+		].map(([, name = "", step]) => [name.toLowerCase(), Number(step)] as const);
+		expect(station.length).toBeGreaterThan(50);
+		const tooMany: string[] = [];
+		for (const [weapon, attributes] of new Map([
+			...base.weapons,
+			...mvm.weapons,
+		])) {
+			for (const [attribute, value] of attributes) {
+				for (const [name, step] of station) {
+					const boxes = Math.abs(Number(value) / step);
+					if (name === attribute.toLowerCase() && boxes > MOST_BOXES) {
+						tooMany.push(`${weapon} ${attribute} ${value}: ${boxes}`);
+					}
+				}
+			}
+		}
+		expect(tooMany).toEqual([]);
 	});
 
 	test("the MvM servers install and select it, no other mode does", () => {

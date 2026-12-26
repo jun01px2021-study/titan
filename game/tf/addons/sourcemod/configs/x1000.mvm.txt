@@ -821,7 +821,7 @@
 		"maxammo primary increased"	"501"
 		"damage penalty"	"0.75"
 		"minigun spinup time increased"	"61"
-		"heal on hit for rapidfire"	"30000"
+		"heal on hit for rapidfire"	"20000"
 		"fire rate penalty"	"3"
 		"damage bonus HIDDEN"	"16.6"
 	}
@@ -1595,7 +1595,7 @@
 	"812" //Flying Guillotine
 	{
 		"crit vs stunned players"	"65536"
-		"effect bar recharge rate increased"	"-899"
+		"effect bar recharge rate increased"	"0.0001"
 		"fire rate bonus"	"0.1"
 		"damage bonus HIDDEN"	"1.6"
 	}
@@ -1615,7 +1615,7 @@
 	"833" //Flying Guillotine
 	{
 		"crit vs stunned players"	"65536"
-		"effect bar recharge rate increased"	"-899"
+		"effect bar recharge rate increased"	"0.0001"
 		"fire rate bonus"	"0.1"
 		"damage bonus HIDDEN"	"1.6"
 	}

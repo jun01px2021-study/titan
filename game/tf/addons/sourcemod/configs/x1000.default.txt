@@ -734,7 +734,7 @@
 	}
 	"35" //Kritzkrieg
 	{
-		"ubercharge rate bonus" "3500" //+25000% Healing Rate
+		"ubercharge rate bonus" "500" //Full charge at once
 	}
 	"36" //Blutsauger
 	{
@@ -771,7 +771,7 @@
 		"maxammo primary increased" "501" //+50000% max ammo
 		"damage penalty" "0.50" //50% less damage
 		"minigun spinup time increased" "61" //6000% slower rev-up
-		"heal on hit for rapidfire" "30000" //+30000 Health on Hit
+		"heal on hit for rapidfire" "20000" //+20000 Health on Hit
 		"fire rate penalty" "51" //5000% slower firing rate
 	}
 	"42" //Sandvich
@@ -800,7 +800,7 @@
 	}
 	"46" //Bonk!
 	{
-		"effect bar recharge rate increased" "-61999" //-62000% Recharge Rate
+		"effect bar recharge rate increased" "0.0001" //Recharges at once. Never far below 0: the upgrade station draws a box for each step (#2073)
 	}
 	"56" //Huntsman
 	{
@@ -918,7 +918,7 @@
 	}
 	"163" //Crit-a-Cola
 	{
-		"effect bar recharge rate increased" "-61999" //-62000% Recharge Rate
+		"effect bar recharge rate increased" "0.0001" //Recharges at once. Never far below 0: the upgrade station draws a box for each step (#2073)
 		"mod_mark_attacker_for_death" "1" //not marked for death after attacking (rework #3) [keep]
 	}
 	"169" //Golden Wrench
@@ -970,7 +970,7 @@
 	}
 	"222" //Mad Milk
 	{
-		"effect bar recharge rate increased" "-899" //100x Faster recharge speed
+		"effect bar recharge rate increased" "0.0001" //Recharges at once
 	}
 	"224" //L'tranger
 	{
@@ -1230,7 +1230,7 @@
 	"411" //Quick-Fix
 	{
 		"heal rate bonus" "5000" //+40000% Heal Rate
-		"ubercharge rate bonus" "1510" //+1500% Ubercharge rate
+		"ubercharge rate bonus" "500" //Full charge at once
 		"overheal penalty" "0" //50% overheal
 	}
 	"412" //Overdose
@@ -1595,7 +1595,7 @@
 	"812" //Flying Guillotine
 	{
 		"crit vs stunned players" "65536" //Crit vs Stunned Players
-		"effect bar recharge rate increased" "-899" //100x Faster recharge speed
+		"effect bar recharge rate increased" "0.0001" //Recharges at once
 		"fire rate bonus" "0.1" 
 		"damage bonus" "3" //3x hit damage (rework #3) [keep]
 	}
@@ -1617,7 +1617,7 @@
 	"833" //Flying Guillotine
 	{
 		"crit vs stunned players" "65536" //Crit vs Stunned Players
-		"effect bar recharge rate increased" "-899" //100x Faster recharge speed
+		"effect bar recharge rate increased" "0.0001" //Recharges at once
 		"damage bonus" "3" //3x hit damage (rework #3) [keep]
 	}
 	"834" //Neon Annihilator
@@ -1853,7 +1853,7 @@
 	}
 	"1121" //Mutated Milk
 	{
-		"effect bar recharge rate increased" "-899" //100x Faster recharge speed
+		"effect bar recharge rate increased" "0.0001" //Recharges at once
 	}
 	"1123" //Stock Melee Reskin, The Necro Smasher
 	{
@@ -1896,7 +1896,7 @@
 	}
 	"1145" //Festive Bonk
 	{
-		"effect bar recharge rate increased" "-61999" //-62000% Recharge Rate
+		"effect bar recharge rate increased" "0.0001" //Recharges at once. Never far below 0: the upgrade station draws a box for each step (#2073)
 	}
 	"1146" //Festive Backburner
 	{
