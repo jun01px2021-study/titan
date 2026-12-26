@@ -6,6 +6,7 @@ import {
 } from "@hype/contracts/rhythm-rules";
 import { Button } from "@hype/ui/components/button";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
+import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -15,11 +16,17 @@ import { payingText } from "./words";
 
 const STAKES = [RHYTHM_MIN_COINS, 5, 10, 25, RHYTHM_MAX_COINS];
 export const FIRST_STAKE = 5;
+const FIRST = "max-md:static max-md:order-first";
 
-/** The bar under the stage: how many coins to put in, practice, and play. */
+/**
+ * The bar under the stage: how many coins to put in, practice, and play. Before
+ * the first round it is `first` on a phone, so it does not lie on what a round
+ * pays.
+ */
 export function RhythmStart({
 	busy,
 	coins,
+	first,
 	onCoins,
 	onPlay,
 	onPractice,
@@ -28,6 +35,7 @@ export function RhythmStart({
 	/** What is on its way to the server. */
 	busy: "play" | "practice" | null;
 	coins: number;
+	first: boolean;
 	onCoins: (coins: number) => void;
 	onPlay: () => void;
 	onPractice: () => void;
@@ -38,7 +46,7 @@ export function RhythmStart({
 	const short = coins > balance;
 	if (!me.data) {
 		return (
-			<TableBar>
+			<TableBar className={cn(first && FIRST)}>
 				<div className="flex min-h-10 items-center gap-2 pl-1.5">
 					<p className="min-w-0 flex-1 text-muted-foreground text-sm">
 						Sign in for free practice, or to play with lucky coins.
@@ -56,7 +64,7 @@ export function RhythmStart({
 		);
 	}
 	return (
-		<TableBar>
+		<TableBar className={cn(first && FIRST)}>
 			<ToggleGroup
 				aria-label="Lucky coins to put in"
 				className="w-full"

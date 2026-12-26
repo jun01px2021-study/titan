@@ -37,6 +37,12 @@ function Hall({ clockOffset, view }: { clockOffset: number; view: BingoView }) {
 				<BingoCaller clockOffset={clockOffset} round={round} />
 			</div>
 			<div className="min-w-0 space-y-4">
+				<BingoBuy
+					clockOffset={clockOffset}
+					held={cards.length}
+					key={round.number}
+					round={round}
+				/>
 				<Card>
 					<CardContent className="space-y-4">
 						<div className="flex flex-wrap items-center gap-2">
@@ -77,12 +83,6 @@ function Hall({ clockOffset, view }: { clockOffset: number; view: BingoView }) {
 						</p>
 					</CardContent>
 				</Card>
-				<BingoBuy
-					clockOffset={clockOffset}
-					held={cards.length}
-					key={round.number}
-					round={round}
-				/>
 				<div className="grid gap-4 md:grid-cols-2">
 					{last ? <BingoLast mine={mineLast} round={last} /> : null}
 					<TableRoundPanel

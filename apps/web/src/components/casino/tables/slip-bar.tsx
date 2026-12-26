@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import { EraserIcon, Undo2Icon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -23,20 +24,32 @@ function measured(bar: HTMLDivElement) {
  * `atEnd` is for a table in the right column: the bar reaches the corner of a
  * wide window, and what floats there stands above it (corner.css). On a phone
  * the announcement and the plus button hide: they would lie on the cards.
+ * `still` is for a bar with nothing to do yet: it stays in its place and covers
+ * nothing of the table.
  */
 export function TableBar({
 	atEnd = false,
 	children,
+	className,
+	still = false,
 }: {
 	atEnd?: boolean;
 	children: ReactNode;
+	className?: string;
+	still?: boolean;
 }) {
+	const corner = atEnd ? "end" : "";
 	return (
 		<div
-			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4"
-			data-bottom-bar={atEnd ? "end" : ""}
+			className={cn(
+				still
+					? null
+					: "sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4",
+				className
+			)}
+			data-bottom-bar={still ? undefined : corner}
 			data-table-bar=""
-			ref={measured}
+			ref={still ? undefined : measured}
 		>
 			<div className="space-y-2 rounded-2xl bg-popover p-2.5 shadow-lg">
 				{children}

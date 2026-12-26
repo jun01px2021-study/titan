@@ -4,17 +4,14 @@ import { CLIMB_BOARD_SIZE } from "@hype/contracts/climb";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import { useState } from "react";
 
 import { ResetClock } from "@/components/core/reset-clock";
+import { useStoredValue } from "@/hooks/use-stored-value";
 
 import { BoardTable } from "./board-table";
 import { useClimbBoard } from "./use-climb-board";
 
-type Tab = "today" | "allTime";
-
-const isTab = (value: unknown): value is Tab =>
-	value === "today" || value === "allTime";
+const TAB_KEY = "titan-arcade:climb:board";
 
 /**
  * The Climb leaderboard: each player's best floor on today's daily tower
@@ -28,7 +25,8 @@ export function ClimbBoardSection({
 	headingLevel?: 2 | 3;
 }) {
 	const { data, isError, isPending, isRefetching, refetch } = useClimbBoard();
-	const [tab, setTab] = useState<Tab>("today");
+	const [stored, setStored] = useStoredValue(TAB_KEY);
+	const tab = stored === "allTime" ? "allTime" : "today";
 	const Heading = headingLevel === 2 ? "h2" : "h3";
 	const title = tab === "today" ? `Daily #${data?.day ?? ""}` : "All time";
 
@@ -49,9 +47,7 @@ export function ClimbBoardSection({
 				</div>
 				<Tabs
 					onValueChange={(value) => {
-						if (isTab(value)) {
-							setTab(value);
-						}
+						setStored(value === "allTime" ? "allTime" : "today");
 					}}
 					value={tab}
 				>

@@ -180,7 +180,7 @@ function Hall({ onCheck, view }: { onCheck: () => void; view: SeenView }) {
 
 	const waiting = practice.isPending ? "practice" : null;
 	return (
-		<div className="space-y-4">
+		<div className="flex flex-col gap-4">
 			<section
 				aria-label="Stage"
 				className="rhythm-stage"
@@ -216,6 +216,7 @@ function Hall({ onCheck, view }: { onCheck: () => void; view: SeenView }) {
 				<RhythmStart
 					busy={start.isPending ? "play" : waiting}
 					coins={coins}
+					first={shown.kind === "ready"}
 					onCoins={setCoins}
 					onPlay={() => {
 						ready();

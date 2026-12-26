@@ -7,14 +7,14 @@ import {
 } from "@hype/ui/components/collapsible";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import type { Route } from "next";
-import Link from "next/link";
 import { CursorList, useCursorList } from "@/components/casino/cursor-list";
 import { priceLine } from "@/components/casino/stake-price";
 import { ItemTile } from "@/components/items/item-tile";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PageThread } from "@/components/social/page-thread";
 
-import { Mono, PlayerChip } from "./bits";
+import { PlayerChip } from "./bits";
+import { HistoryRow } from "./history-row";
 import { StakeAmount } from "./stake-amount";
 import type { CursorPage, JackpotRound } from "./types";
 
@@ -37,53 +37,51 @@ export function JackpotHistory({
 			list={list}
 		>
 			{(rounds) => (
-				<div className="divide-y rounded-lg bg-tint">
+				<div className="@container divide-y rounded-lg bg-tint">
 					{rounds.map((r) => (
 						<Collapsible id={`round-${r.round}`} key={r.round}>
-							<div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
-								<CollapsibleTrigger
-									render={
-										<button
-											className="flex items-center gap-2 text-left sm:w-56"
-											type="button"
-										/>
-									}
-								>
-									<ChevronDownIcon className="size-4 text-muted-foreground" />
-									<CheckIcon className="size-4 text-success" />
-									<span className="font-medium">Super Jackpot #{r.round}</span>
-								</CollapsibleTrigger>
-								<StakeAmount
-									cents={r.sum}
-									className="sm:w-28"
-									coins={r.coins}
-								/>
-								<Link
-									className="min-w-0 flex-1 truncate text-muted-foreground hover:underline"
-									href={`/arcade/jackpot/fair?hash=${r.hash}` as Route}
-								>
-									{r.hash ? <Mono>{r.hash}</Mono> : "Error fetching hash"}
-								</Link>
-								<div className="flex items-center gap-2 sm:w-64 sm:justify-end">
-									<PlayerChip player={r.winner} />
-									{r.winnerChance === null ? null : (
-										<span className="font-mono text-muted-foreground text-xs">
-											{r.winnerChance.toFixed(2)}%
+							<HistoryRow
+								amount={
+									<StakeAmount
+										cents={r.sum}
+										className="font-sans"
+										coins={r.coins}
+									/>
+								}
+								chance={
+									r.winnerChance === null
+										? null
+										: `${r.winnerChance.toFixed(2)}%`
+								}
+								hash={r.hash}
+								hashHref={`/arcade/jackpot/fair?hash=${r.hash}` as Route}
+								name={
+									<CollapsibleTrigger
+										render={
+											<button
+												className="flex min-w-0 items-center gap-2 text-left"
+												type="button"
+											/>
+										}
+									>
+										<ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
+										<CheckIcon className="size-4 shrink-0 text-success" />
+										<span className="truncate font-medium">
+											Super Jackpot #{r.round}
 										</span>
-									)}
-									<span className="text-muted-foreground text-xs">
-										{r.endedAt ? <RelativeTime date={r.endedAt} /> : null}
-									</span>
-								</div>
-							</div>
+									</CollapsibleTrigger>
+								}
+								time={r.endedAt ? <RelativeTime date={r.endedAt} /> : null}
+								winner={<PlayerChip player={r.winner} />}
+							/>
 							<CollapsibleContent>
 								<ul className="divide-y border-t bg-muted/20">
 									{r.participants.map((p) => (
 										<li
-											className="flex flex-col gap-2 px-6 py-2 sm:flex-row sm:items-center"
+											className="flex flex-col gap-2 px-6 py-2 @3xl:flex-row @3xl:items-center"
 											key={p.player?.userId ?? p.firstDepositAt}
 										>
-											<div className="sm:w-48">
+											<div className="@3xl:w-64">
 												<PlayerChip player={p.player} />
 											</div>
 											<div className="flex flex-1 flex-wrap gap-1">
@@ -96,9 +94,13 @@ export function JackpotHistory({
 													/>
 												))}
 											</div>
-											<span className="font-mono text-xs tabular-nums">
-												<StakeAmount cents={p.deposit} coins={p.coins} /> ·{" "}
-												{p.chance.toFixed(2)}%
+											<span className="text-xs tabular-nums">
+												<StakeAmount
+													cents={p.deposit}
+													className="font-sans"
+													coins={p.coins}
+												/>
+												{` · ${p.chance.toFixed(2)}%`}
 											</span>
 										</li>
 									))}

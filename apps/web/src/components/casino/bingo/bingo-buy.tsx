@@ -61,7 +61,7 @@ export function BingoBuy({
 
 	if (round.phase === "draw" || over) {
 		return held > 0 ? null : (
-			<TableBar>
+			<TableBar still>
 				<p className="p-1.5 text-muted-foreground text-sm" role="status">
 					This draw is running. You can get cards for the next one when it is
 					over.
@@ -79,7 +79,7 @@ export function BingoBuy({
 	const signedIn = Boolean(me.data);
 	const what = cards === 1 ? "card" : `${cards} cards`;
 	return (
-		<TableBar>
+		<TableBar still>
 			<ToggleGroup
 				aria-label="Cards to play with"
 				className="w-full"

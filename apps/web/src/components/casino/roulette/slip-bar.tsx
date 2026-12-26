@@ -6,6 +6,7 @@ import {
 	rouletteTotal,
 } from "@hype/contracts/roulette-rules";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
+import { useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { SlipRow, TableBar } from "../tables/slip-bar";
@@ -31,7 +32,7 @@ function SlipText({ placed, waiting }: { placed: number; waiting: number }) {
 }
 
 /**
- * The chips and the slip, kept in reach under the board. Nothing is paid until
+ * The chips and the slip under the board, kept in reach while they are used. Nothing is paid until
  * "Place bets".
  */
 export function SlipBar({
@@ -63,14 +64,18 @@ export function SlipBar({
 	table: RouletteTable;
 }) {
 	const waiting = rouletteTotal(slip);
+	// The bar comes along once there is something to place, or a chip is picked:
+	// before that it would only cover numbers of the board.
+	const [chose, setChose] = useState(false);
 	return (
-		<TableBar atEnd>
+		<TableBar atEnd still={waiting === 0 && !chose}>
 			<ToggleGroup
 				aria-label="Chip"
 				className="w-full"
 				onValueChange={(value) => {
 					const [next] = value as string[];
 					if (next) {
+						setChose(true);
 						onChip(Number(next));
 					}
 				}}

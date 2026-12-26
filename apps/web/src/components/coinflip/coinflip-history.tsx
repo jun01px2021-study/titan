@@ -1,14 +1,14 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
-import { CheckIcon, EyeIcon } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { CursorList, useCursorList } from "@/components/casino/cursor-list";
 import { RelativeTime } from "@/components/site/relative-time";
 import { CommentCount } from "@/components/social/comment-count";
 
-import { Mono, PlayerChip, SideDot } from "./bits";
+import { PlayerChip, SideDot } from "./bits";
+import { HistoryRow } from "./history-row";
 import { StakeAmount } from "./stake-amount";
 import type { CoinflipSummary, CursorPage } from "./types";
 
@@ -31,47 +31,39 @@ export function CoinflipHistory({
 			list={list}
 		>
 			{(items) => (
-				<ul className="divide-y rounded-lg bg-tint">
+				<ul className="@container divide-y rounded-lg bg-tint">
 					{items.map((cf) => (
-						<li
-							className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center"
-							key={cf.id}
-						>
-							<div className="flex items-center gap-2 sm:w-48">
-								<CheckIcon className="size-4 text-success" />
-								<span className="font-medium">Coinflip #{cf.number}</span>
-								<CommentCount value={cf.commentCount} />
-							</div>
-							<StakeAmount
-								cents={cf.total}
-								className="sm:w-28"
-								coins={cf.coins * 2}
+						<li key={cf.id}>
+							<HistoryRow
+								amount={
+									<StakeAmount
+										cents={cf.total}
+										className="font-sans"
+										coins={cf.coins * 2}
+									/>
+								}
+								hash={cf.hash}
+								hashHref={`/arcade/coinflips/fair?hash=${cf.hash}` as Route}
+								name={
+									<>
+										<CheckIcon className="size-4 shrink-0 text-success" />
+										<Link
+											className="truncate font-medium hover:underline"
+											href={`/arcade/coinflips/${cf.number}` as Route}
+										>
+											Coinflip #{cf.number}
+										</Link>
+										<CommentCount value={cf.commentCount} />
+									</>
+								}
+								time={cf.endedAt ? <RelativeTime date={cf.endedAt} /> : null}
+								winner={
+									<>
+										{cf.winningSide ? <SideDot side={cf.winningSide} /> : null}
+										<PlayerChip player={cf.winner} />
+									</>
+								}
 							/>
-							<Link
-								className="min-w-0 truncate text-muted-foreground hover:underline sm:max-w-[16ch]"
-								href={`/arcade/coinflips/fair?hash=${cf.hash}` as Route}
-								title={cf.hash}
-							>
-								<Mono>{cf.hash}</Mono>
-							</Link>
-							<div className="flex min-w-0 flex-1 items-center gap-2 sm:justify-end">
-								{cf.winningSide ? <SideDot side={cf.winningSide} /> : null}
-								<PlayerChip player={cf.winner} />
-								<span className="shrink-0 whitespace-nowrap text-muted-foreground text-xs">
-									{cf.endedAt ? <RelativeTime date={cf.endedAt} /> : null}
-								</span>
-								<Button
-									aria-label={`View coinflip #${cf.number}`}
-									nativeButton={false}
-									render={
-										<Link href={`/arcade/coinflips/${cf.number}` as Route} />
-									}
-									size="icon-sm"
-									variant="ghost"
-								>
-									<EyeIcon />
-								</Button>
-							</div>
 						</li>
 					))}
 				</ul>

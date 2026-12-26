@@ -9,12 +9,26 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { cn } from "@hype/ui/lib/utils";
-import { useState } from "react";
+import { type KeyboardEvent, useState } from "react";
+import { useStoredValue } from "@/hooks/use-stored-value";
 import { padCode } from "./format";
+import { CODES_IN_BLOCK, codeAfterKey, tabStop } from "./safe-codes-keys";
 
 const BLOCKS = Array.from({ length: 10 }, (_, i) => i);
+/** The first digit on show, for after Back or a reload. */
+const BLOCK_KEY = "titan-arcade:safe:codes";
 
-/** Every code, a thousand at a time. Picking one puts it on the wheels. */
+/** How many codes stand in one row: the room decides. */
+function columnsOf(list: HTMLElement): number {
+	const codes = Array.from(list.children) as HTMLElement[];
+	const second = codes.findIndex((c) => c.offsetTop !== codes[0]?.offsetTop);
+	return second < 1 ? codes.length : second;
+}
+
+/**
+ * Every code, a thousand at a time. Picking one puts it on the wheels. The
+ * codes are one stop for the Tab key; the arrow keys move between them.
+ */
 export function CodesBoard({
 	chosen,
 	onPick,
@@ -25,7 +39,30 @@ export function CodesBoard({
 	onPick: (code: number) => void;
 	taken: ReadonlySet<number>;
 }) {
-	const [block, setBlock] = useState(0);
+	const [stored, setStored] = useStoredValue(BLOCK_KEY);
+	const block = BLOCKS.find((b) => String(b) === stored) ?? 0;
+	const first = block * CODES_IN_BLOCK;
+	const [at, setAt] = useState<number | null>(null);
+	const stop = tabStop({ at, chosen, first, taken });
+	const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+		const list = event.currentTarget.parentElement;
+		if (stop === null || !list) {
+			return;
+		}
+		const next = codeAfterKey({
+			columns: columnsOf(list),
+			first,
+			from: stop,
+			key: event.key,
+			taken,
+		});
+		if (next === null) {
+			return;
+		}
+		event.preventDefault();
+		setAt(next);
+		(list.children[next - first] as HTMLElement | undefined)?.focus();
+	};
 	return (
 		<Card>
 			<CardHeader>
@@ -46,7 +83,7 @@ export function CodesBoard({
 							aria-pressed={b === block}
 							className="h-10 tabular-nums"
 							key={b}
-							onClick={() => setBlock(b)}
+							onClick={() => setStored(String(b))}
 							type="button"
 							variant={b === block ? "default" : "outline"}
 						>
@@ -55,16 +92,15 @@ export function CodesBoard({
 					))}
 				</fieldset>
 				<section
-					aria-label="Codes"
-					className="grid max-h-80 grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1 overflow-y-auto rounded-lg p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					// biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable region must be keyboard-reachable
-					tabIndex={0}
+					aria-label="Codes. The arrow keys move between them."
+					className="grid max-h-80 grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] gap-1 overflow-y-auto rounded-lg p-1"
 				>
-					{Array.from({ length: 1000 }, (_, i) => {
-						const code = block * 1000 + i;
+					{Array.from({ length: CODES_IN_BLOCK }, (_, i) => {
+						const code = first + i;
 						const used = taken.has(code);
 						return (
 							<button
+								aria-pressed={code === chosen}
 								className={cn(
 									"h-9 rounded-md text-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring",
 									used
@@ -77,6 +113,9 @@ export function CodesBoard({
 								disabled={used}
 								key={code}
 								onClick={() => onPick(code)}
+								onFocus={() => setAt(code)}
+								onKeyDown={onKeyDown}
+								tabIndex={code === stop ? 0 : -1}
 								type="button"
 							>
 								{padCode(code)}

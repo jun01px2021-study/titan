@@ -155,7 +155,7 @@ export function ActionBar({
 	const seat = seatAt(round.seats, mine);
 	if (!seat) {
 		return (
-			<TableBar>
+			<TableBar still={picked === null}>
 				<VisitorBar
 					balance={balance}
 					lost={lost}
