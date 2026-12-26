@@ -14,6 +14,7 @@ import { PlayerRole } from "@/components/player/player-level";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { TITLES_PAGES } from "@/config/titles-pages";
+import { readableColor } from "@/lib/name-color";
 
 import { TitleGlyph, titleFillStyle, titleToneClass } from "./title-chip";
 
@@ -95,7 +96,7 @@ export function TitleMark({
 				color
 					? {
 							backgroundColor: `color-mix(in oklch, ${color} 18%, transparent)`,
-							color,
+							color: readableColor(row.color),
 						}
 					: undefined
 			}

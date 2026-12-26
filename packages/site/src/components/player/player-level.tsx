@@ -26,6 +26,18 @@ export function ReadMarks({ marks, tag }: { marks: Marks; tag: LevelTag }) {
 	);
 }
 
+/** Only the Contributor mark and the guild tag, read with the levels. */
+export function PlayerMarksOf({
+	marks = true,
+	steamId,
+}: {
+	marks?: Marks;
+	steamId?: string | null;
+}) {
+	const tag = usePlayerLevel(steamId);
+	return tag ? <ReadMarks marks={marks} tag={tag} /> : null;
+}
+
 /**
  * Only the staff and Titan+ symbols beside a name (#1502), for a row that shows
  * the level elsewhere, and with `marks` the Contributor mark and the guild tag

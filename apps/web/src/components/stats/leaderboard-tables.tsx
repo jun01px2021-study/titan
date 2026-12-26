@@ -275,7 +275,7 @@ const tone = (value: number, icon: ReactNode, className: string) => (
 	<span
 		className={cn(
 			"inline-flex items-center justify-end gap-1",
-			value > 0 ? className : "text-muted-foreground/60"
+			value > 0 ? className : "text-muted-foreground"
 		)}
 	>
 		{numCell(value)}

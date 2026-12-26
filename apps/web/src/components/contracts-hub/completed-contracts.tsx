@@ -29,9 +29,7 @@ export function CompletedContracts({
 			>
 				Completed
 			</h2>
-			<div className="opacity-75 transition-opacity focus-within:opacity-100 hover:opacity-100 motion-reduce:transition-none">
-				{children(all ? list : list.slice(0, SHOWN))}
-			</div>
+			{children(all ? list : list.slice(0, SHOWN))}
 			{all || list.length <= SHOWN ? null : (
 				<div className="text-center">
 					<Button onClick={() => setAll(true)} size="sm" variant="outline">

@@ -255,7 +255,7 @@ export function ContractCard({
 				state === "active" &&
 					takesFromBoard(contract) &&
 					"ring-(--kind)/50 ring-2",
-				!open && "opacity-80"
+				!open && "opacity-90"
 			)}
 			style={kindVars(contract.kind)}
 		>

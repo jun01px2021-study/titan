@@ -6,6 +6,7 @@ import { GuildTag } from "@/components/guilds/guild-tag";
 import { WornTitle } from "@/components/name-tags/worn-title";
 import { PlayerLevel, PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { RowBadges } from "@/components/player/row-badges";
 import { ContributorBadge } from "@/components/social/contributor-badge";
 import { PlayerLink } from "@/components/social/profile-hover";
 
@@ -14,11 +15,10 @@ import { PlayerLink } from "@/components/social/profile-hover";
  * linking to the profile. `showLevel` is off in a table with a level column of
  * its own.
  *
- * The name comes first (#766, #1669): it takes the room it needs, and the
- * badges after it stand in what is left. One that does not fit is left out
- * whole (it wraps to a hidden second line), the worn title first, then the
- * level, the Contributor mark and the role's symbol (#1502). Only then is the
- * name cut. On a phone the guild tag keeps only its emblem.
+ * The name comes first (#766, #1669): the badges after it stand in what it
+ * leaves (`RowBadges`). The worn title is left out first, then the level, the
+ * Contributor mark and the role's symbol (#1502). On a phone the guild tag
+ * keeps only its emblem.
  *
  * `picture` stands in the place of the avatar (the drawn head of a wanted
  * player, #52).
@@ -50,17 +50,14 @@ export function PlayerCell({
 			>
 				{player.name}
 			</PlayerName>
-			<span className="flex h-6 min-w-0 shrink-[99999] flex-wrap items-center gap-x-2 overflow-hidden">
-				{/* Nothing wide, first on the line: the first thing on a line never
-				    wraps, so with this one every badge can. */}
-				<span aria-hidden className="-me-2 h-6 w-0" />
+			<RowBadges>
 				<PlayerRole steamId={player.steamId} />
 				<ContributorBadge contributor={player.contributor} />
 				{showLevel ? (
 					<PlayerLevel marks={false} steamId={player.steamId} symbol={false} />
 				) : null}
 				<WornTitle title={player.title} />
-			</span>
+			</RowBadges>
 		</PlayerLink>
 	);
 }

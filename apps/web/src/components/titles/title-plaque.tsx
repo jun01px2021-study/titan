@@ -13,7 +13,8 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { PlayerName } from "@/components/flair/player-name";
 import { TAG_FILL_DARK, themed } from "@/components/name-tags/tag-style";
-import { PlayerLevel } from "@/components/player/player-level";
+import { PlayerLevel, PlayerMarksOf } from "@/components/player/player-level";
+import { RowBadges } from "@/components/player/row-badges";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 
@@ -57,7 +58,10 @@ function Player({
 				size={large ? "default" : "sm"}
 			/>
 			<PlayerName
-				className={cn("truncate", large ? "font-semibold" : "font-medium")}
+				className={cn(
+					"min-w-0 truncate",
+					large ? "font-semibold" : "font-medium"
+				)}
 				flair={player.flair}
 				nameColor={player.nameColor}
 				steamId={player.steamId}
@@ -65,7 +69,10 @@ function Player({
 			>
 				{player.name}
 			</PlayerName>
-			<PlayerLevel marks={large ? true : "icon"} steamId={player.steamId} />
+			<RowBadges>
+				<PlayerLevel marks={false} steamId={player.steamId} />
+				<PlayerMarksOf marks={large ? true : "icon"} steamId={player.steamId} />
+			</RowBadges>
 		</PlayerLink>
 	);
 }

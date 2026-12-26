@@ -19,7 +19,7 @@ function Cell({ on, tone }: { on: boolean; tone: string }) {
 			) : (
 				<MinusIcon
 					aria-label="No"
-					className="mx-auto size-4 text-muted-foreground/60"
+					className="mx-auto size-4 text-muted-foreground"
 				/>
 			)}
 		</td>
@@ -33,7 +33,7 @@ function NeedCell({ value }: { value: string | null }) {
 			{value ?? (
 				<MinusIcon
 					aria-label="Not needed"
-					className="mx-auto size-4 text-muted-foreground/60"
+					className="mx-auto size-4 text-muted-foreground"
 				/>
 			)}
 		</td>

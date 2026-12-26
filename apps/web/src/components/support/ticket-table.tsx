@@ -126,7 +126,7 @@ function TicketTableRow(props: RowProps) {
 	const id = String(t.number);
 	return (
 		<TableRow
-			className={t.status === 0 ? "opacity-70" : ""}
+			className={t.status === 0 ? "text-muted-foreground" : ""}
 			data-state={selection?.isPicked(id) ? "selected" : undefined}
 		>
 			{selection ? (

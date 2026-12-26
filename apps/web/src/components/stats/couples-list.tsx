@@ -61,7 +61,7 @@ function CouplesTable({ items }: { items: Couple[] }) {
 											<AuthorAvatar author={a} />
 											<HeartIcon
 												aria-hidden
-												className="size-3.5 fill-current text-brand"
+												className="size-3.5 fill-current text-brand-text"
 											/>
 											<AuthorAvatar author={b} />
 										</div>

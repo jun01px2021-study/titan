@@ -124,7 +124,7 @@ export function ContractRow({
 			aria-label={title}
 			className={cn(
 				"flex w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border-(--kind) border-l-4 bg-card py-3 pr-3 pl-4",
-				!isOpen(state) && "opacity-80"
+				!isOpen(state) && "opacity-90"
 			)}
 			style={kindVars(contract.kind)}
 		>

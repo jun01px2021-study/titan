@@ -37,7 +37,10 @@ export function ProfileCoupleCard({
 		<Card size="sm">
 			<CardHeader>
 				<CardTitle className="flex items-center gap-1.5">
-					<HeartIcon aria-hidden className="size-3.5 fill-current text-brand" />
+					<HeartIcon
+						aria-hidden
+						className="size-3.5 fill-current text-brand-text"
+					/>
 					Married
 				</CardTitle>
 			</CardHeader>

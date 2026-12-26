@@ -261,7 +261,7 @@ export function HowItWorks() {
 			{STEPS.map((s, i) => (
 				<li className="group space-y-1.5 rounded-2xl bg-tint p-4" key={s.title}>
 					<div className="flex items-end justify-between gap-3">
-						<span className="font-display font-extrabold text-3xl text-muted-foreground/50 leading-none">
+						<span className="font-display font-extrabold text-3xl text-muted-foreground leading-none">
 							{i + 1}
 						</span>
 						<CardArt className="bg-tint" size="sm" src={s.art} />

@@ -179,7 +179,7 @@ function FlipButton({
 				trigger={
 					<button
 						aria-label="Why this exchange doesn't turn around"
-						className={cn(ROUND, "text-muted-foreground/60")}
+						className={cn(ROUND, "text-muted-foreground")}
 						type="button"
 					/>
 				}
