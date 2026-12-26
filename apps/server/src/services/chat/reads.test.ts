@@ -19,6 +19,7 @@ const ago = (minutes: number) =>
 	new Date(NOW.getTime() - minutes * 60_000).toISOString();
 
 beforeAll(async () => {
+	await mongoose.connect(SERVER_TEST_DB_URL);
 	await resetTestDatabase();
 	await ChatReadModel.createCollection();
 	await ChatReadModel.syncIndexes();
