@@ -90,7 +90,7 @@ function Message({
 	return (
 		<Card className={staff ? "border-foreground/20" : undefined} size="sm">
 			<CardContent className="space-y-3">
-				<div className="flex items-start justify-between gap-3">
+				<div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
 					<PersonChip person={author} staff={staff} />
 					<ViewerDate
 						at={createdAt}
