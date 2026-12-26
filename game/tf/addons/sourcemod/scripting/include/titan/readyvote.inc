@@ -76,6 +76,12 @@ stock bool ReadyVote_CountingDown(float left)
 	return left > 0.0 && left <= READYVOTE_COUNTDOWN;
 }
 
+/** Only AFK defenders are left and TF2's clock runs, `left` as above: it is stopped, so no empty wave starts (#2097). */
+stock bool ReadyVote_StopsClock(int defenders, int active, float left)
+{
+	return defenders > 0 && active == 0 && left > 0.0;
+}
+
 /** The mode after wave `won` was won: a one-wave vote for wave `target` ends there. */
 stock ReadyMode ReadyVote_AfterWin(ReadyMode mode, int won, int target)
 {

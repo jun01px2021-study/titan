@@ -26,6 +26,7 @@ public void OnPluginStart()
 	Tests_Run("ReadyVote_Due", Test_Due);
 	Tests_Run("ReadyVote_IsPresent", Test_IsPresent);
 	Tests_Run("ReadyVote_CountingDown", Test_CountingDown);
+	Tests_Run("ReadyVote_StopsClock (#2097)", Test_StopsClock);
 	Tests_Run("ReadyVote_AfterWin", Test_AfterWin);
 	Tests_Run("ReadyVote_InSetup", Test_InSetup);
 	Tests_Run("ReadyVote_Parse", Test_Parse);
@@ -85,6 +86,15 @@ void Test_CountingDown()
 	AssertTrue("10 seconds", ReadyVote_CountingDown(10.0));
 	AssertFalse("TF2's long clock", ReadyVote_CountingDown(149.0));
 	AssertFalse("no clock", ReadyVote_CountingDown(-20.0));
+}
+
+void Test_StopsClock()
+{
+	AssertTrue("only AFK defenders in the last seconds", ReadyVote_StopsClock(1, 0, 9.0));
+	AssertTrue("only AFK defenders on the long clock", ReadyVote_StopsClock(2, 0, 120.0));
+	AssertFalse("someone is there", ReadyVote_StopsClock(2, 1, 9.0));
+	AssertFalse("no clock", ReadyVote_StopsClock(1, 0, -1.0));
+	AssertFalse("nobody on the server", ReadyVote_StopsClock(0, 0, 9.0));
 }
 
 void Test_AfterWin()

@@ -6,9 +6,9 @@
 // team yet holds no wave up. The defenders are the humans on RED, or those on BLU
 // when Attack on Teufort plays all of them there. In Fast mode (fast.sp, #1150) everyone is
 // readied up a short while after the setup starts. While every defender is AFK
-// nobody is readied up, those readied here are taken back, and chat says that the
-// wave waits: TF2's own clock starts the wave once one player is ready, and no
-// empty wave may start. An AFK player who readied up by hand is there.
+// nobody is readied up, those readied here are taken back, TF2's clock is stopped
+// (#2097), and chat says that the wave waits: that clock starts the wave once one
+// player is ready, and no empty wave may start. An AFK player who readied up by hand is there.
 // The /ready vote is game/server/plugins/mvm_speedmode.sp (#1439).
 
 /** Seconds of setup before Fast mode readies everyone: the first wave, then the others. */
@@ -176,7 +176,7 @@ public Action Timer_Ready(Handle timer)
 	}
 	if (active == 0)
 	{
-		Ready_TakeBack();
+		Ready_TakeBack(defenders);
 		Ready_SayAllAfk(defenders);
 		return Plugin_Continue;
 	}
@@ -247,9 +247,18 @@ static void Ready_Afk()
 }
 
 /** The last active defender went AFK or left: the ready states given here go, so the wave waits. */
-static void Ready_TakeBack()
+static void Ready_TakeBack(int defenders)
 {
-	if (Ready_CountingDown())
+	if (g_cvReadyAfk.BoolValue && ReadyVote_StopsClock(defenders, 0, GameRules_GetPropFloat("m_flRestartRoundTime") - GetGameTime()))
+	{
+		// Before the unready: TF2 takes none in its last seconds. It sets the same when all players unready.
+		GameRules_SetPropFloat("m_flRestartRoundTime", -1.0);
+		if (!g_bReadyAllAfkSaid)
+		{
+			LogMessage("Every defender is AFK: stopped the countdown to wave %d.", Mvm_CurrentWave());
+		}
+	}
+	else if (Ready_CountingDown())
 	{
 		return;
 	}
