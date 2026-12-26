@@ -112,6 +112,12 @@ mvm_tensai_rc6a_adv_scarlet_embodiment	Where whatever	Where spawnbot_right
 *	"dmg taken from sentry reduced"	"dmg from sentry reduced"
 *	"extended buff duration"	"increase buff duration"
 
+// Settings with a value the game does not know: it dropped the whole robot (titantf/titan#2255)
+*	Attributes "undefined"	-
+*	BehaviorModifiers Idler	-
+mvm_bigrock_exp_lavarock	Skil Hard	Skill Hard
+mvm_watermine_v2_adv_mined_mallice	Attributes SecondaryOnly	WeaponRestrictions SecondaryOnly
+
 // A setting without its number, a robot without the word Template, a quote that never ends and a ) in place of a }
 // (Scrap Metal's last two waves): the game skipped what stands after them. The second row of a pair keeps right lines right.
 robot_ferrous	"minicrit vs burning player"	"minicrit vs burning player" 1

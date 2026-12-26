@@ -366,7 +366,6 @@ population
 				}
 				TFBot
 				{
-					BehaviorModifiers	Iddler
 					Template	T_TFBot_Pyro_Flaregun
 				}
 			}

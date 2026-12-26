@@ -496,7 +496,7 @@ WaveSchedule
 			Attributes DisableDodge
 			Attributes AlwaysCrit
                         Attributes SpawnWithFullCharge
-                        Atrributes Aggressive
+                        Attributes Aggressive
 			Item "The Pomson 6000"
                         Item	"the battalion's backup"
 			WeaponRestrictions PrimaryOnly

@@ -1,5 +1,6 @@
 // What the game skips without a word when it reads a popfile (titantf/titan#2070): a line whose value is
-// missing takes the next line as its value, and a Wave or Mission inside another block never runs.
+// missing takes the next line as its value, and a Wave or Mission inside another block never runs. A robot
+// with a value the game does not know is dropped whole, and so is a group in a misspelled block (#2255).
 
 /** One word of a popfile: a comment, a quoted text, a bracket or a bare word. */
 const TOKEN = /\/\/[^\n]*|"[^"]*"|[{}]|[^\s{}"]+/gu;
@@ -14,6 +15,66 @@ const NEVER_INSIDE: Record<string, readonly string[]> = {
 	templates: ["mission", "tfbot", "wave", "wavespawn"],
 	wave: ["mission", "templates", "tfbot", "wave", "wavespawn"],
 	wavespawn: ["mission", "templates", "tfbot", "wavespawn"],
+};
+
+/** The values TF2 knows for these robot settings (tf_populator_spawners.cpp); any other drops the robot. */
+const VALUES: Record<string, ReadonlySet<string>> = {
+	attributes: new Set([
+		"aggressive",
+		"airchargeonly",
+		"alwayscrit",
+		"alwaysfireweapon",
+		"autojump",
+		"becomespectatorondeath",
+		"blastimmune",
+		"bulletimmune",
+		"disabledodge",
+		"fireimmune",
+		"holdfireuntilfullreload",
+		"ignoreenemies",
+		"ignoreflag",
+		"miniboss",
+		"parachute",
+		"projectileshield",
+		"removeondeath",
+		"retainbuildings",
+		"spawnwithfullcharge",
+		"suppressfire",
+		"teleporttohint",
+		"usebosshealthbar",
+		"vaccinatorblast",
+		"vaccinatorbullets",
+		"vaccinatorfire",
+	]),
+	behaviormodifiers: new Set(["mobber", "push"]),
+	skill: new Set(["easy", "expert", "hard", "normal"]),
+	weaponrestrictions: new Set(["meleeonly", "primaryonly", "secondaryonly"]),
+};
+
+/** What can spawn, TF2's own and rafmod's. */
+const SPAWNERS = [
+	"botnpc",
+	"halloweenboss",
+	"mob",
+	"randomchoice",
+	"sentrygun",
+	"squad",
+	"tank",
+	"tfbot",
+];
+/** The only blocks these ones hold. */
+const ONLY_INSIDE: Record<string, readonly string[]> = {
+	randomchoice: SPAWNERS,
+	squad: SPAWNERS,
+	wavespawn: [
+		...SPAWNERS,
+		"doneoutput",
+		"firstspawnoutput",
+		"lastspawnoutput",
+		"pointtemplate",
+		"spawntemplate",
+		"startwaveoutput",
+	],
 };
 
 interface Key {
@@ -40,6 +101,8 @@ export function missionFaults(text: string): string[] {
 			const outer = open.find((block) => NEVER_INSIDE[name]?.includes(block));
 			if (outer !== undefined) {
 				faults.push(`${line}: ${name} inside ${outer}`);
+			} else if (ONLY_INSIDE[open.at(-1) ?? ""]?.includes(name) === false) {
+				faults.push(`${line}: ${open.at(-1)} has no block ${name}`);
 			}
 			open.push(name);
 			key = null;
@@ -55,6 +118,10 @@ export function missionFaults(text: string): string[] {
 			// A script of many lines may start on the line below its key.
 			if (key.line !== line && !token.includes("\n")) {
 				faults.push(`${key.line}: no value for ${key.name}`);
+			}
+			const value = token.replaceAll(QUOTES, "");
+			if (VALUES[key.name.toLowerCase()]?.has(value.toLowerCase()) === false) {
+				faults.push(`${key.line}: ${key.name} cannot be ${value}`);
 			}
 			key = null;
 		}

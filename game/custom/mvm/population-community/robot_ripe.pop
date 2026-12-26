@@ -216,7 +216,7 @@ WaveSchedule
 			Item "The Byte'd Beak"
 			WeaponRestrictions SecondaryOnly
 			Attributes SpawnWithFullCharge
-			Attributes VaccinatorBullet
+			Attributes VaccinatorBullets
 			ItemAttributes
 			{
 				ItemName "The Vaccinator"

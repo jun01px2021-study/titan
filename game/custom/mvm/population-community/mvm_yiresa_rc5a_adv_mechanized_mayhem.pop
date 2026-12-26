@@ -1872,7 +1872,7 @@ WaveSchedule
 			RandomSpawn 1
 			Support 1
 			
-			RandomSpawn
+			RandomChoice
 			{
 				TFBot
 				{
@@ -2128,7 +2128,7 @@ WaveSchedule
 			RandomSpawn 1
 			Support 1
 			
-			RandomSpawn
+			RandomChoice
 			{
 				TFBot
 				{

@@ -560,7 +560,6 @@ population
 					Name	HeavyWeapons
 					Class	HeavyWeapons
 					Skill	Normal
-					Attributes	"undefined"
 				}
 			}
 		}

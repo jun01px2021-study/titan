@@ -295,7 +295,7 @@ WaveSchedule
 					TFBot
 					{
 						Class Soldier
-						Skill Medium
+						Skill Normal
 					}	
 			}
 			WaveSpawn 
@@ -414,7 +414,7 @@ WaveSchedule
   					TFBot
   					{
   						Class Pyro
-  						Skill Medium   
+  						Skill Normal   
   						CharacterAttributes
   					  {
   						  "move speed bonus"	0.85						// Multiplies the movement speed of this bot by the specified amount.

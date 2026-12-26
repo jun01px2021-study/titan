@@ -1048,7 +1048,7 @@ Wave
 			}
 			}
 
-               FBot
+               TFBot
 			{
 				Class Sniper
 				Skill Easy
@@ -1659,7 +1659,7 @@ Wave
 			}
 			}
 
-               FBot
+               TFBot
 			{
 				Class Sniper
 				Skill Easy
@@ -2343,7 +2343,7 @@ Wave
 			}
 			}
 
-              FBot
+              TFBot
 			{
 				Class Sniper
 				Skill Easy
@@ -3216,7 +3216,7 @@ Wave
 			}
 			}
 
-               FBot
+               TFBot
 			{
 				Class Sniper
 				Skill Easy
@@ -4171,7 +4171,7 @@ Wave
 			}
 			}
 
-               FBot
+               TFBot
 			{
 				Class Sniper
 				Skill Easy
@@ -5534,7 +5534,7 @@ Wave
 			}
 			}
 
-               FBot
+               TFBot
 			{
 				Class Sniper
 				Skill Easy
@@ -5993,7 +5993,7 @@ Wave
 			Class Scout
 			Skill Easy
                         Name "Scattergun Scout"
-                        WeaponRestrictions Primarynly
+                        WeaponRestrictions PrimaryOnly
                         Item "Flipped Trilby"
                         CharacterAttributes
 			{
@@ -6749,7 +6749,7 @@ Wave
 			}
 			}
 
-               FBot
+               TFBot
 			{
 				Class Sniper
 				Skill Easy
@@ -7210,7 +7210,7 @@ Wave
 			Class Scout
 			Skill Easy
                         Name "Scattergun Scout"
-                        WeaponRestrictions Primarynly
+                        WeaponRestrictions PrimaryOnly
                         Item "Flipped Trilby"
                         CharacterAttributes
 			{
@@ -8090,7 +8090,7 @@ Wave
 			}
 			}
 
-               FBot
+               TFBot
 			{
 				Class Sniper
 				Skill Easy
@@ -8553,7 +8553,7 @@ Wave
 			Class Scout
 			Skill Easy
                         Name "Scattergun Scout"
-                        WeaponRestrictions Primarynly
+                        WeaponRestrictions PrimaryOnly
                         Item "Flipped Trilby"
                         CharacterAttributes
 			{
@@ -9473,7 +9473,7 @@ Wave
 			}
 			}
 
-               FBot
+               TFBot
 			{
 				Class Sniper
 				Skill Easy
@@ -9940,7 +9940,7 @@ Wave
 			Class Scout
 			Skill Easy
                         Name "Scattergun Scout"
-                        WeaponRestrictions Primarynly
+                        WeaponRestrictions PrimaryOnly
                         Item "Flipped Trilby"
                         CharacterAttributes
 			{
@@ -10113,7 +10113,7 @@ Wave
 			}
 			}
 
-               FBot
+               TFBot
 			{
 				Class Sniper
 				Skill Easy

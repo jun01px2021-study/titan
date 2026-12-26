@@ -601,7 +601,7 @@ WaveSchedule
 			
 			TotalCurrency 100
 
-			RandomChoise
+			RandomChoice
 			{
 				TFBot
 				{

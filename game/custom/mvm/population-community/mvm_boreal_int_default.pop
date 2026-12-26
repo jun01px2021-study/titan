@@ -155,11 +155,10 @@ WaveSchedule
 				WaitBetweenSpawns 4
 				WaitBeforeStarting 0
 				TotalCurrency 100
-				WeaponRestrictions SecondaryOnly
-				
 			TFBot
 			{
 				Class Scout
+				WeaponRestrictions SecondaryOnly
 				Skill Easy
 				Item "The Runner's Warm-up"
 			}

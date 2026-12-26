@@ -22,7 +22,6 @@ population
 		TFBot
 		{
 			Template	T_TFBot_Sniper
-			Attributes	"undefined"
 		}
 	}
 	Mission

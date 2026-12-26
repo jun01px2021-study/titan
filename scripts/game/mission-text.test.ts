@@ -1,5 +1,5 @@
 // The game reads a popfile with a missing value or a lost bracket without stopping: robots join with no
-// class, side squads never come and whole waves are gone (titantf/titan#2070). So a new one fails here.
+// class, side squads never come and whole waves are gone (titantf/titan#2070, #2255). So a new one fails here.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -47,6 +47,22 @@ describe("popfile text", () => {
 		expect(
 			missionFaults(
 				'Wave // one\n{\n\tName x [$SIGSEGV]\n\tParam\n\t"a\n\tb"\n}'
+			)
+		).toEqual([]);
+	});
+
+	test("finds a value or a block the game does not know", () => {
+		expect(
+			missionFaults(
+				"WaveSpawn\n{\n\tRandomChoise\n\t{\n\t\tTFBot\n\t\t{\n\t\t\tSkill Medium\n\t\t}\n\t}\n}"
+			)
+		).toEqual([
+			"4: wavespawn has no block randomchoise",
+			"7: Skill cannot be Medium",
+		]);
+		expect(
+			missionFaults(
+				'WaveSpawn\n{\n\tSquad\n\t{\n\t\tTFBot\n\t\t{\n\t\t\tAttributes "AlwaysCrit"\n\t\t\tskill expert\n\t\t}\n\t}\n}'
 			)
 		).toEqual([]);
 	});

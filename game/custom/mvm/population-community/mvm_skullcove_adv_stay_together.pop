@@ -535,7 +535,6 @@ population
 					Class	HeavyWeapons
 					Skill	Expert
 					WeaponRestrictions	SecondaryOnly
-					Attributes	"undefined"
 					ItemAttributes
 					{
 						ItemName	"the family business"

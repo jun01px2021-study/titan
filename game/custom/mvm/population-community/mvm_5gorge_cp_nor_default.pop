@@ -146,7 +146,7 @@ Wave
 			Class Scout
 			Skill Easy
                                   
-                                  WeaponRestrictions SecondadyOnly
+                                  WeaponRestrictions SecondaryOnly
                                 CharacterAttributes
 			{
 				"move speed bonus"	1.0
