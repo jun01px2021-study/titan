@@ -1,7 +1,8 @@
 # Files of the Memes vs Machines missions (titantf/titan#962) that the game servers and players need beyond
 # the popfiles and scripts of this folder. One file per line, tab separated:
 #   <map>  <git blob SHA-1>  <bytes>  <source>  <path below tf/>
-# <source> is a GitHub repository at a commit (owner/repo@commit), or `titan` for a file of this folder.
+# <source> is a GitHub repository at a commit (owner/repo@commit), `titan` for a file of this folder, or
+# `release:<tag>` for a content release of titantf/titan.
 #   - Every file is on the FastDL: the release content-20261221-potato-memes (a zip of these files, each checked
 #     against its blob hash) went up through .github/workflows/fastdl-content.yml, and content-20261221-oxidize-rr18
 #     for maps/mvm_oxidize_rr18.bsp (FastDL held a Git LFS pointer under that name until then), and
@@ -10,6 +11,8 @@
 #     tf/custom/potato-memes, checking each blob hash (maps come from the map fetcher, `titan` files from this
 #     folder), and writes configs/map-downloads.txt.
 #   - game/server/plugins/map-downloads.sp adds a map's files to the downloads table on that map only.
+#   - materials/ma/: a wall texture that Machine Attacks episode 10 names and its map file lacks (#2372). No mission
+#     names a map's own textures, so map-downloads.sp sends these itself.
 # A file several maps use is listed once per map. Change a file only under a new name (FastDL never replaces one).
 mvm_4_5_3_15_25_a42	1532dc31463fdf1ed0e7c1e911448450a5d340e3	56752940	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_4_5_3_15_25_a42.bsp
 mvm_coastrock_rc3	5d612485e2e11b47531c38ee27433d66011fbb2a	21983295	potato-tf/BB2Assets@e49f56ce20c4eca8656f9bff0b20d673774f556f	maps/mvm_coastrock_rc3.bsp
@@ -1239,3 +1242,5 @@ mvm_ventus_b6	9ec498adeb1a99f66828a7a2661ef75f513b4e5c	1704477	potato-tf/MemesAs
 mvm_ventus_b6	304c5a6124ce74e6d234355b5440f25a2bd756d3	1979865	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/dirge_lastwave.mp3
 mvm_ventus_b6	d8f3f4db8a61aee41a0c3037abc7bafd3d09e8a9	1964767	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/dirge_midwave.mp3
 mvm_ventus_b6	5d241c8e9800a84cd167049022fcb2e9aa8be23e	1932453	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/dirge_startwave.mp3
+mvm_ma_ep10_3_v4	ff26c1f3430854fe9c47544895c263a959046517	67	release:content-20261226-ma-ep10-texture	materials/ma/premium_tutorial.vmt
+mvm_ma_ep10_3_v4	bad4fc4d592fab2c6c895f640d7ddb58b95944a0	174984	release:content-20261226-ma-ep10-texture	materials/ma/premium_tutorial.vtf

@@ -25,7 +25,8 @@ const SOURCE =
 // A CustomUpgradesFile line that is not commented out.
 const UPGRADES_LINE = /^[ \t]*CustomUpgradesFile[ \t]+"?(?<file>[^"\s]+)/gimu;
 const BLOB_SHA = /^[0-9a-f]{40}$/u;
-const ROW_SOURCE = /^(titan|potato-tf\/\w+@[0-9a-f]{40})$/u;
+const ROW_SOURCE =
+	/^(titan|release:content-\d{8}-[a-z0-9-]+|potato-tf\/\w+@[0-9a-f]{40})$/u;
 const ROW_PATH =
 	/^(maps|materials|models|sound|particles|scripts)\/[\w./()-]+$/u;
 const gitBlob = (data: Buffer) =>
@@ -128,6 +129,14 @@ describe("Memes vs Machines missions (#962)", () => {
 		const plugin = read("server/plugins/map-downloads.sp");
 		expect(plugin).toContain('#define LIST_PATH "configs/map-downloads.txt"');
 		expect(plugin).toContain("AddFileToDownloadsTable(path)");
+		// #2372: the wall texture episode 10's map file lacks is sent too.
+		expect(plugin).toContain('StrContains(path, "materials/ma/", false) != 0');
+		for (const ext of ["vmt", "vtf"]) {
+			const path = `materials/ma/premium_tutorial.${ext}`;
+			expect(
+				content.filter((row) => row.path === path).map((row) => row.map)
+			).toEqual(["mvm_ma_ep10_3_v4"]);
+		}
 		// A mission's upgrade list is listed for its own map, so its players get it.
 		for (const name of missions) {
 			const map = rotation.find((m) => name.startsWith(`${m}_`)) ?? "";
