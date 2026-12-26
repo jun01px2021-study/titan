@@ -187,7 +187,7 @@ stock Action Titan_MotdClosedListener(int client, const char[] command, int argc
 stock Action Titan_MotdWatchTimer(Handle timer, int client)
 {
 	int user = g_iTitanMotdWatchUser[client];
-	if (user == 0 || GetClientOfUserId(user) != client || GetEngineTime() > g_fTitanMotdWatchUntil[client])
+	if (user == 0 || GetClientOfUserId(user) != client || !IsClientInGame(client) || GetEngineTime() > g_fTitanMotdWatchUntil[client])
 	{
 		g_iTitanMotdWatchUser[client] = 0;
 		g_bTitanMotdWatchTicking[client] = false;

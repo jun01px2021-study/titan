@@ -23,13 +23,13 @@
 //   - #2012: a pet is an item. !pets opens the player's own pets (pets_tf2/own-menu.sp): wear, feed, name and title,
 //     or where eggs come from. Staff still pick a staff pet in the menu (#1444, access.sp and staff.sp).
 //   - #1606: a flying pet follows a spot beside its owner on a smooth line (pets_tf2/move.sp), and every animation
-//     name in pets.cfg is checked against the pet's model on each map (pets_tf2/anim.sp). A wrong name is counted
+//     name in pets.cfg is checked against the pet's model when it is read (pets_tf2/anim.sp). A wrong name is counted
 //     in the log and replaced by one the model has: "[pets] animations: 136 pets checked, 0 with a wrong
 //     animation name". It works with an older pets.cfg too, without the new settings.
 //   - #1605: pets that do things (pets_tf2/acts.sp): parts on their bones, a model for a hurt owner, and "acts" in
 //     pets.cfg. One line per map: "[pets] acts: 11 pets that do things, 13 parts, 0 of their models or words missing".
 //   - #1861: every pet had the same place beside its owner, so big ones stood inside them. The distance goes by the
-//     size of its model times its scale and by the owner's size (pets_tf2/space.sp). One line per map with the
+//     size of its model times its scale and by the owner's size (pets_tf2/space.sp). One line per check with the
 //     biggest: "[pets] distance: 161 pets measured, 0 not, 60 rest further from their owner than 67 units: ...".
 //   - #1841: a disguised Spy shows their enemies the pet of the player they copy (pets_tf2/disguise.sp). One line per
 //     disguise with a pet: "[pets] Disguise: ... copies the pet of ... for the enemy team: ...".
@@ -180,6 +180,7 @@ char g_CustomFiles[][] = {
 };
 
 bool g_SealsOffered; // they are in the download table of this map, or the first owner knows that they are not
+bool g_PetsChecked; // the animation names and sizes of the pets in use are known (Pets_CheckAll)
 
 PetInfo g_Pet[MAX_PETS + 1];
 int g_PetCount;
@@ -265,7 +266,7 @@ public void OnMapStart()
 	Npc_MapReset();
 	Move_MapReset();
 	if (g_cvReload.BoolValue)
-		LoadConfig();
+		Config_MapStart();
 
 	// Without these in the download table players have no seal model and see nothing (#48).
 	int added = 0;
@@ -304,8 +305,8 @@ public void OnMapStart()
 public void OnConfigsExecuted()
 {
 	Room_ConfigsExecuted();
-	Anim_CheckAll(); // before a pet can spawn, also with a new pets.cfg
-	Space_MeasureAll(); // after the animation names are right, before a pet can spawn
+	if (!g_PetsChecked) // before a pet can spawn; the answers stay good until pets.cfg is read again (#2496)
+		Pets_CheckAll();
 	Npc_MapReady(); // the nav mesh is loaded by now; logs the load line
 }
 

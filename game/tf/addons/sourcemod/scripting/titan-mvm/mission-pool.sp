@@ -64,7 +64,7 @@ void Pool_MarkOptional()
 	MarkNativeAsOptional("TitanAPI_Post");
 }
 
-/** Before the first Mission_GenerateMapData: the list kept from last time. */
+/** When the plugin loads, before the first map start: the list kept from last time. */
 void Pool_Init()
 {
 	Pool_Read();
@@ -83,11 +83,8 @@ void Pool_OnMapStart()
 	PoolFiles_OnMapStart();
 	char map[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
-	if (StrContains(map, "mvm_", false) != 0)
-	{
-		return;
-	}
-	if (PoolFiles_HasNew() || !StrEqual(g_sPoolStored, g_sPoolHash))
+	bool mvm = StrContains(map, "mvm_", false) == 0;
+	if (mvm && (PoolFiles_HasNew() || !StrEqual(g_sPoolStored, g_sPoolHash)))
 	{
 		Pool_Read();
 		if (g_sPoolHash[0] != '\0')
@@ -96,6 +93,14 @@ void Pool_OnMapStart()
 		}
 		Mission_GenerateMapData();
 		Catalog_Clear();
+	}
+	else if (g_hMvmMaps.Length == 0) // the plugin was just loaded: once, a list takes 0.1 seconds or more (#2496)
+	{
+		Mission_GenerateMapData();
+	}
+	if (!mvm)
+	{
+		return;
 	}
 	Pool_LogLoad(map);
 	CreateTimer(POOL_AFTER_MAP_START, Timer_PoolAsk, _, TIMER_FLAG_NO_MAPCHANGE);

@@ -1,4 +1,4 @@
-// pets_tf2: every pet's real size, read from its model once per map, and where there is room for it (titantf/titan#1861).
+// pets_tf2: every pet's real size, read from its model when pets.cfg is, and where there is room for it (titantf/titan#1861).
 // Every pet had the same place, 60 units beside its owner, so the big ones stood inside them. The distances are worked
 // out in space-pure.sp; a pet that fits in the normal place stays there. One line per map with the biggest ones.
 
@@ -72,7 +72,7 @@ void Space_MeasureAll()
 		Format(list, sizeof list, "%s%s%s %.0f", list, i == 0 ? "" : ", ", g_Pet[most[i]].name,
 			SPACE_NORMAL * Space_Grow(Space_Least(g_Reach[most[i]], 1.0)));
 	}
-	LogMessage("[pets] distance: %d pets measured, %d not, %d rest further from their owner than %.0f units: %s (once per map)",
+	LogMessage("[pets] distance: %d pets measured, %d not, %d rest further from their owner than %.0f units: %s",
 		measured, unread, further, SPACE_NORMAL, list);
 }
 

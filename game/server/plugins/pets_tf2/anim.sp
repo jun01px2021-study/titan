@@ -1,5 +1,5 @@
 // pets_tf2: which animation a flying pet plays and how fast (titantf/titan#1606). The names in pets.cfg are
-// checked against the models once per map: a wrong one is counted in the log and replaced by one the model has.
+// checked against the models when it is read: a wrong one is counted in the log and replaced by one the model has.
 // Between its base animations (idle, moving, in the air) a pet plays a moment from "idle_extra" now and then
 // while it rests, and "anim_kill" when its owner gets a kill. A one-off animation runs to its end before the
 // next, only a moment gives way when the owner walks off, and nothing stays on a last frame: it plays again.
@@ -232,8 +232,9 @@ bool Anim_Eat(int client)
 /**
  * Checks every animation name in pets.cfg against its model with one short-lived entity, replaces a wrong one by
  * one the model has, and logs the number of pets with a wrong name. After the models are precached.
+ * False when not all could be checked.
  */
-void Anim_CheckAll()
+bool Anim_CheckAll()
 {
 	int probe = -1, checked = 0, wrong = 0, unread = 0;
 	int legs = 0, coded = 0;
@@ -248,7 +249,7 @@ void Anim_CheckAll()
 			if (!PetRoom() || (probe = CreateEntityByName("prop_dynamic_override")) <= MaxClients)
 			{
 				LogMessage("[pets] animations: not checked, no free entity");
-				return;
+				return false;
 			}
 			SetEntityModel(probe, g_Pet[type].model);
 			DispatchKeyValue(probe, "solid", "0");
@@ -280,6 +281,7 @@ void Anim_CheckAll()
 	LogMessage("[pets] walk: %d of %d pets move as they go, %d by the walk of their model and %d by code%s", legs + coded, checked + unread, legs, coded, still);
 	if (unread > 0)
 		LogMessage("[pets] animations: %d pets could not be checked, their names are used as they are", unread);
+	return unread == 0;
 }
 
 /** The walk animation of this pet, whose model `probe` has now, is longer than a still pose (#2011). */

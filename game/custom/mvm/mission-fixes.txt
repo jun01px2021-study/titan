@@ -130,3 +130,11 @@ mvm_mannworks_adv_meltdown	Template Template	Template
 robot_highlander	"The Fists of Steel	"The Fists of Steel"
 robot_highlander	"The Fists of Steel""	"The Fists of Steel"
 mvm_bigrock_exp_scrap_metal	)	}
+
+// More robots without the word Template, found from the errors at map start: they came with no class and no weapons (titantf/titan#2508)
+mvm_bigrock_ironmann	T_TFBot_Sniper_Ghost	Template T_TFBot_Sniper_Ghost
+mvm_bigrock_ironmann	T_TFBot_Demoman_Sticky	Template T_TFBot_Demoman_Sticky
+mvm_bigrock_ironmann	T_TFBot_Medic_BossHealer_Kritz	Template T_TFBot_Medic_BossHealer_Kritz
+mvm_coaltown_catastrophe	T_TFBot_Giant_Scout_Baseball	Template T_TFBot_Giant_Scout_Baseball
+mvm_bigrock_ironmann	Template Template	Template
+mvm_coaltown_catastrophe	Template Template	Template

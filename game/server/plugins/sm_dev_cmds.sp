@@ -1414,6 +1414,7 @@ Action CmdBring(int client, int args)
 	if( count == 0 )
 	{
 		ReplyToCommand(client, "[SM] 0 entities matching \"%s\" classname.", classname);
+		delete alEnts;
 		return Plugin_Handled;
 	}
 
@@ -1445,6 +1446,7 @@ Action CmdBring(int client, int args)
 		TeleportEntity(entity, vVec, vAng, NULL_VECTOR);
 	}
 
+	delete alEnts;
 	return Plugin_Handled;
 }
 

@@ -450,7 +450,7 @@ titan_idle ${TITAN_IDLE:-0}; titan_idle_target "${TITAN_IDLE_TARGET:-}" // TITAN
 titan_mapfetch_port $TITAN_MAPFETCH_PORT
 exec titan-mvm.cfg               // MvM defenders and upgrades (TITAN_MVM_*)
 titan_weather_snow ${TITAN_SNOWFLAKES:-0}; titan_weather_snowfall ${TITAN_SNOWFALL:-0} // TITAN_SNOWFALL=1 (2: MvM maps too), TITAN_SNOWFLAKES=1 for bigger flakes with it (titan#1326)
-log on
+sv_logfilename_format "l%m%d_%H%M%S_"; log on   // the time in the name: no search through the day's files at each map change (#2466)
 sv_logbans 1
 sv_logecho 1
 sv_logfile 1

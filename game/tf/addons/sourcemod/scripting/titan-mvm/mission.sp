@@ -69,8 +69,8 @@ void Mission_Init()
 {
 	g_hPopfiles = new StringMap();
 	g_hMvmMaps = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
-	Pool_Init();
-	Mission_GenerateMapData();
+	Pool_Init(); // the first map start lists the missions (Pool_OnMapStart)
+	Pool_BeginListing();
 	Title_Init();
 	AddCommandListener(Mission_OnPopfileCommand, "tf_mvm_popfile");
 }

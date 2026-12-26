@@ -1,7 +1,38 @@
-// pets_tf2: configs/pets.cfg, read once per map (the old build read the file again for every pet).
+// pets_tf2: configs/pets.cfg, read at a map start when the file is new (the old build read it again for every pet).
+
+static int g_ConfigTime; // when the file in use was written
+static ArrayList g_Downloads; // its "Downloads": the game forgets the download list at every map change
+
+/** A map starts: pets.cfg is read again when it is new, or when a model came that the server did not have (#2496). */
+void Config_MapStart()
+{
+	char path[PLATFORM_MAX_PATH];
+	BuildPath(Path_SM, path, sizeof path, "configs/pets.cfg");
+	bool read = GetFileTime(path, FileTime_LastChange) != g_ConfigTime || g_ActsWrong > 0;
+	for (int i = 1; i <= g_PetCount && !read; i++)
+		read = g_Pet[i].missing && g_Pet[i].model[0] != '\0' && FileExists(g_Pet[i].model, true);
+	if (read)
+	{
+		LoadConfig();
+		return;
+	}
+	for (int i = 0; i < g_Downloads.Length; i++)
+	{
+		g_Downloads.GetString(i, path, sizeof path);
+		AddFileToDownloadsTable(path);
+	}
+}
+
+/** Checks the animation names and reads the sizes of all pets, about 0.3 seconds. */
+void Pets_CheckAll()
+{
+	g_PetsChecked = Anim_CheckAll();
+	Space_MeasureAll(); // after the animation names are right
+}
 
 void LoadConfig()
 {
+	g_PetsChecked = false;
 	char path[PLATFORM_MAX_PATH], key[32], value[PLATFORM_MAX_PATH];
 	BuildPath(Path_SM, path, sizeof path, "configs/pets.cfg");
 	KeyValues kv = new KeyValues("Pets");
@@ -10,6 +41,9 @@ void LoadConfig()
 		delete kv;
 		SetFailState("Unable to read %s", path);
 	}
+	g_ConfigTime = GetFileTime(path, FileTime_LastChange);
+	delete g_Downloads;
+	g_Downloads = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	g_Text.Clear();
 	int count = 0, missing = 0;
 	int staff = 0; // pets for staff that this server can show
@@ -97,8 +131,10 @@ void LoadConfig()
 		do
 		{
 			kv.GetString(NULL_STRING, value, sizeof value);
-			if (value[0] != '\0')
-				AddFileToDownloadsTable(value);
+			if (value[0] == '\0')
+				continue;
+			AddFileToDownloadsTable(value);
+			g_Downloads.PushString(value);
 		}
 		while (kv.GotoNextKey(false));
 	}
