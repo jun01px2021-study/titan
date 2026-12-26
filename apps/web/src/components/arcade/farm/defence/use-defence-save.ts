@@ -18,7 +18,7 @@ import { toast } from "@/lib/toast";
 import { FARM_KEY } from "../use-farm";
 import { DEFENCE_BOARD_KEY, startRun } from "./defence-api";
 import { isSending, sendDefence } from "./defence-send";
-import { goalsText } from "./defence-text";
+import { goalsText, raidText } from "./defence-text";
 import { keepUnsent, readUnsent, type UnsentDefence } from "./defence-unsent";
 
 /** A run that ended in this browser: what it did, and what the page counted. */
@@ -49,6 +49,10 @@ export function defenceFailure(error: unknown): string {
 			return "That daily challenge has closed. Try again for today's.";
 		case DEFENCE_ERRORS.expired:
 			return "The run was open too long.";
+		case DEFENCE_ERRORS.raidClosed:
+			return "No robots attack your guild's row now.";
+		case DEFENCE_ERRORS.raidElsewhere:
+			return "You defended another row today. You can defend this one tomorrow.";
 		case DEFENCE_ERRORS.rejected:
 			return "The server's replay of the run did not match it.";
 		default:
@@ -93,7 +97,7 @@ export function useDefenceSave() {
 	/** Asks for a run; throws when the server gives none. */
 	const open = useCallback(
 		async (mode: DefenceMode, day: number): Promise<DefenceRunView> => {
-			const run = await startRun(mode === "daily" ? { day, mode } : { mode });
+			const run = await startRun(mode === "free" ? { mode } : { day, mode });
 			issued.current = run;
 			setStatus(null);
 			return run;
@@ -159,6 +163,7 @@ export function useDefenceSave() {
 							[
 								`Your earlier run of ${countLabel(result.waves, "wave")} is saved.`,
 								goalsText(result),
+								raidText(result),
 							]
 								.filter(Boolean)
 								.join(" ")

@@ -4,6 +4,7 @@
 // player route has no entry. The session-free public reads
 // (lib/session-reads.ts) answer everyone the same and are not listed.
 import { CASINO_READS } from "./reads-casino";
+import { FARM_READS } from "./reads-farm";
 
 /** Loads in game, with the player's own data. */
 export const READS_ALLOWED: readonly string[] = [
@@ -142,11 +143,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/factions",
 	"GET /api/factions/:tag",
 	"GET /api/factions/me",
-	"GET /api/farm",
-	"GET /api/farm/defence/leaderboard",
-	"GET /api/farm/friends",
-	"GET /api/farm/world",
-	"GET /api/farm/world/:steamId",
+	...FARM_READS,
 	"GET /api/fishing",
 	"GET /api/fishing/bite",
 	"GET /api/fishing/board",

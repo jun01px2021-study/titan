@@ -143,6 +143,7 @@ export const GUILD_REQUEST_NOTIFY_HOURS = 24;
  * - post: write posts on the guild page (everyone in the guild)
  * - edit: description, join mode, emblem, colour (owner)
  * - invite: send and revoke invites (officer, owner)
+ * - land: buy the guild's land in the farm world and plant on it (officer, owner)
  * - requests: accept or decline join requests (officer, owner)
  * - promote: make a member officer or an officer member (owner)
  * - transfer: hand the guild to another member (owner)
@@ -154,6 +155,7 @@ export type GuildAction =
 	| "disband"
 	| "edit"
 	| "invite"
+	| "land"
 	| "leave"
 	| "moderate"
 	| "post"
@@ -166,6 +168,7 @@ const ACTION_RANKS: Record<GuildAction, readonly GuildRank[]> = {
 	disband: ["owner"],
 	edit: ["owner"],
 	invite: ["owner", "officer"],
+	land: ["owner", "officer"],
 	leave: ["officer", "member"],
 	moderate: ["owner", "officer"],
 	post: ["owner", "officer", "member"],

@@ -70,6 +70,50 @@ export const FARM_ERRORS = {
 			"FRIENDSHIP_TOO_NEW",
 			`You must follow each other for ${days} days before you can water each other's crops.`
 		),
+	guildCropGrowing: () =>
+		new FarmError(
+			409,
+			"GUILD_CROP_GROWING",
+			"A crop already grows on your guild's land. Plant again once it is ripe."
+		),
+	guildCropRipe: () =>
+		new FarmError(
+			409,
+			"CROP_RIPE",
+			"This crop is ripe and needs no more water."
+		),
+	guildLandChanged: () =>
+		new FarmError(
+			409,
+			"GUILD_LAND_CHANGED",
+			"Your guild's land changed. Look again and retry."
+		),
+	guildLandOwned: () =>
+		new FarmError(
+			409,
+			"GUILD_LAND_OWNED",
+			"Your guild already owns land. A guild has one plot."
+		),
+	guildNoCrop: () =>
+		new FarmError(409, "NO_CROP", "Nothing grows on your guild's land now."),
+	guildNothingToCollect: () =>
+		new FarmError(
+			409,
+			"NOTHING_TO_COLLECT",
+			"There is nothing you can collect now."
+		),
+	guildPlotTaken: () =>
+		new FarmError(
+			409,
+			"GUILD_PLOT_TAKEN",
+			"Another guild owns this plot. Pick a free one."
+		),
+	guildUpkeepPaid: (weeks: number) =>
+		new FarmError(
+			409,
+			"GUILD_UPKEEP_PAID",
+			`Upkeep can be paid ${weeks} weeks ahead at most.`
+		),
 	landNotForSale: () =>
 		new FarmError(
 			409,
@@ -85,6 +129,9 @@ export const FARM_ERRORS = {
 			"NO_DRIPS",
 			`You are out of drips. A new one comes every ${FARM_DRIP_SECONDS} seconds.`
 		),
+	noGuild: () => new FarmError(403, "NO_GUILD", "Join or start a guild first."),
+	noGuildLand: () =>
+		new FarmError(409, "NO_GUILD_LAND", "Your guild owns no land now."),
 	noSeed: () =>
 		new FarmError(
 			409,

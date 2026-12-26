@@ -2,7 +2,10 @@ import {
 	FARM_WORLD_SEARCH_MAX,
 	type FarmWorldPage,
 } from "@hype/contracts/farm-world";
+import { buttonVariants } from "@hype/ui/components/button";
+import { FlagIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { FarmWorldList } from "@/components/arcade/farm/farm-world-list";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -48,6 +51,19 @@ export default async function FarmWorldPageRoute({
 				])}
 			/>
 			<PageHeader
+				actions={
+					<Link
+						className={buttonVariants({
+							className: "max-md:min-h-11",
+							size: "lg",
+							variant: "outline",
+						})}
+						href="/arcade/farm/guilds"
+					>
+						<FlagIcon aria-hidden data-icon="inline-start" />
+						Guild land
+					</Link>
+				}
 				description="Visit the farms of other players. A farm is listed after its first harvest."
 				title="Farm world"
 			/>

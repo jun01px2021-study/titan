@@ -2,7 +2,8 @@
 // goals of the daily challenge they pay.
 //
 // `start` issues a run with waves the server picks (the day's own on a daily
-// run, fresh random ones on a free run). `finish` takes what the player did
+// run, the row's own on a raid, fresh random ones on a free run). `finish`
+// takes what the player did
 // and when, plays it again through the shared engine
 // (`@hype/contracts/farm-defence-engine`) and stores only what that says. The
 // client's own wave count is never read.
@@ -31,6 +32,7 @@ import {
 	defenceTwist,
 	goalsReached,
 } from "@hype/contracts/farm-defence-rules";
+import { raidSeed } from "@hype/contracts/farm-raid-rules";
 import { FarmDefenceBestModel, FarmDefenceRunModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { applyDeltas } from "@hype/db/lib/wallet";
@@ -47,6 +49,7 @@ import {
 } from "./defence-errors";
 import { FARM_ERRORS } from "./errors";
 import { loadPlot, type ObjectId, savePlot, toObjectId } from "./plot";
+import { countRaidRun, raidToDefend } from "./raids";
 import { FAIR_RNG, type FarmRng, rollSeed } from "./rolls";
 import { claimWeeklyCredits } from "./weekly-pay";
 
@@ -64,27 +67,47 @@ export interface DefenceOptions {
 const freshSeed = (): number =>
 	crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
 
+/** What a run is fought on: its day and its waves, and the raid it is for. */
+async function groundOf(
+	userId: ObjectId,
+	input: DefenceStartInput,
+	now: Date
+): Promise<{
+	day: number | null;
+	guildId?: ObjectId;
+	raidId?: ObjectId;
+	seed: number;
+}> {
+	if (input.mode === "free") {
+		return { day: null, seed: freshSeed() };
+	}
+	if (input.mode === "raid") {
+		const { guildId, raid } = await raidToDefend(userId, input.day, now);
+		const { _id: raidId, day, row } = raid;
+		return { day, guildId, raidId, seed: raidSeed(day, row) };
+	}
+	const day = acceptDefenceDay(input.day, now);
+	if (day === null) {
+		throw dayClosed(input.day);
+	}
+	return { day, seed: defenceDaySeed(day) };
+}
+
 export async function startDefence(
 	userId: string,
 	input: DefenceStartInput,
 	{ now = new Date() }: DefenceOptions = {}
 ): Promise<DefenceRunView> {
-	let day: number | null = null;
-	if (input.mode === "daily") {
-		day = acceptDefenceDay(input.day, now);
-		if (day === null) {
-			throw dayClosed(input.day);
-		}
-	}
+	const player = toObjectId(userId);
+	const ground = await groundOf(player, input, now);
 	const run = await FarmDefenceRunModel.create({
-		day,
+		...ground,
 		mode: input.mode,
-		seed: day === null ? freshSeed() : defenceDaySeed(day),
 		startedAt: now,
-		userId: toObjectId(userId),
+		userId: player,
 	});
 	return {
-		day,
+		day: ground.day,
 		id: run._id.toHexString(),
 		mode: input.mode,
 		seed: run.seed,
@@ -264,8 +287,10 @@ export async function finishDefence(
 		throw refusal(verdict.reason);
 	}
 	const result = { destroyed: verdict.destroyed, waves: verdict.held };
-	// A free run has no day: it counts on the all-time board and pays no goal.
-	const day = run.day ?? null;
+	// Only a daily run counts on its day's board and pays goals. Every run
+	// counts on the all-time board.
+	const day = run.mode === "daily" ? (run.day ?? null) : null;
+	const { guildId, raidId } = run;
 	const paid = await withTransaction(async (session) => {
 		const ctx: FarmCtx = { now, rng, session, source: "web" };
 		const closed = await FarmDefenceRunModel.updateOne(
@@ -294,6 +319,14 @@ export async function finishDefence(
 								units: result.waves,
 							},
 							{ now, session }
+						)
+					: null,
+			raid:
+				guildId && raidId
+					? await countRaidRun(
+							ctx,
+							{ guildId, raidId, userId: run.userId },
+							result.waves
 						)
 					: null,
 		};

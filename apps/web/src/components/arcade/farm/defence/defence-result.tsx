@@ -5,7 +5,7 @@ import { CheckIcon, CloudOffIcon, LoaderIcon } from "lucide-react";
 import { playRewardText } from "@/components/arcade/play-reward";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { countLabel } from "@/lib/format";
-import { goalsText, heldText } from "./defence-text";
+import { goalsText, heldText, raidText } from "./defence-text";
 import type { FinishedDefence, SaveStatus } from "./use-defence-save";
 
 function endOf({ barn, waves }: FinishedDefence): string {
@@ -28,6 +28,7 @@ function savedText(
 			: `Saved: the server's replay counts ${countLabel(result.waves, "wave")}.`,
 		result.newBest ? "A new best on the leaderboard." : null,
 		goalsText(result),
+		raidText(result),
 		result.play ? playRewardText(result.play) : null,
 	]
 		.filter(Boolean)

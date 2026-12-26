@@ -20699,11 +20699,16 @@
 		"/api/farm/defence/runs": {
 			"post": {
 				"operationId": "post_api_farm_defence_runs",
-				"responses": {"201":{"content":{"application/json":{"schema":{"type":"object","properties":{"day":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]},"id":{"type":"string"},"mode":{"type":"string","enum":["daily","free"]},"seed":{"type":"integer","minimum":0,"maximum":9007199254740991},"startedAt":{"type":"string"}},"required":["day","id","mode","seed","startedAt"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`DEFENCE_DAY_CLOSED`","x-error-codes":["DEFENCE_DAY_CLOSED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"day":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]},"id":{"type":"string"},"mode":{"type":"string","enum":["daily","free","raid"]},"seed":{"type":"integer","minimum":0,"maximum":9007199254740991},"startedAt":{"type":"string"}},"required":["day","id","mode","seed","startedAt"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NO_GUILD`","x-error-codes":["NO_GUILD"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`DEFENCE_DAY_CLOSED`; `DEFENCE_RAID_CLOSED`; `DEFENCE_RAID_ELSEWHERE`; `NO_GUILD_LAND`","x-error-codes":["DEFENCE_DAY_CLOSED","DEFENCE_RAID_CLOSED","DEFENCE_RAID_ELSEWHERE","NO_GUILD_LAND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["farm"],
-				"summary": "Start a Farm defence run on the daily or on fresh waves",
+				"summary": "Start a Farm defence run: daily, free or a raid on guild land",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"day":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"mode":{"type":"string","const":"daily"}},"required":["day","mode"]},{"type":"object","properties":{"mode":{"type":"string","const":"free"}},"required":["mode"]}]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"day":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"mode":{"type":"string","const":"daily"}},"required":["day","mode"]},{"type":"object","properties":{"mode":{"type":"string","const":"free"}},"required":["mode"]},{"type":"object","properties":{"day":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"mode":{"type":"string","const":"raid"}},"required":["day","mode"]}]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -20724,9 +20729,10 @@
 										"goals": {"type":"object","properties":{"cappedCents":{"type":"integer","minimum":0,"maximum":9007199254740991},"creditsCents":{"type":"integer","minimum":0,"maximum":9007199254740991},"reached":{"type":"integer","minimum":0,"maximum":9007199254740991},"seeds":{"type":"array","items":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]}}},"required":["cappedCents","creditsCents","reached","seeds"],"additionalProperties":false},
 										"newBest": {"type":"boolean"},
 										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"raid": {"anyOf":[{"type":"object","properties":{"added":{"type":"integer","minimum":0,"maximum":9007199254740991},"goal":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"held":{"type":"boolean"},"row":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"waves":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["added","goal","held","row","waves"],"additionalProperties":false},{"type":"null"}]},
 										"waves": {"type":"integer","minimum":0,"maximum":9007199254740991}
 									},
-									"required": ["allTime","daily","destroyed","goals","newBest","waves"],
+									"required": ["allTime","daily","destroyed","goals","newBest","raid","waves"],
 									"additionalProperties": false
 								}
 							}
@@ -20870,6 +20876,408 @@
 				"summary": "Water a friend's crops with your own drips (once a day per friend)",
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"type":"integer","minimum":1,"maximum":10}},"required":["amount"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/farm/guild-land": {
+			"get": {
+				"operationId": "get_api_farm_guild_land",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"plots": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"crop": {"anyOf":[{"type":"object","properties":{"id":{"type":"string","enum":["corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"ripe":{"type":"boolean"},"stage":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","name","need","ripe","stage","water"],"additionalProperties":false},{"type":"null"}]},
+													"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+													"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["crop","guild","harvests","number"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["plots"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "Every plot of guild land and the guild that owns it"
+			}
+		},
+		"/api/farm/guild-land/buy": {
+			"post": {
+				"operationId": "post_api_farm_guild_land_buy",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"balanceCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"costCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"state": {
+											"type": "object",
+											"properties": {
+												"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+												"manages": {"type":"boolean"},
+												"nextDripInSeconds": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"plot": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"crop": {"anyOf":[{"type":"object","properties":{"id":{"type":"string","enum":["corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"ripe":{"type":"boolean"},"stage":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","name","need","ripe","stage","water"],"additionalProperties":false},{"type":"null"}]},
+																"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+																"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"canPayUpkeep": {"type":"boolean"},
+																"paidUntil": {"type":"string"},
+																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+															},
+															"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"waiting": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"payCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","payCents","xp"],"additionalProperties":false}
+											},
+											"required": ["drips","guild","manages","nextDripInSeconds","plot","waiting"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["balanceCents","costCents","state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INSUFFICIENT_FUNDS`","x-error-codes":["INSUFFICIENT_FUNDS"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NO_GUILD`; `GUILD_RANK_TOO_LOW`","x-error-codes":["NO_GUILD","GUILD_RANK_TOO_LOW"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`GUILD_LAND_OWNED`; `GUILD_PLOT_TAKEN`","x-error-codes":["GUILD_LAND_OWNED","GUILD_PLOT_TAKEN"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "Buy a free plot of land for your guild with credits",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"number":{"type":"integer","minimum":1,"maximum":24}},"required":["number"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/farm/guild-land/collect": {
+			"post": {
+				"operationId": "post_api_farm_guild_land_collect",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"creditsCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"state": {
+											"type": "object",
+											"properties": {
+												"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+												"manages": {"type":"boolean"},
+												"nextDripInSeconds": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"plot": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"crop": {"anyOf":[{"type":"object","properties":{"id":{"type":"string","enum":["corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"ripe":{"type":"boolean"},"stage":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","name","need","ripe","stage","water"],"additionalProperties":false},{"type":"null"}]},
+																"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+																"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"canPayUpkeep": {"type":"boolean"},
+																"paidUntil": {"type":"string"},
+																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+															},
+															"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"waiting": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"payCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","payCents","xp"],"additionalProperties":false}
+											},
+											"required": ["drips","guild","manages","nextDripInSeconds","plot","waiting"],
+											"additionalProperties": false
+										},
+										"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["creditsCents","state","xp"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOTHING_TO_COLLECT`; `FARM_BUSY`","x-error-codes":["NOTHING_TO_COLLECT","FARM_BUSY"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "Collect your shares of ripe guild crops",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/farm/guild-land/mine": {
+			"get": {
+				"operationId": "get_api_farm_guild_land_mine",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+										"manages": {"type":"boolean"},
+										"nextDripInSeconds": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+										"plot": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"crop": {"anyOf":[{"type":"object","properties":{"id":{"type":"string","enum":["corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"ripe":{"type":"boolean"},"stage":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","name","need","ripe","stage","water"],"additionalProperties":false},{"type":"null"}]},
+														"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+														"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"canPayUpkeep": {"type":"boolean"},
+														"paidUntil": {"type":"string"},
+														"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+													},
+													"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"waiting": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"payCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","payCents","xp"],"additionalProperties":false}
+									},
+									"required": ["drips","guild","manages","nextDripInSeconds","plot","waiting"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PROFILE_NOT_FOUND`","x-error-codes":["PROFILE_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "The land of your guild, your drips and your shares",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/farm/guild-land/plant": {
+			"post": {
+				"operationId": "post_api_farm_guild_land_plant",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"state": {
+											"type": "object",
+											"properties": {
+												"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+												"manages": {"type":"boolean"},
+												"nextDripInSeconds": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"plot": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"crop": {"anyOf":[{"type":"object","properties":{"id":{"type":"string","enum":["corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"ripe":{"type":"boolean"},"stage":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","name","need","ripe","stage","water"],"additionalProperties":false},{"type":"null"}]},
+																"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+																"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"canPayUpkeep": {"type":"boolean"},
+																"paidUntil": {"type":"string"},
+																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+															},
+															"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"waiting": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"payCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","payCents","xp"],"additionalProperties":false}
+											},
+											"required": ["drips","guild","manages","nextDripInSeconds","plot","waiting"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NO_GUILD`; `GUILD_RANK_TOO_LOW`","x-error-codes":["NO_GUILD","GUILD_RANK_TOO_LOW"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NO_GUILD_LAND`; `GUILD_CROP_GROWING`","x-error-codes":["NO_GUILD_LAND","GUILD_CROP_GROWING"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "Plant the next crop on your guild's land",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"cropId":{"type":"string","enum":["corn","wheat","pumpkin"]}},"required":["cropId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/farm/guild-land/upkeep": {
+			"post": {
+				"operationId": "post_api_farm_guild_land_upkeep",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"balanceCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"costCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"state": {
+											"type": "object",
+											"properties": {
+												"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+												"manages": {"type":"boolean"},
+												"nextDripInSeconds": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"plot": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"crop": {"anyOf":[{"type":"object","properties":{"id":{"type":"string","enum":["corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"ripe":{"type":"boolean"},"stage":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","name","need","ripe","stage","water"],"additionalProperties":false},{"type":"null"}]},
+																"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+																"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"canPayUpkeep": {"type":"boolean"},
+																"paidUntil": {"type":"string"},
+																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+															},
+															"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"waiting": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"payCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","payCents","xp"],"additionalProperties":false}
+											},
+											"required": ["drips","guild","manages","nextDripInSeconds","plot","waiting"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["balanceCents","costCents","state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INSUFFICIENT_FUNDS`","x-error-codes":["INSUFFICIENT_FUNDS"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NO_GUILD`","x-error-codes":["NO_GUILD"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NO_GUILD_LAND`; `GUILD_LAND_CHANGED`; `GUILD_UPKEEP_PAID`","x-error-codes":["NO_GUILD_LAND","GUILD_LAND_CHANGED","GUILD_UPKEEP_PAID"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "Pay one more week of upkeep for your guild's land",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"paidUntil":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}},"required":["paidUntil"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/farm/guild-land/water": {
+			"post": {
+				"operationId": "post_api_farm_guild_land_water",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"poured": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"ripe": {"type":"boolean"},
+										"state": {
+											"type": "object",
+											"properties": {
+												"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+												"manages": {"type":"boolean"},
+												"nextDripInSeconds": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"plot": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"crop": {"anyOf":[{"type":"object","properties":{"id":{"type":"string","enum":["corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"ripe":{"type":"boolean"},"stage":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","name","need","ripe","stage","water"],"additionalProperties":false},{"type":"null"}]},
+																"guild": {"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},{"type":"null"}]},
+																"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"canPayUpkeep": {"type":"boolean"},
+																"paidUntil": {"type":"string"},
+																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+															},
+															"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"waiting": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"payCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","payCents","xp"],"additionalProperties":false}
+											},
+											"required": ["drips","guild","manages","nextDripInSeconds","plot","waiting"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["poured","ripe","state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NO_GUILD`","x-error-codes":["NO_GUILD"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NO_GUILD_LAND`; `NO_CROP`; `CROP_RIPE`; `NO_DRIPS`","x-error-codes":["NO_GUILD_LAND","NO_CROP","CROP_RIPE","NO_DRIPS"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "Pour your own drips into your guild's crop",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"anyOf":[{"type":"number","const":1},{"type":"number","const":10},{"type":"string","const":"all"}]}},"required":["amount"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -21152,6 +21560,98 @@
 				"summary": "Plant a seed from your bag in an empty bed",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"bed":{"type":"integer","minimum":1,"maximum":9007199254740991},"cropId":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]}},"required":["cropId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/farm/raids": {
+			"get": {
+				"operationId": "get_api_farm_raids",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"day": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"endsAt": {"type":"string"},
+										"me": {"anyOf":[{"type":"object","properties":{"canDefend":{"type":"boolean"},"row":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["canDefend","row","waves"],"additionalProperties":false},{"type":"null"}]},
+										"reward": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"payCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seeds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","payCents","seeds"],"additionalProperties":false},
+										"rows": {"type":"array","items":{"type":"object","properties":{"goal":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"guilds":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false}},"held":{"type":"boolean"},"row":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["goal","guilds","held","row","waves"],"additionalProperties":false}},
+										"week": {
+											"type": "object",
+											"properties": {
+												"last": {"anyOf":[{"type":"object","properties":{"defenders":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"guild":{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["defenders","guild","rank","waves"],"additionalProperties":false},{"type":"null"}]},
+												"mine": {"anyOf":[{"type":"object","properties":{"defenders":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"guild":{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["defenders","guild","rank","waves"],"additionalProperties":false},{"type":"null"}]},
+												"rows": {"type":"array","items":{"type":"object","properties":{"defenders":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"guild":{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["defenders","guild","rank","waves"],"additionalProperties":false}}
+											},
+											"required": ["last","mine","rows"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["day","endsAt","me","reward","rows","week"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "Today's raids on guild land and the weekly guild leaderboard"
+			}
+		},
+		"/api/farm/raids/collect": {
+			"post": {
+				"operationId": "post_api_farm_raids_collect",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"creditsCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"seeds": {"type":"array","items":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]}},
+										"state": {
+											"type": "object",
+											"properties": {
+												"day": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"endsAt": {"type":"string"},
+												"me": {"anyOf":[{"type":"object","properties":{"canDefend":{"type":"boolean"},"row":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["canDefend","row","waves"],"additionalProperties":false},{"type":"null"}]},
+												"reward": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"payCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seeds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","payCents","seeds"],"additionalProperties":false},
+												"rows": {"type":"array","items":{"type":"object","properties":{"goal":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"guilds":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false}},"held":{"type":"boolean"},"row":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["goal","guilds","held","row","waves"],"additionalProperties":false}},
+												"week": {
+													"type": "object",
+													"properties": {
+														"last": {"anyOf":[{"type":"object","properties":{"defenders":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"guild":{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["defenders","guild","rank","waves"],"additionalProperties":false},{"type":"null"}]},
+														"mine": {"anyOf":[{"type":"object","properties":{"defenders":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"guild":{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["defenders","guild","rank","waves"],"additionalProperties":false},{"type":"null"}]},
+														"rows": {"type":"array","items":{"type":"object","properties":{"defenders":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"guild":{"type":"object","properties":{"color":{"type":"string"},"emblem":{"type":"string"},"guildXp":{"type":"number"},"id":{"type":"string"},"name":{"type":"string"},"pattern":{"type":["string","null"]},"tag":{"type":"string"}},"required":["color","emblem","guildXp","id","name","pattern","tag"],"additionalProperties":false},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["defenders","guild","rank","waves"],"additionalProperties":false}}
+													},
+													"required": ["last","mine","rows"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["day","endsAt","me","reward","rows","week"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["creditsCents","seeds","state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PROFILE_NOT_FOUND`","x-error-codes":["PROFILE_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOTHING_TO_COLLECT`; `FARM_BUSY`","x-error-codes":["NOTHING_TO_COLLECT","FARM_BUSY"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "Collect the rewards of raids you helped to hold",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

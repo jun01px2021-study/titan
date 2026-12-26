@@ -8,6 +8,7 @@ import {
 	goalsText,
 	isTool,
 	laneAt,
+	raidText,
 	tallyRobots,
 	tileByKey,
 	tileText,
@@ -82,6 +83,23 @@ describe("what the page says", () => {
 				},
 			})
 		).toBe("2 daily goals reached: $3.00 credits, 1 Sentry Squash seed.");
+	});
+
+	test("a raid run says what it did for its row", () => {
+		const raid = { added: 6, goal: 30, held: false, row: 2, waves: 12 };
+		expect(raidText({ raid: null, waves: 6 })).toBeNull();
+		expect(raidText({ raid, waves: 6 })).toBe(
+			"Your run added 6 waves to row 2. It holds 12 of 30 now."
+		);
+		const held = { ...raid, held: true, waves: 31 };
+		expect(raidText({ raid: held, waves: 6 })).toContain("collect your reward");
+		expect(raidText({ raid: held, waves: 4 })).toContain("Hold 5 waves");
+		expect(raidText({ raid: { ...held, added: 0 }, waves: 3 })).toBe(
+			"Your best run today already holds as many waves. The row is safe."
+		);
+		expect(raidText({ raid: { ...raid, added: 0 }, waves: 3 })).toContain(
+			"already holds as many"
+		);
 	});
 
 	test("robots of a wave are counted by kind", () => {

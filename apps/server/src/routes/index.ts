@@ -37,6 +37,8 @@ import { eventsRoutes } from "./events";
 import { factionsRoutes } from "./factions";
 import { farmRoutes } from "./farm";
 import { farmDefenceRoutes } from "./farm-defence";
+import { farmGuildLandRoutes } from "./farm-guild-land";
+import { farmRaidRoutes } from "./farm-raids";
 import { farmWorldRoutes } from "./farm-world";
 import { fishingRoutes } from "./fishing";
 import { flairRoutes } from "./flair";
@@ -171,6 +173,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/factions", factionsRoutes)
 	.route("/farm", farmRoutes)
 	.route("/farm/defence", farmDefenceRoutes)
+	.route("/farm/guild-land", farmGuildLandRoutes)
+	.route("/farm/raids", farmRaidRoutes)
 	.route("/farm/world", farmWorldRoutes)
 	.route("/mine", mineRoutes)
 	.route("/fishing", fishingRoutes)

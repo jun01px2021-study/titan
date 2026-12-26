@@ -15,6 +15,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { dropGuildPlots } from "../farm/guild-plots";
 import { guildChatDeleted } from "../social/groups/guild-hooks";
 import { shareGuildMoment } from "../social/moment-events";
 import { clearCache } from "../stats/cache";
@@ -260,6 +261,8 @@ export async function deleteGuild(
 		{ guildId: guild._id },
 		opts(session)
 	);
+	// Its land in the farm world is free again; shares of ripe crops stay.
+	await dropGuildPlots({ guildId: guild._id }, session);
 	await guildChatDeleted(
 		guild._id,
 		members.map((m) => m.userId),

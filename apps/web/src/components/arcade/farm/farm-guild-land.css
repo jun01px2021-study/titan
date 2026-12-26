@@ -1,0 +1,97 @@
+/*
+ * Guild land (/arcade/farm/guilds): the ground of a plot, large for the
+ * player's own guild (.gl-field) and small on the map (.gl-tile). The farm of
+ * Harvest stands behind it, as on a player's own farm. The rest of the page
+ * is the site's own.
+ */
+.gl-ground {
+	--gl-plate: url("/arcade/farm/tf2/harvest-day-1280.webp");
+	--gl-soil: 56%;
+	position: relative;
+	overflow: hidden;
+	background: #4d2e17 var(--gl-plate) 50% 12% / 125% auto no-repeat;
+	border-radius: 0.6rem;
+}
+.dark .gl-ground {
+	--gl-plate: url("/arcade/farm/tf2/harvest-night-1280.webp");
+}
+/* The dug-up ground, a little higher in the middle than at the sides. */
+.gl-ground::before {
+	position: absolute;
+	right: -12%;
+	bottom: 0;
+	left: -12%;
+	height: var(--gl-soil);
+	content: "";
+	background:
+		linear-gradient(180deg, rgb(40 22 10 / 0.55), transparent 22%),
+		#6b4a2f url("/arcade/farm/tf2/soil.webp") center / 14rem auto;
+	border-radius: 50% 50% 0 0 / 16% 16% 0 0;
+	box-shadow: 0 -0.3rem 0 #51702f;
+}
+.dark .gl-ground::before {
+	filter: brightness(0.62);
+}
+.gl-field {
+	aspect-ratio: 16 / 9;
+}
+.gl-tile {
+	--gl-soil: 48%;
+	aspect-ratio: 3 / 2;
+}
+
+/* One furrow: the ridge of dark earth its plants stand in. */
+.gl-row {
+	position: absolute;
+	right: 1%;
+	bottom: 3%;
+	left: 27%;
+	display: flex;
+	justify-content: space-between;
+}
+.gl-row::before {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 14%;
+	content: "";
+	background: rgb(38 20 9 / 0.5);
+	border-radius: 50%;
+	filter: blur(0.2rem);
+}
+.gl-plant {
+	position: relative;
+	flex: 1 1 0;
+	min-width: 0;
+	height: auto;
+	margin-inline: -3%;
+	user-select: none;
+}
+.gl-field .gl-row[data-row="back"] {
+	right: 9%;
+	bottom: 39%;
+	left: 35%;
+}
+.gl-field .gl-row[data-row="middle"] {
+	right: 5%;
+	bottom: 21%;
+	left: 31%;
+}
+
+/* The banner of the guild, on the left of its crop. */
+.gl-ground .gl-banner {
+	position: absolute;
+	bottom: 12%;
+	left: 4%;
+	width: 21%;
+	color: #2a1810;
+	filter: drop-shadow(0 0.15rem 0.2rem rgb(0 0 0 / 0.45));
+}
+
+@media (max-width: 40rem) {
+	.gl-field {
+		aspect-ratio: 4 / 3;
+		background-size: auto 100%;
+	}
+}

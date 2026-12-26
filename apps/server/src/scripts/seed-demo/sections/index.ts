@@ -53,7 +53,7 @@ export const SECTIONS: SeedSection[] = [
 	{ name: "support", run: seedSupport, version: 1 },
 	{ name: "admin", run: seedAdmin, version: 1 },
 	{ name: "stats", run: seedStats, version: 1 },
-	{ name: "guilds", run: seedGuilds, version: 1 },
+	{ name: "guilds", run: seedGuilds, version: 2 },
 	// Last, so the earlier sections (market listings, trades) see the same
 	// inventories as before cards existed.
 	{ name: "cards", run: seedCards, version: 1 },

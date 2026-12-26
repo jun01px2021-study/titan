@@ -24,6 +24,7 @@ describe("guild permissions", () => {
 			disband: ["owner"],
 			edit: ["owner"],
 			invite: ["owner", "officer"],
+			land: ["owner", "officer"],
 			leave: ["officer", "member"],
 			moderate: ["owner", "officer"],
 			post: ["owner", "officer", "member"],

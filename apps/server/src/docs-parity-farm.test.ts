@@ -25,6 +25,7 @@ import {
 	DEFENCE_ROBOTS,
 	DEFENCE_TWISTS,
 } from "@hype/contracts/farm-defence-rules";
+import { GUILD_CROPS, GUILD_LAND } from "@hype/contracts/farm-guild-land-rules";
 import {
 	FARM_IDLE_BOOST,
 	FARM_IDLE_BOOSTERS,
@@ -36,6 +37,7 @@ import {
 	FARM_MAX_BEDS,
 	FARM_SOILS,
 } from "@hype/contracts/farm-land";
+import { RAID } from "@hype/contracts/farm-raid-rules";
 
 import { STARTER_SEEDS } from "./services/farm/plot";
 
@@ -211,6 +213,31 @@ describe("Titan Farm docs quote the farm's rules", () => {
 			`**${FARM_RULES.friendThanksDrips} bonus drips** back`
 		);
 		expect(page).toContain(`at most **${FARM_RULES.friendsPerDay} friends**`);
+	});
+
+	test("guild land: the plots, the prices and what each crop pays", () => {
+		expect(page).toContain(`**${GUILD_LAND.plots} plots** in the farm world`);
+		expect(page).toContain(`pays **${usd(GUILD_LAND.priceCents)}** from`);
+		expect(GUILD_LAND.upkeepDays).toBe(7);
+		expect(page).toContain(`needs **${usd(GUILD_LAND.upkeepCents)} a week**`);
+		expect(page).toContain(`up to **${GUILD_LAND.maxWeeksAhead} weeks**`);
+		expect(page).toContain(`told **${GUILD_LAND.reminderDays} days** before`);
+		expect(page).toContain(`**${GUILD_LAND.xpPerDrip} XP** for every drip`);
+		for (const { centsPer100Drips, name, water } of GUILD_CROPS) {
+			expect(page).toContain(
+				`| ${name} | ${water.toLocaleString("en-US")} | ${usd(centsPer100Drips)} |`
+			);
+		}
+	});
+
+	test("robot raids: the rows, the goal, the reward and the damage", () => {
+		expect(page).toContain(`**${RAID.plotsPerRow} neighbours**`);
+		expect(page).toContain(`hold **${RAID.goalPerGuild} waves** for every`);
+		expect(page).toContain(`**${RAID.minWaves} waves** in one run`);
+		expect(page).toContain(
+			`gets **${usd(RAID.rewardCents)}** and **${RAID.rewardSeeds} seed**`
+		);
+		expect(page).toContain(`loses **${RAID.damagePercent}%** of its`);
 	});
 
 	test("no em dashes on the page", () => {

@@ -147,6 +147,7 @@ const ACTION_TEXT: Record<GuildAction, string> = {
 	disband: "disband it",
 	edit: "change its settings",
 	invite: "invite players",
+	land: "buy or plant guild land",
 	leave: "leave it",
 	moderate: "pin or remove posts",
 	post: "write posts",
@@ -156,6 +157,8 @@ const ACTION_TEXT: Record<GuildAction, string> = {
 };
 
 interface NotifyRow {
+	/** Where it leads; the guild's page without it. */
+	href?: string;
 	message: string;
 	recipientId: ObjectId | string;
 	senderId?: ObjectId | string;
@@ -176,7 +179,7 @@ export async function notifyAll(
 		rows.map((r) => ({
 			category: "team",
 			message: r.message,
-			payload: { href: `/guilds/${r.tag}`, tag: r.tag },
+			payload: { href: r.href ?? `/guilds/${r.tag}`, tag: r.tag },
 			recipientId: oid(r.recipientId),
 			...(r.senderId ? { senderId: oid(r.senderId) } : {}),
 			title: r.title,

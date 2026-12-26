@@ -26,7 +26,7 @@ import "./farm-motion.css";
 import "./farm-3d.css";
 
 import { cn } from "@hype/ui/lib/utils";
-import { MapIcon, ShieldIcon } from "lucide-react";
+import { FlagIcon, MapIcon, ShieldIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -135,6 +135,10 @@ export function FarmScene(props: FarmSceneProps) {
 					<Link className="tf-link" href="/arcade/farm/world">
 						<MapIcon aria-hidden />
 						Farm world
+					</Link>
+					<Link className="tf-link tf-link-wide" href="/arcade/farm/guilds">
+						<FlagIcon aria-hidden />
+						Guild land
 					</Link>
 					<Link className="tf-link" href="/arcade/farm/defence">
 						<ShieldIcon aria-hidden />

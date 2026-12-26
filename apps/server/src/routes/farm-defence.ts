@@ -2,7 +2,8 @@
 // by ./index.ts. The fight runs in the browser; the server issues runs, plays
 // each finished run again through the shared engine and keeps the bests.
 //
-//   POST /runs { mode, day? }  user  issue a run on the day's or fresh waves
+//   POST /runs { mode, day? }  user  issue a run on the day's or fresh waves,
+//                                    or on those of the raid on your row
 //   POST /runs/:id/finish { orders, ticks }  user  replay it, store the result
 //   GET  /leaderboard                today's and all-time bests, top 25 + yours
 import {
@@ -67,10 +68,15 @@ export const farmDefenceRoutes = new Hono<AppEnv>()
 	.post(
 		"/runs",
 		describe({
-			errors: [{ code: DEFENCE_ERRORS.dayClosed, status: 409 }],
+			errors: [
+				{ code: DEFENCE_ERRORS.dayClosed, status: 409 },
+				{ code: DEFENCE_ERRORS.raidClosed, status: 409 },
+				{ code: DEFENCE_ERRORS.raidElsewhere, status: 409 },
+				...farmErrorDocs("noGuild", "noGuildLand"),
+			],
 			response: defenceRunSchema,
 			status: 201,
-			summary: "Start a Farm defence run on the daily or on fresh waves",
+			summary: "Start a Farm defence run: daily, free or a raid on guild land",
 			tags: ["farm"],
 		}),
 		requireUser,

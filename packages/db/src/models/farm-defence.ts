@@ -17,11 +17,15 @@ const { ObjectId } = Schema.Types;
  */
 const farmDefenceRunSchema = new Schema(
 	{
-		/** The daily challenge's number, null on a free run. */
+		/** The number of the daily challenge or the raid's day, null on a free
+		 * run. */
 		day: { default: null, type: Number },
 		destroyed: { type: Number },
 		finishedAt: { type: Date },
-		mode: { enum: ["daily", "free"], required: true, type: String },
+		/** The guild a raid run is fought for. */
+		guildId: { ref: "Guild", type: ObjectId },
+		mode: { enum: ["daily", "free", "raid"], required: true, type: String },
+		raidId: { ref: "FarmRaid", type: ObjectId },
 		/** Why the replay refused the orders (`bad-order`, `too-long`, ...). */
 		rejectedFor: { type: String },
 		seed: { required: true, type: Number },

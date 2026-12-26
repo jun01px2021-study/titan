@@ -5,8 +5,12 @@
 // places them (services/guilds/week-scores.ts), then settles and pairs guild
 // rivals (services/guilds/rivals.ts). Every minute the guild XP the members
 // earned is added to their guild and new levels are paid
-// (services/guilds/xp-apply.ts).
+// (services/guilds/xp-apply.ts). Guild land whose upkeep ran out goes back on
+// sale, after a reminder (services/farm/guild-plots.ts), and robots raid the
+// rest once a day (services/farm/raids.ts).
 
+import { runGuildLandUpkeep } from "../services/farm/guild-plots";
+import { runFarmRaids } from "../services/farm/raids";
 import { closeEndedGuildContractWeeks } from "../services/guilds/contract-weeks";
 import { runGuildRivals } from "../services/guilds/rivals";
 import { refreshStaleGuilds } from "../services/guilds/stats";
@@ -64,4 +68,40 @@ const guildXp = defineJob({
 	schedule: "* * * * *",
 });
 
-export const guildsJobs: Job[] = [guildStats, guildContractWeeks, guildXp];
+/**
+ * Reminds the officers of guild land that has to be paid soon and puts land
+ * nobody paid for back on sale. Land is free the moment its time is up; this
+ * only tells the guild and clears the row.
+ */
+const guildLand = defineJob({
+	name: "guild-land",
+	async run(ctx) {
+		const counts = await runGuildLandUpkeep(new Date());
+		if (counts.freed > 0 || counts.reminded > 0) {
+			ctx.log("guild land upkeep", counts);
+		}
+		return counts;
+	},
+	schedule: "*/10 * * * *",
+});
+
+/** Opens the day's raids on guild land and settles those that are over. */
+const farmRaids = defineJob({
+	name: "farm-raids",
+	async run(ctx) {
+		const counts = await runFarmRaids(new Date());
+		if (counts.opened > 0 || counts.settled > 0) {
+			ctx.log("raids on guild land", counts);
+		}
+		return counts;
+	},
+	schedule: "*/5 * * * *",
+});
+
+export const guildsJobs: Job[] = [
+	guildStats,
+	guildContractWeeks,
+	guildXp,
+	guildLand,
+	farmRaids,
+];

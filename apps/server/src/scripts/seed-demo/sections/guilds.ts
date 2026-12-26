@@ -3,8 +3,9 @@
 // goes through the API; only the join dates are moved back afterwards, so
 // the HQ shows members who joined over the past weeks (and one new one), and
 // one guild gets its guild XP, so its level shows.
-import { GuildMemberModel, GuildModel } from "@hype/db";
+import { FarmGuildPlotModel, GuildMemberModel, GuildModel } from "@hype/db";
 
+import { runFarmRaids } from "../../../services/farm/raids";
 import { daysAgo, type Seeder } from "../context";
 
 /** Tag of the seeded guild the e2e route manifest opens (`guilds/[tag]`). */
@@ -63,6 +64,18 @@ export async function seedGuilds(s: Seeder): Promise<void> {
 			steamId: invited.steamId,
 		});
 	}
+	// Both own land in the farm world; Night Owls grow a crop on theirs.
+	await s.attempt(owl, "POST", "/farm/guild-land/buy", { number: 3 });
+	await s.attempt(owl, "POST", "/farm/guild-land/plant", { cropId: "corn" });
+	for (const u of [owl, officer, ...members]) {
+		if (u) {
+			await s.attempt(u, "POST", "/farm/guild-land/water", { amount: "all" });
+		}
+	}
+	await s.attempt(iron, "POST", "/farm/guild-land/buy", { number: 10 });
+	// They bought it days ago, so robots raid both rows today.
+	await FarmGuildPlotModel.updateMany({}, { $set: { boughtAt: daysAgo(2) } });
+	await runFarmRaids(new Date());
 	// Night Owls played a while: level 9 (outlined tag, gold trim), a new level near.
 	await GuildModel.updateOne(
 		{ tag: DEMO_GUILD_TAG },

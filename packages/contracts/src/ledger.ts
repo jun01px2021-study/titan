@@ -3,6 +3,7 @@
 import { COIN_GAME_LEDGER_REASONS } from "./coin-game-ledger";
 import { COLOURED_GEM_LEDGER_REASONS } from "./coloured-gem-ledger";
 import { COLOURED_GEM_CURRENCIES } from "./coloured-gem-rules";
+import { FARM_LEDGER_REASONS } from "./farm-ledger";
 import { HIRE_LEDGER_REASONS } from "./hire-ledger";
 import { MARKET_LEDGER_REASONS } from "./market-ledger";
 import { SITE_REWARD_LEDGER_REASONS } from "./site-reward-ledger";
@@ -79,6 +80,7 @@ export interface LedgerReasonRule {
 export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	...COIN_GAME_LEDGER_REASONS,
 	...COLOURED_GEM_LEDGER_REASONS,
+	...FARM_LEDGER_REASONS,
 	...HIRE_LEDGER_REASONS,
 	...MARKET_LEDGER_REASONS,
 	...SITE_REWARD_LEDGER_REASONS,
@@ -161,14 +163,6 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "exchange",
 		text: "Withdrew gems",
 	},
-	"farm.building_buy": { group: "shop", text: "Bought a farm building" },
-	"farm.defence": { group: "rewards", text: "Farm defence goal" },
-	"farm.harvest": { group: "rewards", text: "Farm harvest" },
-	"farm.idle": { group: "rewards", text: "Farm idle pay" },
-	"farm.land_buy": { group: "shop", text: "Bought farm land" },
-	"farm.perks": { group: "shop", text: "Bought farm perks" },
-	"farm.seed_buy": { group: "shop", text: "Bought farm seeds" },
-	"farm.soil_buy": { group: "shop", text: "Bought farm soil" },
 	"fishing.sell": {
 		group: "rewards",
 		text: "Sold a catch from The Old Pond",

@@ -14,18 +14,21 @@ import {
 } from "./farm-defence-rules";
 import type { PlayerRef } from "./stats";
 
-export const defenceModeSchema = z.enum(["daily", "free"]);
+/** `raid` is a fight for guild land (./farm-raid). */
+export const defenceModeSchema = z.enum(["daily", "free", "raid"]);
 export type DefenceMode = z.infer<typeof defenceModeSchema>;
 
-/** `POST /api/farm/defence/runs`: a daily run names its challenge. */
+/** `POST /api/farm/defence/runs`: a daily or a raid run names its day. */
 export const defenceStartSchema = z.discriminatedUnion("mode", [
 	z.object({ day: z.number().int().positive(), mode: z.literal("daily") }),
 	z.object({ mode: z.literal("free") }),
+	z.object({ day: z.number().int().positive(), mode: z.literal("raid") }),
 ]);
 export type DefenceStartInput = z.infer<typeof defenceStartSchema>;
 
 export const defenceRunSchema = z.object({
-	/** The daily challenge's number, null on a free run. */
+	/** The number of the daily challenge or of the raid's day, null on a free
+	 * run. */
 	day: z.number().int().positive().nullable(),
 	id: z.string(),
 	mode: defenceModeSchema,
@@ -75,11 +78,23 @@ const bestSchema = z.object({
 });
 export type DefenceBest = z.infer<typeof bestSchema>;
 
+const raidResultSchema = z.object({
+	/** Waves this run added: what it beat the player's best of the day by. */
+	added: z.number().int().nonnegative(),
+	/** Waves the row has to hold. */
+	goal: z.number().int().positive(),
+	held: z.boolean(),
+	row: z.number().int().positive(),
+	/** Waves the row holds after this run. */
+	waves: z.number().int().nonnegative(),
+});
+export type DefenceRaidResult = z.infer<typeof raidResultSchema>;
+
 export const defenceFinishResultSchema = z.object({
 	/** The player's best of all time after this run. */
 	allTime: bestSchema.nullable(),
-	/** The player's best of this daily challenge after this run (null on a free
-	 * run). */
+	/** The player's best of this daily challenge after this run (null on other
+	 * runs). */
 	daily: bestSchema.nullable(),
 	destroyed: z.number().int().nonnegative(),
 	/** What the goals of the daily challenge this run reached first paid. */
@@ -95,6 +110,9 @@ export const defenceFinishResultSchema = z.object({
 	newBest: z.boolean(),
 	/** XP for the waves held; null when nothing was paid. */
 	play: arcadePlayField,
+	/** What a raid run did for its row; null on other runs, and when the raid
+	 * was over before the run came in. */
+	raid: raidResultSchema.nullable(),
 	/** Waves held. */
 	waves: z.number().int().nonnegative(),
 });
@@ -107,6 +125,8 @@ export const DEFENCE_ERRORS = {
 	finished: "DEFENCE_RUN_FINISHED",
 	notFound: "DEFENCE_RUN_NOT_FOUND",
 	notYours: "DEFENCE_RUN_NOT_YOURS",
+	raidClosed: "DEFENCE_RAID_CLOSED",
+	raidElsewhere: "DEFENCE_RAID_ELSEWHERE",
 	rejected: "DEFENCE_REPLAY_REJECTED",
 } as const;
 

@@ -25,7 +25,8 @@ interface Bought {
 	plot: Plot;
 }
 
-async function pay(
+/** Takes `costCents` from the player's wallet; returns the credits left. */
+export async function pay(
 	ctx: FarmCtx,
 	userId: ObjectId,
 	costCents: number,

@@ -8,6 +8,8 @@ import {
 import {
 	FarmPlotModel,
 	FollowModel,
+	GuildMemberModel,
+	GuildModel,
 	LedgerEntryModel,
 	mongoose,
 	ProfileModel,
@@ -41,6 +43,48 @@ export async function player(credits = 0) {
 		(await ProfileModel.findOne({ userId }, { steamId: 1 }).lean())?.steamId ??
 		"";
 	return { id: String(userId), steamId, userId };
+}
+
+let guilds = 0;
+
+/** A guild of one owner, one officer and one member with `credits` each. */
+export async function guildCrew(credits: number) {
+	guilds += 1;
+	const nr = guilds;
+	const [owner, officer, member] = await Promise.all([
+		player(credits),
+		player(credits),
+		player(credits),
+	]);
+	const tag = `L${nr}`;
+	const guild = await GuildModel.create({
+		color: "#3b82f6",
+		description: "",
+		emblem: "shield",
+		joinMode: "open",
+		memberCount: 3,
+		name: `Land Guild ${nr}`,
+		nameKey: `land guild ${nr}`,
+		nameLookKey: `landguild${nr}`,
+		ownerId: owner.userId,
+		tag,
+		tagLookKey: tag.toLowerCase(),
+	});
+	await GuildMemberModel.create(
+		(
+			[
+				[owner, "owner"],
+				[officer, "officer"],
+				[member, "member"],
+			] as const
+		).map(([p, rank]) => ({
+			guildId: guild._id,
+			rank,
+			steamId: p.steamId,
+			userId: p.userId,
+		}))
+	);
+	return { guild, member, officer, owner };
 }
 
 export const plotOf = (userId: Oid) => FarmPlotModel.findOne({ userId }).lean();

@@ -51,6 +51,10 @@ describe("arcade back link", () => {
 			href: "/arcade/farm",
 			label: "Titan Farm",
 		});
+		expect(arcadeParent("/arcade/farm/guilds")).toEqual({
+			href: "/arcade/farm",
+			label: "Titan Farm",
+		});
 		expect(arcadeParent("/arcade/farm/world/76561198000000001")).toEqual({
 			href: "/arcade/farm/world",
 			label: "Farm world",

@@ -49,6 +49,20 @@ export const dayClosed = (day: number) =>
 		`Daily challenge ${day} is not open`
 	);
 
+export const raidClosed = () =>
+	new DefenceError(
+		409,
+		DEFENCE_ERRORS.raidClosed,
+		"No robots attack your guild's row now"
+	);
+
+export const raidElsewhere = () =>
+	new DefenceError(
+		409,
+		DEFENCE_ERRORS.raidElsewhere,
+		"You defended another row today"
+	);
+
 export const replayRejected = (reason: string) =>
 	new DefenceError(
 		422,

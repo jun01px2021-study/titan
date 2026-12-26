@@ -36,7 +36,7 @@ export interface FarmOptions {
 	rng?: FarmRng;
 }
 
-function webTx<T>(
+export function webTx<T>(
 	options: FarmOptions,
 	fn: (ctx: FarmCtx) => Promise<T>
 ): Promise<T> {

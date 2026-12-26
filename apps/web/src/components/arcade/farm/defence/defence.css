@@ -77,6 +77,13 @@
 .fd-result {
 	gap: 0.4rem;
 }
+.fd-raid-bar > [data-slot="progress-track"] {
+	height: 0.6rem;
+	background: rgb(255 230 190 / 0.14);
+}
+.fd-raid-bar [data-slot="progress-indicator"] {
+	background: var(--fd-gold);
+}
 .fd-save {
 	display: flex;
 	gap: 0.5rem;

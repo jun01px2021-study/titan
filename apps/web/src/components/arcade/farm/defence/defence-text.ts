@@ -15,6 +15,7 @@ import {
 	type DefenceRobotId,
 	digScrap,
 } from "@hype/contracts/farm-defence-rules";
+import { RAID } from "@hype/contracts/farm-raid-rules";
 
 import { countLabel, formatCredits } from "@/lib/format";
 
@@ -128,6 +129,30 @@ export function goalsText({
 		);
 	}
 	return parts.join(" ");
+}
+
+/** What a raid run did for its row, or null on other runs. */
+export function raidText({
+	raid,
+	waves,
+}: Pick<DefenceFinishResult, "raid" | "waves">): string | null {
+	if (!raid) {
+		return null;
+	}
+	const { added, goal, held, row, waves: total } = raid;
+	const part =
+		added > 0
+			? `Your run added ${countLabel(added, "wave")} to row ${row}.`
+			: "Your best run today already holds as many waves.";
+	if (!held) {
+		return `${part} It holds ${total} of ${goal} now.`;
+	}
+	if (added === 0) {
+		return `${part} The row is safe.`;
+	}
+	return waves >= RAID.minWaves
+		? `${part} The row is safe: collect your reward on the Guild land page.`
+		: `${part} The row is safe. Hold ${RAID.minWaves} waves in one run for the reward.`;
 }
 
 export const heldText = (waves: number, destroyed: number): string =>

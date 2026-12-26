@@ -344,6 +344,10 @@
 		padding-inline: 0.5rem 0.6rem;
 		font-size: 0.78rem;
 	}
+	/* Two fit above the beds; Farm world leads there too. */
+	.tf-links .tf-link-wide {
+		display: none;
+	}
 	.tf-wallet {
 		padding-inline: 0.45rem 0.6rem;
 	}

@@ -74,7 +74,7 @@ export function useFarmVisit(initial: FarmVisit) {
 	});
 }
 
-const failureText = (error: unknown) =>
+export const failureText = (error: unknown) =>
 	error instanceof ApiError
 		? error.message
 		: "The farm could not do that. Try again.";
