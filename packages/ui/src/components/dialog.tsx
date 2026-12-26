@@ -85,7 +85,7 @@ function DialogContent({
 									data-slot="dialog-close"
 									render={
 										<Button
-											className="absolute top-0 right-2"
+											className="absolute top-1 right-2"
 											size="icon-sm"
 											variant="ghost"
 										/>

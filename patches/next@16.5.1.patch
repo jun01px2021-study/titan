@@ -50,3 +50,117 @@ index 4d515fb0cc18a8c71e12171b10878acb103b3dbc..4875e67dcc4b2afaa1502902f3faaad1
      for (const instance of prefetchableAndVisible){
          const task = instance.prefetchTask;
          if (task !== null && !isPrefetchTaskDirty(task, nextUrl, root)) {
+diff --git a/dist/client/components/render-tree.js b/dist/client/components/render-tree.js
+index 7c7fb6b5c8fb22b5894d70c68b4b5f7098dc59d9..5d481a6e696b62cf7679ef81b40cf7d974f7a301 100644
+--- a/dist/client/components/render-tree.js
++++ b/dist/client/components/render-tree.js
+@@ -1008,7 +1008,7 @@ async function finishNavigationTask(navigation, nextUrl, primaryRequestPromise,
+                 // happen in a row, fall back to a hard retry.
+                 const isHardRetry = false;
+                 const primaryRequestResult = await primaryRequestPromise;
+-                dispatchRetryDueToTreeMismatch(isHardRetry, primaryRequestResult.url, nextUrl, primaryRequestResult.seed, navigation, routeCacheEntry, navigateType, 3);
++                dispatchRetryDueToTreeMismatch(isHardRetry, primaryRequestResult.url, nextUrl, primaryRequestResult.seed, navigation, routeCacheEntry, navigateType, 3, freshnessPolicy === 3);
+                 return;
+             }
+         case 3:
+@@ -1019,7 +1019,7 @@ async function finishNavigationTask(navigation, nextUrl, primaryRequestPromise,
+                 // (HistoryTraversal) instead of re-fetching it. See issue #95195.
+                 const isHardRetry = false;
+                 const primaryRequestResult = await primaryRequestPromise;
+-                dispatchRetryDueToTreeMismatch(isHardRetry, primaryRequestResult.url, nextUrl, primaryRequestResult.seed, navigation, routeCacheEntry, navigateType, 2);
++                dispatchRetryDueToTreeMismatch(isHardRetry, primaryRequestResult.url, nextUrl, primaryRequestResult.seed, navigation, routeCacheEntry, navigateType, 2, freshnessPolicy === 3);
+                 return;
+             }
+         case 2:
+@@ -1091,7 +1091,8 @@ originalNavigateType, // Freshness policy for the retry navigation. `RefreshAll`
+ // tree's dynamic data (used for genuine tree mismatches). `HistoryTraversal`
+ // reuses the data already in the tree (used when only the URL needs
+ // correcting after a redirect).
+-retryFreshnessPolicy) {
++retryFreshnessPolicy, // titan.tf: a refresh that ran into the mismatch keeps the scroll position.
++keepScroll = false) {
+     // If the navigation used a route prediction, mark the node it was predicted
+     // from as having a dynamic rewrite since it resulted in a mismatch. A route
+     // entry the server resolved has nothing to mark: nothing was predicted
+@@ -1147,7 +1148,8 @@ retryFreshnessPolicy) {
+         seed,
+         mpa: isHardRetry,
+         navigateType: retryNavigateType,
+-        freshnessPolicy: retryFreshnessPolicy
++        freshnessPolicy: retryFreshnessPolicy,
++        keepScroll
+     };
+     (0, _useactionqueue.dispatchAppRouterAction)(retryAction);
+ }
+diff --git a/dist/client/components/router-reducer/reducers/server-patch-reducer.js b/dist/client/components/router-reducer/reducers/server-patch-reducer.js
+index bcc05f0d6c7452da8edca16faca40a65687acd71..793e9cde1e08baa8939266adb66e2ca9088e5ac2 100644
+--- a/dist/client/components/router-reducer/reducers/server-patch-reducer.js
++++ b/dist/client/components/router-reducer/reducers/server-patch-reducer.js
+@@ -47,7 +47,9 @@ function serverPatchReducer(state, action) {
+     // (`HistoryTraversal`), since the data we received is correct.
+     const retryCanonicalUrl = (0, _createhreffromurl.createHrefFromUrl)(retryUrl);
+     const retryNextUrl = action.nextUrl;
+-    const scrollBehavior = _routerreducertypes.ScrollBehavior.Default;
++    // titan.tf: a page that only refreshed must not jump to its top. Next
++    // retries here after an address changed by history.pushState or replaceState.
++    const scrollBehavior = action.keepScroll ? _routerreducertypes.ScrollBehavior.NoScroll : _routerreducertypes.ScrollBehavior.Default;
+     const navigationLock = (0, _rendertree.getCurrentNavigationLock)();
+     const now = Date.now();
+     return (0, _approuterstate.navigateToKnownRoute)(now, state, retryUrl, retryCanonicalUrl, retrySeed, currentUrl, currentRenderedSearch, state.root, action.freshnessPolicy, retryNextUrl, scrollBehavior, navigateType, navigationLock, // A server-patch retry navigation is bound to the shared map.
+diff --git a/dist/esm/client/components/render-tree.js b/dist/esm/client/components/render-tree.js
+index a29612cbfadfd0183fbd42d5f113684136418942..f2aabe4b5d6bfcae1717987fec4367c5e702feea 100644
+--- a/dist/esm/client/components/render-tree.js
++++ b/dist/esm/client/components/render-tree.js
+@@ -1002,7 +1002,7 @@ async function finishNavigationTask(navigation, nextUrl, primaryRequestPromise,
+                 // happen in a row, fall back to a hard retry.
+                 const isHardRetry = false;
+                 const primaryRequestResult = await primaryRequestPromise;
+-                dispatchRetryDueToTreeMismatch(isHardRetry, primaryRequestResult.url, nextUrl, primaryRequestResult.seed, navigation, routeCacheEntry, navigateType, 3);
++                dispatchRetryDueToTreeMismatch(isHardRetry, primaryRequestResult.url, nextUrl, primaryRequestResult.seed, navigation, routeCacheEntry, navigateType, 3, freshnessPolicy === 3);
+                 return;
+             }
+         case 3:
+@@ -1013,7 +1013,7 @@ async function finishNavigationTask(navigation, nextUrl, primaryRequestPromise,
+                 // (HistoryTraversal) instead of re-fetching it. See issue #95195.
+                 const isHardRetry = false;
+                 const primaryRequestResult = await primaryRequestPromise;
+-                dispatchRetryDueToTreeMismatch(isHardRetry, primaryRequestResult.url, nextUrl, primaryRequestResult.seed, navigation, routeCacheEntry, navigateType, 2);
++                dispatchRetryDueToTreeMismatch(isHardRetry, primaryRequestResult.url, nextUrl, primaryRequestResult.seed, navigation, routeCacheEntry, navigateType, 2, freshnessPolicy === 3);
+                 return;
+             }
+         case 2:
+@@ -1085,7 +1085,8 @@ originalNavigateType, // Freshness policy for the retry navigation. `RefreshAll`
+ // tree's dynamic data (used for genuine tree mismatches). `HistoryTraversal`
+ // reuses the data already in the tree (used when only the URL needs
+ // correcting after a redirect).
+-retryFreshnessPolicy) {
++retryFreshnessPolicy, // titan.tf: a refresh that ran into the mismatch keeps the scroll position.
++keepScroll = false) {
+     // If the navigation used a route prediction, mark the node it was predicted
+     // from as having a dynamic rewrite since it resulted in a mismatch. A route
+     // entry the server resolved has nothing to mark: nothing was predicted
+@@ -1141,7 +1142,8 @@ retryFreshnessPolicy) {
+         seed,
+         mpa: isHardRetry,
+         navigateType: retryNavigateType,
+-        freshnessPolicy: retryFreshnessPolicy
++        freshnessPolicy: retryFreshnessPolicy,
++        keepScroll
+     };
+     dispatchAppRouterAction(retryAction);
+ }
+diff --git a/dist/esm/client/components/router-reducer/reducers/server-patch-reducer.js b/dist/esm/client/components/router-reducer/reducers/server-patch-reducer.js
+index 39502b5e214e788baee705f9be39379acb7273db..5fc4951c53f0d9a89cce6095c3e93d5a30d007a1 100644
+--- a/dist/esm/client/components/router-reducer/reducers/server-patch-reducer.js
++++ b/dist/esm/client/components/router-reducer/reducers/server-patch-reducer.js
+@@ -37,7 +37,9 @@ export function serverPatchReducer(state, action) {
+     // (`HistoryTraversal`), since the data we received is correct.
+     const retryCanonicalUrl = createHrefFromUrl(retryUrl);
+     const retryNextUrl = action.nextUrl;
+-    const scrollBehavior = ScrollBehavior.Default;
++    // titan.tf: a page that only refreshed must not jump to its top. Next
++    // retries here after an address changed by history.pushState or replaceState.
++    const scrollBehavior = action.keepScroll ? ScrollBehavior.NoScroll : ScrollBehavior.Default;
+     const navigationLock = getCurrentNavigationLock();
+     const now = Date.now();
+     return navigateToKnownRoute(now, state, retryUrl, retryCanonicalUrl, retrySeed, currentUrl, currentRenderedSearch, state.root, action.freshnessPolicy, retryNextUrl, scrollBehavior, navigateType, navigationLock, // A server-patch retry navigation is bound to the shared map.
