@@ -278,10 +278,13 @@ function Glyph({ look }: { look: Look }) {
 
 /** The icon of an option's family. Decoration: the label stands beside it. */
 export function OptionIcon({
+	art,
 	className,
 	group,
 	size = "sm",
 }: {
+	/** One-colour TF2 art of this option, in place of its family's icon. */
+	art?: string;
 	className?: string;
 	group: string;
 	size?: keyof typeof SIZES;
@@ -297,7 +300,7 @@ export function OptionIcon({
 				className
 			)}
 		>
-			<Glyph look={look} />
+			<Glyph look={art ? { art, label: look.label, tone: look.tone } : look} />
 		</span>
 	);
 }

@@ -12,6 +12,7 @@ import { FLAG_GROUPS } from "@/lib/mvm/robot-flags";
 import { CLASS_IDS, classLabel, type RobotFace } from "@/lib/mvm/robots";
 
 import { RobotIcon } from "../robot-face";
+import { choiceArt } from "./choice-art";
 import { type OptionGroup, OptionIcon } from "./look";
 import { SkillBars } from "./skill-bars";
 
@@ -247,7 +248,11 @@ function ownPicture(key: string, value: string): ReactNode {
 	}
 	const look =
 		key.toLowerCase() === "objective" ? OBJECTIVE_LOOKS.get(word) : undefined;
-	return look ? <RobotIcon face={{ giant: false, look }} size="sm" /> : null;
+	return look ? (
+		<RobotIcon face={{ giant: false, look }} size="sm" />
+	) : (
+		choiceArt(key.toLowerCase(), word)
+	);
 }
 
 /** Whether a choice has a picture of its own, and not just its key's. */

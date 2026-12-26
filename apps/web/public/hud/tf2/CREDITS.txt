@@ -68,6 +68,11 @@ badge-casual          materials/models/vgui/12v12_badge_color, the main menu's
                       blue on TF2's logo, rim and blades as the model shows
                       them (wiki File:GUI_Main_menu.png)
 boss-bar, -surround   materials/hud/halloween_bar, halloween_bar_surround
+bosses/*              materials/vgui/achievements/tf_halloween_boss_kill (hhh),
+                      _eyeboss_kill (monoculus), _merasmus_kill
+spells/*              materials/vgui/spellbook_* (minify: _athletic,
+                      monoculus: _boss, superjump: _blastjump, tesla-bolt:
+                      _lightning, skeletons: _skeleton)
 checkmark             hud/checkmark (the MvM ready panel)
 class/*-red           hud/class_*red, from the wiki's File:Class_*red.png
 mvm/level-owned, -unowned, buy, sell
