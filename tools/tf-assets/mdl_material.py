@@ -5,6 +5,7 @@ Used by mdl_glb.py, which writes the GLB.
 """
 
 import io
+from itertools import product
 
 import mdl
 import vmt
@@ -14,7 +15,7 @@ _SIDE = {"bump": "$bumpmap", "warp": "$lightwarptexture", "exponent": "$phongexp
 # spot is, is seen less than what colour it has.
 _SIDE_SIZE = {"exponent": 256}
 # One face of a reflection, in a web file: `cube_strip`.
-_CUBE_SIZE = 4
+_CUBE_SIZE = 8
 
 
 def _shader(text):
@@ -91,15 +92,58 @@ def at_most(image, size):
     return colours
 
 
+def _face_point(number, across, down):
+    """Where a spot of a cube texture's face lies, -1 to 1 each way."""
+    return (
+        (1, -down, -across),
+        (-1, -down, across),
+        (across, 1, down),
+        (across, -1, -down),
+        (across, -down, 1),
+        (-across, -down, -1),
+    )[number]
+
+
+def _face_directions(size):
+    """Every spot of the six faces as (direction, its share of the view)."""
+    middles = [(2 * i + 1) / size - 1 for i in range(size)]
+    for number, down, across in product(range(6), middles, middles):
+        point = _face_point(number, across, down)
+        far = sum(part * part for part in point) ** 0.5
+        yield tuple(part / far for part in point), far**-3
+
+
 def cube_strip(data):
-    """The six faces of a cube texture next to each other, as one picture."""
+    """The six faces of a cube texture next to each other, as one soft picture:
+    each spot has the light from all around its direction. A sharp one, or one
+    that is only made smaller, leaves a flat side of a model black where the
+    ground of the reflection is."""
     from PIL import Image
 
     import vtf
 
+    light = [(value / 255) ** 2.2 for value in range(256)]
+    lamps = []
+    colors = [
+        color
+        for face in vtf.load_cube(data)
+        for color in zip(*[iter(face.convert("RGB").resize((16, 16), Image.Resampling.BOX).tobytes())] * 3)
+    ]
+    for color, (direction, share) in zip(colors, _face_directions(16)):
+        lamps.append((direction, share, [light[value] for value in color]))
     strip = Image.new("RGB", (6 * _CUBE_SIZE, _CUBE_SIZE))
-    for number, face in enumerate(vtf.load_cube(data)):
-        strip.paste(face.convert("RGB").resize((_CUBE_SIZE, _CUBE_SIZE), 1), (number * _CUBE_SIZE, 0))
+    for spot, (at, _) in enumerate(_face_directions(_CUBE_SIZE)):
+        total, mixed = 0.0, [0.0, 0.0, 0.0]
+        for direction, share, color in lamps:
+            near = sum(a * b for a, b in zip(at, direction))
+            if near > 0:
+                weight = near**3 * share
+                total += weight
+                mixed = [sofar + weight * value for sofar, value in zip(mixed, color)]
+        number, inside = divmod(spot, _CUBE_SIZE * _CUBE_SIZE)
+        down, across = divmod(inside, _CUBE_SIZE)
+        pixel = tuple(round((value / total) ** (1 / 2.2) * 255) for value in mixed)
+        strip.putpixel((number * _CUBE_SIZE + across, down), pixel)
     return strip
 
 

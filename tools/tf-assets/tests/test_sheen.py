@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 try:
+    import mdl_material
     import sheen
     import unusual_fx
     import vtf
@@ -53,6 +54,26 @@ class SheenPicturesTest(unittest.TestCase):
         self.assertEqual(reds(vtf.load_cube(newer)), [1, 2, 3, 4, 5, 6])
         with self.assertRaises(vtf.VtfError):
             vtf.load_cube(texture(2, filled(1, 2)))
+
+    def test_the_reflection_of_a_model_is_soft(self):
+        size = mdl_material._CUBE_SIZE
+
+        def soft(*faces):
+            pixels = b"".join(filled(red, 2) for red in faces)
+            return mdl_material.cube_strip(texture(2, pixels, minor=5, flags=ENVMAP))
+
+        def middles(*faces):
+            strip = soft(*faces)
+            self.assertEqual(strip.size, (6 * size, size))
+            return [strip.getpixel((number * size + size // 2, size // 2))[0] for number in range(6)]
+
+        self.assertEqual(middles(*[90] * 6), [90] * 6)
+        ahead, behind, *around = middles(200, 0, 0, 0, 0, 0)
+        self.assertGreater(ahead, max(around))
+        self.assertGreater(min(around), behind)
+        # The light above a side is on its upper half: it does not end at the edge.
+        strip = soft(0, 0, 0, 0, 200, 0)
+        self.assertGreater(strip.getpixel((0, size // 2))[0], strip.getpixel((size - 1, size // 2))[0])
 
     def test_the_band_is_laid_out_in_rows_and_the_cube_in_one(self):
         game = {
