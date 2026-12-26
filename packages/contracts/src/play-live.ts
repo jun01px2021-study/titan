@@ -9,9 +9,11 @@
 import { z } from "zod";
 
 import type { CommunityWeek } from "./challenges";
+import { COMMUNITY_BONUS_KINDS } from "./community-bonus";
 import type { RaidItem } from "./events";
 import { type Legend, legendSchema } from "./legends-hunt";
 import { SEASON_CHEST_TIERS } from "./season-rewards";
+import { tfClassSchema } from "./tf2-creations/common";
 
 export { PLAY_LIVE_ME_PATH, PLAY_LIVE_PATH } from "./play-live-paths";
 
@@ -121,7 +123,24 @@ const playLiveRaidSchema = z.object({
 	startedAt: z.string(),
 });
 
+const mapRulesSchema = z.array(
+	z.object({
+		match: z.enum(["exact", "contains"]),
+		pattern: z.string(),
+		wave: z.number().optional(),
+	})
+);
+
 const playLiveGoalSchema = z.object({
+	bonus: z
+		.object({
+			endsAt: z.string().nullable(),
+			hours: z.number(),
+			kind: z.enum(COMMUNITY_BONUS_KINDS),
+			strength: z.number(),
+		})
+		.nullable()
+		.optional(),
 	challengeName: z.string(),
 	completedAt: z.string().nullable(),
 	expiresAt: z.string(),
@@ -162,6 +181,19 @@ const playLiveGoalSchema = z.object({
 	rewardMultiplier: z.number().optional(),
 	rewardsByPlace: z.boolean().optional(),
 	rewardTop: z.string().nullable().optional(),
+	rules: z
+		.object({
+			classes: z.array(tfClassSchema),
+			maps: mapRulesSchema,
+			modes: z.array(z.string()),
+			not: z
+				.object({ maps: mapRulesSchema, modes: z.array(z.string()) })
+				.optional(),
+			timeLimit: z
+				.object({ fromStart: z.boolean(), seconds: z.number() })
+				.nullable(),
+		})
+		.optional(),
 	startedAt: z.string(),
 	status: z.enum(["active", "completed"]),
 	topContributors: z.array(

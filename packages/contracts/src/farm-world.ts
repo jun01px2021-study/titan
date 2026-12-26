@@ -10,6 +10,7 @@ import {
 	farmStateSchema,
 } from "./farm";
 import type { CursorPage } from "./pagination";
+import { playerRefSchema } from "./player-ref";
 import type { PlayerRef } from "./stats";
 
 /** Farms on one page of the world. */
@@ -66,12 +67,6 @@ export interface FarmVisit
 	previous: FarmNeighbour | null;
 }
 
-const playerSchema = z.object({
-	avatar: z.string(),
-	name: z.string(),
-	nameColor: z.string(),
-	steamId: z.string(),
-});
 const neighbourSchema = z.object({ name: z.string(), steamId: z.string() });
 
 /** Response doc of `GET /api/farm/world` (the OpenAPI export). */
@@ -89,7 +84,7 @@ export const farmWorldPageSchema = z.object({
 				})
 			),
 			harvests: z.number().int(),
-			player: playerSchema,
+			player: playerRefSchema,
 		})
 	),
 	nextCursor: z.string().nullable(),
@@ -114,6 +109,6 @@ export const farmVisitSchema = farmStateSchema
 			.nullable(),
 		mine: z.boolean(),
 		next: neighbourSchema.nullable(),
-		player: playerSchema,
+		player: playerRefSchema,
 		previous: neighbourSchema.nullable(),
 	});

@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { arcadePlayField } from "./arcade-play";
+import { playerRefSchema } from "./player-ref";
 import { SLEIGH_LIMITS } from "./sleigh-rules";
 import { FIRST_SLEIGH_YEAR } from "./sleigh-season";
 import type { PlayerRef } from "./stats";
@@ -129,16 +130,9 @@ export interface SleighLeaderboard {
 	years: number[];
 }
 
-const playerSchema = z.object({
-	avatar: z.string(),
-	name: z.string(),
-	nameColor: z.string(),
-	steamId: z.string(),
-});
-
 const boardRowSchema = z.object({
 	delivered: z.number(),
-	player: playerSchema,
+	player: playerRefSchema,
 	rank: z.number(),
 	score: z.number(),
 });
@@ -151,7 +145,7 @@ const boardSchema = z.object({
 /** Response doc of `GET /api/sleigh/leaderboard` (the OpenAPI export). */
 export const sleighLeaderboardSchema = z.object({
 	champions: z.array(
-		z.object({ player: playerSchema, score: z.number(), year: z.number() })
+		z.object({ player: playerRefSchema, score: z.number(), year: z.number() })
 	),
 	closesAt: z.string(),
 	day: z.number(),

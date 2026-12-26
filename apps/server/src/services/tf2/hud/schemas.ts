@@ -17,17 +17,26 @@ const faceSchema = z.object({
 });
 
 /** One panel's keys as TF2 writes them, its font and colour resolved. */
-const panelShape = {
+const panelKeys = {
+	background: text,
+	bgcolor_override: text,
 	colour: text,
 	face: faceSchema.optional(),
 	fgcolor: text,
 	font: text,
+	image: text,
 	tall: text,
 	textAlignment: text,
 	visible: text,
 	wide: text,
 	xpos: text,
 	ypos: text,
+	zpos: text,
+};
+/** A shadow has no shadow of its own. */
+const panelShape = {
+	...panelKeys,
+	shadow: z.object(panelKeys).optional(),
 };
 
 const settingSchema = z.object({

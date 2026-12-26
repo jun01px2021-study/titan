@@ -12,6 +12,7 @@ import {
 	DEFENCE_CROP_IDS,
 	DEFENCE_LIMITS,
 } from "./farm-defence-rules";
+import { playerRefSchema } from "./player-ref";
 import type { PlayerRef } from "./stats";
 
 /** `raid` is a fight for guild land (./farm-raid). */
@@ -155,12 +156,7 @@ export interface DefenceLeaderboard {
 
 const boardRowSchema = z.object({
 	destroyed: z.number(),
-	player: z.object({
-		avatar: z.string(),
-		name: z.string(),
-		nameColor: z.string(),
-		steamId: z.string(),
-	}),
+	player: playerRefSchema,
 	rank: z.number(),
 	waves: z.number(),
 });

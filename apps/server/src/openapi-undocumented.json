@@ -108,7 +108,6 @@
   "GET /api/core/sessions",
   "GET /api/core/settings",
   "GET /api/core/settings/connections",
-  "GET /api/docs",
   "GET /api/events",
   "GET /api/events/calendar",
   "GET /api/events/calendar/pinned",

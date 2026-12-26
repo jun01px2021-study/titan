@@ -4,6 +4,34 @@
 			"Error": {"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"},
 			"FlairLoadout": {"type":"object","properties":{"backdrop":{"type":"string"},"badge":{"type":"string"},"badgeYear":{"type":"integer","minimum":2018,"maximum":9999},"banner":{"type":"string"},"effect":{"type":"string"},"frame":{"type":"string"},"hat":{"type":"string"},"nameStyle":{"type":"string"},"nameplate":{"type":"string"},"own":{"$ref":"#/components/schemas/OwnTheme"},"siteOwn":{"$ref":"#/components/schemas/OwnTheme"},"siteTheme":{"type":"string"},"theme":{"type":"string"},"themeOver":{"type":"array","items":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","badge"]}},"unusual":{"type":"string"}},"additionalProperties":false},
 			"OwnTheme": {"type":"object","properties":{"id":{"type":"string"},"look":{"$ref":"#/components/schemas/ThemeLook"}},"required":["id","look"],"additionalProperties":false},
+			"PlayerRef": {
+				"type": "object",
+				"properties": {
+					"avatar": {"type":"string"},
+					"birthday": {"description":"True on their birthday, in their own time zone","type":"boolean"},
+					"contributor": {"description":"The Contributor mark; null or absent for everyone else","anyOf":[{"type":"object","properties":{"repos":{"type":"array","items":{"type":"object","properties":{"commits":{"type":"number"},"repo":{"type":"string"}},"required":["commits","repo"],"additionalProperties":false}}},"required":["repos"],"additionalProperties":false},{"type":"null"}]},
+					"faction": {"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+					"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+					"guild": {"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"},"emblem":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+					"name": {"type":"string"},
+					"nameColor": {"type":"string"},
+					"steamId": {"type":"string"},
+					"tags": {
+						"description": "The name tags they wear; absent when none is worn",
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},
+								"additionalProperties": false
+							},
+							{"type":"null"}
+						]
+					},
+					"title": {"description":"The title they hold right now; absent without one","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"id":{"type":"string"},"key":{"type":"string"},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"others":{"type":"array","items":{"type":"string"}},"still":{"type":"boolean","const":true},"unusual":{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"required":["id"],"additionalProperties":false},{"type":"null"}]}
+				},
+				"required": ["avatar","name","nameColor","steamId"],
+				"additionalProperties": false
+			},
 			"PluginUploadServer": {"type":"object","properties":{"address":{"type":"string"},"countryId":{"type":"string"},"flagId":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"},"id":{"type":"string"},"message":{"type":"string"},"modeOnly":{"type":"boolean"},"runs":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"seenAt":{"type":["string","null"]},"state":{"type":"string","enum":["waiting","loaded","failed","off","removing"]},"wants":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"wentBack":{"type":"boolean"}},"required":["address","countryId","flagId","name","region","id","message","modeOnly","runs","seenAt","state","wants","wentBack"],"additionalProperties":false},
 			"PluginUploadVersion": {
 				"type": "object",
@@ -11046,25 +11074,9 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"allTime": {
-											"type": "object",
-											"properties": {
-												"me": {"anyOf":[{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"floor":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"}},"required":["cls","floor","player","rank"],"additionalProperties":false},{"type":"null"}]},
-												"rows": {"type":"array","items":{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"floor":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"}},"required":["cls","floor","player","rank"],"additionalProperties":false}}
-											},
-											"required": ["me","rows"],
-											"additionalProperties": false
-										},
+										"allTime": {"type":"object","properties":{"me":{"anyOf":[{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"floor":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"}},"required":["cls","floor","player","rank"],"additionalProperties":false},{"type":"null"}]},"rows":{"type":"array","items":{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"floor":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"}},"required":["cls","floor","player","rank"],"additionalProperties":false}}},"required":["me","rows"],"additionalProperties":false},
 										"day": {"type":"number"},
-										"today": {
-											"type": "object",
-											"properties": {
-												"me": {"anyOf":[{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"floor":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"}},"required":["cls","floor","player","rank"],"additionalProperties":false},{"type":"null"}]},
-												"rows": {"type":"array","items":{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"floor":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"}},"required":["cls","floor","player","rank"],"additionalProperties":false}}
-											},
-											"required": ["me","rows"],
-											"additionalProperties": false
-										}
+										"today": {"type":"object","properties":{"me":{"anyOf":[{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"floor":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"}},"required":["cls","floor","player","rank"],"additionalProperties":false},{"type":"null"}]},"rows":{"type":"array","items":{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"floor":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"}},"required":["cls","floor","player","rank"],"additionalProperties":false}}},"required":["me","rows"],"additionalProperties":false}
 									},
 									"required": ["allTime","day","today"],
 									"additionalProperties": false
@@ -19672,7 +19684,7 @@
 				"x-required-role": "discord-bot"
 			}
 		},
-		"/api/docs": {"get":{"operationId":"get_api_docs","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["docs"]}},
+		"/api/docs": {"get":{"operationId":"get_api_docs","responses":{"200":{"content":{"text/html":{"schema":{"type":"string"}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["docs"],"summary":"The API reference page"}},
 		"/api/events": {
 			"get": {"operationId":"get_api_events","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["events"],"summary":"Live Now and Starting Soon events"},
 			"post": {
@@ -21097,25 +21109,9 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"allTime": {
-											"type": "object",
-											"properties": {
-												"me": {"anyOf":[{"type":"object","properties":{"destroyed":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"waves":{"type":"number"}},"required":["destroyed","player","rank","waves"],"additionalProperties":false},{"type":"null"}]},
-												"rows": {"type":"array","items":{"type":"object","properties":{"destroyed":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"waves":{"type":"number"}},"required":["destroyed","player","rank","waves"],"additionalProperties":false}}
-											},
-											"required": ["me","rows"],
-											"additionalProperties": false
-										},
+										"allTime": {"type":"object","properties":{"me":{"anyOf":[{"type":"object","properties":{"destroyed":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"waves":{"type":"number"}},"required":["destroyed","player","rank","waves"],"additionalProperties":false},{"type":"null"}]},"rows":{"type":"array","items":{"type":"object","properties":{"destroyed":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"waves":{"type":"number"}},"required":["destroyed","player","rank","waves"],"additionalProperties":false}}},"required":["me","rows"],"additionalProperties":false},
 										"day": {"type":"number"},
-										"today": {
-											"type": "object",
-											"properties": {
-												"me": {"anyOf":[{"type":"object","properties":{"destroyed":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"waves":{"type":"number"}},"required":["destroyed","player","rank","waves"],"additionalProperties":false},{"type":"null"}]},
-												"rows": {"type":"array","items":{"type":"object","properties":{"destroyed":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"waves":{"type":"number"}},"required":["destroyed","player","rank","waves"],"additionalProperties":false}}
-											},
-											"required": ["me","rows"],
-											"additionalProperties": false
-										}
+										"today": {"type":"object","properties":{"me":{"anyOf":[{"type":"object","properties":{"destroyed":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"waves":{"type":"number"}},"required":["destroyed","player","rank","waves"],"additionalProperties":false},{"type":"null"}]},"rows":{"type":"array","items":{"type":"object","properties":{"destroyed":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"waves":{"type":"number"}},"required":["destroyed","player","rank","waves"],"additionalProperties":false}}},"required":["me","rows"],"additionalProperties":false}
 									},
 									"required": ["allTime","day","today"],
 									"additionalProperties": false
@@ -21382,7 +21378,7 @@
 																"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"canPayUpkeep": {"type":"boolean"},
 																"paidUntil": {"type":"string"},
-																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"$ref":"#/components/schemas/PlayerRef"}},"required":["cents","drips","player"],"additionalProperties":false}}
 															},
 															"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
 															"additionalProperties": false
@@ -21445,7 +21441,7 @@
 																"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"canPayUpkeep": {"type":"boolean"},
 																"paidUntil": {"type":"string"},
-																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"$ref":"#/components/schemas/PlayerRef"}},"required":["cents","drips","player"],"additionalProperties":false}}
 															},
 															"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
 															"additionalProperties": false
@@ -21502,7 +21498,7 @@
 														"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 														"canPayUpkeep": {"type":"boolean"},
 														"paidUntil": {"type":"string"},
-														"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+														"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"$ref":"#/components/schemas/PlayerRef"}},"required":["cents","drips","player"],"additionalProperties":false}}
 													},
 													"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
 													"additionalProperties": false
@@ -21556,7 +21552,7 @@
 																"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"canPayUpkeep": {"type":"boolean"},
 																"paidUntil": {"type":"string"},
-																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"$ref":"#/components/schemas/PlayerRef"}},"required":["cents","drips","player"],"additionalProperties":false}}
 															},
 															"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
 															"additionalProperties": false
@@ -21619,7 +21615,7 @@
 																"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"canPayUpkeep": {"type":"boolean"},
 																"paidUntil": {"type":"string"},
-																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"$ref":"#/components/schemas/PlayerRef"}},"required":["cents","drips","player"],"additionalProperties":false}}
 															},
 															"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
 															"additionalProperties": false
@@ -21683,7 +21679,7 @@
 																"number": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 																"canPayUpkeep": {"type":"boolean"},
 																"paidUntil": {"type":"string"},
-																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}},"required":["cents","drips","player"],"additionalProperties":false}}
+																"shares": {"type":"array","items":{"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"drips":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"$ref":"#/components/schemas/PlayerRef"}},"required":["cents","drips","player"],"additionalProperties":false}}
 															},
 															"required": ["crop","guild","harvests","number","canPayUpkeep","paidUntil","shares"],
 															"additionalProperties": false
@@ -22319,12 +22315,7 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {
-													"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-													"crops": {"type":"array","items":{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"stage":{"type":"integer","minimum":0,"maximum":3}},"required":["bed","id","name","need","stage"],"additionalProperties":false}},
-													"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-													"player": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}
-												},
+												"properties": {"beds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"crops":{"type":"array","items":{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"stage":{"type":"integer","minimum":0,"maximum":3}},"required":["bed","id","name","need","stage"],"additionalProperties":false}},"harvests":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"$ref":"#/components/schemas/PlayerRef"}},
 												"required": ["beds","crops","harvests","player"],
 												"additionalProperties": false
 											}
@@ -22366,7 +22357,7 @@
 										"friend": {"anyOf":[{"type":"object","properties":{"eligibleAt":{"type":["string","null"]},"wateredToday":{"type":"boolean"}},"required":["eligibleAt","wateredToday"],"additionalProperties":false},{"type":"null"}]},
 										"mine": {"type":"boolean"},
 										"next": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
-										"player": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},
+										"player": {"$ref":"#/components/schemas/PlayerRef"},
 										"previous": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
 									},
 									"required": ["beds","buildings","crop","crops","harvests","soils","friend","mine","next","player","previous"],
@@ -29695,17 +29686,46 @@
 												"additionalProperties": {
 													"type": "object",
 													"properties": {
+														"background": {"type":"string"},
+														"bgcolor_override": {"type":"string"},
 														"colour": {"type":"string"},
 														"face": {"type":"object","properties":{"family":{"type":"string"},"tall":{"type":"number"},"weight":{"type":"number"}},"required":["family","tall","weight"],"additionalProperties":false},
 														"fgcolor": {"type":"string"},
 														"font": {"type":"string"},
+														"image": {"type":"string"},
 														"tall": {"type":"string"},
 														"textAlignment": {"type":"string"},
 														"visible": {"type":"string"},
 														"wide": {"type":"string"},
 														"xpos": {"type":"string"},
 														"ypos": {"type":"string"},
-														"parts": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"object","properties":{"colour":{"type":"string"},"face":{"type":"object","properties":{"family":{"type":"string"},"tall":{"type":"number"},"weight":{"type":"number"}},"required":["family","tall","weight"],"additionalProperties":false},"fgcolor":{"type":"string"},"font":{"type":"string"},"tall":{"type":"string"},"textAlignment":{"type":"string"},"visible":{"type":"string"},"wide":{"type":"string"},"xpos":{"type":"string"},"ypos":{"type":"string"}},"additionalProperties":false}},
+														"zpos": {"type":"string"},
+														"shadow": {"type":"object","properties":{"background":{"type":"string"},"bgcolor_override":{"type":"string"},"colour":{"type":"string"},"face":{"type":"object","properties":{"family":{"type":"string"},"tall":{"type":"number"},"weight":{"type":"number"}},"required":["family","tall","weight"],"additionalProperties":false},"fgcolor":{"type":"string"},"font":{"type":"string"},"image":{"type":"string"},"tall":{"type":"string"},"textAlignment":{"type":"string"},"visible":{"type":"string"},"wide":{"type":"string"},"xpos":{"type":"string"},"ypos":{"type":"string"},"zpos":{"type":"string"}},"additionalProperties":false},
+														"parts": {
+															"type": "object",
+															"propertyNames": {"type":"string"},
+															"additionalProperties": {
+																"type": "object",
+																"properties": {
+																	"background": {"type":"string"},
+																	"bgcolor_override": {"type":"string"},
+																	"colour": {"type":"string"},
+																	"face": {"type":"object","properties":{"family":{"type":"string"},"tall":{"type":"number"},"weight":{"type":"number"}},"required":["family","tall","weight"],"additionalProperties":false},
+																	"fgcolor": {"type":"string"},
+																	"font": {"type":"string"},
+																	"image": {"type":"string"},
+																	"tall": {"type":"string"},
+																	"textAlignment": {"type":"string"},
+																	"visible": {"type":"string"},
+																	"wide": {"type":"string"},
+																	"xpos": {"type":"string"},
+																	"ypos": {"type":"string"},
+																	"zpos": {"type":"string"},
+																	"shadow": {"type":"object","properties":{"background":{"type":"string"},"bgcolor_override":{"type":"string"},"colour":{"type":"string"},"face":{"type":"object","properties":{"family":{"type":"string"},"tall":{"type":"number"},"weight":{"type":"number"}},"required":["family","tall","weight"],"additionalProperties":false},"fgcolor":{"type":"string"},"font":{"type":"string"},"image":{"type":"string"},"tall":{"type":"string"},"textAlignment":{"type":"string"},"visible":{"type":"string"},"wide":{"type":"string"},"xpos":{"type":"string"},"ypos":{"type":"string"},"zpos":{"type":"string"}},"additionalProperties":false}
+																},
+																"additionalProperties": false
+															}
+														},
 														"settings": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"object","properties":{"colour":{"type":"string"},"face":{"type":"object","properties":{"family":{"type":"string"},"tall":{"type":"number"},"weight":{"type":"number"}},"required":["family","tall","weight"],"additionalProperties":false},"value":{"type":"string"}},"required":["value"],"additionalProperties":false}}
 													},
 													"required": ["parts","settings"],
@@ -44112,7 +44132,7 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/openapi.json": {"get":{"operationId":"get_api_openapi_json","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["openapi.json"]}},
+		"/api/openapi.json": {"get":{"operationId":"get_api_openapi_json","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["openapi.json"],"summary":"This API as an OpenAPI document"}},
 		"/api/page-background": {
 			"delete": {
 				"operationId": "delete_api_page_background",
@@ -45229,6 +45249,7 @@
 												{
 													"type": "object",
 													"properties": {
+														"bonus": {"anyOf":[{"type":"object","properties":{"endsAt":{"type":["string","null"]},"hours":{"type":"number"},"kind":{"type":"string","enum":["drops","xp"]},"strength":{"type":"number"}},"required":["endsAt","hours","kind","strength"],"additionalProperties":false},{"type":"null"}]},
 														"challengeName": {"type":"string"},
 														"completedAt": {"type":["string","null"]},
 														"expiresAt": {"type":"string"},
@@ -45243,6 +45264,18 @@
 														"rewardMultiplier": {"type":"number"},
 														"rewardsByPlace": {"type":"boolean"},
 														"rewardTop": {"type":["string","null"]},
+														"rules": {
+															"type": "object",
+															"properties": {
+																"classes": {"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+																"maps": {"type":"array","items":{"type":"object","properties":{"match":{"type":"string","enum":["exact","contains"]},"pattern":{"type":"string"},"wave":{"type":"number"}},"required":["match","pattern"],"additionalProperties":false}},
+																"modes": {"type":"array","items":{"type":"string"}},
+																"not": {"type":"object","properties":{"maps":{"type":"array","items":{"type":"object","properties":{"match":{"type":"string","enum":["exact","contains"]},"pattern":{"type":"string"},"wave":{"type":"number"}},"required":["match","pattern"],"additionalProperties":false}},"modes":{"type":"array","items":{"type":"string"}}},"required":["maps","modes"],"additionalProperties":false},
+																"timeLimit": {"anyOf":[{"type":"object","properties":{"fromStart":{"type":"boolean"},"seconds":{"type":"number"}},"required":["fromStart","seconds"],"additionalProperties":false},{"type":"null"}]}
+															},
+															"required": ["classes","maps","modes","timeLimit"],
+															"additionalProperties": false
+														},
 														"startedAt": {"type":"string"},
 														"status": {"type":"string","enum":["active","completed"]},
 														"topContributors": {"type":"array","items":{"type":"object","properties":{"points":{"type":"number"},"user":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","name","nameColor","steamId","userId"],"additionalProperties":false},{"type":"null"}]}},"required":["points","user"],"additionalProperties":false}},
@@ -56097,34 +56130,13 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"champions": {"type":"array","items":{"type":"object","properties":{"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"score":{"type":"number"},"year":{"type":"number"}},"required":["player","score","year"],"additionalProperties":false}},
+										"champions": {"type":"array","items":{"type":"object","properties":{"player":{"$ref":"#/components/schemas/PlayerRef"},"score":{"type":"number"},"year":{"type":"number"}},"required":["player","score","year"],"additionalProperties":false}},
 										"closesAt": {"type":"string"},
 										"day": {"type":"number"},
 										"open": {"type":"boolean"},
 										"opensAt": {"type":"string"},
-										"season": {
-											"type": "object",
-											"properties": {
-												"me": {"anyOf":[{"type":"object","properties":{"delivered":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false},{"type":"null"}]},
-												"rows": {"type":"array","items":{"type":"object","properties":{"delivered":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false}}
-											},
-											"required": ["me","rows"],
-											"additionalProperties": false
-										},
-										"today": {
-											"anyOf": [
-												{
-													"type": "object",
-													"properties": {
-														"me": {"anyOf":[{"type":"object","properties":{"delivered":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false},{"type":"null"}]},
-														"rows": {"type":"array","items":{"type":"object","properties":{"delivered":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false}}
-													},
-													"required": ["me","rows"],
-													"additionalProperties": false
-												},
-												{"type":"null"}
-											]
-										},
+										"season": {"type":"object","properties":{"me":{"anyOf":[{"type":"object","properties":{"delivered":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false},{"type":"null"}]},"rows":{"type":"array","items":{"type":"object","properties":{"delivered":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false}}},"required":["me","rows"],"additionalProperties":false},
+										"today": {"anyOf":[{"type":"object","properties":{"me":{"anyOf":[{"type":"object","properties":{"delivered":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false},{"type":"null"}]},"rows":{"type":"array","items":{"type":"object","properties":{"delivered":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false}}},"required":["me","rows"],"additionalProperties":false},{"type":"null"}]},
 										"year": {"type":"number"},
 										"years": {"type":"array","items":{"type":"number"}}
 									},
@@ -59838,30 +59850,7 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {
-													"commentLiked": {"type":"number"},
-													"commentLikes": {"type":"number"},
-													"comments": {"type":"number"},
-													"forumCommentLiked": {"type":"number"},
-													"forumCommentLikes": {"type":"number"},
-													"forumComments": {"type":"number"},
-													"forumThreadReactions": {"type":"number"},
-													"postLiked": {"type":"number"},
-													"postLikes": {"type":"number"},
-													"posts": {"type":"number"},
-													"subscribed": {"type":"number"},
-													"threads": {"type":"number"},
-													"threadsReacted": {"type":"number"},
-													"threadsSubscribed": {"type":"number"},
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
-													"rank": {"type":"number"},
-													"score": {"type":"number"}
-												},
+												"properties": {"commentLiked":{"type":"number"},"commentLikes":{"type":"number"},"comments":{"type":"number"},"forumCommentLiked":{"type":"number"},"forumCommentLikes":{"type":"number"},"forumComments":{"type":"number"},"forumThreadReactions":{"type":"number"},"postLiked":{"type":"number"},"postLikes":{"type":"number"},"posts":{"type":"number"},"subscribed":{"type":"number"},"threads":{"type":"number"},"threadsReacted":{"type":"number"},"threadsSubscribed":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"score":{"type":"number"}},
 												"required": ["commentLiked","commentLikes","comments","forumCommentLiked","forumCommentLikes","forumComments","forumThreadReactions","postLiked","postLikes","posts","subscribed","threads","threadsReacted","threadsSubscribed","player","rank","score"],
 												"additionalProperties": false
 											}
@@ -59870,30 +59859,7 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {
-													"commentLiked": {"type":"number"},
-													"commentLikes": {"type":"number"},
-													"comments": {"type":"number"},
-													"forumCommentLiked": {"type":"number"},
-													"forumCommentLikes": {"type":"number"},
-													"forumComments": {"type":"number"},
-													"forumThreadReactions": {"type":"number"},
-													"postLiked": {"type":"number"},
-													"postLikes": {"type":"number"},
-													"posts": {"type":"number"},
-													"subscribed": {"type":"number"},
-													"threads": {"type":"number"},
-													"threadsReacted": {"type":"number"},
-													"threadsSubscribed": {"type":"number"},
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
-													"rank": {"type":"number"},
-													"score": {"type":"number"}
-												},
+												"properties": {"commentLiked":{"type":"number"},"commentLikes":{"type":"number"},"comments":{"type":"number"},"forumCommentLiked":{"type":"number"},"forumCommentLikes":{"type":"number"},"forumComments":{"type":"number"},"forumThreadReactions":{"type":"number"},"postLiked":{"type":"number"},"postLikes":{"type":"number"},"posts":{"type":"number"},"subscribed":{"type":"number"},"threads":{"type":"number"},"threadsReacted":{"type":"number"},"threadsSubscribed":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"score":{"type":"number"}},
 												"required": ["commentLiked","commentLikes","comments","forumCommentLiked","forumCommentLikes","forumComments","forumThreadReactions","postLiked","postLikes","posts","subscribed","threads","threadsReacted","threadsSubscribed","player","rank","score"],
 												"additionalProperties": false
 											}
@@ -59932,199 +59898,13 @@
 							"application/json": {
 								"schema": {
 									"oneOf": [
-										{
-											"type": "object",
-											"properties": {
-												"game": {"type":"string","const":"farm"},
-												"items": {
-													"type": "array",
-													"items": {
-														"type": "object",
-														"properties": {
-															"harvests": {"type":"number","description":"Crops collected"},
-															"player": {
-																"type": "object",
-																"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																"required": ["avatar","name","nameColor","steamId"],
-																"additionalProperties": false
-															},
-															"rank": {"type":"number"}
-														},
-														"required": ["harvests","player","rank"],
-														"additionalProperties": false
-													}
-												}
-											},
-											"required": ["game","items"],
-											"additionalProperties": false
-										},
-										{
-											"type": "object",
-											"properties": {
-												"game": {"type":"string","const":"climb"},
-												"items": {
-													"type": "array",
-													"items": {
-														"type": "object",
-														"properties": {
-															"cls": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"],"description":"The class of the best run"},
-															"floor": {"type":"number","description":"The best floor of all time"},
-															"player": {
-																"type": "object",
-																"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																"required": ["avatar","name","nameColor","steamId"],
-																"additionalProperties": false
-															},
-															"rank": {"type":"number"},
-															"reachedAt": {"type":"string","description":"ISO time the floor was reached"}
-														},
-														"required": ["cls","floor","player","rank","reachedAt"],
-														"additionalProperties": false
-													}
-												}
-											},
-											"required": ["game","items"],
-											"additionalProperties": false
-										},
-										{
-											"type": "object",
-											"properties": {
-												"game": {"type":"string","const":"fortune"},
-												"items": {
-													"type": "array",
-													"items": {
-														"type": "object",
-														"properties": {
-															"map": {"type":"string","description":"The map being built"},
-															"mapsDone": {"type":"number"},
-															"player": {
-																"type": "object",
-																"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																"required": ["avatar","name","nameColor","steamId"],
-																"additionalProperties": false
-															},
-															"rank": {"type":"number"},
-															"stars": {"type":"number","description":"Stages built plus the stars earned besides"}
-														},
-														"required": ["map","mapsDone","player","rank","stars"],
-														"additionalProperties": false
-													}
-												}
-											},
-											"required": ["game","items"],
-											"additionalProperties": false
-										},
-										{
-											"type": "object",
-											"properties": {
-												"game": {"type":"string","const":"coinflips"},
-												"items": {
-													"type": "array",
-													"items": {
-														"type": "object",
-														"properties": {
-															"losses": {"type":"number"},
-															"player": {
-																"type": "object",
-																"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																"required": ["avatar","name","nameColor","steamId"],
-																"additionalProperties": false
-															},
-															"rank": {"type":"number"},
-															"wins": {"type":"number"}
-														},
-														"required": ["losses","player","rank","wins"],
-														"additionalProperties": false
-													}
-												}
-											},
-											"required": ["game","items"],
-											"additionalProperties": false
-										},
-										{
-											"type": "object",
-											"properties": {
-												"game": {"type":"string","const":"jackpot"},
-												"items": {
-													"type": "array",
-													"items": {
-														"type": "object",
-														"properties": {
-															"coins": {"type":"number","description":"Lucky Coins of all pots won"},
-															"itemsCents": {"type":"number","description":"Value of the pots won in rounds from before Lucky Coins"},
-															"player": {
-																"type": "object",
-																"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																"required": ["avatar","name","nameColor","steamId"],
-																"additionalProperties": false
-															},
-															"rank": {"type":"number"},
-															"wins": {"type":"number"}
-														},
-														"required": ["coins","itemsCents","player","rank","wins"],
-														"additionalProperties": false
-													}
-												}
-											},
-											"required": ["game","items"],
-											"additionalProperties": false
-										},
-										{
-											"type": "object",
-											"properties": {
-												"game": {"type":"string","const":"lottery"},
-												"items": {
-													"type": "array",
-													"items": {
-														"type": "object",
-														"properties": {
-															"bestCents": {"type":"number","description":"The biggest pot won"},
-															"player": {
-																"type": "object",
-																"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																"required": ["avatar","name","nameColor","steamId"],
-																"additionalProperties": false
-															},
-															"rank": {"type":"number"},
-															"totalCents": {"type":"number","description":"All pots won added up"},
-															"wins": {"type":"number","description":"Lotteries or safes won"}
-														},
-														"required": ["bestCents","player","rank","totalCents","wins"],
-														"additionalProperties": false
-													}
-												}
-											},
-											"required": ["game","items"],
-											"additionalProperties": false
-										},
-										{
-											"type": "object",
-											"properties": {
-												"game": {"type":"string","const":"breakthesafe"},
-												"items": {
-													"type": "array",
-													"items": {
-														"type": "object",
-														"properties": {
-															"bestCents": {"type":"number","description":"The biggest pot won"},
-															"player": {
-																"type": "object",
-																"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																"required": ["avatar","name","nameColor","steamId"],
-																"additionalProperties": false
-															},
-															"rank": {"type":"number"},
-															"totalCents": {"type":"number","description":"All pots won added up"},
-															"wins": {"type":"number","description":"Lotteries or safes won"}
-														},
-														"required": ["bestCents","player","rank","totalCents","wins"],
-														"additionalProperties": false
-													}
-												}
-											},
-											"required": ["game","items"],
-											"additionalProperties": false
-										}
+										{"type":"object","properties":{"game":{"type":"string","const":"farm"},"items":{"type":"array","items":{"type":"object","properties":{"harvests":{"type":"number","description":"Crops collected"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"}},"required":["harvests","player","rank"],"additionalProperties":false}}},"required":["game","items"],"additionalProperties":false},
+										{"type":"object","properties":{"game":{"type":"string","const":"climb"},"items":{"type":"array","items":{"type":"object","properties":{"cls":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"],"description":"The class of the best run"},"floor":{"type":"number","description":"The best floor of all time"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"reachedAt":{"type":"string","description":"ISO time the floor was reached"}},"required":["cls","floor","player","rank","reachedAt"],"additionalProperties":false}}},"required":["game","items"],"additionalProperties":false},
+										{"type":"object","properties":{"game":{"type":"string","const":"fortune"},"items":{"type":"array","items":{"type":"object","properties":{"map":{"type":"string","description":"The map being built"},"mapsDone":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"stars":{"type":"number","description":"Stages built plus the stars earned besides"}},"required":["map","mapsDone","player","rank","stars"],"additionalProperties":false}}},"required":["game","items"],"additionalProperties":false},
+										{"type":"object","properties":{"game":{"type":"string","const":"coinflips"},"items":{"type":"array","items":{"type":"object","properties":{"losses":{"type":"number"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"wins":{"type":"number"}},"required":["losses","player","rank","wins"],"additionalProperties":false}}},"required":["game","items"],"additionalProperties":false},
+										{"type":"object","properties":{"game":{"type":"string","const":"jackpot"},"items":{"type":"array","items":{"type":"object","properties":{"coins":{"type":"number","description":"Lucky Coins of all pots won"},"itemsCents":{"type":"number","description":"Value of the pots won in rounds from before Lucky Coins"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"wins":{"type":"number"}},"required":["coins","itemsCents","player","rank","wins"],"additionalProperties":false}}},"required":["game","items"],"additionalProperties":false},
+										{"type":"object","properties":{"game":{"type":"string","const":"lottery"},"items":{"type":"array","items":{"type":"object","properties":{"bestCents":{"type":"number","description":"The biggest pot won"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"totalCents":{"type":"number","description":"All pots won added up"},"wins":{"type":"number","description":"Lotteries or safes won"}},"required":["bestCents","player","rank","totalCents","wins"],"additionalProperties":false}}},"required":["game","items"],"additionalProperties":false},
+										{"type":"object","properties":{"game":{"type":"string","const":"breakthesafe"},"items":{"type":"array","items":{"type":"object","properties":{"bestCents":{"type":"number","description":"The biggest pot won"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"totalCents":{"type":"number","description":"All pots won added up"},"wins":{"type":"number","description":"Lotteries or safes won"}},"required":["bestCents","player","rank","totalCents","wins"],"additionalProperties":false}}},"required":["game","items"],"additionalProperties":false}
 									]
 								}
 							}
@@ -60150,27 +59930,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"hunters": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"bounties": {"type":"number","description":"Bounties collected"},
-													"collectedCents": {"type":"number"},
-													"heads": {"type":"number","description":"Heads taken"},
-													"kills": {"type":"number","description":"Kills that paid a bounty"},
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
-													"rank": {"type":"number"}
-												},
-												"required": ["bounties","collectedCents","heads","kills","player","rank"],
-												"additionalProperties": false
-											}
-										},
+										"hunters": {"type":"array","items":{"type":"object","properties":{"bounties":{"type":"number","description":"Bounties collected"},"collectedCents":{"type":"number"},"heads":{"type":"number","description":"Heads taken"},"kills":{"type":"number","description":"Kills that paid a bounty"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"}},"required":["bounties","collectedCents","heads","kills","player","rank"],"additionalProperties":false}},
 										"recent": {
 											"type": "array",
 											"items": {
@@ -60195,18 +59955,8 @@
 														],
 														"description": "The head the hunter took; null for a claim without one"
 													},
-													"hunter": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
-													"target": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													}
+													"hunter": {"$ref":"#/components/schemas/PlayerRef"},
+													"target": {"$ref":"#/components/schemas/PlayerRef"}
 												},
 												"required": ["bounties","cents","claimedAt","head","hunter","target"],
 												"additionalProperties": false
@@ -60236,12 +59986,7 @@
 														],
 														"description": "The player's head as they last looked on a server; null when no server has seen them"
 													},
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
+													"player": {"$ref":"#/components/schemas/PlayerRef"},
 													"rank": {"type":"number"},
 													"totalCents": {"type":"number","description":"Credits (cents) the player's killer collects"}
 												},
@@ -60274,50 +60019,8 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"coinflipLosses": {"type":["number","null"]},
-													"coinflipWins": {"type":["number","null"]},
-													"jackpotWins": {"type":["number","null"]},
-													"lotteriesWon": {"type":["number","null"]},
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
-													"rank": {"type":"number"},
-													"safesOpened": {"type":["number","null"]}
-												},
-												"required": ["coinflipLosses","coinflipWins","jackpotWins","lotteriesWon","player","rank","safesOpened"],
-												"additionalProperties": false
-											}
-										},
-										"rows": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"coinflipLosses": {"type":["number","null"]},
-													"coinflipWins": {"type":["number","null"]},
-													"jackpotWins": {"type":["number","null"]},
-													"lotteriesWon": {"type":["number","null"]},
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
-													"rank": {"type":"number"},
-													"safesOpened": {"type":["number","null"]}
-												},
-												"required": ["coinflipLosses","coinflipWins","jackpotWins","lotteriesWon","player","rank","safesOpened"],
-												"additionalProperties": false
-											}
-										},
+										"items": {"type":"array","items":{"type":"object","properties":{"coinflipLosses":{"type":["number","null"]},"coinflipWins":{"type":["number","null"]},"jackpotWins":{"type":["number","null"]},"lotteriesWon":{"type":["number","null"]},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"safesOpened":{"type":["number","null"]}},"required":["coinflipLosses","coinflipWins","jackpotWins","lotteriesWon","player","rank","safesOpened"],"additionalProperties":false}},
+										"rows": {"type":"array","items":{"type":"object","properties":{"coinflipLosses":{"type":["number","null"]},"coinflipWins":{"type":["number","null"]},"jackpotWins":{"type":["number","null"]},"lotteriesWon":{"type":["number","null"]},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"safesOpened":{"type":["number","null"]}},"required":["coinflipLosses","coinflipWins","jackpotWins","lotteriesWon","player","rank","safesOpened"],"additionalProperties":false}},
 										"scope": {
 											"oneOf": [
 												{"type":"object","properties":{"kind":{"type":"string","const":"global"},"players":{"type":"number"}},"required":["kind","players"],"additionalProperties":false},
@@ -60375,25 +60078,7 @@
 													"code": {"type":["string","null"]},
 													"name": {"type":"string"},
 													"region": {"anyOf":[{"type":"string","enum":["sea","eu","na","sa","oce","asia","mea"]},{"type":"null"}]},
-													"topPlayer": {
-														"anyOf": [
-															{
-																"type": "object",
-																"properties": {
-																	"player": {
-																		"type": "object",
-																		"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																		"required": ["avatar","name","nameColor","steamId"],
-																		"additionalProperties": false
-																	},
-																	"score": {"type":"number"}
-																},
-																"required": ["player","score"],
-																"additionalProperties": false
-															},
-															{"type":"null"}
-														]
-													}
+													"topPlayer": {"anyOf":[{"type":"object","properties":{"player":{"$ref":"#/components/schemas/PlayerRef"},"score":{"type":"number"}},"required":["player","score"],"additionalProperties":false},{"type":"null"}]}
 												},
 												"required": ["assists","averageScore","battlepassKillingCamp","contractsCompleted","credits","deaths","gems","kdr","kills","level","players","questsCompleted","rank","roundsWon","score","code","name","region","topPlayer"],
 												"additionalProperties": false
@@ -60422,25 +60107,7 @@
 													"code": {"type":["string","null"]},
 													"name": {"type":"string"},
 													"region": {"anyOf":[{"type":"string","enum":["sea","eu","na","sa","oce","asia","mea"]},{"type":"null"}]},
-													"topPlayer": {
-														"anyOf": [
-															{
-																"type": "object",
-																"properties": {
-																	"player": {
-																		"type": "object",
-																		"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																		"required": ["avatar","name","nameColor","steamId"],
-																		"additionalProperties": false
-																	},
-																	"score": {"type":"number"}
-																},
-																"required": ["player","score"],
-																"additionalProperties": false
-															},
-															{"type":"null"}
-														]
-													}
+													"topPlayer": {"anyOf":[{"type":"object","properties":{"player":{"$ref":"#/components/schemas/PlayerRef"},"score":{"type":"number"}},"required":["player","score"],"additionalProperties":false},{"type":"null"}]}
 												},
 												"required": ["assists","averageScore","battlepassKillingCamp","contractsCompleted","credits","deaths","gems","kdr","kills","level","players","questsCompleted","rank","roundsWon","score","code","name","region","topPlayer"],
 												"additionalProperties": false
@@ -60471,44 +60138,8 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
-													"rank": {"type":"number"},
-													"s1": {"type":"object","properties":{"skillRating":{"type":"number"},"topSpeed":{"type":"number"}},"required":["skillRating","topSpeed"],"additionalProperties":false},
-													"s2": {"type":"object","properties":{"seasonHigh":{"type":"number"},"skillRating":{"type":"number"},"topSpeed":{"type":"number"}},"required":["seasonHigh","skillRating","topSpeed"],"additionalProperties":false}
-												},
-												"required": ["player","rank","s1","s2"],
-												"additionalProperties": false
-											}
-										},
-										"rows": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
-													"rank": {"type":"number"},
-													"s1": {"type":"object","properties":{"skillRating":{"type":"number"},"topSpeed":{"type":"number"}},"required":["skillRating","topSpeed"],"additionalProperties":false},
-													"s2": {"type":"object","properties":{"seasonHigh":{"type":"number"},"skillRating":{"type":"number"},"topSpeed":{"type":"number"}},"required":["seasonHigh","skillRating","topSpeed"],"additionalProperties":false}
-												},
-												"required": ["player","rank","s1","s2"],
-												"additionalProperties": false
-											}
-										},
+										"items": {"type":"array","items":{"type":"object","properties":{"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"s1":{"type":"object","properties":{"skillRating":{"type":"number"},"topSpeed":{"type":"number"}},"required":["skillRating","topSpeed"],"additionalProperties":false},"s2":{"type":"object","properties":{"seasonHigh":{"type":"number"},"skillRating":{"type":"number"},"topSpeed":{"type":"number"}},"required":["seasonHigh","skillRating","topSpeed"],"additionalProperties":false}},"required":["player","rank","s1","s2"],"additionalProperties":false}},
+										"rows": {"type":"array","items":{"type":"object","properties":{"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"s1":{"type":"object","properties":{"skillRating":{"type":"number"},"topSpeed":{"type":"number"}},"required":["skillRating","topSpeed"],"additionalProperties":false},"s2":{"type":"object","properties":{"seasonHigh":{"type":"number"},"skillRating":{"type":"number"},"topSpeed":{"type":"number"}},"required":["seasonHigh","skillRating","topSpeed"],"additionalProperties":false}},"required":["player","rank","s1","s2"],"additionalProperties":false}},
 										"scope": {
 											"oneOf": [
 												{"type":"object","properties":{"kind":{"type":"string","const":"global"},"players":{"type":"number"}},"required":["kind","players"],"additionalProperties":false},
@@ -60648,18 +60279,7 @@
 															"properties": {
 																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
-																"player": {
-																	"anyOf": [
-																		{
-																			"type": "object",
-																			"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																			"required": ["avatar","name","nameColor","steamId"],
-																			"additionalProperties": false
-																		},
-																		{"type":"null"}
-																	],
-																	"description": "null for a SteamID with no site profile"
-																},
+																"player": {"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}],"description":"null for a SteamID with no site profile"},
 																"steamId": {"type":"string"},
 																"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"}
 															},
@@ -60698,18 +60318,7 @@
 															"properties": {
 																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
-																"player": {
-																	"anyOf": [
-																		{
-																			"type": "object",
-																			"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																			"required": ["avatar","name","nameColor","steamId"],
-																			"additionalProperties": false
-																		},
-																		{"type":"null"}
-																	],
-																	"description": "null for a SteamID with no site profile"
-																},
+																"player": {"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}],"description":"null for a SteamID with no site profile"},
 																"steamId": {"type":"string"},
 																"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"}
 															},
@@ -60786,18 +60395,7 @@
 															"properties": {
 																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
-																"player": {
-																	"anyOf": [
-																		{
-																			"type": "object",
-																			"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																			"required": ["avatar","name","nameColor","steamId"],
-																			"additionalProperties": false
-																		},
-																		{"type":"null"}
-																	],
-																	"description": "null for a SteamID with no site profile"
-																},
+																"player": {"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}],"description":"null for a SteamID with no site profile"},
 																"steamId": {"type":"string"},
 																"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"}
 															},
@@ -60837,18 +60435,7 @@
 															"properties": {
 																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
-																"player": {
-																	"anyOf": [
-																		{
-																			"type": "object",
-																			"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																			"required": ["avatar","name","nameColor","steamId"],
-																			"additionalProperties": false
-																		},
-																		{"type":"null"}
-																	],
-																	"description": "null for a SteamID with no site profile"
-																},
+																"player": {"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}],"description":"null for a SteamID with no site profile"},
 																"steamId": {"type":"string"},
 																"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"}
 															},
@@ -60943,18 +60530,7 @@
 															"properties": {
 																"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 																"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
-																"player": {
-																	"anyOf": [
-																		{
-																			"type": "object",
-																			"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																			"required": ["avatar","name","nameColor","steamId"],
-																			"additionalProperties": false
-																		},
-																		{"type":"null"}
-																	],
-																	"description": "null for a SteamID with no site profile"
-																},
+																"player": {"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}],"description":"null for a SteamID with no site profile"},
 																"steamId": {"type":"string"},
 																"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"}
 															},
@@ -61037,18 +60613,7 @@
 												"properties": {
 													"afk": {"description":"Absent when they were never AFK, or when it was not counted","type":"object","properties":{"counts":{"type":"boolean","description":"false: AFK for more than half of it, so it does not count for them"},"of":{"type":"number","description":"Seconds they were alive in the fight"},"seconds":{"type":"number","description":"Seconds of them without input"},"waves":{"description":"Of a run: its won waves that do not count for them","type":"number"}},"required":["counts","of","seconds"],"additionalProperties":false},
 													"classes": {"description":"The classes they had; absent when it is not known","type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
-													"player": {
-														"anyOf": [
-															{
-																"type": "object",
-																"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																"required": ["avatar","name","nameColor","steamId"],
-																"additionalProperties": false
-															},
-															{"type":"null"}
-														],
-														"description": "null for a SteamID with no site profile"
-													},
+													"player": {"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}],"description":"null for a SteamID with no site profile"},
 													"steamId": {"type":"string"},
 													"wavesPlayed": {"description":"Won waves that count for them; with `afk.waves` fewer than the run's waves: they joined midway","type":"number"},
 													"finished": {"type":"boolean","description":"false: they left before the last wave was won"},
@@ -61175,12 +60740,7 @@
 													"score": {"type":"number"},
 													"country": {"type":"object","properties":{"code":{"type":["string","null"]},"name":{"type":"string"}},"required":["code","name"],"additionalProperties":false},
 													"globalRank": {"description":"Region and country boards: the place on the Global board (null beyond 10,000)","type":["number","null"]},
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
+													"player": {"$ref":"#/components/schemas/PlayerRef"},
 													"rebirths": {"description":"Rebirths so far (absent without one); `level` counts since the last","type":"integer","minimum":1,"maximum":9007199254740991}
 												},
 												"required": ["assists","battlepassKillingCamp","battlepassTourOfDestruction","contractsCompleted","credits","deaths","gems","kdr","kills","level","questsCompleted","rank","roundsWon","score","country","player"],
@@ -61208,12 +60768,7 @@
 													"score": {"type":"number"},
 													"country": {"type":"object","properties":{"code":{"type":["string","null"]},"name":{"type":"string"}},"required":["code","name"],"additionalProperties":false},
 													"globalRank": {"description":"Region and country boards: the place on the Global board (null beyond 10,000)","type":["number","null"]},
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
+													"player": {"$ref":"#/components/schemas/PlayerRef"},
 													"rebirths": {"description":"Rebirths so far (absent without one); `level` counts since the last","type":"integer","minimum":1,"maximum":9007199254740991}
 												},
 												"required": ["assists","battlepassKillingCamp","battlepassTourOfDestruction","contractsCompleted","credits","deaths","gems","kdr","kills","level","questsCompleted","rank","roundsWon","score","country","player"],
@@ -61276,12 +60831,7 @@
 													"score": {"type":"number"},
 													"country": {"type":"object","properties":{"code":{"type":["string","null"]},"name":{"type":"string"}},"required":["code","name"],"additionalProperties":false},
 													"globalRank": {"description":"Region and country boards: the place on the Global board (null beyond 10,000)","type":["number","null"]},
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
+													"player": {"$ref":"#/components/schemas/PlayerRef"},
 													"rebirths": {"description":"Rebirths so far (absent without one); `level` counts since the last","type":"integer","minimum":1,"maximum":9007199254740991}
 												},
 												"required": ["assists","battlepassKillingCamp","battlepassTourOfDestruction","contractsCompleted","credits","deaths","gems","kdr","kills","level","questsCompleted","rank","roundsWon","score","country","player"],
@@ -61311,46 +60861,7 @@
 			"get": {
 				"operationId": "get_api_stats_leaderboards_playtime",
 				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"player": {
-														"anyOf": [
-															{
-																"type": "object",
-																"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																"required": ["avatar","name","nameColor","steamId"],
-																"additionalProperties": false
-															},
-															{"type":"null"}
-														],
-														"description": "null for a SteamID with no site profile (a legacy row)"
-													},
-													"rank": {"type":"number"},
-													"seconds": {"type":"number","description":"Seconds on the game servers in the period"},
-													"steamId": {"type":"string"}
-												},
-												"required": ["player","rank","seconds","steamId"],
-												"additionalProperties": false
-											}
-										},
-										"period": {"type":"string","enum":["week","all"]}
-									},
-									"required": ["items","period"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"player":{"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}],"description":"null for a SteamID with no site profile (a legacy row)"},"rank":{"type":"number"},"seconds":{"type":"number","description":"Seconds on the game servers in the period"},"steamId":{"type":"string"}},"required":["player","rank","seconds","steamId"],"additionalProperties":false}},"period":{"type":"string","enum":["week","all"]}},"required":["items","period"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
@@ -61364,45 +60875,7 @@
 			"get": {
 				"operationId": "get_api_stats_leaderboards_playtime_around",
 				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"player": {
-														"anyOf": [
-															{
-																"type": "object",
-																"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																"required": ["avatar","name","nameColor","steamId"],
-																"additionalProperties": false
-															},
-															{"type":"null"}
-														],
-														"description": "null for a SteamID with no site profile (a legacy row)"
-													},
-													"rank": {"type":"number"},
-													"seconds": {"type":"number","description":"Seconds on the game servers in the period"},
-													"steamId": {"type":"string"}
-												},
-												"required": ["player","rank","seconds","steamId"],
-												"additionalProperties": false
-											}
-										}
-									},
-									"required": ["items"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"player":{"anyOf":[{"$ref":"#/components/schemas/PlayerRef"},{"type":"null"}],"description":"null for a SteamID with no site profile (a legacy row)"},"rank":{"type":"number"},"seconds":{"type":"number","description":"Seconds on the game servers in the period"},"steamId":{"type":"string"}},"required":["player","rank","seconds","steamId"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
@@ -61418,56 +60891,7 @@
 			"get": {
 				"operationId": "get_api_stats_leaderboards_regions",
 				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"averageScore": {"type":"number"},
-													"countries": {"type":"number"},
-													"players": {"type":"number"},
-													"rank": {"type":"number"},
-													"score": {"type":"number"},
-													"id": {"type":"string","enum":["sea","eu","na","sa","oce","asia","mea"]},
-													"name": {"type":"string"},
-													"topPlayer": {
-														"anyOf": [
-															{
-																"type": "object",
-																"properties": {
-																	"player": {
-																		"type": "object",
-																		"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-																		"required": ["avatar","name","nameColor","steamId"],
-																		"additionalProperties": false
-																	},
-																	"score": {"type":"number"}
-																},
-																"required": ["player","score"],
-																"additionalProperties": false
-															},
-															{"type":"null"}
-														]
-													}
-												},
-												"required": ["averageScore","countries","players","rank","score","id","name","topPlayer"],
-												"additionalProperties": false
-											}
-										}
-									},
-									"required": ["items"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"averageScore":{"type":"number"},"countries":{"type":"number"},"players":{"type":"number"},"rank":{"type":"number"},"score":{"type":"number"},"id":{"type":"string","enum":["sea","eu","na","sa","oce","asia","mea"]},"name":{"type":"string"},"topPlayer":{"anyOf":[{"type":"object","properties":{"player":{"$ref":"#/components/schemas/PlayerRef"},"score":{"type":"number"}},"required":["player","score"],"additionalProperties":false},{"type":"null"}]}},"required":["averageScore","countries","players","rank","score","id","name","topPlayer"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["stats"],
@@ -61479,41 +60903,7 @@
 			"get": {
 				"operationId": "get_api_stats_leaderboards_richest",
 				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"computedAt": {"type":"string","description":"ISO time the board was worked out"},
-										"items": {
-											"type": "array",
-											"items": {
-												"type": "object",
-												"properties": {
-													"creditsCents": {"type":"number"},
-													"itemsCents": {"type":"number","description":"Store value of the items owned"},
-													"player": {
-														"type": "object",
-														"properties": {"avatar":{"type":"string"},"faction":{"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"flair":{"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},"guild":{"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},
-														"required": ["avatar","name","nameColor","steamId"],
-														"additionalProperties": false
-													},
-													"rank": {"type":"number"},
-													"totalCents": {"type":"number","description":"Net worth: credits plus items"}
-												},
-												"required": ["creditsCents","itemsCents","player","rank","totalCents"],
-												"additionalProperties": false
-											}
-										}
-									},
-									"required": ["computedAt","items"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"computedAt":{"type":"string","description":"ISO time the board was worked out"},"items":{"type":"array","items":{"type":"object","properties":{"creditsCents":{"type":"number"},"itemsCents":{"type":"number","description":"Store value of the items owned"},"player":{"$ref":"#/components/schemas/PlayerRef"},"rank":{"type":"number"},"totalCents":{"type":"number","description":"Net worth: credits plus items"}},"required":["creditsCents","itemsCents","player","rank","totalCents"],"additionalProperties":false}}},"required":["computedAt","items"],"additionalProperties":false}}},"description":"Success"},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["stats"],
@@ -68945,7 +68335,14 @@
 																					"nameColor": {"type":"string"},
 																					"steamId": {"type":"string"},
 																					"tags": {
-																						"anyOf": [{"type":"object","properties":{"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},"additionalProperties":false},{"type":"null"}]
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},
+																								"additionalProperties": false
+																							},
+																							{"type":"null"}
+																						]
 																					}
 																				},
 																				"required": ["avatar","flair","name","nameColor","steamId"],
@@ -68986,7 +68383,14 @@
 																					"nameColor": {"type":"string"},
 																					"steamId": {"type":"string"},
 																					"tags": {
-																						"anyOf": [{"type":"object","properties":{"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},"additionalProperties":false},{"type":"null"}]
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},
+																								"additionalProperties": false
+																							},
+																							{"type":"null"}
+																						]
 																					}
 																				},
 																				"required": ["avatar","flair","name","nameColor","steamId"],
@@ -69021,7 +68425,14 @@
 																				"nameColor": {"type":"string"},
 																				"steamId": {"type":"string"},
 																				"tags": {
-																					"anyOf": [{"type":"object","properties":{"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},"additionalProperties":false},{"type":"null"}]
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
 																				}
 																			},
 																			"required": ["avatar","flair","name","nameColor","steamId"],
@@ -69072,7 +68483,14 @@
 																					"nameColor": {"type":"string"},
 																					"steamId": {"type":"string"},
 																					"tags": {
-																						"anyOf": [{"type":"object","properties":{"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},"additionalProperties":false},{"type":"null"}]
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},
+																								"additionalProperties": false
+																							},
+																							{"type":"null"}
+																						]
 																					}
 																				},
 																				"required": ["avatar","flair","name","nameColor","steamId"],
@@ -69113,7 +68531,14 @@
 																					"nameColor": {"type":"string"},
 																					"steamId": {"type":"string"},
 																					"tags": {
-																						"anyOf": [{"type":"object","properties":{"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},"additionalProperties":false},{"type":"null"}]
+																						"anyOf": [
+																							{
+																								"type": "object",
+																								"properties": {"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},
+																								"additionalProperties": false
+																							},
+																							{"type":"null"}
+																						]
 																					}
 																				},
 																				"required": ["avatar","flair","name","nameColor","steamId"],
@@ -69148,7 +68573,14 @@
 																				"nameColor": {"type":"string"},
 																				"steamId": {"type":"string"},
 																				"tags": {
-																					"anyOf": [{"type":"object","properties":{"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},"additionalProperties":false},{"type":"null"}]
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
 																				}
 																			},
 																			"required": ["avatar","flair","name","nameColor","steamId"],
@@ -69190,7 +68622,14 @@
 																		"nameColor": {"type":"string"},
 																		"steamId": {"type":"string"},
 																		"tags": {
-																			"anyOf": [{"type":"object","properties":{"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},"additionalProperties":false},{"type":"null"}]
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
 																		}
 																	},
 																	"required": ["avatar","flair","name","nameColor","steamId"],
@@ -69362,7 +68801,14 @@
 																		"nameColor": {"type":"string"},
 																		"steamId": {"type":"string"},
 																		"tags": {
-																			"anyOf": [{"type":"object","properties":{"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},"additionalProperties":false},{"type":"null"}]
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"back":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]},"front":{"anyOf":[{"type":"object","properties":{"color":{"type":"string"},"gradient":{"type":"string"},"runs":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false}},"text":{"type":"string"}},"required":["color","text"],"additionalProperties":false},{"type":"null"}]}},
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
 																		}
 																	},
 																	"required": ["avatar","flair","name","nameColor","steamId"],
@@ -73639,6 +73085,15 @@
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}]
 			}
 		},
+		"/api/auth/.well-known/openid-configuration": {
+			"get": {
+				"description": "What an OpenID Connect library needs to know about Login with Titan: its addresses, scopes and keys.",
+				"operationId": "auth_openidConfiguration",
+				"responses": {"200":{"content":{"application/json":{"schema":{"properties":{"authorization_endpoint":{"type":"string"},"issuer":{"type":"string"},"jwks_uri":{"type":"string"},"token_endpoint":{"type":"string"},"userinfo_endpoint":{"type":"string"}},"required":["authorization_endpoint","issuer","jwks_uri","token_endpoint","userinfo_endpoint"],"type":"object"}}},"description":"Discovery document"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"type":"string"},"error_description":{"type":"string"}},"required":["error"],"type":"object"}}},"description":"OAuth error (`{ error, error_description }`)"}},
+				"summary": "Login with Titan: discovery document",
+				"tags": ["auth"]
+			}
+		},
 		"/api/auth/get-session": {"get":{"operationId":"auth_getSession","responses":{"200":{"content":{"application/json":{"schema":{"description":"`null` when signed out","type":["object","null"]}}},"description":"Current session and user"},"default":{"content":{"application/json":{"schema":{"properties":{"code":{"type":"string"},"message":{"type":"string"}},"required":["code","message"],"type":"object"}}},"description":"Better Auth error (`{ code, message }`)"}},"security":[{"session":[]}],"summary":"Current session (Better Auth)","tags":["auth"]}},
 		"/api/auth/launcher/web": {
 			"get": {
@@ -73657,6 +73112,44 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{"properties":{"code":{"type":"string"},"expiresAt":{"format":"date-time","type":"string"}},"required":["code","expiresAt"],"type":"object"}}},"description":"One-time code"},"default":{"content":{"application/json":{"schema":{"properties":{"code":{"type":"string"},"message":{"type":"string"}},"required":["code","message"],"type":"object"}}},"description":"Better Auth error (`{ code, message }`)"}},
 				"security": [{"session":[]}],
 				"summary": "Code for the launcher's titan.tf pages",
+				"tags": ["auth"]
+			}
+		},
+		"/api/auth/oauth2/authorize": {
+			"get": {
+				"description": "Login with Titan, step 1: send the player here. They agree on titan.tf and come back to `redirect_uri` with `code` and `state`, or with `error`. PKCE with S256 is required. An unknown client or a redirect address that is not registered gets an error page on titan.tf.",
+				"operationId": "auth_oauthAuthorize",
+				"parameters": [
+					{"description":"The client ID of your app","in":"query","name":"client_id","required":true,"schema":{"type":"string"}},
+					{"description":"A redirect address of your app, character for character","in":"query","name":"redirect_uri","required":true,"schema":{"type":"string"}},
+					{"description":"Always `code`","in":"query","name":"response_type","required":true,"schema":{"type":"string"}},
+					{"description":"`openid`, or `openid profile`","in":"query","name":"scope","required":true,"schema":{"type":"string"}},
+					{"description":"Comes back unchanged","in":"query","name":"state","required":false,"schema":{"type":"string"}},
+					{"description":"SHA-256 of the verifier, base64url (PKCE)","in":"query","name":"code_challenge","required":true,"schema":{"type":"string"}},
+					{"description":"Always `S256`","in":"query","name":"code_challenge_method","required":true,"schema":{"type":"string"}}
+				],
+				"responses": {"302":{"description":"Redirect to Titan's own page or to `redirect_uri`","headers":{"Location":{"schema":{"type":"string"}}}},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"type":"string"},"error_description":{"type":"string"}},"required":["error"],"type":"object"}}},"description":"OAuth error (`{ error, error_description }`)"}},
+				"summary": "Login with Titan: ask the player",
+				"tags": ["auth"]
+			}
+		},
+		"/api/auth/oauth2/token": {
+			"post": {
+				"description": "Login with Titan, step 2: your server swaps the code for a token. Send the client ID and secret as HTTP Basic; in the body they are refused. A code works once and for 5 minutes, a token for 1 hour, and there are no refresh tokens. With `grant_type=client_credentials` your app gets a token of its own for `/api/v1`.",
+				"operationId": "auth_oauthToken",
+				"requestBody": {"content":{"application/x-www-form-urlencoded":{"schema":{"properties":{"code":{"type":"string"},"code_verifier":{"type":"string"},"grant_type":{"enum":["authorization_code","client_credentials"],"type":"string"},"redirect_uri":{"type":"string"}},"required":["grant_type"],"type":"object"}}},"required":true},
+				"responses": {"200":{"content":{"application/json":{"schema":{"properties":{"access_token":{"type":"string"},"expires_in":{"type":"integer"},"id_token":{"description":"Only for a player's sign-in","type":"string"},"scope":{"type":"string"},"token_type":{"type":"string"}},"required":["access_token","expires_in","token_type"],"type":"object"}}},"description":"The token"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"type":"string"},"error_description":{"type":"string"}},"required":["error"],"type":"object"}}},"description":"OAuth error (`{ error, error_description }`)"}},
+				"summary": "Login with Titan: swap the code for a token",
+				"tags": ["auth"]
+			}
+		},
+		"/api/auth/oauth2/userinfo": {
+			"get": {
+				"description": "Login with Titan, step 3: who signed in. Send the player's token as `Authorization: Bearer`. The name and picture need the scope `profile`.",
+				"operationId": "auth_oauthUserinfo",
+				"responses": {"200":{"content":{"application/json":{"schema":{"properties":{"family_name":{"type":"string"},"given_name":{"type":"string"},"name":{"type":"string"},"picture":{"type":"string"},"steam_id":{"type":"string"},"sub":{"type":"string"}},"required":["steam_id","sub"],"type":"object"}}},"description":"The player"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"type":"string"},"error_description":{"type":"string"}},"required":["error"],"type":"object"}}},"description":"OAuth error (`{ error, error_description }`)"}},
+				"security": [{"bearer":[]}],
+				"summary": "Login with Titan: who signed in",
 				"tags": ["auth"]
 			}
 		},

@@ -39,6 +39,7 @@ export {
 /** The title beside a name on every player reference (`TitleRef`). */
 export const titleRefSchema = z.object({
 	color: z.string().optional(),
+	gradient: z.string().optional(),
 	id: z.string(),
 	key: z.string().optional(),
 	level: z.number().int().optional(),
@@ -54,8 +55,15 @@ const nameTagRunSchema = z.object({ color: z.string(), text: z.string() });
 /** One worn name tag (`NameTag`, ./name-tags). */
 const nameTagSchema = z.object({
 	color: z.string(),
+	gradient: z.string().optional(),
 	runs: z.array(nameTagRunSchema).optional(),
 	text: z.string(),
+});
+
+/** The name tags a player wears (`NameTags`, ./name-tags). */
+export const nameTagsSchema = z.object({
+	back: nameTagSchema.nullable().optional(),
+	front: nameTagSchema.nullable().optional(),
 });
 
 /** A player on the titles page: what a face and a linked name need. */
@@ -66,13 +74,7 @@ export const titlePlayerSchema = z.object({
 	nameColor: z.string(),
 	steamId: z.string(),
 	/** Name tags of their active loadout preset, absent when none is worn. */
-	tags: z
-		.object({
-			back: nameTagSchema.nullable().optional(),
-			front: nameTagSchema.nullable().optional(),
-		})
-		.nullable()
-		.optional(),
+	tags: nameTagsSchema.nullable().optional(),
 });
 export type TitlePlayer = z.infer<typeof titlePlayerSchema>;
 

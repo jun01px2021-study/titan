@@ -2,13 +2,12 @@
 // (./arcade-boards.ts).
 import { ARCADE_BOARD_GAMES } from "@hype/contracts/arcade-boards";
 import { climbClassSchema } from "@hype/contracts/climb";
+import { playerRefSchema } from "@hype/contracts/player-ref";
 import { z } from "zod";
-
-import { playerRef } from "./schemas";
 
 export const arcadeBoardParam = z.object({ game: z.enum(ARCADE_BOARD_GAMES) });
 
-const ranked = { player: playerRef, rank: z.number() };
+const ranked = { player: playerRefSchema, rank: z.number() };
 
 const potRow = z.object({
 	bestCents: z.number().describe("The biggest pot won"),

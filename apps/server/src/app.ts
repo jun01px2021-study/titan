@@ -85,12 +85,8 @@ import { reportLinkFailure } from "./lib/link-failure";
 import { withLinkResume } from "./lib/link-resume";
 import { REDACT_CONFIG, requestEvents } from "./lib/logging";
 import { httpMetrics, metricsRoute } from "./lib/metrics-routes";
-import {
-	API_INFO,
-	apiDocsHtml,
-	generateOpenApi,
-	SCALAR_SCRIPT,
-} from "./lib/openapi";
+import { SCALAR_SCRIPT } from "./lib/openapi";
+import { apiDescriptionRoutes } from "./lib/openapi-routes";
 import { keepPageCsp } from "./lib/page-csp";
 import { readDeadline } from "./lib/read-deadline";
 import { recordEconomy } from "./lib/request-log";
@@ -450,16 +446,7 @@ export function createApp() {
 	listStaffRoutesOf(app);
 
 	// Machine-readable API description + reference page (generated from routes).
-	let spec: ReturnType<typeof generateOpenApi> | null = null;
-	app.get("/api/openapi.json", (c) => {
-		spec ??= generateOpenApi(app, API_INFO);
-		cacheFor(c, 300);
-		return c.json(spec);
-	});
-	app.get("/api/docs", (c) => {
-		cacheFor(c, 300);
-		return c.html(apiDocsHtml("/api/openapi.json"));
-	});
+	apiDescriptionRoutes(app);
 
 	// Minimum supported native/extension builds (see @hype/contracts/client).
 	app.get("/api/client-versions", (c) => {

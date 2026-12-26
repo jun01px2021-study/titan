@@ -11,6 +11,7 @@ import { arcadeWeekSchema } from "./farm";
 import { FISHING_CATCH_IDS } from "./fishing-catches";
 import { REEL_TOGGLES_MAX } from "./fishing-reel";
 import { FISHING_RULES } from "./fishing-rules";
+import { playerRefSchema } from "./player-ref";
 
 const count = z.number().int().min(0);
 const lineId = z.string().regex(/^[\da-f]{24}$/);
@@ -129,12 +130,7 @@ export type FishingReleaseResult = z.infer<typeof fishingReleaseResultSchema>;
 const boardRowSchema = z.object({
 	catchId: fishingCatchIdSchema,
 	grams: count,
-	player: z.object({
-		avatar: z.string(),
-		name: z.string(),
-		nameColor: z.string(),
-		steamId: z.string(),
-	}),
+	player: playerRefSchema,
 	rank: z.number().int(),
 });
 export type FishingBoardRow = z.infer<typeof boardRowSchema>;

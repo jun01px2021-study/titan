@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { arcadePlayField } from "./arcade-play";
 import { CLIMB_LIMITS } from "./climb-replay";
+import { playerRefSchema } from "./player-ref";
 import type { PlayerRef } from "./stats";
 import { tfClassSchema } from "./tf2-creations/common";
 
@@ -122,12 +123,7 @@ export interface ClimbLeaderboard {
 const boardRowSchema = z.object({
 	cls: climbClassSchema,
 	floor: z.number(),
-	player: z.object({
-		avatar: z.string(),
-		name: z.string(),
-		nameColor: z.string(),
-		steamId: z.string(),
-	}),
+	player: playerRefSchema,
 	rank: z.number(),
 });
 const boardSchema = z.object({

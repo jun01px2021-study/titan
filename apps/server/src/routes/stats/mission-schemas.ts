@@ -7,10 +7,9 @@ import {
 	type MissionInvalidReason,
 	UNKNOWN_VERSION,
 } from "@hype/contracts/mission-times";
+import { playerRefSchema } from "@hype/contracts/player-ref";
 import { MISSION_TIERS } from "@hype/contracts/staff-map-pools";
 import { z } from "zod";
-
-import { playerRef } from "./schemas";
 
 const VERSION_CHOICE = new RegExp(
 	`^(${UNKNOWN_VERSION}|(${BALANCE_LIST_IDS.join("|")}):\\d{1,10})$`,
@@ -208,7 +207,7 @@ export const missionPlayer = z.object({
 		.array(z.enum(MISSION_CLASSES))
 		.optional()
 		.describe("The classes they had; absent when it is not known"),
-	player: playerRef
+	player: playerRefSchema
 		.nullable()
 		.describe("null for a SteamID with no site profile"),
 	steamId: z.string(),

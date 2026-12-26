@@ -3,7 +3,7 @@
 // @hype/contracts/stats-regions for OpenAPI; the handlers are typed against
 // those contract types.
 import { headLookSchema } from "@hype/contracts/bounty-head";
-import { flairLoadoutSchema } from "@hype/contracts/flair";
+import { playerRefSchema } from "@hype/contracts/player-ref";
 import {
 	PLAYER_REGIONS,
 	type PlayerRegion,
@@ -65,31 +65,6 @@ export const playtimeQuery = z.object({
 
 /* -------------------------------- response -------------------------------- */
 
-/** A guild or faction tag chip next to a player's name. */
-const tagChip = z.object({
-	color: z.string(),
-	name: z.string(),
-	tag: z.string(),
-});
-
-export const playerRef = z.object({
-	avatar: z.string(),
-	faction: tagChip
-		.nullable()
-		.optional()
-		.describe(
-			"The player's faction tag chip; null or absent when in no faction"
-		),
-	flair: flairLoadoutSchema.nullable().optional(),
-	guild: tagChip
-		.nullable()
-		.optional()
-		.describe("The player's guild tag chip; null or absent when in no guild"),
-	name: z.string(),
-	nameColor: z.string(),
-	steamId: z.string(),
-});
-
 const numbers = <K extends string>(keys: readonly K[]) =>
 	Object.fromEntries(keys.map((key) => [key, z.number()])) as Record<
 		K,
@@ -99,7 +74,7 @@ const numbers = <K extends string>(keys: readonly K[]) =>
 const regionRef = z.object({ id: z.enum(REGION_IDS), name: z.string() });
 const countryRef = z.object({ code: z.string(), name: z.string() });
 const rankOf = z.object({ rank: z.number(), total: z.number() });
-const topPlayer = z.object({ player: playerRef, score: z.number() });
+const topPlayer = z.object({ player: playerRefSchema, score: z.number() });
 
 const scope = z
 	.discriminatedUnion("kind", [
@@ -147,7 +122,7 @@ const overallRow = z.object({
 		.describe(
 			"Region and country boards: the place on the Global board (null beyond 10,000)"
 		),
-	player: playerRef,
+	player: playerRefSchema,
 	rebirths: z
 		.number()
 		.int()
@@ -160,7 +135,7 @@ const overallRow = z.object({
 
 const activityRow = z.object({
 	...numbers(ACTIVITY_KEYS),
-	player: playerRef,
+	player: playerRefSchema,
 	rank: z.number(),
 	score: z.number(),
 });
@@ -170,13 +145,13 @@ const casinoRow = z.object({
 	coinflipWins: z.number().nullable(),
 	jackpotWins: z.number().nullable(),
 	lotteriesWon: z.number().nullable(),
-	player: playerRef,
+	player: playerRefSchema,
 	rank: z.number(),
 	safesOpened: z.number().nullable(),
 });
 
 const dodgeballRow = z.object({
-	player: playerRef,
+	player: playerRefSchema,
 	rank: z.number(),
 	s1: z.object({ skillRating: z.number(), topSpeed: z.number() }),
 	s2: z.object({
@@ -225,7 +200,7 @@ const bountyTargetRow = z.object({
 		.describe(
 			"The player's head as they last looked on a server; null when no server has seen them"
 		),
-	player: playerRef,
+	player: playerRefSchema,
 	rank: z.number(),
 	totalCents: z
 		.number()
@@ -237,7 +212,7 @@ const bountyHunterRow = z.object({
 	collectedCents: z.number(),
 	heads: z.number().describe("Heads taken"),
 	kills: z.number().describe("Kills that paid a bounty"),
-	player: playerRef,
+	player: playerRefSchema,
 	rank: z.number(),
 });
 
@@ -248,8 +223,8 @@ const bountyClaimRow = z.object({
 	head: headLookSchema
 		.nullable()
 		.describe("The head the hunter took; null for a claim without one"),
-	hunter: playerRef,
-	target: playerRef,
+	hunter: playerRefSchema,
+	target: playerRefSchema,
 });
 
 export const bountiesResponse = z.object({
@@ -295,7 +270,7 @@ export const standingResponse = z.object({
 export const overallAroundResponse = z.object({ items: z.array(overallRow) });
 
 const playtimeRow = z.object({
-	player: playerRef
+	player: playerRefSchema
 		.nullable()
 		.describe("null for a SteamID with no site profile (a legacy row)"),
 	rank: z.number(),
@@ -314,7 +289,7 @@ export const playtimeAroundResponse = z.object({
 const richestRow = z.object({
 	creditsCents: z.number(),
 	itemsCents: z.number().describe("Store value of the items owned"),
-	player: playerRef,
+	player: playerRefSchema,
 	rank: z.number(),
 	totalCents: z.number().describe("Net worth: credits plus items"),
 });
