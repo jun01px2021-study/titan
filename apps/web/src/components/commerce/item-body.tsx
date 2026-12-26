@@ -5,9 +5,14 @@
 // (item-dialog.tsx) and inside a picker's own window (item-view.tsx).
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { MAX_BUY_AMOUNT } from "@hype/contracts/commerce";
+import { CONSUMABLE_TYPE } from "@hype/contracts/consumable-kinds";
 import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { siteThemeOfItem } from "@hype/contracts/site-themes";
+import {
+	BULK_DISCOUNTS,
+	type PurchaseQuantity,
+} from "@hype/game-contract/domains/store/consumables";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -64,6 +69,17 @@ import { GetCurrencyButton, MissingNote } from "./swap/get-currency-button";
 import type { ShopItemDetail, ShopVariant } from "./types";
 import type { ItemPurchase } from "./use-item-purchase";
 import { SALE_BLOCK_TEXT, useSaleBlock } from "./use-sale-block";
+
+const percentOff = (quantity: PurchaseQuantity) =>
+	Math.round(BULK_DISCOUNTS[quantity] * 100);
+
+/** Buying several at once is cheaper in the game's own shop only (#2221). */
+const GameBulkNote = () => (
+	<p className="w-full text-muted-foreground text-xs">
+		In the game's shop, 5 at once cost {percentOff(5)}% less and 10 at once{" "}
+		{percentOff(10)}% less.
+	</p>
+);
 
 /** The profile theme an item is, by its Flair id; null for any other item. */
 function themeOf({ legacyId }: ShopItemDetail): string | null {
@@ -219,6 +235,7 @@ export function ItemBody({
 						onChange={buying.setAmount}
 						value={buying.amount}
 					/>
+					{item.type === CONSUMABLE_TYPE ? <GameBulkNote /> : null}
 				</div>
 			) : null}
 			<DialogFooter className="flex-wrap gap-2 sm:justify-between">
