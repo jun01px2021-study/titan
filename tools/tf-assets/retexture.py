@@ -19,6 +19,11 @@ colour. With --skins it does the same for the model's textures in
 <out>/skins (skins.py's BLU looks), when they are there. Other textures and the rest of
 the GLB are left as they are. Re-running it is safe.
 
+Where a material's paint takes the place of the colour under it
+(`$blendtintcoloroverbase`: the Wet Works' cloth is black in its texture), the
+texture is written whiter there (mdl_material.py), for the site multiplies the
+two and black times any paint stays black.
+
 --loose names a folder of game files (materials/..., as in the VPKs) read
 before the VPKs: a server's textures VPK has no archives, so the textures a
 run needs can be copied in from a client install.
@@ -40,6 +45,7 @@ sys.path.insert(0, HERE)
 from PIL import Image  # noqa: E402
 
 import mdl  # noqa: E402
+import mdl_material  # noqa: E402
 import vmt  # noqa: E402
 import vtf  # noqa: E402
 from toolkit import DEFAULT_GAME, make_log, read_list  # noqa: E402
@@ -92,8 +98,9 @@ class Game:
 
 def model_textures(game, key):
     """The model's base textures, by skin family (0 RED, 1 BLU when it has
-    one; family 0 can name the BLU materials too): [{texture stem: game path
-    without .vtf}]. None when the model is not in the game files."""
+    one; family 0 can name the BLU materials too): [{texture stem: (game path
+    without .vtf, how far the paint takes the place of its colour)}]. None when
+    the model is not in the game files."""
     data = game.read(f"models/{key}.mdl")
     if data is None:
         return None
@@ -112,7 +119,7 @@ def model_textures(game, key):
             base = params.get("$basetexture")
             if base:
                 texture = vmt.texture_key(base)
-                found.setdefault(texture_stem(texture), texture)
+                found.setdefault(texture_stem(texture), (texture, mdl_material.over_base(params)))
         out.append(found)
     return out
 
@@ -124,8 +131,9 @@ def exact_webp(image, quality):
     return out.getvalue()
 
 
-def from_game(game, texture, size, quality):
-    """The game's texture at `size`, as exact WebP; None when it cannot be read."""
+def from_game(game, texture, size, quality, over=0.0):
+    """The game's texture at `size`, as exact WebP, whiter where the paint takes
+    the place of its colour (`over`); None when it cannot be read."""
     data = game.read(f"materials/{texture}.vtf")
     if data is None:
         return None
@@ -139,6 +147,8 @@ def from_game(game, texture, size, quality):
         rgb = image.convert("RGB").resize(size, Image.LANCZOS)
         alpha = image.getchannel("A").resize(size, Image.LANCZOS)
         image = Image.merge("RGBA", (*rgb.split(), alpha))
+    if over:
+        image = mdl_material.as_multiplied(image, over)
     return exact_webp(image, quality)
 
 
@@ -236,8 +246,8 @@ def retexture_glb(path, textures, game, quality):
         alpha, size = has_alpha(binary[offset : offset + view["byteLength"]])
         if not alpha:
             continue
-        texture = textures.get(str(image.get("name", "")).lower())
-        data = from_game(game, texture, size, quality) if texture else None
+        texture, over = textures.get(str(image.get("name", "")).lower(), (None, 0.0))
+        data = from_game(game, texture, size, quality, over) if texture else None
         if data is None:
             missing.append(image.get("name", "?"))
             continue
@@ -251,13 +261,13 @@ def retexture_glb(path, textures, game, quality):
     return len(new_data), missing
 
 
-def retexture_skin(path, texture, game, quality):
+def retexture_skin(path, texture, game, quality, over=0.0):
     """Rewrites one BLU texture file from the game, if it has alpha."""
     with open(path, "rb") as handle:
         alpha, size = has_alpha(handle.read())
     if not alpha:
         return False
-    data = from_game(game, texture, size, quality)
+    data = from_game(game, texture, size, quality, over)
     if data is None:
         return None
     temp = path + ".tmp"
@@ -295,10 +305,10 @@ def main():
             report["failed"][key] = "no game texture for " + ", ".join(missing)
         if args.skins:
             # skins/ only has the textures a BLU look swaps in.
-            for texture in sorted({path for family in families for path in family.values()}):
+            for texture, over in sorted({found for family in families for found in family.values()}):
                 skin = os.path.join(args.out, "skins", *texture.split("/")) + ".webp"
                 if os.path.exists(skin):
-                    done = retexture_skin(skin, texture, game, args.quality)
+                    done = retexture_skin(skin, texture, game, args.quality, over)
                     if done:
                         report["skins"] += 1
                     elif done is None:

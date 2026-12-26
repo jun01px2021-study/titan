@@ -271,7 +271,9 @@ alpha 0 as unseen and smear colour over it, so unpainted parts came out
 wrong: the Medical Monarch turned black instead of red. `retexture.py`
 writes every alpha texture of each converted model, and with `--skins` its
 BLU textures under `skins/`, again from the game's VTF (`vtf.py`). It keeps
-the size and uses WebP's exact mode, which keeps every colour. Run it after
+the size and uses WebP's exact mode, which keeps every colour. Where the paint
+takes the place of the colour (`$blendtintcoloroverbase`), it writes the
+texture whiter, as `item_models.py` does. Run it after
 `pipeline.py` and `skins.py`. Running it again is safe. It needs Pillow
 (`pip install pillow`), so run it without `-I` when Pillow is in the user
 site. `--loose <folder>` reads game files from that folder before the VPKs,

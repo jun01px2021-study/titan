@@ -119,7 +119,7 @@ class GlbTest(unittest.TestCase):
             path = os.path.join(folder, "item.glb")
             with open(path, "wb") as handle:
                 handle.write(retexture.write_glb(doc, b"MESH" + smeared))
-            done, missing = retexture.retexture_glb(path, {"jacket": "models/x/jacket"}, game, 90)
+            done, missing = retexture.retexture_glb(path, {"jacket": ("models/x/jacket", 0.0)}, game, 90)
             self.assertEqual((done, missing), (1, []))
             with open(path, "rb") as handle:
                 new_doc, binary = retexture.read_glb(handle.read())
@@ -131,7 +131,16 @@ class GlbTest(unittest.TestCase):
             self.assertTrue(close(pixel[:3], RED), pixel)
             self.assertEqual(pixel[3], 0)
             # Again: the texture is already right, and nothing else moves.
-            self.assertEqual(retexture.retexture_glb(path, {"jacket": "models/x/jacket"}, game, 90)[1], [])
+            self.assertEqual(retexture.retexture_glb(path, {"jacket": ("models/x/jacket", 0.0)}, game, 90)[1], [])
+
+    def test_whitens_where_the_paint_takes_the_place_of_the_colour(self):
+        # The Wet Works: black cloth all under the paint, beside a red band that is not.
+        game = FakeGame({"materials/coat.vtf": make_vtf(4, 1, [bgra((0, 0, 0), 255, 2) + bgra(RED, 0, 2)])})
+        with Image.open(io.BytesIO(retexture.from_game(game, "coat", (4, 1), 100, 1.0))) as image:
+            cloth, band = (image.convert("RGBA").getpixel((x, 0)) for x in (0, 3))
+        self.assertTrue(close(cloth, (255, 255, 255, 255), 30), cloth)
+        self.assertTrue(close(band[:3], RED, 40), band)
+        self.assertEqual(band[3], 0)
 
     def test_names_a_texture_the_game_does_not_have(self):
         smeared = webp(Image.new("RGBA", (4, 4), (0, 0, 0, 0)), quality=90)
@@ -144,7 +153,7 @@ class GlbTest(unittest.TestCase):
             path = os.path.join(folder, "item.glb")
             with open(path, "wb") as handle:
                 handle.write(retexture.write_glb(doc, smeared))
-            done, missing = retexture.retexture_glb(path, {"jacket": "models/x/jacket"}, FakeGame({}), 90)
+            done, missing = retexture.retexture_glb(path, {"jacket": ("models/x/jacket", 0.0)}, FakeGame({}), 90)
         self.assertEqual((done, missing), (0, ["jacket"]))
 
 
