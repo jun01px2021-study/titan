@@ -11,8 +11,10 @@
 // drawn in software, which no real phone does. Each number is the median of
 // `SPEED_RUNS` fresh loads. Prints a Markdown table and writes it to
 // `GITHUB_STEP_SUMMARY`. `SPEED_WHY=1` adds, per page, what kept it busy
-// (web-speed-why.mjs). The frame rates go with the machine GitHub gives (the
-// same page: 6 fps on one, 54 on another), so its processor is under the table.
+// (web-speed-why.mjs). `SPEED_WITHOUT`: files to leave out, as patterns such as
+// `*.woff2`, to learn what the page gains without them. The frame rates go with
+// the machine GitHub gives (the same page: 6 fps on one, 54 on another), so its
+// processor is under the table.
 import { appendFileSync } from "node:fs";
 import { cpus } from "node:os";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
@@ -22,6 +24,7 @@ import { watchLoad, watchStyles } from "./web-speed-why.mjs";
 
 const WORDS = /[\s,]+/;
 const PAGE = /^(?:https:\/\/ma\.titan\.tf)?\/[\w\-/?=&.%]*$/;
+const PATTERN = /^[\w\-/.*:]+$/;
 const SITE = "https://titan.tf";
 const addressOf = (page) => (page.startsWith("/") ? `${SITE}${page}` : page);
 const wordsOf = (text) => (text ?? "").split(WORDS).filter(Boolean);
@@ -29,6 +32,7 @@ const wordsOf = (text) => (text ?? "").split(WORDS).filter(Boolean);
 const pages = wordsOf(process.env.SPEED_PAGES);
 const modes = wordsOf(process.env.SPEED_MODES);
 const runs = Number(process.env.SPEED_RUNS || 3);
+const without = wordsOf(process.env.SPEED_WITHOUT);
 
 if (pages.length === 0 || !pages.every((path) => PAGE.test(path))) {
 	console.error(
@@ -41,6 +45,11 @@ if (
 	!modes.every((mode) => ["auto", "off", "on"].includes(mode))
 ) {
 	console.error('SPEED_MODES must be "auto", "off", "on" or several');
+	process.exit(64);
+}
+
+if (!without.every((pattern) => PATTERN.test(pattern))) {
+	console.error("SPEED_WITHOUT must be patterns such as *.woff2 */art/drawn/*");
 	process.exit(64);
 }
 
@@ -158,6 +167,9 @@ async function onDevice(browser, device, mode, use) {
 		}
 		const cdp = await context.newCDPSession(page);
 		await cdp.send("Network.enable");
+		if (without.length > 0) {
+			await cdp.send("Network.setBlockedURLs", { urls: without });
+		}
 		await cdp.send("Network.emulateNetworkConditions", {
 			downloadThroughput: device.down,
 			latency: device.latency,
@@ -191,7 +203,13 @@ async function visit(page, path) {
 	return { lcp, scrolled, still };
 }
 
+/**
+ * From the top of the page: a first Tab far down jumps back up to the first
+ * link, and the time would be that of drawing the whole top again.
+ */
 async function pressKeys(page) {
+	await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 0 }));
+	await page.waitForTimeout(1500);
 	for (let press = 0; press < PRESSES; press += 1) {
 		await page.keyboard.press("Tab");
 		await page.waitForTimeout(500);
@@ -266,6 +284,7 @@ const median = (values) =>
 	[...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 const lines = [
+	...(without.length > 0 ? [`Without: \`${without.join(" ")}\``, ""] : []),
 	`| Device | Page | Low performance mode | ${COLUMNS.map(([title]) => title).join(" | ")} |`,
 	`| --- | --- | --- | ${COLUMNS.map(() => "---").join(" | ")} |`,
 ];
