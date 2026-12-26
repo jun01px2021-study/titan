@@ -26,7 +26,9 @@ const PAINTING: Partial<Record<MapMode, string>> = {
 	sd: "gametype_sd",
 	tc: "gametype_cp",
 	vsh: "gametype_ff2",
+	slender: "gametype_halloween",
 	zi: "gametype_halloween",
+	zombies: "gametype_halloween",
 };
 
 /**

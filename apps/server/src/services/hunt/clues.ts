@@ -24,15 +24,21 @@ export const plainMap = (map: string): string =>
 
 /** Maps where the plugin hides no card: no rounds, no fighting, or a mode with its own rules (MvM too). */
 const NO_CARDS: readonly MapMode[] = [
+	"bhop",
 	"boss",
 	"chill",
+	"deathrun",
 	"dodgeball",
+	"jailbreak",
 	"jump",
 	"mvm",
 	"other",
+	"prophunt",
+	"slender",
 	"surf",
 	"vsh",
 	"zi",
+	"zombies",
 ];
 
 export const canHide = (map: string): boolean =>

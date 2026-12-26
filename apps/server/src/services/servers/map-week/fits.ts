@@ -1,7 +1,11 @@
 // Whether a map pool can take the map of the week (titantf/titan#377), and in
 // words for staff why not.
 import { heldMap, heldMapMessage } from "@hype/contracts/held-maps";
-import { MAP_MODE_LABEL, modeOfMap } from "@hype/contracts/maps-limits";
+import {
+	MAP_MODE_LABEL,
+	type MapMode,
+	modeOfMap,
+} from "@hype/contracts/maps-limits";
 import {
 	type MapPoolCatalog,
 	POOL_MAP_FLAG_TEXTS,
@@ -23,11 +27,18 @@ export interface PoolServerName {
 const prefixOf = (map: string): string =>
 	map.slice(0, map.indexOf("_") + 1).toLowerCase();
 
+/**
+ * Kinds of map a mode name does not tell: "other" is anything, and each zombie
+ * plugin (Super Zombie Fortress, Zombie Mod) plays maps of its own prefix only.
+ */
+const byPrefix = (mode: MapMode): boolean =>
+	mode === "other" || mode === "zombies";
+
 /** A pool supports a mode when it has a map of it already. */
 function playsKindOf(maps: readonly PoolMap[], map: string): boolean {
 	const mode = modeOfMap(map);
 	return maps.some((entry) =>
-		mode === "other"
+		byPrefix(mode)
 			? prefixOf(entry.map) === prefixOf(map)
 			: modeOfMap(entry.map) === mode
 	);
@@ -48,7 +59,7 @@ export function poolRefusal(
 	}
 	if (!playsKindOf(maps, map)) {
 		const mode = modeOfMap(map);
-		return mode === "other"
+		return byPrefix(mode)
 			? "It has no maps of this kind."
 			: `It has no ${MAP_MODE_LABEL[mode]} maps.`;
 	}

@@ -11,50 +11,67 @@ import { hasPlayStats } from "./view-model";
 const HALF = "sm:col-span-3 lg:col-span-1";
 const THIRD = "sm:col-span-2 lg:col-span-1";
 
-/** Hours, players, rounds, mean round and who wins: the map in numbers. */
+/**
+ * Hours, players, rounds, mean round and who wins: the map in numbers. Rounds
+ * are recorded on player against player maps only, and not on every old map:
+ * without any, the most players at once stands there instead of "0 rounds".
+ */
 export function MapNumbers({
 	detail,
 }: {
 	detail: Pick<MapDetail, "allTime" | "last30Full">;
 }) {
 	const { allTime, last30Full } = detail;
+	const hasRounds = allTime.rounds > 0;
+	const half = hasRounds ? HALF : "";
 	return (
 		<Panel id="map-numbers" title="Numbers">
 			{hasPlayStats(detail) ? (
 				<div className="space-y-5">
-					{/* Phone 2 + 2 + 1 wide, tablet 2 + 3, desktop one row of 5: no empty cells. */}
-					<dl className="grid grid-cols-2 gap-2 sm:grid-cols-6 lg:grid-cols-5">
+					{/* With rounds: phone 2 + 2 + 1 wide, tablet 2 + 3, desktop one row of 5. Without: 2 + 2, desktop one row of 4. No empty cells. */}
+					<dl
+						className={cn(
+							"grid grid-cols-2 gap-2",
+							hasRounds ? "sm:grid-cols-6 lg:grid-cols-5" : "lg:grid-cols-4"
+						)}
+					>
 						<Figure
-							className={HALF}
+							className={half}
 							label="Hours played"
 							value={formatHours(allTime.secondsPlayed)}
 						/>
 						<Figure
-							className={HALF}
+							className={half}
 							label="Hours, last 30 days"
 							value={formatHours(last30Full.secondsPlayed)}
 						/>
 						<Figure
-							className={THIRD}
+							className={hasRounds ? THIRD : ""}
 							detail={`${formatNumber(last30Full.uniquePlayers)} in 30 days`}
 							label="Players"
 							value={<Num value={allTime.uniquePlayers} />}
 						/>
-						<Figure
-							className={THIRD}
-							detail={`${formatNumber(last30Full.rounds)} in 30 days`}
-							label="Rounds"
-							value={<Num value={allTime.rounds} />}
-						/>
-						<Figure
-							className={cn("col-span-2", THIRD)}
-							label="Mean round"
-							value={
-								allTime.rounds > 0
-									? formatDuration(allTime.roundSecondsAvg)
-									: "None"
-							}
-						/>
+						{hasRounds ? (
+							<>
+								<Figure
+									className={THIRD}
+									detail={`${formatNumber(last30Full.rounds)} in 30 days`}
+									label="Rounds"
+									value={<Num value={allTime.rounds} />}
+								/>
+								<Figure
+									className={cn("col-span-2", THIRD)}
+									label="Mean round"
+									value={formatDuration(allTime.roundSecondsAvg)}
+								/>
+							</>
+						) : (
+							<Figure
+								detail={`${formatNumber(last30Full.peakPlayers)} in 30 days`}
+								label="Most players at once"
+								value={<Num value={allTime.peakPlayers} />}
+							/>
+						)}
 					</dl>
 					<WinBar wins={allTime.wins} />
 				</div>

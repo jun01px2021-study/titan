@@ -27,6 +27,13 @@ describe("the pool itself", () => {
 		expect(poolRefusal("koth_new", full, NO_FLAGS)).toBe("The pool is full.");
 	});
 
+	test("keeps the maps of one zombie plugin out of the pool of another", () => {
+		const maps = pool("szf_4way_v12");
+		expect(poolRefusal("szf_new", maps, NO_FLAGS)).toBeNull();
+		expect(poolRefusal("zom_new", maps, NO_FLAGS)).toContain("of this kind");
+		expect(poolRefusal("dr_new", maps, NO_FLAGS)).toContain("Deathrun maps");
+	});
+
 	test("refuses a map on hold, with the reason", () => {
 		const map = HELD_MAPS[0]?.map ?? "";
 		expect(poolRefusal(map, pool("mvm_decoy"), NO_FLAGS)).toContain("on hold");

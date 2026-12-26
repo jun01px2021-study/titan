@@ -28,6 +28,12 @@ export const MAP_MODES = [
 	"jump",
 	"surf",
 	"dodgeball",
+	"slender",
+	"deathrun",
+	"bhop",
+	"jailbreak",
+	"prophunt",
+	"zombies",
 	"boss",
 	"chill",
 	"other",
@@ -37,11 +43,14 @@ export type MapMode = (typeof MAP_MODES)[number];
 /** What each mode is called. */
 export const MAP_MODE_LABEL: Readonly<Record<MapMode, string>> = {
 	arena: "Arena",
+	bhop: "Bunny Hop",
 	boss: "Boss",
 	chill: "Chill",
 	cp: "Control Points",
 	ctf: "Capture the Flag",
+	deathrun: "Deathrun",
 	dodgeball: "Dodgeball",
+	jailbreak: "Jailbreak",
 	jump: "Jump",
 	koth: "King of the Hill",
 	mvm: "Mann vs. Machine",
@@ -50,17 +59,43 @@ export const MAP_MODE_LABEL: Readonly<Record<MapMode, string>> = {
 	pd: "Player Destruction",
 	pl: "Payload",
 	plr: "Payload Race",
+	prophunt: "Prop Hunt",
 	sd: "Special Delivery",
+	slender: "Slender Fortress",
 	surf: "Surf",
 	tc: "Territorial Control",
 	trade: "Trade",
 	vsh: "Versus Saxton Hale",
 	zi: "Zombie Infection",
+	zombies: "Zombies",
 };
 
 /** True for a known mode (a URL value or a staff override). */
 export const isMapMode = (value: string): value is MapMode =>
 	(MAP_MODES as readonly string[]).includes(value);
+
+/** Prefixes that are not called like their mode. */
+const MODE_OF_PREFIX: ReadonlyMap<string, MapMode> = new Map([
+	["ach", "chill"],
+	["achievement", "chill"],
+	["ba", "jailbreak"],
+	["db", "dodgeball"],
+	["dr", "deathrun"],
+	["ff2", "vsh"],
+	["jail", "jailbreak"],
+	["jb", "jailbreak"],
+	["ph", "prophunt"],
+	["rj", "jump"],
+	["saxton", "vsh"],
+	["sf2", "slender"],
+	["szf", "zombies"],
+	["tfdb", "dodgeball"],
+	["ze", "zombies"],
+	["zf", "zombies"],
+	["zm", "zombies"],
+	["zom", "zombies"],
+	["zs", "zombies"],
+]);
 
 /**
  * The mode of a map from its BSP name: the prefix before the first "_".
@@ -68,19 +103,7 @@ export const isMapMode = (value: string): value is MapMode =>
  */
 export function modeOfMap(name: string): MapMode {
 	const prefix = name.toLowerCase().split("_")[0] ?? "";
-	const aliases: Record<string, MapMode> = {
-		achievement: "chill",
-		ach: "chill",
-		dr: "other",
-		jump: "jump",
-		rj: "jump",
-		saxton: "vsh",
-		tfdb: "dodgeball",
-	};
-	if (isMapMode(prefix)) {
-		return prefix;
-	}
-	return aliases[prefix] ?? "other";
+	return isMapMode(prefix) ? prefix : (MODE_OF_PREFIX.get(prefix) ?? "other");
 }
 
 /** GET /api/maps?sort=&mode=&q=&cursor= */
