@@ -288,26 +288,25 @@ export function Swatch({
 				</span>
 			);
 		case "backdrop":
-			// A see-through figure, as the in-game look is: the backdrop shows
-			// behind it. With no item the tile's own grey circle shows.
+			// The backdrop alone: a figure in front of it hid most of the scene
+			// (#2357). With no item, a grey figure on the tile's own grey circle.
 			return (
 				<span className="grid h-12 place-items-center">
 					<span className="rounded-full bg-muted">
 						<PlayerAvatar flair={loadout} steamId={owner}>
-							<span
-								className={cn(
-									"relative block size-9 overflow-hidden rounded-full ring-1 ring-foreground/10",
-									item ? "text-white" : "text-muted-foreground"
-								)}
-							>
-								<svg
-									aria-hidden="true"
-									className="block size-full"
-									focusable="false"
-								>
-									<use href="/avatars/class/soldier.svg#s" />
-								</svg>
-							</span>
+							{item ? (
+								<span className="relative block size-12 rounded-full ring-1 ring-foreground/10" />
+							) : (
+								<span className="relative block size-9 overflow-hidden rounded-full text-muted-foreground ring-1 ring-foreground/10">
+									<svg
+										aria-hidden="true"
+										className="block size-full"
+										focusable="false"
+									>
+										<use href="/avatars/class/soldier.svg#s" />
+									</svg>
+								</span>
+							)}
 						</PlayerAvatar>
 					</span>
 				</span>
