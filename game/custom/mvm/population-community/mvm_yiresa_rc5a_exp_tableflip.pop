@@ -285,7 +285,7 @@ WaveSchedule
 			Item "Deity's Dress"
 			ItemAttributes
 			{
-				ItemName "The Shooting Star"
+				ItemName "Shooting Star"
 				"damage bonus" 1.25
 				"sniper no headshots" 0
 				"mark for death" 5

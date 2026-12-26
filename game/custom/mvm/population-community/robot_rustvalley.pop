@@ -1438,7 +1438,7 @@ WaveSchedule
 				"rage giving scale" 0.33
 			}
 			Item	"iron curtain"
-			Item	"the war hood"
+			Item	"Warhood"
 		}
 		
 		//Expert Bosses

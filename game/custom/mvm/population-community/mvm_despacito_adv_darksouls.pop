@@ -240,7 +240,7 @@ WaveSchedule
 			{
 				Template T_TFBot_Giant_Heavyweapons
 				Name "Gladiator Heavy"
-				Item "Heavybot Helmet"
+				Item "tw_heavybot_helmet"
 			}
 		}
 	//STAGE 04 //Currency 900 ///////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -356,13 +356,13 @@ WaveSchedule
 					Template T_TFBot_Giant_Heavyweapons_Deflector
 					Name "Russian War Machine"
 					Attributes AlwaysCrit
-					Item "u-clank-a"
+					Item "The U-clank-a"
 				}
 				TFBot
 				{
 					Template T_TFBot_Giant_Medic
 					Name "German Healing Machine"
-					Item "Gentleman's Ushanka"
+					Item "The Gentleman's Ushanka"
 				}
 			}
 		}
@@ -441,7 +441,7 @@ WaveSchedule
 				Class Soldier
 				Skill Expert
 				Attributes AlwaysCrit
-				Item "Baronial Badge"
+				Item "The Baronial Badge"
 			}
 		}
 		WaveSpawn //WAVE 08c: 24 total, 16 active, Demoman (Always Crit)

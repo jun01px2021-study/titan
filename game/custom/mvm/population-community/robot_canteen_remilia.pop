@@ -825,7 +825,7 @@ WaveSchedule
 			ClassIcon	scout_fan_push
 			ItemAttributes
 			{
-				ItemName "Force-A-Nature"
+				ItemName "The Force-a-Nature"
 				"scattergun knockback mult" 8
 				"damage bonus" 0.4
 				"faster reload rate" 1.8

@@ -498,7 +498,7 @@ WaveSchedule
 			ClassIcon heavy_steelfist_giant
 			Skill Expert
 			Health 1500
-			Item "The Fists Of Steel"
+			Item "Fists of Steel"
 			Item "War Head"
 			WeaponRestrictions MeleeOnly
 			Attributes AlwaysCrit
@@ -506,7 +506,7 @@ WaveSchedule
 			Tag "giant"
 			ItemAttributes
 			{
-				ItemName "The Fists Of Steel"
+				ItemName "Fists of Steel"
 				"fire rate bonus" 0.6
 				"damage causes airblast" 1
 				"damage penalty" 0.4
@@ -586,13 +586,13 @@ WaveSchedule
 			WeaponRestrictions	SecondaryOnly
 			BehaviorModifiers	Mobber
 			Attributes	"IgnoreFlag"
-			Item	"sticky jumper"
+			Item	"Stickybomb Jumper"
 			Item	"autogrant pyrovision goggles"
 			Item	"ghastly gibus 2010"
 			
 			ItemAttributes
 			{
-				ItemName	"sticky jumper"
+				ItemName	"Stickybomb Jumper"
 				"damage causes airblast" 1
 				"fire rate bonus" 0.5
 				"faster reload rate" 0.5
@@ -614,7 +614,7 @@ WaveSchedule
 			
 			ItemAttributes
 			{
-				ItemName	"tf_weapon_stickybomb_launcher"
+				ItemName	"TF_WEAPON_PIPEBOMBLAUNCHER"
 				"damage causes airblast" 1
 				"fire rate bonus" 0.3
 				"faster reload rate" 0.3

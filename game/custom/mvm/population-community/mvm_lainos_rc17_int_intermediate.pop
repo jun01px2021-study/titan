@@ -595,7 +595,7 @@ WaveSchedule
 					ClassIcon heavy_natascha_nys
 					Name "Natascha Heavy"
 					Skill Normal
-					Item "The Natascha"
+					Item "Natascha"
 				}
 				TFBot
 				{
@@ -603,7 +603,7 @@ WaveSchedule
 					ClassIcon heavy_natascha_nys
 					Name "Natascha Heavy"
 					Skill Normal
-					Item "The Natascha"
+					Item "Natascha"
 				}
 				TFBot
 				{
@@ -611,7 +611,7 @@ WaveSchedule
 					ClassIcon heavy_natascha_nys
 					Name "Natascha Heavy"
 					Skill Normal
-					Item "The Natascha"
+					Item "Natascha"
 				}
 				TFBot
 				{

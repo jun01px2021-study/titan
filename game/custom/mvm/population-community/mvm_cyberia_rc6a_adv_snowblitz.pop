@@ -165,7 +165,7 @@ population
 				TFBot
 				{
 					Template	T_TFBot_Giant_Soldier_Crit
-                                        Item "Elf Defense"
+                                        Item "Elf Defence"
 				}
 				TFBot
 				{
@@ -269,7 +269,7 @@ population
 				ClassIcon sniper_bow
 				WeaponRestrictions PrimaryOnly
 				Item "festive huntsman"
-                                Item "Caribou Companion"
+                                Item "The Caribou Companion"
 				ItemAttributes
 				{
 					ItemName "festive huntsman"
@@ -409,7 +409,7 @@ population
 				Class	Sniper
 				Skill	Easy
 				WeaponRestrictions	SecondaryOnly
-                                Item "Caribou Companion"
+                                Item "The Caribou Companion"
 			}
 		}
 		WaveSpawn
@@ -635,7 +635,7 @@ population
 					Attributes MiniBoss
 					Attributes HoldFireUntilFullReload
 					Item	"festive rocket launcher 2011"
-                                	Item "Elf Defense"
+                                	Item "Elf Defence"
 					ItemAttributes
 					{
 						ItemName "festive rocket launcher 2011"
@@ -766,7 +766,7 @@ population
 					WeaponRestrictions PrimaryOnly
 					Attributes MiniBoss
 					Item	"festive rocket launcher 2011"
-                                	Item "Elf Defense"
+                                	Item "Elf Defence"
 					ItemAttributes
 					{
 						ItemName "festive rocket launcher 2011"
@@ -800,7 +800,7 @@ population
 					Attributes MiniBoss
 					Attributes HoldFireUntilFullReload
 					Item	"festive rocket launcher 2011"
-                                	Item "Elf Defense"
+                                	Item "Elf Defence"
 					ItemAttributes
 					{
 						ItemName "festive rocket launcher 2011"
@@ -914,7 +914,7 @@ population
 					Attributes SpawnWithFullCharge
 					Item	"festive rocket launcher 2011"
 					Item "The Buff Banner"
-                                        Item "Elf Defense"
+                                        Item "Elf Defence"
 					CharacterAttributes
 					{
 						"move speed bonus"	0.5

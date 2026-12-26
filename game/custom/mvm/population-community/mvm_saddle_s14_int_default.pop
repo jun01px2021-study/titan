@@ -468,7 +468,7 @@ WaveSchedule
 				Item "The Buffalo Steak Sandvich"
 				Item "Upgradeable TF_WEAPON_FISTS"
 				Item "The Top Notch"
-				Item "The Rump-o\'-Lantern"
+				Item "The Rump-o'-Lantern"
 			}
 		}
 			
@@ -494,9 +494,9 @@ WaveSchedule
 				Attributes UseBossHealthBar
 				Item "Festive Huntsman"
 				Item "The Cozy Camper"
-				Item "The Memory Maker"
+				Item "Memory Maker"
 				Item "Your Worst Nightmare"
-				Item "The Rump-o\'-Lantern"
+				Item "The Rump-o'-Lantern"
 			}
 		}
 		

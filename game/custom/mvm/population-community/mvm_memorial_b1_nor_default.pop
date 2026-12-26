@@ -1105,7 +1105,7 @@ Wave // UNDERWORLD WAVE - NO CHECKPOINT SO FAILING DOESN'T SCREW EVERYTHING UP
 		Health 14000
 		Item "Horseless Headless Horseman's Head"
 		Item "The Horseless Headless Horseman's Headtaker"
-		Item "Splendid Screen"
+		Item "The Splendid Screen"
 		WeaponRestrictions MeleeOnly
 		Scale 2
 		CharacterAttributes
@@ -1114,7 +1114,7 @@ Wave // UNDERWORLD WAVE - NO CHECKPOINT SO FAILING DOESN'T SCREW EVERYTHING UP
 		"damage force reduction" 0.4
 		"airblast vulnerability multiplier" 0.4
 		"override footstep sound set" 4
-		"dmg from sentry reduced" "0.6"
+		"SET BONUS: dmg from sentry reduced" "0.6"
 		}
 		}
 	}

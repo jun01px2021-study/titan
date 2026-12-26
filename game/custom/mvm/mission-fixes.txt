@@ -109,7 +109,8 @@ mvm_tensai_rc6a_adv_scarlet_embodiment	Where whatever	Where spawnbot_right
 *	"jump height increased"	"increased jump height"
 *	"melee range mulitplier"	"melee range multiplier"
 *	"bullets per shot penalty"	"bullets per shot bonus"
-*	"dmg taken from sentry reduced"	"dmg from sentry reduced"
+*	"dmg taken from sentry reduced"	"SET BONUS: dmg from sentry reduced"
+*	"dmg from sentry reduced"	"SET BONUS: dmg from sentry reduced"
 *	"extended buff duration"	"increase buff duration"
 
 // Settings with a value the game does not know: it dropped the whole robot (titantf/titan#2255)

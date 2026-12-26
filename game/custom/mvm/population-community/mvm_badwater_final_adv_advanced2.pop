@@ -455,8 +455,8 @@ WaveSchedule
 			Attributes MiniBoss
 			Attributes HoldFireUntilFullReload
 			Attributes AlwaysCrit
-			Item "Bolted Bicorne"
-			Item "Bolted Bombardier"
+			Item "The Bolted Bicorne"
+			Item "The Bolted Bombardier"
 			CharacterAttributes
 			{
 				"move speed bonus"	0.5

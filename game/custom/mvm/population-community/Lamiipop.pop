@@ -176,7 +176,7 @@ WaveSchedule
 			Skill Hard
 			Scale .75
 			Health 100
-			Item "Wrap Assassin"
+			Item "The Wrap Assassin"
 			WeaponRestrictions MeleeOnly
 			CharacterAttributes
 			{
@@ -329,7 +329,7 @@ WaveSchedule
 			WeaponRestrictions MeleeOnly
 			Item "The Buff Banner"
 			Item "The Equalizer"
-			Item "Cold Snap Coat"
+			Item "eotl_winter_coat"
 			Attributes SpawnWithFullCharge
 			CharacterAttributes
 			{
@@ -347,7 +347,7 @@ WaveSchedule
 			WeaponRestrictions MeleeOnly
 			Item "The Concheror"
 			Item "The Disciplinary Action"
-			Item "Cold Snap Coat"
+			Item "eotl_winter_coat"
 			Attributes SpawnWithFullCharge
 			CharacterAttributes
 			{
@@ -365,7 +365,7 @@ WaveSchedule
 			WeaponRestrictions MeleeOnly
 			Item "The Battalion's Backup"
 			Item "The Escape Plan"
-			Item "Cold Snap Coat"
+			Item "eotl_winter_coat"
 			Attributes SpawnWithFullCharge
 			CharacterAttributes
 			{
@@ -410,7 +410,7 @@ WaveSchedule
 			Item "The Bootlegger"
 			Item "The Chargin' Targe"
 			Item "The Scotsman's Skullcutter"
-			Item "Double Dog Dare Demo Pants"
+			Item "EOTL_demopants"
 			WeaponRestrictions MeleeOnly
 		}
 		T_TFBot_Heavyweapons_Natascha
@@ -460,7 +460,7 @@ WaveSchedule
 			ClassIcon heavy_warrior
 			Skill Hard
 			Item "Warrior's Spirit"
-			Item "Bear Necessities"
+			Item "The Bear Necessities"
 			WeaponRestrictions MeleeOnly
 			ItemAttributes
 			{
@@ -479,7 +479,7 @@ WaveSchedule
 			ClassIcon medic_vac_bullet
 			Skill Normal
 			Item "The Vaccinator"
-			Item "Gentleman's Ushanka"
+			Item "The Gentleman's Ushanka"
 			Attributes SpawnWithFullCharge
 			Attributes VaccinatorBullets
 			ItemAttributes
@@ -496,7 +496,7 @@ WaveSchedule
 			Name "Vaccinator Medic"
 			Skill Normal
 			Item "The Vaccinator"
-			Item "Gentleman's Ushanka"
+			Item "The Gentleman's Ushanka"
 			Attributes SpawnWithFullCharge
 			Attributes VaccinatorBlast
 			ItemAttributes
@@ -588,7 +588,7 @@ WaveSchedule
 			ClassIcon engineer_atomic
 			Skill Expert
 			Item "The Pomson 6000"
-			Item "Data Mining Light"
+			Item "The Data Mining Light"
 			WeaponRestrictions PrimaryOnly
 			ItemAttributes
 			{
@@ -833,8 +833,8 @@ WaveSchedule
 			Scale 1.9
 			Health 55000
 			Item "the killing gloves of boxing"
-			Item "Gridiron Guardian"
-			Item "Borscht Belt"
+			Item "The Gridiron Guardian"
+			Item "The Borscht Belt"
 			WeaponRestrictions MeleeOnly
 			Attributes UseBossHealthBar
 			Attributes MiniBoss
@@ -862,7 +862,7 @@ WaveSchedule
 			Skill Expert
 			Scale 1.9
 			Health 75000
-			Item "Eliminators Safeguard"
+			Item "The Eliminators Safeguard"
 			Item "Die Regime-Panzerung"
 			MaxVisionRange 1500
 			WeaponRestrictions PrimaryOnly

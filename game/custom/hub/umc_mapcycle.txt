@@ -781,7 +781,6 @@
     {
         "maps_invote"   "0"
         
-        "ctf_2fort_invasion" {}
         "ctf_darktower" {}
         "ctf_doublecross" {}
         "ctf_facing_worlds_2011" {}
@@ -789,7 +788,6 @@
         "ctf_landfall" {}
         "ctf_overlook_b1" {}
         "ctf_sawmill" {}
-        "ctf_turbine" {}
         "ctf_vikings_final" {}
         "ctf_well" {}
         "workshop_483740681" { "display" "ctf_convoy" }
@@ -1151,7 +1149,6 @@
         "pl_upward" {}
         "workshop_2711739808" { "display" "pl_downward" }
         "pl_vigil_rc7" {}
-        "plr_hightower" {}
         "plr_nightfall_final" {}
         "plr_pipeline" {}
         "workshop_454133929" { "display" "pl_upward_abandoned" }

@@ -2,7 +2,10 @@
 # Makes maps/<map>.nav on a real, empty TF2 server, then plays on it with the bots of the Idle server (titantf/titan#1530).
 # .github/workflows/nav-mesh.yml runs it as root on a throwaway GitHub-hosted runner, never on a live server.
 #
-#   nav-mesh.sh <map> <out dir>     the map comes from FastDL; <out dir> gets <map>.nav and console.log
+#   nav-mesh.sh "<map> [map ...]" <out dir> [mesh]     the maps come from FastDL; <out dir> gets <map>.nav and the logs
+#
+# With more than one map, or with "mesh", no bots play. A mesh then passes when both teams can walk from their spawn to at
+# least half of it. A map that fails is named at the end, its mesh is not kept, and the other maps go on.
 #
 # The mesh covers what can be walked to from the first spawn point. Where the only way out of the spawn room is a teleport
 # (achievement_engineer), it starts at the other end of that teleport instead: a mesh of the spawn room alone is no use.
@@ -12,8 +15,12 @@
 # leaves for a second dummy, "Titan Bot" comes and goes with the Steam bot (#1332), also when another plugin renames it as it joins (#1864), a bot that stands in for our own account as a target stays until that account trades (#1950), bots of both teams get kills (so they leave the spawn rooms) and no bot kills a dummy.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
-MAP=$1 OUT=$2
-[[ $MAP =~ ^[A-Za-z0-9_-]+$ ]] || { echo "bad map name"; exit 2; }
+read -ra MAPS <<<"$1"
+OUT=$2 ONLY=${3:-}
+((${#MAPS[@]})) || { echo "no map"; exit 2; }
+for MAP in "${MAPS[@]}"; do [[ $MAP =~ ^[A-Za-z0-9_-]+$ ]] || { echo "bad map name"; exit 2; }; done
+MAP=${MAPS[0]}
+((${#MAPS[@]} == 1)) || ONLY=mesh
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 T=/srv/tf2 SRV=/srv/tf2/server TF=/srv/tf2/server/tf
 SM=$TF/addons/sourcemod
@@ -41,13 +48,6 @@ done
 as_tf2 ln -sf $T/steamcmd/linux32/steamclient.so $T/.steam/sdk32/steamclient.so
 grep PatchVersion $TF/steam.inf
 
-if [[ ! -f $TF/maps/$MAP.bsp ]]; then
-	# FastDL serves game clients only, so with the game's own client name
-	curl -fsSL --retry 3 -A "Half-Life 2" "https://zeus.titan.tf/tf/maps/$MAP.bsp.bz2" | bunzip2 >"$TF/maps/$MAP.bsp" || die "$MAP is not on FastDL"
-	chown tf2:tf2 "$TF/maps/$MAP.bsp"
-fi
-rm -f "$TF/maps/$MAP.nav"
-
 send() { echo "$1" >&9; }
 start() { # server.cfg lines on stdin
 	{ printf 'hostname "nav mesh"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nlog on\nsv_logecho 1\nsv_logfile 0\n'; cat; } >$TF/cfg/server.cfg
@@ -68,7 +68,6 @@ alive() { pgrep -x srcds_linux >/dev/null; }
 mkfifo $FIFO; : >$LOG
 exec 9<>$FIFO
 
-say "make the mesh of $MAP"
 mkdir -p $TF/scripts/vscripts
 cat >$TF/scripts/vscripts/navstart.nut <<'END'
 // The game starts a mesh at the first spawn point: put that one where its spawn room's teleport goes.
@@ -87,19 +86,119 @@ foreach (name in ["info_player_teamspawn", "info_player_start"])
 	if (first) printl("Mesh start: " + name + " at " + first.GetOrigin())
 }
 END
+cat >$TF/scripts/vscripts/navcheck.nut <<'END'
+// How many areas of the mesh each team can walk to from its best spawn point.
+::MeshCheck <- function(team)
+{
+	local all = {}
+	NavMesh.GetAllAreas(all)
+	local total = all.len(), best = 0, seen = {}, spawn = null
+	while (spawn = Entities.FindByClassname(spawn, "info_player_teamspawn"))
+	{
+		if (spawn.GetTeam() != team) continue
+		local area = NavMesh.GetNearestNavArea(spawn.GetOrigin(), 256.0, false, false)
+		if (!area || area.GetID() in seen) continue
+		local queue = [area], count = 0
+		seen[area.GetID()] <- true
+		while (queue.len())
+		{
+			local from = queue.pop()
+			count++
+			for (local dir = 0; dir < 4; dir++)
+			{
+				local next = {}
+				from.GetAdjacentAreas(dir, next)
+				foreach (to in next)
+				{
+					if (to.GetID() in seen) continue
+					seen[to.GetID()] <- true
+					queue.append(to)
+				}
+			}
+		}
+		if (count > best) best = count
+	}
+	printl("Mesh check: team " + team + " reaches " + best + " of " + total + " areas")
+}
+END
 chmod -R a+rX $TF/scripts
-echo 'tf_bot_quota 0' | start
-send "sv_cheats 1"; send "script_execute navstart"; sleep 2; send "nav_quicksave 0"; send "nav_generate"
-end=$((SECONDS + 1500))
-while [[ ! -s $TF/maps/$MAP.nav ]] && ((SECONDS < end)); do alive || die "the server stopped while it made the mesh"; sleep 3; done
-[[ -s $TF/maps/$MAP.nav ]] || die "no mesh after 25 minutes"
-sleep 5
+
+fetch_map() {
+	if [[ ! -f $TF/maps/$MAP.bsp ]]; then
+		# FastDL serves game clients only, so with the game's own client name
+		curl -fsSL --retry 3 -A "Half-Life 2" "https://zeus.titan.tf/tf/maps/$MAP.bsp.bz2" | bunzip2 >"$TF/maps/$MAP.bsp" || die "$MAP is not on FastDL"
+		chown tf2:tf2 "$TF/maps/$MAP.bsp"
+	fi
+	rm -f "$TF/maps/$MAP.nav"
+}
+make_mesh() {
+	say "make the mesh of $MAP"
+	echo 'tf_bot_quota 0' | start
+	send "sv_cheats 1"; send "script_execute navstart"; sleep 2; send "nav_quicksave 0"; send "nav_generate"
+	end=$((SECONDS + 1500))
+	while [[ ! -s $TF/maps/$MAP.nav ]] && ((SECONDS < end)); do alive || die "the server stopped while it made the mesh"; sleep 3; done
+	[[ -s $TF/maps/$MAP.nav ]] || die "no mesh after 25 minutes"
+	sleep 5
+	ls -l "$TF/maps/$MAP.nav"; sha256sum "$TF/maps/$MAP.nav"
+	grep -aiE 'nav|areas|sampl|mesh start|error' $LOG | tail -n 15 || true
+}
+stop() {
+	send quit
+	for _ in $(seq 30); do alive || break; sleep 1; done
+	pkill -KILL -x srcds_linux || true
+	timeout 1 cat <&9 >/dev/null || true # what a stopped server did not read must not reach the next one
+}
+reach() { grep -aoE "Mesh check: team $1 reaches [0-9]+ of [0-9]+" $LOG | tail -1 | grep -oE '[0-9]+ of [0-9]+' || true; }
+check_mesh() { # the game loads the map again when it has saved the mesh
+	local end=$((SECONDS + 120)) team got
+	while ((SECONDS < end)); do
+		sleep 10
+		alive || die "the server stopped after it made the mesh"
+		send "sv_cheats 1"; send "script_execute navcheck"; send "script MeshCheck(2)"; send "script MeshCheck(3)"
+		sleep 5
+		got=$(reach 3)
+		[[ -n $got && ${got##* } != 0 ]] && break
+	done
+	for team in 2 3; do
+		got=$(reach $team)
+		echo "team $team walks to $got areas"
+		[[ -n $got ]] || die "no answer about the mesh"
+		((${got##* } >= 100)) || die "a mesh of ${got##* } areas is too small"
+		((${got%% *} * 2 >= ${got##* })) || die "team $team walks to only $got areas"
+	done
+}
+
+if [[ $ONLY == mesh ]]; then
+	mkdir -p "$OUT"
+	BAD=() ROWS=
+	for MAP in "${MAPS[@]}"; do
+		set +e # a map that fails must not end the loop
+		(set -e; fetch_map; make_mesh; check_mesh)
+		RC=$?
+		set -e
+		stop
+		cp $LOG "$OUT/$MAP.log"
+		if ((RC == 0)); then
+			cp "$TF/maps/$MAP.nav" "$OUT/"
+			ROWS+="| $MAP | passed | $(reach 2) | $(reach 3) | \`$(sha256sum "$OUT/$MAP.nav" | cut -d' ' -f1)\` |"$'\n'
+		else
+			BAD+=("$MAP")
+			ROWS+="| $MAP | **failed** | $(reach 2) | $(reach 3) | |"$'\n'
+		fi
+		: >$LOG
+	done
+	rm -f "$OUT/console.log" # each map has its own
+	chmod -R a+rX "$OUT"
+	printf '**Navigation meshes, no bots played on them**\n\n| Map | Mesh | Areas RED walks to | Areas BLU walks to | sha256 |\n|---|---|---|---|---|\n%s' "$ROWS" >>"$GITHUB_STEP_SUMMARY"
+	((${#BAD[@]} == 0)) || { echo "FAILED: ${BAD[*]}"; exit 1; }
+	say "PASSED"
+	exit 0
+fi
+
+fetch_map
+make_mesh
 mkdir -p "$OUT"; cp "$TF/maps/$MAP.nav" "$OUT/"
-ls -l "$OUT/$MAP.nav"; sha256sum "$OUT/$MAP.nav"
-grep -aiE 'nav|areas|sampl|mesh start|error' $LOG | tail -n 15 || true
-send quit
-for _ in $(seq 30); do alive || break; sleep 1; done
-pkill -KILL -x srcds_linux || true
+stop
 cp $LOG "$OUT/make.log"; : >$LOG
 
 say "titan-server with titan_idle 1"

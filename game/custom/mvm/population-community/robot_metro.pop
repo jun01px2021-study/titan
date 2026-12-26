@@ -127,7 +127,7 @@ WaveSchedule
 			Item "The Bootlegger"
 			Item "The Chargin' Targe"
 			Item "The Scotsman's Skullcutter"
-			Item "Double Dog Dare Demo Pants"
+			Item "EOTL_demopants"
 			WeaponRestrictions MeleeOnly
 		}
 
@@ -159,7 +159,7 @@ WaveSchedule
 			Skill Hard
 			Item "The Chargin' Targe"
 			Item "Nessie's Nine Iron"
-			Item "Samur-Eye"
+			Item "Demo Kabuto"
 			WeaponRestrictions MeleeOnly
 			ItemAttributes
 			{
@@ -220,7 +220,7 @@ WaveSchedule
 			ClassIcon heavy_champ
 			Skill Hard
 			Item "Warrior's Spirit"
-			Item "Bear Necessities"
+			Item "The Bear Necessities"
 			WeaponRestrictions MeleeOnly
 			ItemAttributes
 			{
@@ -515,7 +515,7 @@ WaveSchedule
 			WeaponRestrictions PrimaryOnly
 			Item "The Iron Bomber"
 			Item "The Chargin' Targe"
-			Item "Cyborg Stunt Helmet"
+			Item "The Cyborg Stunt Helmet"
 			Attributes HoldFireUntilFullReload
 			Attributes UseBossHealthBar
 			Attributes MiniBoss
@@ -609,7 +609,7 @@ WaveSchedule
 			Scale 1.9
 			Health 18000
 			Item "the killing gloves of boxing"
-			Item "Gridiron Guardian"
+			Item "The Gridiron Guardian"
 			WeaponRestrictions MeleeOnly
 			Attributes UseBossHealthBar
 			Attributes MiniBoss
@@ -639,7 +639,7 @@ WaveSchedule
 			Scale 1.9
 			Health 25000
 			Item "teufort_minigun_warroom"
-			Item "Eliminators Safeguard"
+			Item "The Eliminators Safeguard"
 			WeaponRestrictions PrimaryOnly
 			Item "teufort_minigun_warroom"
 			Attributes UseBossHealthBar
@@ -674,7 +674,7 @@ WaveSchedule
 			Skill Expert
 			Health 5000
 			Item "The Huo Long Heatmaker"
-			Item "Bunsen Brave"
+			Item "The Bunsen Brave"
 			WeaponRestrictions PrimaryOnly
 			Attributes MiniBoss
 			ItemAttributes
@@ -701,7 +701,7 @@ WaveSchedule
 			Health 4500
 			Skill Expert
 			Item "The Vaccinator"
-			Item "Ze Goggles"
+			Item "Medic Goggles"
 			Attributes SpawnWithFullCharge
 			Attributes VaccinatorBullets
 			Attributes Miniboss
@@ -727,7 +727,7 @@ WaveSchedule
 			Health 4500
 			Skill Expert
 			Item "The Vaccinator"
-			Item "Ze Goggles"
+			Item "Medic Goggles"
 			Attributes SpawnWithFullCharge
 			Attributes VaccinatorBlast
 			Attributes Miniboss
@@ -753,7 +753,7 @@ WaveSchedule
 			Health 4500
 			Skill Expert
 			Item "The Vaccinator"
-			Item "Ze Goggles"
+			Item "Medic Goggles"
 			Attributes SpawnWithFullCharge
 			Attributes VaccinatorFire
 			Attributes Miniboss

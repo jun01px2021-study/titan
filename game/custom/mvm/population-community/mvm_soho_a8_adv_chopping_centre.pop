@@ -106,7 +106,7 @@ WaveSchedule
 			Skill Expert
 			Health 4000
 			Item "The Dragon's Fury"
-			Item "The Feathered Fiend"
+			Item "Feathered Fiend"
 			WeaponRestrictions PrimaryOnly
 			Attributes MiniBoss
 			CharacterAttributes
@@ -157,7 +157,7 @@ WaveSchedule
 			Skill Expert
 			WeaponRestrictions PrimaryOnly
 			Item "The Direct Hit"
-			Item "The Armored Authority"
+			Item "Armored Authority"
 			ClassIcon soldier_crit
 			Attributes MiniBoss
 			Attributes UseBossHealthBar

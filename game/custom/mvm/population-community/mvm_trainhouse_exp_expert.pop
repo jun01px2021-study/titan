@@ -550,7 +550,7 @@ WaveSchedule
 				Attributes AutoJump
 				AutoJumpMin 10
 				AutoJumpMax 10
-				Item "Whirly Warrior"
+				Item "The Whirly Warrior"
 				CharacterAttributes
 				{
 					"increased jump height" 1.8

@@ -160,7 +160,7 @@ WaveSchedule
 				Class Scout
 				WeaponRestrictions SecondaryOnly
 				Skill Easy
-				Item "The Runner's Warm-up"
+				Item "Runner's Warm-Up"
 			}
 		}
 		WaveSpawn //WAVE 01b: Early cryos to introduce them as a gimmick.
@@ -227,7 +227,7 @@ WaveSchedule
 				Class Scout
 				Skill Easy
 				WeaponRestrictions MeleeOnly
-				Item "The Runner's Warm-up"
+				Item "Runner's Warm-Up"
 			}
 		}
 		WaveSpawn //WAVE 02b: Squads of three soldiers to push forward.
@@ -358,7 +358,7 @@ WaveSchedule
 				Class Scout
 				Skill Easy
 				WeaponRestrictions MeleeOnly
-				Item "The Runner's Warm-up"
+				Item "Runner's Warm-Up"
 			}
 		}
 		WaveSpawn //WAVE 04b: Bursts of ten demomen to throw pills everywhere and generally try to push.
@@ -411,7 +411,7 @@ WaveSchedule
 				Class Scout
 				Skill Easy
 				WeaponRestrictions MeleeOnly
-				Item "The Runner's Warm-up"
+				Item "Runner's Warm-Up"
 			}
 		}
 		WaveSpawn //WAVE 02c: Two shinegun pyros at once.
@@ -544,21 +544,21 @@ WaveSchedule
 				{
 					Class Scout
 					Skill Normal
-					Item "The Runner's Warm-up"
+					Item "Runner's Warm-Up"
 				}
 				TFBot
 				{
 					Class Scout
 					Skill Normal
 					WeaponRestrictions SecondaryOnly
-					Item "The Runner's Warm-up"
+					Item "Runner's Warm-Up"
 				}
 				TFBot
 				{
 					Class Scout
 					Skill Normal
 					WeaponRestrictions MeleeOnly
-					Item "The Runner's Warm-up"
+					Item "Runner's Warm-Up"
 				}
 			}
 		}
@@ -606,7 +606,7 @@ WaveSchedule
 				{
 					Class Scout
 					Skill Easy
-					Item "The Runner's Warm-up"
+					Item "Runner's Warm-Up"
 				}
 				TFBot
 				{
@@ -614,7 +614,7 @@ WaveSchedule
 					Skill Easy
 					Tag nav_prefer_flank_right
 					BehaviorModifiers push
-					Item "The Runner's Warm-up"
+					Item "Runner's Warm-Up"
 				}
 				TFBot
 				{
@@ -622,7 +622,7 @@ WaveSchedule
 					Skill Easy
 					Tag nav_prefer_flank_left
 					BehaviorModifiers push
-					Item "The Runner's Warm-up"
+					Item "Runner's Warm-Up"
 				}
 			}
 		}

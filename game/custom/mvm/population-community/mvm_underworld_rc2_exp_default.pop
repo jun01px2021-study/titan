@@ -637,7 +637,7 @@ WaveSchedule
 				Template T_TFBot_Sniper_Huntsman
 				Skill Expert
 				Item "Larrikin Robin"
-				Item "Huntsman's Essentials"
+				Item "The Huntsman's Essentials"
 			}
 		}
 		WaveSpawn

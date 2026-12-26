@@ -266,7 +266,7 @@ Templates
 			Name "Kritz Medic"
 			Skill Normal
 			Item "The Kritzkrieg"
-			Item "Heat of Winter"
+			Item "The Heat of Winter"
 			ClassIcon medic_kritz
 			Attributes SpawnWithFullCharge
 			WeaponRestrictions SecondaryOnly

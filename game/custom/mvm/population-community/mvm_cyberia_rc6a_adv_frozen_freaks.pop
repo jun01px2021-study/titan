@@ -24,7 +24,7 @@ WaveSchedule
 			Name "Kritz Medic"
 			Skill Normal
 			Item "The Kritzkrieg"
-			Item "Heat of Winter"
+			Item "The Heat of Winter"
 			ClassIcon medic_kritz
 			Attributes SpawnWithFullCharge
 			WeaponRestrictions SecondaryOnly
@@ -50,7 +50,7 @@ WaveSchedule
 			Health 30000
 			Scale 1.9
 			Item "Lucky Cat Hat"
-			Item "Coldsnap Coat"
+			Item "eotl_winter_coat"
 			Item "The Cow Mangler 5000"
 			Attributes SpawnWithFullCharge
 			Item "The Buff Banner"
@@ -126,7 +126,7 @@ WaveSchedule
 		{
 			Class Medic
 			Name "Shield Medic"
-			Item "Heat of Winter"
+			Item "The Heat of Winter"
 			ClassIcon medic_shield_uber
 			Skill Normal
 			Attributes SpawnWithFullCharge
@@ -202,7 +202,7 @@ WaveSchedule
 			Skill Hard
 			ClassIcon "pyro_axtinguisher"
 			Item "The Axtinguisher"
-			Item "Sub Zero Suit"
+			Item "The Sub Zero Suit"
 			WeaponRestrictions MeleeOnly
 			Attributes AlwaysFireWeapon
 			
@@ -250,7 +250,7 @@ WaveSchedule
 		TFBot
 		{
 			Template T_TFBot_Sniper
-			Item "Cold Killer"
+			Item "The Cold Killer"
 			Item "Down Tundra Coat"
 		}
 	}
@@ -268,7 +268,7 @@ WaveSchedule
 		TFBot
 		{
 			Template T_TFBot_Sniper
-			Item "Cold Killer"
+			Item "The Cold Killer"
 			Item "Down Tundra Coat"
 		}
 	
@@ -386,7 +386,7 @@ WaveSchedule
 					Class Scout 
 					Skill Normal
 					Item "Weight Room Warmer"
-					Item "Runner's Warm Up"
+					Item "Runner's Warm-Up"
 				}
 		}
 		
@@ -427,7 +427,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Giant_Demoman
-					Item "Sub Zero Suit"
+					Item "The Sub Zero Suit"
 					CharacterAttributes
 					{	
 					"airblast vulnerability multiplier" 0.2
@@ -436,17 +436,17 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Kritz_Medic
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 				TFBot
 				{
 					Template T_TFBot_Medic_QuickFix
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 				TFBot
 				{
 					Template T_TFBot_Medic_QuickFix
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 			}
 		}
@@ -467,7 +467,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_DirectHit_Soldier
-					Item "Coldsnap Coat"
+					Item "eotl_winter_coat"
 				}
 		}
 		
@@ -509,7 +509,7 @@ WaveSchedule
 						TFBot
 						{
 							Template T_TFBot_Giant_Pyro_Pusher
-							Item "Sub Zero Suit"
+							Item "The Sub Zero Suit"
 							ClassIcon "pyro_reflect_daan"
 							CharacterAttributes
 							{	
@@ -603,7 +603,7 @@ WaveSchedule
 				Class Scout
 				Skill Hard
 				Item "Weight Room Warmer"
-				Item "Runner's Warm Up"
+				Item "Runner's Warm-Up"
 			}
 			
 		}
@@ -644,7 +644,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Demoman_Knight
-				Item "Sub Zero Suit"
+				Item "The Sub Zero Suit"
 			}
 		}
 
@@ -673,17 +673,17 @@ WaveSchedule
 					TFBot
 					{
 						Template T_TFBot_Medic_SlowRecharge	
-						Item "Heat of Winter"						
+						Item "The Heat of Winter"						
 					}
 					TFBot
 					{
 						Template T_TFBot_Medic_SlowRecharge	
-						Item "Heat of Winter"	
+						Item "The Heat of Winter"	
 					}
 					TFBot
 					{
 						Template T_TFBot_Medic_SlowRecharge
-						Item "Heat of Winter"						
+						Item "The Heat of Winter"						
 					}
 
 				}
@@ -759,7 +759,7 @@ WaveSchedule
 				Skill Expert
 				Attributes AlwaysFireWeapon
 				WeaponRestrictions PrimaryOnly
-				Item "Cat's Pajamas"
+				Item "The Cat's Pajamas"
 			}
 		}
 		
@@ -779,7 +779,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Airblasting_Pyro 
-				Item "Sub-Zero Suit"
+				Item "The Sub Zero Suit"
 				Item "Traffic Cone"
 			}
 		}
@@ -811,27 +811,27 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Medic_QuickUber
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 				TFBot
 				{
 					Template T_TFBot_Medic_QuickUber
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 				TFBot
 				{
 					Template T_TFBot_Medic_QuickUber
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 				TFBot
 				{
 					Template T_TFBot_Medic_QuickUber
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 				TFBot
 				{
 					Template T_TFBot_Medic_QuickUber
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 			}
 
@@ -982,7 +982,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Giant_Medic
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 					CharacterAttributes
 					{	
 					"airblast vulnerability multiplier" 0.3
@@ -1037,7 +1037,7 @@ WaveSchedule
 					WeaponRestrictions MeleeOnly
 					Attributes AlwaysCrit
 					Item "Weight Room Warmer"
-					Item "Runner's Warm Up"
+					Item "Runner's Warm-Up"
 					ClassIcon "scout_bat"
 				}
 				TFBot
@@ -1047,7 +1047,7 @@ WaveSchedule
 					WeaponRestrictions MeleeOnly
 					Attributes AlwaysCrit
 					Item "Weight Room Warmer"
-					Item "Runner's Warm Up"
+					Item "Runner's Warm-Up"
 					ClassIcon "scout_bat"
 				}
 				TFBot
@@ -1055,7 +1055,7 @@ WaveSchedule
 					Class Scout
 					Skill Normal
 					Item "Weight Room Warmer"
-					Item "Runner's Warm Up"
+					Item "Runner's Warm-Up"
 				}
 				
 			}
@@ -1078,7 +1078,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_DemoKnight_Charge
-				Item "Sub Zero Suit"
+				Item "The Sub Zero Suit"
 			}
 		}
 			WaveSpawn 
@@ -1115,7 +1115,7 @@ WaveSchedule
 			{
 				Class Soldier
 				Skill Easy
-				Item "Coldsnap Coat"
+				Item "eotl_winter_coat"
 			}
 		}
 
@@ -1162,7 +1162,7 @@ WaveSchedule
 				{
 					Template T_TFBot_Giant_Pyro_Flare_Spammer
 					Attributes AlwaysCrit
-					Item "Sub Zero Suit"
+					Item "The Sub Zero Suit"
 					CharacterAttributes
 					{	
 						"airblast vulnerability multiplier" 0.25
@@ -1171,7 +1171,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Giant_Medic_Regen
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 					CharacterAttributes
 					{	
 					"airblast vulnerability multiplier" 0.3
@@ -1387,7 +1387,7 @@ WaveSchedule
 				Class Scout
 				Skill Expert 
 				Item "Weight Room Warmer"
-				Item "Runner's Warm Up"
+				Item "Runner's Warm-Up"
 			}
 		}
 
@@ -1444,7 +1444,7 @@ WaveSchedule
 			{
 				Class Pyro
 				Attributes AlwaysFireWeapon
-				Item "Cat's Pajamas"
+				Item "The Cat's Pajamas"
 			}
 		}
 		WaveSpawn
@@ -1481,22 +1481,22 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Medic_QuickUber
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 				TFBot
 				{
 					Template T_TFBot_Medic_BigHeal
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 				TFBot
 				{
 					Template T_TFBot_Medic_QuickFix
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 				TFBot
 				{
 					Template T_TFBot_Medic_Shield
-					Item "Heat of Winter"
+					Item "The Heat of Winter"
 				}
 			}
 		}
@@ -1514,7 +1514,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Demo_Burst
-				Item "Elf-Esteem"
+				Item "Elf Esteem"
 			}
 		}
 		WaveSpawn 
@@ -1531,7 +1531,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Demoman_Knight
-				Item "Sub Zero Suit"
+				Item "The Sub Zero Suit"
 			}
 		}
 

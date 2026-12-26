@@ -1271,7 +1271,7 @@ population
 					WeaponRestrictions	PrimaryOnly
 					Attributes	"HoldFireUntilFullReload"
 					Attributes	"MiniBoss"
-					Item "snow sleeves"
+					Item "EOTL_hiphunter_jacket"
 					Attributes	"UseBossHealthBar"
 					ItemAttributes
 					{
@@ -1289,7 +1289,7 @@ population
 					}
 					ItemAttributes
 					{
-						ItemName	"snow sleeves"
+						ItemName	"EOTL_hiphunter_jacket"
 						"set item tint RGB"	15132390
 					}
 					CharacterAttributes

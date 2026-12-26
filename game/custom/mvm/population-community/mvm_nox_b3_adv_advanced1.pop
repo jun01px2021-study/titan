@@ -39,7 +39,7 @@ WaveSchedule
 			Class Heavy
 			ClassIcon heavy_shotgun
 			Name "Heavy Shotgun"
-			Item "Upgradeable TF_WEAPON_SHOTGUN_HWG"
+			Item "TF_WEAPON_SHOTGUN_HWG"
 			Item "The Purity Fist"
 			Skill normal
 			WeaponRestrictions SecondaryOnly

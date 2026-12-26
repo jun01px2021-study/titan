@@ -52,7 +52,7 @@ WaveSchedule
 			ClassIcon Heavy_Deflector
 			Name	"Deflector Heavy"
 			Skill	Hard
-			Item	"The Deflector"
+			Item	"Deflector"
 			Item	"The U-clank-a"
 			
 			ItemAttributes
@@ -124,7 +124,7 @@ WaveSchedule
 			Class	Medic
 			ClassIcon	medic_kritz
 			Name	"Giant Kritzkrieg Medic"
-			Item	"‎The Virus Doctor"
+			Item	"The Virus Doctor"
 			Item	"The Byte'd Beak"
 			Item	"The Kritzkrieg"
 			Health	4500

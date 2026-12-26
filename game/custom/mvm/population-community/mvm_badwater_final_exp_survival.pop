@@ -63,7 +63,7 @@ WaveSchedule
 			Class Engineer
 			Name Engineer
 			Skill Expert
-			Item "Data Mining Light"
+			Item "The Data Mining Light"
 			TeleportWhere spawnbot
 			Health 500
 			Attributes TeleportToHint
@@ -177,7 +177,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Giant_Pyro
-					Item "Bolted Birdcage"
+					Item "The Bolted Birdcage"
 					CharacterAttributes
 					{	
 						"bombinomicon effect on death" 1
@@ -186,7 +186,7 @@ WaveSchedule
 				TFBot
 				{
 					Template T_TFBot_Giant_Pyro
-					Item "Bolted Birdcage"
+					Item "The Bolted Birdcage"
 					CharacterAttributes
 					{	
 						"bombinomicon effect on death" 1
@@ -582,7 +582,7 @@ WaveSchedule
 			{
 				Template T_TFBot_Heavyweapons_Fist
 				Item "The Gridiron Guardian"
-				Item "Titanium Towel"
+				Item "The Titanium Towel"
 				Attributes AlwaysCrit
 				CharacterAttributes
 				{	
@@ -658,7 +658,7 @@ WaveSchedule
 				Health 5000
 				Skill Expert
 				WeaponRestrictions PrimaryOnly
-				Item "Bolted Bombardier"
+				Item "The Bolted Bombardier"
 				Item "The Strontium Stove Pipe"
 				Attributes AlwaysCrit
 				Attributes MiniBoss

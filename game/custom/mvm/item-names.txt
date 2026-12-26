@@ -1,0 +1,263 @@
+// Item names in missions that TF2 does not know, and the name it has for that item in items_game.txt (titantf/titan#2370).
+// A robot joins without a hat or weapon that has a wrong name, and the settings the mission has for it do nothing.
+// game/server/mission_archive.py corrects them in the missions that only the old archive on the servers has. In this
+// repo's missions they are corrected already, and scripts/game/mission-text.test.ts fails on a new one. A mission with
+// weapons of its own (CustomWeapon) may give one of these names to its own weapon, so it is left alone.
+//
+// <wrong name, any case><tab><the game's name>
+ upgradeable tf_weapon_medigun	Upgradeable TF_WEAPON_MEDIGUN
+abhorrent appendages	The Abhorrent Appendages
+air raider	The Air Raider
+ali baba\'s wee booties	Ali Baba's Wee Booties
+allbrero	The Allbrero
+apparatchik's apparel	The Apparatchik's Apparel
+b.m.o.c	The B.M.O.C.
+backwards ballcap	The Backwards Ballcap
+baronial badge	The Baronial Badge
+battalion's backup	The Battalion's Backup
+bear necessities	The Bear Necessities
+blizzard breather	The Blizzard Breather
+bolgan	The Bolgan
+bolted bicorne	The Bolted Bicorne
+bolted birdcage	The Bolted Birdcage
+bolted bombardier	The Bolted Bombardier
+bone dome	The Bone Dome
+bonedolier	The Bonedolier
+borscht belt	The Borscht Belt
+bottle cap	The Bottle Cap
+bounty hat	Treasure Hat 1
+brass beast	The Brass Beast
+broadband bonnet	The Broadband Bonnet
+brown bomber	The Brown Bomber
+btye'd beak	The Byte'd Beak
+bubble pipe	The Bubble Pipe
+buccaneer's bicorne	The Buccaneer's Bicorne
+buffalo steak sandvich	The Buffalo Steak Sandvich
+bunsen brave	The Bunsen Brave
+capo's capper	Capone's Capper
+caribou companion	The Caribou Companion
+cat's pajamas	The Cat's Pajamas
+cold killer	The Cold Killer
+cold snap coat	eotl_winter_coat
+coldsnap coat	eotl_winter_coat
+colonel's coat	The Colonel's Coat
+colonial clogs	The Colonial Clogs
+concheror	The Concheror
+crispy golden locks	The Crispy Golden Locks
+crocodile smile	The Crocodile Smile
+cyborg stunt helmet	The Cyborg Stunt Helmet
+data mining light	The Data Mining Light
+degreaser	The Degreaser
+dethkapp	The DethKapp
+direct hit	The Direct Hit
+double dog dare demo pants	EOTL_demopants
+dread hiding hood	The Dread Hiding Hood
+elf defense	Elf Defence
+elf-esteem	Elf Esteem
+eliminators safeguard	The Eliminators Safeguard
+enforcer	The Enforcer
+face plante	The Face Plante
+familiar fez	The Familiar Fez
+festive bonk! atomic punch	Festive Bonk 2014
+festive smg	Festive SMG 2014
+flamethrower	TF_WEAPON_FLAMETHROWER
+flare gun	The Flare Gun
+force-a-nature	The Force-a-Nature
+foster's facade	KF Pyro Mask
+founding father	The Founding Father
+fr-0	The FR-0
+frag proof fragger	The Frag Proof Fragger
+front runner	The Front Runner
+fur-lined fighter	EOTL_Flat_cap
+galvanized gibus	The Galvanized Gibus
+gas guzzler	The Gas Guzzler
+gentle manne's service medal	Web Easteregg Medal
+gentleman's ushanka	The Gentleman's Ushanka
+genuine cockfighter	The Cockfighter
+googol glass eyes	The Googol Glass Eyes
+grappling hook	TF_WEAPON_GRAPPLINGHOOK
+graylien	The Graylien
+grenadier's softcap	The Grenadier's Softcap
+gridiron guardian	The Gridiron Guardian
+gunboats	The Gunboats
+half-zatoichi	The Half-Zatoichi
+hardium helm	The Hardium Helm
+hawk-eyed hunter	Hawk Eyed Hunter
+hazmat headcase	The HazMat Headcase
+heat of winter	The Heat of Winter
+heavy artillery officer's cap	The Heavy Artillery Officer's Cap
+heavybot helmet	tw_heavybot_helmet
+hellmet	The Hellmet
+helmet without a home	The Helmet Without a Home
+hermes	The Hermes
+holiday headcase	The Holiday Headcase
+holiday punch	The Holiday Punch
+hornblower	The Hornblower
+hound dog	Heavy Hair
+huntsman's essentials	The Huntsman's Essentials
+hurt locher	The Hurt Locher
+iron bomber	The Iron Bomber
+jupiter jumpers	The Jupiter Jumpers
+killer's kabuto	Soldier Samurai Hat
+kringle collection	The Kringle Collection
+l\'etranger	L'Etranger
+last breath	The Last Breath
+lightning lid	The Lightning Lid
+lucky shot	The Lucky Shot
+mann co cap	Mann Co. Cap
+mann of the house	The Mann of the House
+mannhattan project	Explosive Mind
+medi gun	TF_WEAPON_MEDIGUN
+menpo	The Menpo
+milkman	The Milkman
+minigun	TF_WEAPON_MINIGUN
+mk 50	The MK 50
+mountebank's masque	dec2014 Marauders Mask
+mvm gatebot light demo	MvM GateBot Light Demoman
+one-man army	The One-Man Army
+panisher	The Panisher
+phlogistinator	The Phlogistinator
+physician's procedure mask	Medic Mask
+physician's protector	The Physician's Protector
+potassium bonnet	Potassium Bonnett
+pounding father	The Pounding Father
+pyromancer's hood	dec2014 2014_pyromancer_hood
+pyromancer's raiments	dec2014 Pyromancer's Raiments
+reserve shooter	The Reserve Shooter
+ripped rider	The Ripped Rider
+robo-sandvich	The Robo-Sandvich
+rocket launcher	TF_WEAPON_ROCKETLAUNCHER
+runner's warm up	Runner's Warm-Up
+rusty reaper	The Rusty Reaper
+samur-eye	Demo Kabuto
+sangu sleeves	The Sangu Sleeves
+scattergun	TF_WEAPON_SCATTERGUN
+scotsman's skullcutter	The Scotsman's Skullcutter
+screamin' eagle	EOTL_soldier_garrison
+sergeant's drill hat	Soldier Drill Hat
+shovel	Upgradeable TF_WEAPON_SHOVEL
+siberian sophisticate	The Siberian Sophisticate
+smg	TF_WEAPON_SMG
+smock surgeon	The Smock Surgeon
+snow sleeves	EOTL_hiphunter_jacket
+space bracers	The Space Bracers
+special eyes	The Special Eyes
+spellbinder's bonnet	The Spellbinder's Bonnet
+splendid screen	The Splendid Screen
+steam pipe	The Steam Pipe
+sticky jumper	Stickybomb Jumper
+strontium stove pipe	The Strontium Stove Pipe
+sub zero suit	The Sub Zero Suit
+sub-zero suit	The Sub Zero Suit
+sun on a stick	Sun-on-a-Stick
+surgeon's shako	dec2014 Surgeon's Shako
+surgeon's stahlhelm	The Surgeon's Stahlhelm
+syringe gun	TF_WEAPON_SYRINGEGUN_MEDIC
+tartan shade	The Tartan Shade
+team captain	The Team Captain
+tf2_weapon_smg	TF_WEAPON_SMG
+tf_weapon_gernadelauncher	TF_WEAPON_GRENADELAUNCHER
+tf_weapon_quickfix	The Quick-Fix
+tf_weapon_rocket_launcher	TF_WEAPON_ROCKETLAUNCHER
+tf_weapon_rocketlauncher_fireball	The Dragon's Fury
+tf_weapon_spy_sapper	TF_WEAPON_BUILDER_SPY
+tf_weapon_stickybomb_launcher	TF_WEAPON_PIPEBOMBLAUNCHER
+the armored authority	Armored Authority
+the b.a.s.e jumper	The B.A.S.E. Jumper
+the backscatter	The Back Scatter
+the batsaber	Batsaber
+the battalions backup	The Battalion's Backup
+the batter's bracers	Batter's Bracers
+the berliner's bucket helm	Berliner's Bucket Helm
+the big steel jaw of summer fun	Big Steel Jaw of Summer Fun
+the bigg man on campus	The B.M.O.C.
+the bonk boy	Bonk Boy
+the bonk helm	Bonk Helm
+the brain-warming wear	Brain-Warming Wear
+the brass bucket	Brass Bucket
+the brim-full of bullets	Brim-Full Of Bullets
+the bumble beenie	Bumble Beenie
+the chargin targe	The Chargin' Targe
+the chargin\' targe	The Chargin' Targe
+the commissar's coat	Commissar's Coat
+the cosa nostra cap	Cosa Nostra Cap
+the cow mangler 9000	The Cow Mangler 5000
+the crit-a-cola	Crit-a-Cola
+the crusaders crossbow	The Crusader's Crossbow
+the deflector	Deflector
+the desert marauder	Desert Marauder
+the die regime-panzerung	Die Regime-Panzerung
+the dillinger's duffel	Dillinger's Duffel
+the double dynamite	EOTL_demo_dynamite
+the elf care provider	Elf Care Provider
+the elf esteem	Elf Esteem
+the eliminator's safeguard	The Eliminators Safeguard
+the essential accessories	MNC Mascot Outfit
+the fan o' war	The Fan O'War
+the fan o\'war	The Fan O'War
+the feathered fiend	Feathered Fiend
+the fed fightin' fedora	The Fed-Fightin' Fedora
+the fed-fightin fedora	The Fed-Fightin' Fedora
+the festive bat	Festive Bat 2011
+the festive eyelander	Festive Eyelander
+the festive holy mackerel	Festive Holy Mackerel
+the fists of steel	Fists of Steel
+the flaregun	The Flare Gun
+the frying pan	Frying Pan
+the ghastly gibus	Ghastly Gibus
+the grenader's softcap	The Grenadier's Softcap
+the heavy harness	Heavy Harness
+the heer's helmet	Heer's Helmet
+the hound dog	Heavy Hair
+the idiot box	Idiot Box
+the iron curtain	Iron Curtain
+the jumper's jeepcap	Jumper's Jeepcap
+the killer's kabuto	Soldier Samurai Hat
+the mad milk	Mad Milk
+the mannhattan project	Explosive Mind
+the memory maker	Memory Maker
+the natascha	Natascha
+the old man frost	dec2014 The Big Papa
+the planeswalker goggles	Scout MtG Hat
+the proof of purchase	Loyalty Reward
+the pyromancer's mask	Pyromancer's Mask
+the quick fix	The Quick-Fix
+the red tape recorder	The Red-Tape Recorder
+the respectless rubber glove	Respectless Rubber Glove
+the robro 3000	Pet Robro
+the rump-o\'-lantern	The Rump-o'-Lantern
+the runner's warm-up	Runner's Warm-Up
+the samur-eye	Demo Kabuto
+the scot bonnet	dec2014 Comforter
+the scotch bonnet	Scotch Bonnet
+the shin shredders	Shin Shredders
+the shooting star	Shooting Star
+the sniper rifle	TF_WEAPON_SNIPERRIFLE
+the snowcapped	Snowcapped
+the socked and loaded	Socked and Loaded
+the sun-on-a-stick	Sun-on-a-Stick
+the tam o' shanter	Tam O'Shanter
+the tartan tyrolean	Tartan Tyrolean
+the templar's spirit	Templar's Spirit
+the tf_weapon_shotgun_soldier	TF_WEAPON_SHOTGUN_SOLDIER
+the the concheror	The Concheror
+the tomislav	Tomislav
+the vaccinator mvm	The Vaccinator
+the vintage tyrolean	Vintage Tyrolean
+the war head	War Head
+the war hood	Warhood
+the warrior's spirit	Warrior's Spirit
+the yule hog	Yule Hog
+thunderdome	Thunder Dome
+tippler's tricorne	Demoman Tricorne
+titanium towel	The Titanium Towel
+tournament medal - ugchldiv1 winners	TournamentMedal - UGCHLDiv1 Winners
+trail-blazer	The Trail-Blazer
+triclops	The Triclops
+troublemaker's tossle cap	Scout Beanie
+u-clank-a	The U-clank-a
+upgradeable tf_weapon_shotgun_hwg	TF_WEAPON_SHOTGUN_HWG
+war pig	The War Pig
+whirly warrior	The Whirly Warrior
+wrap assassin	The Wrap Assassin
+ze goggles	Medic Goggles

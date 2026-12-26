@@ -95,7 +95,7 @@ WaveSchedule
 			Health 20000
 			Name "Healianth"
 			Item "The Kritzkrieg"
-			Item "Surgeon's Shako"
+			Item "dec2014 Surgeon's Shako"
 			//Attributes IgnoreFlag
 			Attributes UseBossHealthBar	
 			Attributes SpawnWithFullCharge

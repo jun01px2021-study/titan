@@ -278,7 +278,7 @@ Wave
 	 Attributes UseBossHealthBar
                         Health 10000
                         Item  "Bonk Boy"
-                         Item   "Milkman"
+                         Item   "The Milkman"
                             Item  "Dillinger's Duffel"
                         ClassIcon newbe_reaper
                           Attributes AlwaysCrit                                     
@@ -320,7 +320,7 @@ Wave
 	 Attributes UseBossHealthBar
                         Health 10000
                         Item  "Bonk Boy"
-                         Item   "Milkman"
+                         Item   "The Milkman"
                             Item  "Dillinger's Duffel"
                          Item "The Flying Guillotine"
                        ClassIcon newbe_reaper                             
@@ -366,7 +366,7 @@ Wave
 	 
                         Health 10000
                         Item  "Bonk Boy"
-                         Item   "Milkman"
+                         Item   "The Milkman"
                             Item  "Dillinger's Duffel"
                         Item "The Sandman"
                          Attributes AutoJump
@@ -414,7 +414,7 @@ Wave
 	 Attributes UseBossHealthBar
                         Health 10000
                         Item  "Bonk Boy"
-                         Item   "Milkman"
+                         Item   "The Milkman"
                             Item  "Dillinger's Duffel"
                          Item "Bonk! Atomic Punch"
                           ClassIcon newbe_reaper                          

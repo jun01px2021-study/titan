@@ -1389,7 +1389,7 @@ WaveSchedule
 					BehaviorModifiers push			// having these will cause bots to run towards gates
 					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
 
-					Item "MvM GateBot Light Demo"
+					Item "MvM GateBot Light Demoman"
 					Item "The loose cannon"
 					Skill Normal
 					WeaponRestrictions PrimaryOnly
@@ -1402,10 +1402,10 @@ WaveSchedule
 				}
 				RevertGateBotsBehavior
 				{
-					Item "MvM GateBot Light Demo"
+					Item "MvM GateBot Light Demoman"
 					ItemAttributes               // turn off light hat
 					{
-						ItemName "MvM GateBot Light Demo"
+						ItemName "MvM GateBot Light Demoman"
 						"item style override" 1
 					}
 					ItemAttributes
@@ -1437,7 +1437,7 @@ WaveSchedule
 					BehaviorModifiers push			// having these will cause bots to run towards gates
 					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
 
-					Item "MvM GateBot Light Demo"
+					Item "MvM GateBot Light Demoman"
 					Item "The loose cannon"
 					Skill Hard
 					WeaponRestrictions PrimaryOnly
@@ -1450,10 +1450,10 @@ WaveSchedule
 				}
 				RevertGateBotsBehavior
 				{
-					Item "MvM GateBot Light Demo"
+					Item "MvM GateBot Light Demoman"
 					ItemAttributes               // turn off light hat
 					{
-						ItemName "MvM GateBot Light Demo"
+						ItemName "MvM GateBot Light Demoman"
 						"item style override" 1
 					}
 					ItemAttributes
@@ -1486,7 +1486,7 @@ WaveSchedule
 					Attributes IgnoreFlag			// having these will cause bots to run towards gates
 					Attributes AlwaysCrit
 
-					Item "MvM GateBot Light Demo"
+					Item "MvM GateBot Light Demoman"
 					Item "The loose cannon"
 					Skill Hard
 					WeaponRestrictions PrimaryOnly
@@ -1499,10 +1499,10 @@ WaveSchedule
 				}
 				RevertGateBotsBehavior
 				{
-					Item "MvM GateBot Light Demo"
+					Item "MvM GateBot Light Demoman"
 					ItemAttributes               // turn off light hat
 					{
-						ItemName "MvM GateBot Light Demo"
+						ItemName "MvM GateBot Light Demoman"
 						"item style override" 1
 					}
 					ItemAttributes
@@ -1811,7 +1811,7 @@ WaveSchedule
 					BehaviorModifiers push			// having these will cause bots to run towards gates
 					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
 
-					Item "MvM GateBot Light Demo"
+					Item "MvM GateBot Light Demoman"
 					Skill	Expert
 					WeaponRestrictions	PrimaryOnly
 					Attributes	"HoldFireUntilFullReload"
@@ -1829,10 +1829,10 @@ WaveSchedule
 				}
 				RevertGateBotsBehavior
 				{
-					Item "MvM GateBot Light Demo"
+					Item "MvM GateBot Light Demoman"
 					ItemAttributes               // turn off light hat
 					{
-						ItemName "MvM GateBot Light Demo"
+						ItemName "MvM GateBot Light Demoman"
 						"item style override" 1
 					}
 					Skill	Expert

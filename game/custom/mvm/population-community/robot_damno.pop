@@ -47,7 +47,7 @@ WaveSchedule
 			Attributes UseBossHealthBar
 			ItemAttributes
 			{
-				ItemName "tf_weapon_rocketlauncher_fireball"
+				ItemName "The Dragon's Fury"
 				//"airblast_destroy_projectile" 1
                 "damage bonus" 0.75
 			}
@@ -300,8 +300,8 @@ WaveSchedule
             Skill Normal
             Name "Leader Soldier"
             ClassIcon chief_captain_soldier_red_nys
-            Item "Team Captain"
-            Item "Kringle Collection"
+            Item "The Team Captain"
+            Item "The Kringle Collection"
             Attributes HoldFireUntilFullReload
             ItemAttributes
             {
@@ -628,8 +628,8 @@ WaveSchedule
             WeaponRestrictions PrimaryOnly
             Name "Giant Super Barrage Soldier"
             Attributes holdfireuntilfullreload
-            Item "Team Captain"
-            Item "Kringle Collection"
+            Item "The Team Captain"
+            Item "The Kringle Collection"
             Skill Expert
             Health 68000
             Attributes UseBossHealthBar
@@ -662,8 +662,8 @@ WaveSchedule
             Name "Chief Captain Soldier"
             Attributes holdfireuntilfullreload
             ClassIcon chief_captain_soldier_blue_nys
-            Item "Team Captain"
-            Item "Kringle Collection"
+            Item "The Team Captain"
+            Item "The Kringle Collection"
             Skill Expert
             Health 32000
             Attributes UseBossHealthBar
@@ -808,11 +808,11 @@ WaveSchedule
 			Skill Hard
 			Health 150
 			Item "The Tide Turner"
-			Item "The Claidheamh Mòr"
+			Item "The Claidheamohmor"
 			WeaponRestrictions MeleeOnly
 			ItemAttributes
 			{
-				ItemName "The Claidheamh Mòr"
+				ItemName "The Claidheamohmor"
 				"critboost on kill" 3
 				//"max health additive penalty" -0
 			}
@@ -1025,7 +1025,7 @@ WaveSchedule
             Skill Expert
             Health 4500
             Attributes SpawnWithFullCharge
-            Item "Medi Gun"
+            Item "TF_WEAPON_MEDIGUN"
             WeaponRestrictions SecondaryOnly
             Attributes MiniBoss
             ItemAttributes

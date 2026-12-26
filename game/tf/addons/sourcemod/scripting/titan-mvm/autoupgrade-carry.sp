@@ -139,6 +139,7 @@ void AutoCarry_Refunded(int client)
 /** From OnClientCommandKeyValues, before TF2 runs the command. */
 void AutoCarry_BeforeCommand(int client, const char[] command)
 {
+	AutoKnown_BeforeCommand(client);
 	s_iCarryBefore = -1;
 	if (!AutoCarry_CanPlay(client))
 	{
@@ -159,6 +160,7 @@ void AutoCarry_BeforeCommand(int client, const char[] command)
 /** After it: marks what was bought, and tells about the station's refund when it gave money back. */
 void AutoCarry_AfterCommand(int client, const char[] command)
 {
+	AutoKnown_AfterCommand(client);
 	int before = s_iCarryBefore;
 	s_iCarryBefore = -1;
 	if (before < 0 || !AutoCarry_CanPlay(client))

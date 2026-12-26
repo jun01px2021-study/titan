@@ -186,8 +186,8 @@ WaveSchedule
 				WeaponRestrictions MeleeOnly
 				Item "The Shortstop"
 				Item "Bonk! Atomic Punch"
-				Item "The Fan O\'War"
-				Item "Galvanized Gibus"
+				Item "The Fan O'War"
+				Item "The Galvanized Gibus"
 			}
 		}
 			
@@ -213,7 +213,7 @@ WaveSchedule
 				Item "The Phlogistinator"
 				Item "The Manmelter"
 				Item "Upgradeable TF_WEAPON_FIREAXE"
-				Item "Galvanized Gibus"
+				Item "The Galvanized Gibus"
 			}
 		}
 		WaveSpawn
@@ -238,7 +238,7 @@ WaveSchedule
 				Attributes MiniBoss
 				Attributes HoldFireUntilFullReload
 				Attributes AlwaysCrit
-				Item "Holiday Headcase"
+				Item "The Holiday Headcase"
 				CharacterAttributes
 				{
 				"move speed bonus"	0.5
@@ -273,9 +273,9 @@ WaveSchedule
 				MaxVisionRange 100
 				Attributes Aggressive
 				WeaponRestrictions SecondaryOnly
-				Item "Ali Baba\'s Wee Booties"
+				Item "Ali Baba's Wee Booties"
 				Item "Stickybomb Jumper"
-				Item "Galvanized Gibus"
+				Item "The Galvanized Gibus"
 			}
 		}
 		WaveSpawn
@@ -311,8 +311,8 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Heavyweapons_Heavyweight_Champ
-				Item "Gridiron Guardian"
-				Item "Titanium Towel"
+				Item "The Gridiron Guardian"
+				Item "The Titanium Towel"
 			}	
 		}	
 		WaveSpawn
@@ -328,8 +328,8 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Demoman_Knight
-				Item "Cyborg Stunt Helmet"
-				Item "Bolted Bombardier"
+				Item "The Cyborg Stunt Helmet"
+				Item "The Bolted Bombardier"
 			}
 		}
 	}
@@ -370,7 +370,7 @@ WaveSchedule
 				WeaponRestrictions MeleeOnly
 				Item "The Shortstop"
 				Item "Bonk! Atomic Punch"
-				Item "The Fan O\'War"
+				Item "The Fan O'War"
 				Item "Ghastly Gibus 2011"
 				Item "Employee Badge C"
 			}
@@ -422,7 +422,7 @@ WaveSchedule
 				MaxVisionRange 400
 				Attributes Aggressive
 				WeaponRestrictions SecondaryOnly
-				Item "Ali Baba\'s Wee Booties"
+				Item "Ali Baba's Wee Booties"
 				Item "Stickybomb Jumper"
 				Item "The Pain Train"
 				Item "Ghastly Gibus 2011"
@@ -565,8 +565,8 @@ WaveSchedule
 				MaxVisionRange 400
 				Attributes AlwaysCrit
 				WeaponRestrictions MeleeOnly
-				Item "Ali Baba\'s Wee Booties"
-				Item "The Chargin\' Targe"
+				Item "Ali Baba's Wee Booties"
+				Item "The Chargin' Targe"
 				Item "The Ullapool Caber"
 				Item "Mask of the Shaman"
 				Item "The Liquor Locker"
@@ -779,7 +779,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Heavyweapons_Fist
-				Item "Bunsen Brave"
+				Item "The Bunsen Brave"
 			}
 		}
 			
@@ -862,7 +862,7 @@ WaveSchedule
 				Item "The Buffalo Steak Sandvich"
 				Item "Upgradeable TF_WEAPON_FISTS"
 				Item "The Top Notch"
-				Item "The Rump-o\'-Lantern"
+				Item "The Rump-o'-Lantern"
 			}
 		}
 			
@@ -889,9 +889,9 @@ WaveSchedule
 				Attributes MiniBoss
 				Item "Festive Huntsman"
 				Item "The Cozy Camper"
-				Item "The Memory Maker"
+				Item "Memory Maker"
 				Item "Your Worst Nightmare"
-				Item "The Rump-o\'-Lantern"
+				Item "The Rump-o'-Lantern"
 			}
 		}
 	}
@@ -930,8 +930,8 @@ WaveSchedule
 				MaxVisionRange 400
 				Attributes AlwaysCrit
 				WeaponRestrictions MeleeOnly
-				Item "Ali Baba\'s Wee Booties"
-				Item "The Chargin\' Targe"
+				Item "Ali Baba's Wee Booties"
+				Item "The Chargin' Targe"
 				Item "The Ullapool Caber"
 				Item "Mask of the Shaman"
 				Item "The Liquor Locker"

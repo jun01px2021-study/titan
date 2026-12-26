@@ -321,7 +321,7 @@ WaveSchedule
 				Class Heavyweapons
 				Skill Hard
 				Name "Tommygun Heavy"
-				Item "The Tomislav"
+				Item "Tomislav"
 			}
 			
 		}

@@ -1612,7 +1612,7 @@ WaveSchedule
 					Item "The Eliminators Safeguard"
 					ItemAttributes
 					{
-						ItemName "The Eliminator's Safeguard"
+						ItemName "The Eliminators Safeguard"
 						"item style override" 1
 						"set item tint RGB" 8154199
 					}
@@ -1693,7 +1693,7 @@ WaveSchedule
 					Item "The Eliminators Safeguard"
 					ItemAttributes
 					{
-						ItemName "The Eliminator's Safeguard"
+						ItemName "The Eliminators Safeguard"
 						"item style override" 1
 						"set item tint RGB" 8154199
 					}

@@ -66,7 +66,7 @@ WaveSchedule
 
 			ItemAttributes
 			{
-				ItemName "TF_WEAPON_ROCKETLAUNCHER_FIREBALL" //don't know if this works but now, I don't want to touch it
+				ItemName "The Dragon's Fury" //don't know if this works but now, I don't want to touch it
 				"damage bonus" 1.5
 			}
 

@@ -576,7 +576,7 @@ population
 					{
 						"move speed bonus"	3
 					}
-					Item	"the memory maker"
+					Item	"Memory Maker"
 					Item	"the cross-comm express"
 					Item	"graybanns"
 				}
@@ -1307,7 +1307,7 @@ population
 					{
 						"move speed bonus"	1.5
 					}
-					Item	"the memory maker"
+					Item	"Memory Maker"
 					Item	"potato hat"
 				}
 			}

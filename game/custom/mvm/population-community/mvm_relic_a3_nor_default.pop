@@ -213,7 +213,7 @@ WaveSchedule
 				
 				ItemAttributes
 				{	
-					ItemName "Minigun"
+					ItemName "TF_WEAPON_MINIGUN"
 					"damage penalty" 0.30
 				}
 			}
@@ -458,7 +458,7 @@ WaveSchedule
 				
 				ItemAttributes
 				{
-					ItemName "Syringe Gun"
+					ItemName "TF_WEAPON_SYRINGEGUN_MEDIC"
 					"damage bonus" 1.0
 				}
 			}

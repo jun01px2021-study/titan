@@ -24,8 +24,9 @@
 // step that costs more than the cash left does not stop the plan: later steps that fit are bought, and
 // it is first in line again at the next cash. The plan runs again whenever the cash changes (pickups,
 // wave bonus, a refund), at a spawn, a class or weapon change, a wave start, after a lost wave, when the
-// map switches the station to another list, and the next second after a batch that hit its limit. Each
-// of these also retries what TF2 turned down. While the no upgrades side quest runs, nothing is bought.
+// map switches the station to another list, and AUTO_TICK seconds after a batch that hit its limit. A spawn, a change,
+// a wave start and a refund also retry what TF2 turned down; other cash only what it may have been too low for
+// (autoupgrade-tries.sp, #2287). While the no upgrades side quest runs, nothing is bought.
 //
 // The last steps of each plan are extras, the rest of what suits the class: on TF2's own list they wait
 // until the steps before them are maxed. The canteen is filled when it is empty, with one kind of charge.
@@ -88,6 +89,9 @@ static int s_iAutoCash[MAXPLAYERS + 1];
 static int s_iAutoClass[MAXPLAYERS + 1];
 static int s_iAutoItems[MAXPLAYERS + 1];
 static int s_iAutoGen;
+static bool s_bAutoCarrying[MAXPLAYERS + 1];   // CashCarry_Tick of the last whole second
+static bool s_bAutoMore[MAXPLAYERS + 1];       // the batch hit its limit
+static bool s_bAutoHalf;                       // a tick between two seconds: only for those batches
 static float s_fAutoSeen[MAXPLAYERS + 1];
 static float s_fAutoOpen[MAXPLAYERS + 1];
 static char s_sAutoMissionHint[MAXPLAYERS + 1][64];
@@ -129,6 +133,7 @@ void AutoUpgrade_OnMapStart()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_iAutoCash[client] = -1;
+		s_bAutoMore[client] = false;
 		AutoUpgrade_ForgetAll(client);
 		AutoHint_Forget(client);
 		AutoLost_Forget(client);
@@ -137,7 +142,7 @@ void AutoUpgrade_OnMapStart()
 		AutoSay_ForgetHeld(client);
 		s_sAutoMissionHint[client][0] = '\0';
 	}
-	CreateTimer(1.0, AutoUpgrade_Tick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+	CreateTimer(AUTO_TICK, AutoUpgrade_Tick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
 /** The mission-start hint: a player's first spawn on RED with this mission (#1302). */
@@ -238,20 +243,11 @@ public Action Command_AutoUpgrade(int client, int args)
 	return Plugin_Handled;
 }
 
-public Action Command_UpgradeOrder(int client, int args)
+/** The player turned it off (autoupgrade-order-menu.sp). */
+bool AutoUpgrade_IsOff(int client)
 {
-	if (client == 0)
-	{
-		ReplyToCommand(client, "[titan-mvm] Players choose their upgrade order in game.");
-		return Plugin_Handled;
-	}
 	AutoUpgrade_Own(client);
-	if (AutoUpgrade_Choice(client) == AutoChoice_Off)
-	{
-		Titan_PrintToChat(client, AUTO_TEXT_ORDER_WAITS);
-	}
-	AutoOrder_Open(client);
-	return Plugin_Handled;
+	return AutoUpgrade_Choice(client) == AutoChoice_Off;
 }
 
 /**
@@ -404,30 +400,32 @@ static void AutoUpgrade_Move(int client)
 
 Action AutoUpgrade_Tick(Handle timer)
 {
-	bool carrying[MAXPLAYERS + 1];
-	for (int client = 1; client <= MaxClients; client++)
+	s_bAutoHalf = !s_bAutoHalf;
+	for (int client = 1; !s_bAutoHalf && client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client) && !Upgrade_IsBot(client))
 		{
 			AutoUpgrade_Own(client);
 			AutoHint_Tick(client);
-			carrying[client] = CashCarry_Tick(client); // before anything is bought (#1539)
+			s_bAutoCarrying[client] = CashCarry_Tick(client); // before anything is bought (#1539)
 		}
 	}
 	bool checked = false, between = false;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!IsClientInGame(client) || Upgrade_IsBot(client))
+		if (!IsClientInGame(client) || Upgrade_IsBot(client) || (s_bAutoHalf && !s_bAutoMore[client]))
 		{
 			continue;
 		}
+		AutoUpgrade_Own(client);
+		s_bAutoMore[client] = false;
 		if (AutoUpgrade_Choice(client) != AutoChoice_On)
 		{
 			// Turned on again later (!settings, the website): try at once, not at the next cash change.
 			s_iAutoCash[client] = -1;
 			continue;
 		}
-		if (carrying[client] || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red || AutoUpgrade_BowComes(client))
+		if (s_bAutoCarrying[client] || !IsPlayerAlive(client) || TF2_GetClientTeam(client) != TFTeam_Red || AutoUpgrade_BowComes(client))
 		{
 			continue;
 		}
@@ -484,10 +482,11 @@ Action AutoUpgrade_Tick(Handle timer)
 		}
 		if (s_iAutoCash[client] != -1 && cash > s_iAutoCash[client])
 		{
-			AutoUpgrade_ForgetRefused(client);
+			AutoUpgrade_ForgetShort(client);
 		}
 		bool more = AutoUpgrade_Spend(client, class);
-		// A batch that hit its limit goes on next second, not only at the next cash change.
+		s_bAutoMore[client] = more;
+		// A batch that hit its limit goes on at the next tick, not only at the next cash change.
 		s_iAutoCash[client] = more ? -1 : AutoUpgrade_Cash(client);
 		if (more)
 		{

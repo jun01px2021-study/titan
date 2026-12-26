@@ -842,7 +842,7 @@ WaveSchedule
 				"health regen" 15
 			}
 			Item	"bonk leadwear"
-			Item    "the crit-a-cola"
+			Item    "Crit-a-Cola"
 			Item    "the soda popper"
 			Item    "blizzard britches"
 			Item    "robin walkers"
@@ -3261,7 +3261,7 @@ WaveSchedule
 			Item    "the splendid screen"
 			Item	"brass bucket"
 			Item	"the dark age defender"
-			Item    "the shin shredders"
+			Item    "Shin Shredders"
 		}
 		//Sniper (giant standard)
 		T_TFBot_Sniper_Bowman_Giant

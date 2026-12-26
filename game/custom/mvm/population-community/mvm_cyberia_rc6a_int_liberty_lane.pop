@@ -193,7 +193,7 @@ Templates
 			Name "Kritz Medic"
 			Skill Normal
 			Item "The Kritzkrieg"
-			Item "Heat of Winter"
+			Item "The Heat of Winter"
 			ClassIcon medic_kritz
 			Attributes SpawnWithFullCharge
 			WeaponRestrictions SecondaryOnly
@@ -290,7 +290,7 @@ Templates
 		TFBot
 		{
 			Template T_TFBot_Sniper
-			Item "Cold Killer"
+			Item "The Cold Killer"
 			Item "Down Tundra Coat"
 		}
 	}
@@ -387,21 +387,21 @@ Templates
 					Class Scout 
 					Skill Easy 
 					Item "Weight Room Warmer"
-					Item "Runner's Warm Up"
+					Item "Runner's Warm-Up"
 				}
 				TFBot
 				{
 					Class Scout 
 					Skill Easy 
 					Item "Weight Room Warmer"
-					Item "Runner's Warm Up"
+					Item "Runner's Warm-Up"
 				}
 				TFBot
 				{
 					Class Scout 
 					Skill Normal
 					Item "Weight Room Warmer"
-					Item "Runner's Warm Up"
+					Item "Runner's Warm-Up"
 				}
 			}
 		}

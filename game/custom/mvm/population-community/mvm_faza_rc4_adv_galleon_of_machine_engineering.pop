@@ -358,7 +358,7 @@ population
 			Attributes  "ProjectileShield" 
             Attributes  "IgnoreEnemies"
 			Item	"tf_weapon_syringegun_medic"
-			Item	"tf_weapon_quickfix" //CHANGED FROM MEDIGUN TO QUICKFIX//
+			Item	"The Quick-Fix" //CHANGED FROM MEDIGUN TO QUICKFIX//
 			Item	"tf_weapon_bonesaw"
 			Item	"vintage tyrolean"
 			ItemAttributes

@@ -8,7 +8,8 @@ under a disk cap, and drops the least recently played ones when it needs room.
   mapfetch.py serve                 HTTP helper on 127.0.0.1 (titan-mapfetch.service), used by the
                                     titan-mapfetch SourceMod plugin:
                                       GET /ensure?map=NAME   fetch NAME if missing (blocks until done)
-                                      GET /played?map=NAME   NAME just started (eviction order)
+                                      GET /played?map=NAME   NAME just started (eviction order,
+                                                             and its missing nav)
                                       GET /status            cap, usage, managed maps (JSON)
   mapfetch.py ensure NAME...        fetch maps now (exit 0 all present, 1 one failed)
   mapfetch.py rotation              fetch every missing map of the mapcycle (setup.sh runs this)
@@ -32,7 +33,6 @@ import os
 import re
 import shutil
 import socketserver
-import struct
 import sys
 import tempfile
 import threading
@@ -40,6 +40,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mapcheck import check_bsp, nav_bsp_size  # noqa: E402
 
 ENV_FILE = "/etc/titan/server.env"
 
@@ -80,7 +83,6 @@ PORT = int(CFG.get("TITAN_MAPFETCH_PORT", "27080"))
 # The zeus WAF lets game clients through by user agent; we fetch what a client would fetch.
 UA = "Half-Life 2"
 NAME_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,62}$")
-NAV_MAGIC = 0xFEEDFACE
 
 LOCK = threading.Lock()  # one download / eviction at a time
 STATE_LOCK = threading.Lock()
@@ -162,37 +164,6 @@ def managed_bytes(st):
         else:
             del st["maps"][name]  # gone (removed by hand): forget it
     return total
-
-
-# ---------------------------------------------------------------- checks
-def check_bsp(path):
-    """VBSP header, a known version and every lump inside the file."""
-    size = os.path.getsize(path)
-    with open(path, "rb") as f:
-        head = f.read(8 + 64 * 16)
-    if len(head) < 8 + 64 * 16 or head[:4] != b"VBSP":
-        return "not a BSP file"
-    (version,) = struct.unpack_from("<i", head, 4)
-    if version not in (19, 20, 21):
-        return f"unknown BSP version {version}"
-    for i in range(64):
-        off, length, _ver, _cc = struct.unpack_from("<iiii", head, 8 + i * 16)
-        if off < 0 or length < 0 or (length and off + length > size):
-            return f"lump {i} outside the file (truncated?)"
-    return None
-
-
-def nav_bsp_size(path):
-    """Check a Source navigation mesh header. Return (error, BSP size the nav was built for or None)."""
-    with open(path, "rb") as f:
-        head = f.read(16)
-    magic, version = struct.unpack_from("<II", head) if len(head) >= 8 else (0, 0)
-    if magic != NAV_MAGIC:
-        return "not a NAV file", None
-    if not 1 <= version <= 32:
-        return f"unknown NAV version {version}", None
-    at = 12 if version >= 10 else 8  # version >= 10 adds a sub-version, >= 4 stores the BSP size
-    return None, (struct.unpack_from("<I", head, at)[0] if version >= 4 and len(head) >= at + 4 else None)
 
 
 def disk_ok_after(extra, floor_pct=MIN_FREE_PCT):
@@ -421,6 +392,16 @@ def played(name, nxt=""):
         save_state(st)
 
 
+def fetch_navs(*names):
+    """Get the navigation mesh of maps that are on the disk already: nobody asks fetch() for those, so a map that
+    came before its mesh was on FastDL kept its bots standing still (titantf/titan#2366)."""
+    for name in names:
+        if valid_name(name):
+            with LOCK:
+                if os.path.exists(bsp_path(name)):
+                    ensure_nav(name)
+
+
 def status():
     with STATE_LOCK:
         st = load_state()
@@ -456,7 +437,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             log(f"ensure {name!r}: {st} {detail}")
             self._send(200, {"ok": ok, "map": name, "status": st, "detail": detail})
         elif u.path == "/played":
-            played(name, (q.get("next") or [""])[0])
+            nxt = (q.get("next") or [""])[0]
+            played(name, nxt)
+            threading.Thread(target=fetch_navs, args=(nxt, name), daemon=True).start()  # the game does not wait for it
             self._send(200, {"ok": True})
         elif u.path == "/status":
             self._send(200, status())

@@ -6,6 +6,7 @@
 
 static StringMap s_hAutoRefused[MAXPLAYERS + 1];
 static StringMap s_hAutoKnown[MAXPLAYERS + 1];
+static int s_iKnownCash = -1;   // before the command that TF2 runs now
 
 /** Another player, or another map: nothing is known. */
 void AutoKnown_Forget(int client)
@@ -13,10 +14,52 @@ void AutoKnown_Forget(int client)
 	delete s_hAutoKnown[client];
 }
 
-/** Forgets only what TF2 turned down (more cash: a refund or a cap that moved may allow it now). */
+/** Forgets only what TF2 turned down (a refund or a cap that moved may allow it now). */
 void AutoUpgrade_ForgetRefused(int client)
 {
 	delete s_hAutoRefused[client];
+}
+
+/** More cash: forgets only what TF2 may have turned down for its price. A cap is still a cap (#2287). */
+void AutoUpgrade_ForgetShort(int client)
+{
+	if (s_hAutoRefused[client] == null)
+	{
+		return;
+	}
+	StringMapSnapshot keys = s_hAutoRefused[client].Snapshot();
+	char key[48];
+	for (int i = 0; i < keys.Length; i++)
+	{
+		bool cash = false;
+		keys.GetKey(i, key, sizeof(key));
+		if (s_hAutoRefused[client].GetValue(key, cash) && cash)
+		{
+			s_hAutoRefused[client].Remove(key);
+		}
+	}
+	delete keys;
+}
+
+/** From AutoCarry_BeforeCommand, before TF2 runs the command. */
+void AutoKnown_BeforeCommand(int client)
+{
+	s_iKnownCash = AutoKnown_CashOf(client);
+}
+
+/** After it: upgrades sold at the station open their caps again. */
+void AutoKnown_AfterCommand(int client)
+{
+	if (s_iKnownCash != -1 && AutoKnown_CashOf(client) > s_iKnownCash)
+	{
+		AutoUpgrade_ForgetRefused(client);
+	}
+	s_iKnownCash = -1;
+}
+
+static int AutoKnown_CashOf(int client)
+{
+	return client > 0 && IsClientInGame(client) ? AutoUpgrade_Cash(client) : -1;
 }
 
 /** Per list, class, item slot, the item in it, and upgrade. */
@@ -37,7 +80,8 @@ bool AutoUpgrade_IsRefused(int client, int slot, int index)
 	return s_hAutoRefused[client].ContainsKey(key);
 }
 
-void AutoUpgrade_SetRefused(int client, int slot, int index)
+/** `cash`: more cash may change it. */
+void AutoUpgrade_SetRefused(int client, int slot, int index, bool cash)
 {
 	if (s_hAutoRefused[client] == null)
 	{
@@ -45,7 +89,7 @@ void AutoUpgrade_SetRefused(int client, int slot, int index)
 	}
 	char key[48];
 	AutoUpgrade_Key(client, slot, index, key, sizeof(key));
-	s_hAutoRefused[client].SetValue(key, true);
+	s_hAutoRefused[client].SetValue(key, cash);
 	AutoUpgrade_SetKnown(client, slot, index, AutoUpgrade_Known(client, slot, index) | AUTO_KNOWN_CAPPED);
 }
 

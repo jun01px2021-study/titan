@@ -2,7 +2,6 @@
 // Used by autoupgrade.sp. The plans themselves: autoupgrade-steps.sp.
 
 #define AUTO_STOCK_LIST "scripts/items/mvm_upgrades.txt"
-#define AUTO_MAX_BUYS 40
 #define AUTO_LIST_RETRY 10.0
 /** Stands for a file name where each player has their own list. */
 #define AUTO_POOL_PATH "each player's own lists"

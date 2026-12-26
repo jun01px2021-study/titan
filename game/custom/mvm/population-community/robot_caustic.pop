@@ -214,7 +214,7 @@ WaveSchedule
 			Skill Expert
 			Scale 1.25
 			Health 400
-			Item "Cyborg Stunt Helmet"
+			Item "The Cyborg Stunt Helmet"
 			ItemAttributes
 			{
 				ItemName "TF_WEAPON_GRENADELAUNCHER"
@@ -273,7 +273,7 @@ WaveSchedule
 			ClassIcon heavy_heater_giant
 			Skill Hard
 			Item "The Huo Long Heatmaker"
-			Item "Bunsen Brave"
+			Item "The Bunsen Brave"
 			WeaponRestrictions PrimaryOnly
 			ItemAttributes
 			{

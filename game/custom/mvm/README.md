@@ -151,6 +151,8 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   (`tf/custom/titan-mvm-archive`), such as a misspelt icon or a sound that no longer exists. `mission_archive.py`
   applies them when `setup.sh` runs, and moves the archive's copies of files this repo has to
   `scripts/population.replaced`, so the repo's own play (titantf/titan#805).
+- `item-names.txt`: item names that missions use and TF2 does not know, with the right one. `mission_archive.py`
+  corrects them in the archive's missions, and `bun run game:test` fails when a mission here has one (titantf/titan#2370).
 - Robot templates that missions `#base` and the old servers never had: `robot_randomguy.pop`,
   `robot_gatebot_randomguy.pop`, `robot_hole.pop` and `Lamiipop.pop` from
   [LazyPurple-MvM-Repository](https://github.com/keimer9778/LazyPurple-MvM-Repository), and `robots_chaos.pop` from

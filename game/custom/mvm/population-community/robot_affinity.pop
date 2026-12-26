@@ -150,7 +150,7 @@ WaveSchedule
 			Skill Normal
 			Name "Demo captain"
 			Item "The Loose Cannon"
-			Item "Bolted Bicorne"
+			Item "The Bolted Bicorne"
 			Scale 1.1
 			Health 300
 			CharacterAttributes

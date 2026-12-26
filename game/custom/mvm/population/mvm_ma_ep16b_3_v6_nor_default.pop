@@ -2921,7 +2921,7 @@ WaveSpawn // Reaper clones
                     Attributes MiniBoss
                     Health 100000
                     Item "Bonk Boy"
-                    Item "Milkman"
+                    Item "The Milkman"
                     Item "Dillinger's Duffel"
                     Item "Bonk! Atomic Punch"
                     ClassIcon newbe_reaper

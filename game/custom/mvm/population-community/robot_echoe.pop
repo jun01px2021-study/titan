@@ -97,7 +97,7 @@ WaveSchedule
 			Skill Hard
 			ClassIcon soldier_bison
 			Item "The Righteous Bison"
-			Item "The Idiot Box"
+			Item "Idiot Box"
 			Item "Lord Cockswain's Novelty Mutton Chops and Pipe"
 			WeaponRestrictions SecondaryOnly
 		}
@@ -184,7 +184,7 @@ WaveSchedule
 			Class Heavy
 			Name "Grappler"
 			Skill Hard
-			Item "Grappling Hook"
+			Item "TF_WEAPON_GRAPPLINGHOOK"
 			ClassIcon heavy_grapple
 			WeaponRestrictions MeleeOnly
 		}
@@ -287,10 +287,10 @@ WaveSchedule
 			Class Soldier
 			Name "Reserve Pyro"
 			Skill Expert
-			Item "Reserve Shooter"
+			Item "The Reserve Shooter"
 			ItemAttributes
 			{
-				ItemName "Reserve Shooter"
+				ItemName "The Reserve Shooter"
 				"fire rate bonus" 0.3
 			}
 			ClassIcon heavy_shotgun_burst
@@ -375,7 +375,7 @@ WaveSchedule
 			Attributes AlwaysCrit
 			ItemAttributes
 			{
-				ItemName "The Warrior's Spirit"
+				ItemName "Warrior's Spirit"
 				"effect bar recharge rate increased" 0.001
 				"fire rate bonus" 0.3
 			}

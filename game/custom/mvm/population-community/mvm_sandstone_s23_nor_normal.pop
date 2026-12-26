@@ -188,7 +188,7 @@ WaveSchedule
 				WeaponRestrictions MeleeOnly
 				Item "The Shortstop"
 				Item "Bonk! Atomic Punch"
-				Item "The Fan O\'War"
+				Item "The Fan O'War"
 				Item "Ghastly Gibus 2011"
 				Item "Employee Badge C"
 			}
@@ -241,7 +241,7 @@ WaveSchedule
 				MaxVisionRange 400
 				Attributes Aggressive
 				WeaponRestrictions SecondaryOnly
-				Item "Ali Baba\'s Wee Booties"
+				Item "Ali Baba's Wee Booties"
 				Item "Stickybomb Jumper"
 				Item "The Pain Train"
 				Item "Ghastly Gibus 2011"
@@ -410,7 +410,7 @@ WaveSchedule
 				WeaponRestrictions MeleeOnly
 				Item "The Shortstop"
 				Item "Bonk! Atomic Punch"
-				Item "The Fan O\'War"
+				Item "The Fan O'War"
 				Item "Ghastly Gibus 2011"
 				Item "Employee Badge C"
 			}
@@ -463,7 +463,7 @@ WaveSchedule
 				MaxVisionRange 400
 				Attributes Aggressive
 				WeaponRestrictions SecondaryOnly
-				Item "Ali Baba\'s Wee Booties"
+				Item "Ali Baba's Wee Booties"
 				Item "Stickybomb Jumper"
 				Item "The Pain Train"
 				Item "Ghastly Gibus 2011"
@@ -606,8 +606,8 @@ WaveSchedule
 				MaxVisionRange 400
 				Attributes AlwaysCrit
 				WeaponRestrictions MeleeOnly
-				Item "Ali Baba\'s Wee Booties"
-				Item "The Chargin\' Targe"
+				Item "Ali Baba's Wee Booties"
+				Item "The Chargin' Targe"
 				Item "The Ullapool Caber"
 				Item "Mask of the Shaman"
 				Item "The Liquor Locker"
@@ -863,8 +863,8 @@ WaveSchedule
 				MaxVisionRange 400
 				Attributes AlwaysCrit
 				WeaponRestrictions MeleeOnly
-				Item "Ali Baba\'s Wee Booties"
-				Item "The Chargin\' Targe"
+				Item "Ali Baba's Wee Booties"
+				Item "The Chargin' Targe"
 				Item "The Ullapool Caber"
 				Item "Mask of the Shaman"
 				Item "The Liquor Locker"
@@ -1021,7 +1021,7 @@ WaveSchedule
 				Item "The Buffalo Steak Sandvich"
 				Item "Upgradeable TF_WEAPON_FISTS"
 				Item "The Top Notch"
-				Item "The Rump-o\'-Lantern"
+				Item "The Rump-o'-Lantern"
 			}
 		}
 			
@@ -1047,9 +1047,9 @@ WaveSchedule
 				Attributes UseBossHealthBar
 				Item "Festive Huntsman"
 				Item "The Cozy Camper"
-				Item "The Memory Maker"
+				Item "Memory Maker"
 				Item "Your Worst Nightmare"
-				Item "The Rump-o\'-Lantern"
+				Item "The Rump-o'-Lantern"
 			}
 		}
 	}

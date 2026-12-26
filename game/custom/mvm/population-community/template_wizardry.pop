@@ -370,7 +370,7 @@ WaveSchedule
 			Scale 1.1
 			WeaponRestrictions MeleeOnly
 			Attributes AlwaysFireWeapon
-			Item "One-Man Army"
+			Item "The One-Man Army"
 			Item "The Eviction Notice"
 			ItemAttributes
 			{

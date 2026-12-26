@@ -15,6 +15,21 @@ static int s_iOrderMenuClass[MAXPLAYERS + 1];
 static int s_iOrderMenuGroup[MAXPLAYERS + 1];
 static bool s_bOrderMenuSaved[MAXPLAYERS + 1];
 
+public Action Command_UpgradeOrder(int client, int args)
+{
+	if (client == 0)
+	{
+		ReplyToCommand(client, "[titan-mvm] Players choose their upgrade order in game.");
+		return Plugin_Handled;
+	}
+	if (AutoUpgrade_IsOff(client))
+	{
+		Titan_PrintToChat(client, AUTO_TEXT_ORDER_WAITS);
+	}
+	AutoOrder_Open(client);
+	return Plugin_Handled;
+}
+
 /** The class the player plays, or the list of classes for who plays none. */
 void AutoOrder_Open(int client)
 {

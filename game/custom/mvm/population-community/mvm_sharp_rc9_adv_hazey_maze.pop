@@ -291,7 +291,7 @@ Templates
 			Name "Kritz Medic"
 			Skill Normal
 			Item "The Kritzkrieg"
-			Item "Heat of Winter"
+			Item "The Heat of Winter"
 			ClassIcon medic_kritz
 			Attributes SpawnWithFullCharge
 			WeaponRestrictions SecondaryOnly
@@ -319,7 +319,7 @@ Templates
 			Attributes HoldFireUntilFullReload
 			Item "Chucklenuts"
 			Item "The Outdoorsman"
-			Item "Apparatchik's Apparel"
+			Item "The Apparatchik's Apparel"
 			Attributes MiniBoss
 			Attributes UseBossHealthBar
 			ItemAttributes

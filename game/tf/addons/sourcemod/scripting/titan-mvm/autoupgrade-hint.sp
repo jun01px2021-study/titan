@@ -25,7 +25,7 @@ enum struct AutoBought
 static ArrayList s_hHintBought[MAXPLAYERS + 1];  // AutoBought, not in a hint yet
 static ArrayList s_hHintPages[MAXPLAYERS + 1];   // texts to show, the first one now
 static int s_iHintSpent[MAXPLAYERS + 1];
-static bool s_bHintMore[MAXPLAYERS + 1];         // the batch goes on next second
+static bool s_bHintMore[MAXPLAYERS + 1];         // the batch goes on at the next tick
 static float s_fHintFirst[MAXPLAYERS + 1];
 static float s_fHintLast[MAXPLAYERS + 1];
 static float s_fHintShown[MAXPLAYERS + 1];       // when the page went up, 0.0 not yet
@@ -74,7 +74,7 @@ void AutoHint_Bought(int client, int slot, const char[] attr, int levels)
 	s_hHintBought[client].PushArray(item);
 }
 
-/** A batch ended: what it cost, and whether it goes on next second. */
+/** A batch ended: what it cost, and whether it goes on at the next tick. */
 void AutoHint_Batch(int client, int spent, bool more)
 {
 	s_iHintSpent[client] += spent;

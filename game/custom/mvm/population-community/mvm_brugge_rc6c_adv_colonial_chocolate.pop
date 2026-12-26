@@ -63,7 +63,7 @@ Templates
 			Name "Glow Stick Scout"
 			Class Scout
 			Skill Hard 
-			Item "Mountebank's Masque"
+			Item "dec2014 Marauders Mask"
 			Item "Batsaber"
 			WeaponRestrictions MeleeOnly 
 			ItemAttributes
@@ -80,7 +80,7 @@ Templates
 			Name "Glow Stick Scout"
 			Class Scout
 			Skill Hard 
-			Item "Mountebank's Masque"
+			Item "dec2014 Marauders Mask"
 			Item "Batsaber"
 			WeaponRestrictions MeleeOnly 
 		}
@@ -92,7 +92,7 @@ Templates
 			Name "Glow Stick Scout"
 			Class Scout
 			Skill Hard 
-			Item "Mountebank's Masque"
+			Item "dec2014 Marauders Mask"
 			Item "Batsaber"
 			WeaponRestrictions MeleeOnly 
 			ItemAttributes
@@ -109,7 +109,7 @@ Templates
 			Name "Glow Stick Scout"
 			Class Scout
 			Skill Hard 
-			Item "Mountebank's Masque"
+			Item "dec2014 Marauders Mask"
 			Item "Batsaber"
 			WeaponRestrictions MeleeOnly 
 			ItemAttributes
@@ -233,7 +233,7 @@ Templates
 			Class Soldier 
 			Skill Normal 
 			Item "Chieftain's Challenge"
-			Item "Founding Father"
+			Item "The Founding Father"
 			Scale 1.4
 			WeaponRestrictions PrimaryOnly
 			Attributes HoldFireUntilFullReload 
@@ -414,7 +414,7 @@ Templates
 			Name "Kritz Medic"
 			Skill Normal
 			Item "The Kritzkrieg"
-			Item "Heat of Winter"
+			Item "The Heat of Winter"
 			ClassIcon medic_kritz
 			Attributes SpawnWithFullCharge
 			WeaponRestrictions SecondaryOnly

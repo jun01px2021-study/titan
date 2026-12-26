@@ -711,7 +711,7 @@ WaveSchedule
 			Template T_TFBot_Spy
 			Skill Expert
 			Item "Your Eternal Reward"
-			Item "Familiar Fez"
+			Item "The Familiar Fez"
         }
 	}
 	Mission
@@ -3105,7 +3105,7 @@ WaveSchedule
 				Skill Expert
 				Attributes IgnoreFlag
 				Item "Your Eternal Reward"
-				Item "Familiar Fez"
+				Item "The Familiar Fez"
 			}
 		}
 		
@@ -3706,7 +3706,7 @@ WaveSchedule
 					Attributes IgnoreFlag
 					Skill Expert
 					Item "Your Eternal Reward"
-					Item "Familiar Fez"
+					Item "The Familiar Fez"
 				}
 		}
 		WaveSpawn
@@ -3978,7 +3978,7 @@ WaveSchedule
 				Attributes IgnoreFlag
 				Skill Expert
 				Item "Your Eternal Reward"
-				Item "Familiar Fez"
+				Item "The Familiar Fez"
 			}
 		}
 	}

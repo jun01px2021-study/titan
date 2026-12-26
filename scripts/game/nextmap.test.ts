@@ -34,7 +34,7 @@ beforeEach(() => {
 		rmSync(d, { recursive: true, force: true });
 		mkdirSync(d, { recursive: true });
 	}
-	for (const script of ["boot-map.sh", "mapfetch.py"]) {
+	for (const script of ["boot-map.sh", "mapfetch.py", "mapcheck.py"]) {
 		writeFileSync(join(bin, script), read(script));
 		chmodSync(join(bin, script), 0o755);
 	}

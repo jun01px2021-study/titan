@@ -30,6 +30,16 @@ const misspelled = readFileSync(join(MVM, "mission-fixes.txt"), "utf8")
 	.filter(([file, old]) => file === "*" && old?.startsWith('"'))
 	.map(([, old = ""]) => old.toLowerCase());
 
+/** Item names the game does not know (#2370), in lower case. */
+const wrongItems = new Set(
+	readFileSync(join(MVM, "item-names.txt"), "utf8")
+		.split("\n")
+		.filter((row) => row.includes("\t") && !row.startsWith("//"))
+		.map((row) => row.split("\t")[0] ?? "")
+);
+const ITEM_LINE =
+	/^[ \t]*"?item(?:name)?"?[ \t]+(?:"(?<quoted>[^"\r\n]*)"|(?<bare>[^\s"{}]+))/gimu;
+
 describe("popfile text", () => {
 	test("finds a missing value and a block the game never reads", () => {
 		expect(
@@ -83,6 +93,20 @@ describe("popfile text", () => {
 				.filter((old) => lower.includes(old))
 				.map((old) => `${name}: ${old}`);
 		});
+		expect(faults).toEqual([]);
+	});
+
+	test("no popfile has an item name that the game does not know (#2370)", () => {
+		expect(wrongItems.size).toBeGreaterThan(200);
+		// A mission with weapons of its own may give one of them such a name.
+		const faults = popfiles
+			.filter(({ text }) => !text.toLowerCase().includes("customweapon"))
+			.flatMap(({ name, text }) =>
+				[...text.matchAll(ITEM_LINE)]
+					.map(({ groups }) => groups?.quoted ?? groups?.bare ?? "")
+					.filter((item) => wrongItems.has(item.toLowerCase()))
+					.map((item) => `${name}: ${item}`)
+			);
 		expect(faults).toEqual([]);
 	});
 });

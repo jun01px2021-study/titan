@@ -129,7 +129,7 @@ WaveSchedule
 			Attributes SpawnWithFullCharge
 			Item "Medic Goggles"
 			Item "The Quadwrangler"
-			Item "Physician's Procedure Mask"
+			Item "Medic Mask"
 
 			CharacterAttributes
 			{
@@ -728,7 +728,7 @@ WaveSchedule
 			Item "TTG Glasses"
 			Item "Ali Baba's Wee Booties"
 			Item "The Chargin' Targe"
-			Item "The Frying Pan"
+			Item "Frying Pan"
 			BehaviorModifiers push
 			
 			CharacterAttributes 
@@ -752,7 +752,7 @@ WaveSchedule
 			Item "TTG Glasses"
 			Item "Ali Baba's Wee Booties"
 			Item "The Chargin' Targe"
-			Item "The Frying Pan"
+			Item "Frying Pan"
 			Attributes MiniBoss
 
 			CharacterAttributes 

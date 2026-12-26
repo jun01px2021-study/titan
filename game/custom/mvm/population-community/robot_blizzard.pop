@@ -373,7 +373,7 @@ WaveSchedule
 		{
 			Class Medic
 			Skill Expert
-			Item "The Vaccinator MVM"
+			Item "The Vaccinator"
 			Attributes SpawnWithFullCharge
 			Attributes VaccinatorBullets
 			CharacterAttributes
@@ -395,7 +395,7 @@ WaveSchedule
 		{
 			Class Medic
 			Skill Expert
-			Item "The Vaccinator MVM"
+			Item "The Vaccinator"
 			Attributes SpawnWithFullCharge
 			Attributes VaccinatorBlast
 			CharacterAttributes
@@ -417,7 +417,7 @@ WaveSchedule
 		{
 			Class Medic
 			Skill Expert
-			Item "The Vaccinator MVM"
+			Item "The Vaccinator"
 			Attributes SpawnWithFullCharge
 			Attributes VaccinatorFire
 			CharacterAttributes

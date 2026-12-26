@@ -580,8 +580,8 @@ WaveSchedule
 			WeaponRestrictions MeleeOnly
 			Attributes MiniBoss
 			Item "Fists of Steel"
-			Item "Hound Dog"
-			Item "Mann of the House"
+			Item "Heavy Hair"
+			Item "The Mann of the House"
 			
 			CharacterAttributes {
 				"fire retardant" 1
@@ -608,11 +608,11 @@ WaveSchedule
 			Scale 1.2
 			WeaponRestrictions MeleeOnly
 			Attributes MiniBoss
-			Item "Half-Zatoichi"
-			Item "Samur-Eye"
-			Item "Sangu Sleeves"
+			Item "The Half-Zatoichi"
+			Item "Demo Kabuto"
+			Item "The Sangu Sleeves"
 			Item "Shin Shredders"
-			Item "Menpo"
+			Item "The Menpo"
 			
 			CharacterAttributes {
 				"dmg taken from bullets reduced" 0.3
@@ -638,13 +638,13 @@ WaveSchedule
 			Health 400
 			Scale 1.25
 			Attributes AlwaysFireWeapon
-			Item "Direct Hit"
+			Item "The Direct Hit"
 			Item "Steel Shako"
-			Item "Hornblower"
-			Item "Colonial Clogs"
+			Item "The Hornblower"
+			Item "The Colonial Clogs"
 			
 			ItemAttributes {
-				ItemName "Direct Hit"
+				ItemName "The Direct Hit"
 				"clip size penalty" 75
 				"damage bonus" 0.85
 				"Reload time increased" 1.7
@@ -691,11 +691,11 @@ WaveSchedule
 			Skill Hard
 			Health 150
 			Scale 0.7
-			Item "Phlogistinator"
+			Item "The Phlogistinator"
 			Item "Brigade Helm"
 			
 			ItemAttributes {
-				ItemName "Phlogistinator"
+				ItemName "The Phlogistinator"
 				"flame size bonus" 25
 				"flame life bonus" 10
 			}
@@ -718,8 +718,8 @@ WaveSchedule
 			Scale 2.0
 			Item "Sharpened Volcano Fragment"
 			Item "Pyromancer's Mask"
-			Item "Pyromancer's Hood"
-			Item "Pyromancer's Raiments"
+			Item "dec2014 2014_pyromancer_hood"
+			Item "dec2014 Pyromancer's Raiments"
 			
 			CharacterAttributes {
 				"move speed penalty" 0.5

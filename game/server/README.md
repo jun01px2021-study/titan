@@ -171,7 +171,7 @@ The helper (`mapfetch.py`, listening on 127.0.0.1 only):
   MD5), the bzip2 CRCs and the BSP header and lump bounds, and only then renames it into `maps/`,
   so a half file never loads; the same goes for the map's `.nav`, which MvM robots and bots need
   (without it the wave never starts: "No Nav Mesh" in the log). A map already on disk without a nav
-  gets it on the next `ensure` or `rotation`; a nav FastDL does not have is asked again after a day
+  gets it on the next `ensure` or `rotation`, or when it starts or is the next map; a nav FastDL does not have is asked again after a day
   (`TITAN_NAV_RETRY_S`). Decompression stops past `TITAN_MAP_MAX_BSP_MB` or when the disk
   would drop under half the free-space floor, so a small file that expands to many GB cannot fill the disk;
 - keeps downloaded maps (with the navs it downloaded) under `TITAN_MAP_CAP_GB` and the disk at least `TITAN_MIN_FREE_PCT` % free,

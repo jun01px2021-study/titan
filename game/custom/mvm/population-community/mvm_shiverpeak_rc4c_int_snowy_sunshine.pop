@@ -1256,7 +1256,7 @@ WaveSchedule
                 Skill				Easy
                 WeaponRestrictions	SecondaryOnly
                 Item                "The Toy Soldier"
-                Item                "Festive SMG"
+                Item                "Festive SMG 2014"
             }
         }
         WaveSpawn

@@ -16,8 +16,8 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
 - Mode config: `game/custom/hub/map-cfg/slender/slender_.cfg` loads `disabled/slender/sf2` (and the
   archive's `sf2bots` and `sf-botslay`) on `slender_` maps; `unload_gamemodes.cfg` unloads them on every
   other map. The other files in that folder pick a map's boss pack (`sf2_boss_profile_pack`).
-- Bosses: `game/tf/addons/sourcemod/configs/sf2` (243 bosses in 44 packs: Titan's old Slender
-  Fortress server, and the Easter Bunny of the older wiki, `bunny` in `pack4`). A boss pack vote runs at the end of each `slender_` map.
+- Bosses: `game/tf/addons/sourcemod/configs/sf2` (236 boss profiles, 163 different bosses, in 43 packs: Titan's old Slender
+  Fortress server, and the Easter Bunny ("Bunny Man" in game) of the older wiki, `bunny` in `pack4`). A boss pack vote runs at the end of each `slender_` map.
 - The server's own disk: `setup-slender.sh` puts the boss models and the mode's own overlays and sounds of
   `game/server/slender-files.txt` (313 files, 54 MB) in `tf/`. A boss without its model on the server does not walk
   or attack (#1289); its materials and sounds stay on FastDL only.
@@ -86,11 +86,11 @@ gamebanana.com/mods/610584, which says the same. The servers still send these fo
 
 | Bosses (`configs/sf2/profiles/packs`) | Made by |
 |---|---|
-| Grunt (`amnesia`, `pack4`), Simon (`cof`, `pack4`), Hell Knight (`doom`, `hellfire`), Trypophobia | Glubbable |
+| Grunt (`amnesia`, `classic`), Simon (`cof`, `pack4`), Hell Knight (`doom`, `hellfire`), Trypophobia | Glubbable |
 | Suitor (`amnesia`, `pack4`) | Glubbable, Trist |
-| Slendyclaus | Glubbable, Alphonse |
+| Slendyclaws | Glubbable, Alphonse |
 | Villar (`hitnrun`, `fame`) | Glubbable, Alphonse |
-| Easter Bunny (`pack4`) | Glubbable; model rerigged by Alphonse |
+| Bunny Man, the Easter Bunny (`pack4`) | Glubbable; model rerigged by Alphonse |
 | Villager (`pack5`) | Lunar Republic Gaming; animated by LuigiMario |
 | Killing Floor 2 bosses (`killingfloor`, `pack1`, `pack10`), the boxing bosses (`boxingring`), Jaraxxus, The Insanity, Snatcher, Queen Vanessa, Chris Walker, Dr. Trager, The Rake, The Neighbor, Blood Golem | Mentrillum |
 | Hans Volter (Killing Floor 2) | Mentrillum, The Gaben |

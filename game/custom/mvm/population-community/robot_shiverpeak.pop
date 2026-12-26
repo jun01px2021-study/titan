@@ -307,7 +307,7 @@ WaveSchedule
 			Class Sniper
 			Skill Hard
 			MaxVisionRange 2500
-			Item "Cold Killer"
+			Item "The Cold Killer"
 			Item "The Hitman's Heatmaker"
 			Attributes AlwaysCrit
 			ItemAttributes

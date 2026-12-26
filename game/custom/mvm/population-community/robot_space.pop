@@ -1055,7 +1055,7 @@ WaveSchedule
 			Name "Intergalactic Spy"
 			Class Spy
 			Skill Expert
-			Item "Graylien"
+			Item "The Graylien"
 		}
 	}
 }

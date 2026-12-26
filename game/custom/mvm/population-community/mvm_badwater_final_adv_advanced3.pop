@@ -213,7 +213,7 @@ WaveSchedule
 			{
 				Template T_TFBot_Demoman_Knight
 				Item "The Half-Zatoichi"
-				Item "The Samur-Eye"
+				Item "Demo Kabuto"
 				Skill Expert
 				CharacterAttributes
 				{
@@ -693,7 +693,7 @@ WaveSchedule
 				Health 15000
 				Skill Expert
 				WeaponRestrictions PrimaryOnly
-				Item "Bolted Bombardier"
+				Item "The Bolted Bombardier"
 				Item "The Strontium Stove Pipe"
 				Attributes AlwaysCrit
 				Attributes MiniBoss

@@ -156,7 +156,7 @@ WaveSchedule
 			Skill Hard
 			ClassIcon heavy_giant
 			Item "The K-9 Mane"
-			Item "The Die Regime-Panzerung"
+			Item "Die Regime-Panzerung"
 			Attributes UseBossHealthBar
 			Attributes MiniBoss
 			WeaponRestrictions PrimaryOnly
@@ -185,8 +185,8 @@ WaveSchedule
 			Skill Hard
 			Health 200
 			ClassIcon Soldier
-			Item "The Jumper's Jeepcap"
-			Item "The B.a.s.e Jumper"
+			Item "Jumper's Jeepcap"
+			Item "The B.A.S.E. Jumper"
 		}
 		
 		T_TFBot_Sniper_Pissmaker
@@ -211,7 +211,7 @@ WaveSchedule
 			Class Medic
 			Skill Expert
 			ClassIcon medic_bullet
-			Item "The Vaccinator MVM"
+			Item "The Vaccinator"
 			Item "The Virus Doctor"
 			Item "The Byte'd Beak"
 			WeaponRestrictions SecondaryOnly

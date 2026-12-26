@@ -33,7 +33,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO_FILES = ["game/server/setup-mission-renames.sh", "game/custom/mvm/mission-renames.txt", "game/custom/mvm/missions-pulled.txt",
               "game/custom/mvm/population", "game/custom/mvm/population-community", "game/custom/mvm/potato-memes", "game/custom/mvm/scripts",
-              "game/server/mission_archive.py", "game/custom/mvm/mission-fixes.txt",
+              "game/server/mission_archive.py", "game/custom/mvm/mission-fixes.txt", "game/custom/mvm/item-names.txt",
               "game/tf/addons/sourcemod/gamedata/tf2.titan.txt"]
 E = os.environ
 

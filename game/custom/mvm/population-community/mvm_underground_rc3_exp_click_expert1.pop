@@ -61,7 +61,7 @@ WaveSchedule
 		TFBot
 		{
 			Template	T_TFBot_Engineer_Sentry_Teleporter
-			Item  "data mining light"
+			Item  "The Data Mining Light"
 			TeleportWhere spawnbot
             TeleportWhere spawnbot_side
             TeleportWhere spawnbot_invasion
@@ -135,7 +135,7 @@ WaveSchedule
 		TFBot
 		{
 			Template	T_TFBot_Engineer_Sentry_Battle_TeleIn
-			Item  "data mining light"
+			Item  "The Data Mining Light"
 		}
 	}
 	Wave
@@ -422,7 +422,7 @@ WaveSchedule
 			TFBot
 			{
 				Template	T_TFBot_Engineer_Sentry_Tele_Battle
-				Item  "data mining light"
+				Item  "The Data Mining Light"
 		     	TeleportWhere spawnbot
                 TeleportWhere spawnbot_side
                 TeleportWhere spawnbot_invasion
@@ -503,7 +503,7 @@ WaveSchedule
 			TFBot
 			{
 				Template	T_TFBot_Engineer_Sentry_Tele_Battle
-				Item  "data mining light"
+				Item  "The Data Mining Light"
 		       	TeleportWhere spawnbot
                 TeleportWhere spawnbot_side
                 TeleportWhere spawnbot_invasion
@@ -1415,7 +1415,7 @@ WaveSchedule
 			TFBot
 			{
 				Template	T_TFBot_Engineer_Sentry_Tele_Battle
-				Item  "data mining light"
+				Item  "The Data Mining Light"
 		        TeleportWhere spawnbot
                 TeleportWhere spawnbot_side
                 TeleportWhere spawnbot_invasion

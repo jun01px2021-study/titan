@@ -59,7 +59,7 @@ population
 			}
 			Item	"the eyelander"
 			Item	"the dark age defender"
-			Item    "bonedolier"
+			Item    "The Bonedolier"
 			Item	"prince tavish's crown"
 			Item	"the splendid screen"
 		}
@@ -253,9 +253,9 @@ population
 			Item	"the half-zatoichi"
 			Item    "Legendary Lid"
 			Item    "Bushi-Dou"
-			Item    "sangu sleeves"
+			Item    "The Sangu Sleeves"
 			Item    "shin shredders"
-			Item    "bonedolier"
+			Item    "The Bonedolier"
 		}
 		T_TFBot_Heavy_Mini_Pounder
 		{
@@ -763,7 +763,7 @@ population
 						"rage giving scale" 0.1
 					}
 					Item    "the eviction notice"
-					Item	"capo's capper"
+					Item	"Capone's Capper"
 					Item	"security shades"
 					Item	"big steel jaw of summer fun"
 					Item    "mark of the saint"
@@ -1110,14 +1110,14 @@ population
 					Attributes "AlwaysCrit"
 					ItemAttributes
 					{
-						ItemName	"the batsaber"
+						ItemName	"Batsaber"
 						"damage bonus"	2
 						"fire rate bonus"	0.5
 						"crit forces victim to laugh"	1
 						"kill forces attacker to laugh"	1
 						"bombinomicon effect on death"  1
 					}
-					Item "the batsaber"
+					Item "Batsaber"
 				}
 			}
 		}
@@ -4029,7 +4029,7 @@ population
 					}
 					Item	"the crusader's crossbow"
 					Item	"titanium tyrolean"
-					Item    "btye'd beak"
+					Item    "The Byte'd Beak"
 					Item	"mecha-medes"
 				}
 			}

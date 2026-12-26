@@ -5,7 +5,8 @@
 // (titan-mvm/autoupgrade-never.sp, #1693); of the extended upgrades after the plan and in a player's order
 // (titan-mvm/autoupgrade-steps.sp and autoupgrade-order-steps.sp, #1640); of what comes back after a class change or a
 // weapon swap (titan-mvm/autoupgrade-lost-pure.sp, #1595); and that TF2 shows the whole of
-// each chat line about it (titan-mvm/autoupgrade-text.sp, #1550). Run by
+// each chat line about it (titan-mvm/autoupgrade-text.sp, #1550); and of how much of a batch is done at once
+// (titan-mvm/autoupgrade-tries.sp, #2287). Run by
 // `bun run game:test:sm`.
 #pragma semicolon 1
 #pragma newdecls required
@@ -14,6 +15,7 @@
 
 #include "harness.sp"
 #include "../titan-mvm/autoupgrade-text.sp"
+#include "../titan-mvm/autoupgrade-tries.sp"
 #include "../titan-mvm/autoupgrade-lists.sp"
 #include "../titan-mvm/autoupgrade-steps.sp"
 #include "../titan-mvm/autoupgrade-lost-pure.sp"
@@ -52,7 +54,22 @@ public void OnPluginStart()
 	Tests_Run("AutoLost_Take, class change", Test_LostClass);
 	Tests_Run("AutoLost_Take, lost wave", Test_LostWave);
 	Tests_Run("AutoLost_Sane", Test_LostSane);
+	Tests_Run("AutoTries", Test_Tries);
 	Tests_End();
+}
+
+void Test_Tries()
+{
+	AssertFalse("room for one more", AutoTries_Full(AUTO_MAX_TRIES - 1, false, 0));
+	AssertTrue("full", AutoTries_Full(AUTO_MAX_TRIES, false, 3));
+	AssertTrue("a canteen waits for the next part", AutoTries_Full(AUTO_MAX_TRIES, true, 0));
+	AssertFalse("a canteen begun is filled", AutoTries_Full(AUTO_MAX_TRIES + 1, true, 1));
+	// 16 buys in one tick were too much for a player's connection (#2287).
+	AssertTrue("a part fits", AUTO_MAX_TRIES < 16);
+	// A long list of a player with a lot of cash, 200 tries, is through well before a wave starts.
+	AssertTrue("a big batch ends in time", 200.0 / AUTO_MAX_TRIES * AUTO_TICK <= 10.0);
+	AssertTrue("the price may be higher", AutoTries_CashMayHelp(500, 400));
+	AssertFalse("a cap", AutoTries_CashMayHelp(800, 400));
 }
 
 /** TITAN_CHAT_PRINT_BYTES (titan/common/chat.inc) less the closing NUL: a longer line is cut. */

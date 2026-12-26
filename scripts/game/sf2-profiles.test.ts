@@ -28,6 +28,10 @@ const PACKS = join(SF2, "profiles", "packs");
 const BOSS = /^\s*"([^"]+)"\s*\{([^{}]*)/;
 const TYPE = /^\s*"type"\s+"\d"/im;
 const PACK_FILE = /^\s*"file"\s+"([^"]+)"/gm;
+/** A pack of profiles_packs.cfg: its settings, without inner blocks. */
+const PACK = /\{([^{}]*)\}/g;
+const IN_VOTE = /"show_in_vote"\s+"1"/;
+const NEVER_PICKED = /"enable_random_selection"\s+"0"/;
 const COMMENT_LINES = /^\s*\/\/.*$/gm;
 
 interface List {
@@ -138,6 +142,20 @@ describe("Slender Fortress boss profile lists (#43)", () => {
 					)
 				)
 				.map(({ value }) => `${relative(PACKS, file)}: ${value}`)
+		);
+		expect(bad).toEqual([]);
+	});
+
+	test("every pack in the vote has a boss that can be picked (#2300)", () => {
+		const voted = [...readCfg(join(SF2, "profiles_packs.cfg")).matchAll(PACK)]
+			.map((m) => m[1] ?? "")
+			.filter((pack) => IN_VOTE.test(pack))
+			.map((pack) => [...pack.matchAll(PACK_FILE)][0]?.[1] ?? "");
+		expect(voted.length).toBeGreaterThan(30);
+		const bad = voted.filter((pack) =>
+			BOSS_FILES.filter((file) => packOf(file) === pack.toLowerCase()).every(
+				(file) => NEVER_PICKED.test(readCfg(file))
+			)
 		);
 		expect(bad).toEqual([]);
 	});

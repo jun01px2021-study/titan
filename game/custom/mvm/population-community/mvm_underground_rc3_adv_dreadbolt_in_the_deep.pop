@@ -901,7 +901,7 @@ population
 				Template T_TFBot_Giant_Soldier
 				Health 7800
 				Name "World Buster Soldier"
-				Item "The Jumper's Jeepcap"
+				Item "Jumper's Jeepcap"
 				ItemAttributes
 				{
 					ItemName "TF_WEAPON_ROCKETLAUNCHER"

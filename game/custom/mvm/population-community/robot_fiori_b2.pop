@@ -35,7 +35,7 @@ WaveSchedule
 			Health									125
 			Class									Scout
 			Skill									Normal
-			Item									"Scattergun"
+			Item									"TF_WEAPON_SCATTERGUN"
 			Item									"Ye Oiled Baker Boy"
 			ClassIcon								scout
 			WeaponRestrictions						PrimaryOnly
@@ -47,7 +47,7 @@ WaveSchedule
 			Class									Pyro
 			Skill									Normal
 			Item									"The Neon Annihilator"
-			Item									"Googol Glass Eyes"
+			Item									"The Googol Glass Eyes"
 			ClassIcon								pyro_neon
 			WeaponRestrictions						MeleeOnly
 		}
@@ -57,7 +57,7 @@ WaveSchedule
 			Health									300
 			Class									Heavyweapons
 			Skill									Normal
-			Item									"Minigun"
+			Item									"TF_WEAPON_MINIGUN"
 			ClassIcon								heavy
 			WeaponRestrictions						PrimaryOnly
 		}
@@ -67,7 +67,7 @@ WaveSchedule
 			Health									200
 			Class									Soldier
 			Skill									Normal
-			Item									"Rocket Launcher"
+			Item									"TF_WEAPON_ROCKETLAUNCHER"
 			ClassIcon								soldier
 			WeaponRestrictions						PrimaryOnly
 		}
@@ -78,13 +78,13 @@ WaveSchedule
 			Health									150
 			Class									Medic
 			Skill									Normal
-			Item									"Medi Gun"
+			Item									"TF_WEAPON_MEDIGUN"
 			WeaponRestrictions						SecondaryOnly
 			ClassIcon								medic_uber
 			Attributes SpawnWithFullCharge
 			ItemAttributes
 			{
-				ItemName							"Medi Gun"
+				ItemName							"TF_WEAPON_MEDIGUN"
 				"ubercharge rate bonus"				2
 			}
 			CharacterAttributes
@@ -238,7 +238,7 @@ WaveSchedule
 			Health									125
 			Class									Scout
 			Skill									Hard
-			Item									"Scattergun"
+			Item									"TF_WEAPON_SCATTERGUN"
 			Item									"Ye Oiled Baker Boy"
 			ClassIcon								scout
 			WeaponRestrictions						PrimaryOnly
@@ -250,7 +250,7 @@ WaveSchedule
 			Class									Pyro
 			Skill									Hard
 			Item									"The Neon Annihilator"
-			Item									"Googol Glass Eyes"
+			Item									"The Googol Glass Eyes"
 			ClassIcon								pyro_neon
 			WeaponRestrictions						MeleeOnly
 		}
@@ -260,7 +260,7 @@ WaveSchedule
 			Health									300
 			Class									Heavyweapons
 			Skill									Hard
-			Item									"Minigun"
+			Item									"TF_WEAPON_MINIGUN"
 			ClassIcon								heavy
 			WeaponRestrictions						PrimaryOnly
 		}
@@ -270,7 +270,7 @@ WaveSchedule
 			Health									200
 			Class									Soldier
 			Skill									Hard
-			Item									"Rocket Launcher"
+			Item									"TF_WEAPON_ROCKETLAUNCHER"
 			ClassIcon								soldier
 			WeaponRestrictions						PrimaryOnly
 		}
@@ -315,13 +315,13 @@ WaveSchedule
 			Health									225
 			Class									Medic
 			Skill									Hard
-			Item									"Medi Gun"
+			Item									"TF_WEAPON_MEDIGUN"
 			WeaponRestrictions						SecondaryOnly
 			ClassIcon								medic_uber
 			Attributes SpawnWithFullCharge
 			ItemAttributes
 			{
-				ItemName							"Medi Gun"
+				ItemName							"TF_WEAPON_MEDIGUN"
 				"ubercharge rate bonus"				2.5
 			}
 			CharacterAttributes
@@ -342,7 +342,7 @@ WaveSchedule
 			Attributes SpawnWithFullCharge
 			ItemAttributes
 			{
-				ItemName							"Medi Gun"
+				ItemName							"TF_WEAPON_MEDIGUN"
 				"ubercharge rate bonus"				1.25
 			}
 			CharacterAttributes

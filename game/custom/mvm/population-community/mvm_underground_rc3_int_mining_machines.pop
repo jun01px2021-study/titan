@@ -216,8 +216,8 @@ WaveSchedule
 			Skill Expert
 			Health 25000
 			Scale 1.9
-			Item "The Batter's Bracers"
-			Item "The Heavy Harness"
+			Item "Batter's Bracers"
+			Item "Heavy Harness"
 			//Item "The Borscht Belt"
 			Item "The Brass Beast"
 			Item "The Eliminators Safeguard"

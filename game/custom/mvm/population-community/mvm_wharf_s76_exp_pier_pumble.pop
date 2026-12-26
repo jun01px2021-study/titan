@@ -417,7 +417,7 @@ WaveSchedule
 					
 					ItemAttributes
 					{
-						ItemName	"Concheror"
+						ItemName	"The Concheror"
 						"single wep holster time increased" 1.5 
 					}
 					
@@ -437,7 +437,7 @@ WaveSchedule
 					
 					ItemAttributes
 					{
-						ItemName	"Battalion's Backup"
+						ItemName	"The Battalion's Backup"
 						"single wep holster time increased" 1.5 
 					}
 					

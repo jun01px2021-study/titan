@@ -36,7 +36,7 @@ WaveSchedule
 			Class Scout
 			Name "Daylight Scout"
 			Skill Normal
-			Item "The Sun-on-a-Stick"
+			Item "Sun-on-a-Stick"
 			WeaponRestrictions MeleeOnly
 			ClassIcon scout_sunstick
 		}
@@ -100,7 +100,7 @@ WaveSchedule
 			Skill Expert
 			ItemAttributes
 			{
-				ItemName "The Cow Mangler 9000"
+				ItemName "The Cow Mangler 5000"
 				"faster reload rate" 0.01
 			}
 			ItemAttributes //BIG SLAPPY

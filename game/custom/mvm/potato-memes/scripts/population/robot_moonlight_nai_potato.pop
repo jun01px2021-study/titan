@@ -715,7 +715,7 @@ WaveSchedule
             ClassIcon heavy_natascha_nys
             Name "Natascha Heavy"
             Skill Normal
-            Item "The Natascha"
+            Item "Natascha"
 		}
         T_TFBot_Heavyweapons_Deflector
 		{
@@ -1711,7 +1711,7 @@ WaveSchedule
 			Attributes HoldFireUntilFullReload
 			Tag bot_giant
 			WeaponRestrictions SecondaryOnly
-			Item "Strontium Stove Pipe"
+			Item "The Strontium Stove Pipe"
 			ItemAttributes
 			{
 				ItemName "TF_WEAPON_GRENADELAUNCHER"

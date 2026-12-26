@@ -15,7 +15,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { serve, spawn, spawnSync } from "bun";
+import { serve, sleep, spawn, spawnSync } from "bun";
 
 const HELPER = resolve(import.meta.dir, "../../game/server/mapfetch.py");
 
@@ -60,17 +60,18 @@ let server: ReturnType<typeof serve>;
 const files = new Map<string, Buffer>();
 const hits: string[] = [];
 
+const helperEnv = () => ({
+	PATH: process.env.PATH ?? "/usr/bin:/bin",
+	TITAN_TF_DIR: join(root, "tf"),
+	TITAN_FASTDL_MAPS: `http://127.0.0.1:${server.port}/tf/maps/`,
+	TITAN_MAPCYCLE_FILE: join(root, "mapcycle.txt"),
+	TITAN_MAPFETCH_STATE: state,
+	TITAN_MIN_FREE_PCT: "0",
+});
+
 async function helper(args: string[], env: Record<string, string> = {}) {
 	const p = spawn(["python3", "-I", HELPER, ...args], {
-		env: {
-			PATH: process.env.PATH ?? "/usr/bin:/bin",
-			TITAN_TF_DIR: join(root, "tf"),
-			TITAN_FASTDL_MAPS: `http://127.0.0.1:${server.port}/tf/maps/`,
-			TITAN_MAPCYCLE_FILE: join(root, "mapcycle.txt"),
-			TITAN_MAPFETCH_STATE: state,
-			TITAN_MIN_FREE_PCT: "0",
-			...env,
-		},
+		env: { ...helperEnv(), ...env },
 		stdout: "pipe",
 		stderr: "pipe",
 	});
@@ -137,6 +138,35 @@ describe("mapfetch nav meshes", () => {
 		expect(r.out).toContain("mvm_byhand: present");
 		expect(existsSync(navOf("mvm_byhand"))).toBe(true);
 	});
+
+	test("a map start gets the missing nav of that map and the next one (#2366)", async () => {
+		for (const m of ["mvm_playing", "mvm_upnext"]) {
+			writeFileSync(bspOf(m), bsp());
+			files.set(`${m}.nav.bz2`, await bzip2(nav(bsp().length)));
+		}
+		const free = serve({ port: 0, fetch: () => new Response("") });
+		const port = String(free.port);
+		await free.stop(true);
+		const p = spawn(["python3", "-I", HELPER, "serve"], {
+			env: { ...helperEnv(), TITAN_MAPFETCH_PORT: port },
+			stdout: "ignore",
+			stderr: "ignore",
+		});
+		try {
+			const url = `http://127.0.0.1:${port}/played?map=mvm_playing&next=mvm_upnext`;
+			const both = () =>
+				existsSync(navOf("mvm_playing")) && existsSync(navOf("mvm_upnext"));
+			for (let i = 0; i < 100 && !both(); i += 1) {
+				await fetch(url).catch(() => null);
+				await sleep(100);
+			}
+			expect(both()).toBe(true);
+			expect(saved().current).toBe("mvm_playing");
+		} finally {
+			p.kill();
+			await p.exited;
+		}
+	}, 20_000);
 
 	test("a missing nav does not block the map and is not asked again right away", async () => {
 		const r = await helper(["ensure", "mvm_nonav"]);

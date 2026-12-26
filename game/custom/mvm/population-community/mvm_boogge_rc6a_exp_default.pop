@@ -172,7 +172,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Giant_Pyro_Flare_Spammer
-				Item "Crispy Golden Locks"
+				Item "The Crispy Golden Locks"
 			}
 		}
 		WaveSpawn
@@ -190,7 +190,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Giant_Soldier_Spammer
-				Item "Hellmet"
+				Item "The Hellmet"
 			}
 		}
 		WaveSpawn
@@ -364,7 +364,7 @@ WaveSchedule
 			{
 				Class Scout
 				Skill Normal
-				Item "Face Plante"
+				Item "The Face Plante"
 			}
 		}
 		WaveSpawn
@@ -783,7 +783,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Soldier_Burstfire
-				Item "Spellbinder's Bonnet"
+				Item "The Spellbinder's Bonnet"
 			}
 		}
 		WaveSpawn

@@ -1494,7 +1494,7 @@ population
                                         Name "Fire Demoman"
                                         Skill Normal
 					Template	T_TFBot_Demoman
-                                        Item "Bolgan"
+                                        Item "The Bolgan"
                                         ItemAttributes
                                         {
                                                 Itemname "TF_WEAPON_GRENADELAUNCHER"

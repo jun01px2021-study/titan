@@ -185,7 +185,7 @@ WaveSchedule
 					WeaponRestrictions PrimaryOnly
 					Attributes	"HoldFireUntilFullReload"
 					Attributes "MiniBoss"
-					Item "tf_weapon_rocket_launcher"
+					Item "TF_WEAPON_ROCKETLAUNCHER"
 					Item "tf_weapon_shotgun_soldier"
 					Item "tf_weapon_shovel"
 					CharacterAttributes

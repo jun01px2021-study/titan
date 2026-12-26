@@ -50,7 +50,7 @@ population
 					}
 					ItemAttributes
 					{
-				ItemName	"the the concheror"
+				ItemName	"The Concheror"
 						"provide on active"	1
 						"move speed bonus"	.5
 						"dmg from ranged reduced"	.1

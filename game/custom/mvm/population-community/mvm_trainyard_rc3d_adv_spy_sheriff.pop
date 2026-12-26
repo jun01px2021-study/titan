@@ -377,7 +377,7 @@ WaveSchedule
 			Class	Soldier
 			Skill	Hard
 			WeaponRestrictions	PrimaryOnly
-			Item	"grenadier's softcap"
+			Item	"The Grenadier's Softcap"
 			Item	"public speaker"
 			Item	"Upgradeable TF_WEAPON_ROCKETLAUNCHER"
 			Attributes	MiniBoss
@@ -1304,7 +1304,7 @@ WaveSchedule
 				WeaponRestrictions PrimaryOnly
 				Tag bot_giant
 				Item "The Direct Hit"
-				Item "War Pig"
+				Item "The War Pig"
 				ItemAttributes
 				{
 					ItemName "The Direct Hit"
@@ -1581,7 +1581,7 @@ WaveSchedule
 					Template	T_TFBot_Sniper_Huntsman_Spammer
 					ClassIcon	sniper_bow_multi
 					Item	"Professional's Panama"
-					Item	"Crocodile Smile"
+					Item	"The Crocodile Smile"
 				}
 				TFBot
 				{

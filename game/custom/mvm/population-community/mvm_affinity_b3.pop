@@ -314,7 +314,7 @@ WaveSchedule
 			{
 				Class HeavyWeapons
 				Skill Normal
-				Item "The Tomislav"
+				Item "Tomislav"
 			}			
 		}
 		WaveSpawn //WAVE 03b: first flank scouts

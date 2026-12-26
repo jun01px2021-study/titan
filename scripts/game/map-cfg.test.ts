@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
 	ALL,
+	CYCLE_RE,
 	configsFor,
 	cycleMaps,
 	DB_PLUGIN,
@@ -14,6 +15,7 @@ import {
 	FF2,
 	FF2_PLUGIN,
 	isEngineCvar,
+	LINE_RE,
 	lines,
 	play,
 	ROOT,
@@ -26,6 +28,19 @@ import {
 
 /** The start of a classic zombie map's name: zm_ or zom_. */
 const CLASSIC_ZOMBIE = /^zo?m_/u;
+
+/** The maps of one group of the map rotation. */
+function groupMaps(group: string): string[] {
+	const cycle = readFileSync(
+		join(ROOT, "game/custom/hub/umc_mapcycle.txt"),
+		"utf8"
+	);
+	const body = cycle.split(`\n    "${group}"`)[1]?.split("\n    }")[0] ?? "";
+	return body.split(LINE_RE).flatMap((line) => {
+		const { map, display } = CYCLE_RE.exec(line)?.groups ?? {};
+		return map ? [display ?? map] : [];
+	});
+}
 
 describe("hub map-cfg: x1000, Freak Fortress and Dodgeball (issue #40)", () => {
 	test("each mode is found from its map prefix", () => {
@@ -308,5 +323,86 @@ describe("hub map-cfg: mode plugins load after what they need (issue #593)", () 
 			"sm plugins load disabled/tf_econ_data",
 			"sm plugins load disabled/gungame/tfgungame"
 		);
+	});
+});
+
+describe("hub map-cfg: a map's own file ends what the mode before it left on (#2361 to #2364)", () => {
+	const CLASS_WARS = "disabled/classwars/classwars";
+	const TANK = "disabled/stopthattank/tank";
+
+	test("x1000 payload race maps run x1000 only (#2361)", () => {
+		const maps = groupMaps("x1000").filter((map) => map.startsWith("plr_"));
+		expect(maps.length).toBeGreaterThan(2);
+		const base = play(X1000);
+		for (const map of maps) {
+			const s = play(map);
+			expect(s.plugins.has(X1000_PLUGIN)).toBe(true);
+			expect(s.plugins.has(TANK)).toBe(false);
+			expect([...s.plugins].filter((p) => !base.plugins.has(p))).toEqual([]);
+		}
+	});
+
+	test("Prop Hunt maps keep their team names and 60 seconds to hide (#2362)", () => {
+		const maps = groupMaps("Prop Hunt");
+		expect(maps.length).toBeGreaterThan(10);
+		for (const map of maps) {
+			const s = play(X1000, map);
+			expect(s.cvars.get("sm_servertype")).toBe("Prop Hunt");
+			expect(s.cvars.get("mp_tournament_blueteamname")).toBe("HUNTERS");
+			expect(s.cvars.get("mp_tournament_redteamname")).toBe("PROPS");
+			expect(s.cvars.get("mp_waitingforplayers_time")).toBe("60");
+			expect(s.plugins.has(CLASS_WARS)).toBe(false);
+		}
+	});
+
+	test("The Hidden's maps wait 60 seconds for players (#2362)", () => {
+		for (const map of groupMaps("The Hidden")) {
+			const s = play(X1000, map);
+			expect(s.cvars.get("sm_servertype")).toBe("The Hidden");
+			expect(s.cvars.get("mp_waitingforplayers_time")).toBe("60");
+			expect(s.plugins.has(CLASS_WARS)).toBe(false);
+		}
+	});
+
+	test("the arena maps of Minigames and MW2 do not run Class Wars (#2363)", () => {
+		for (const [map, mode] of [
+			["arena_carfall", "Minigames"],
+			["arena_nuketown", "Minigames"],
+			["arena_tankwar", "Minigames"],
+			["arena_mw2_highrise", "MW2"],
+		] as const) {
+			const real = cycleMaps().find((name) => name.startsWith(map));
+			expect(real).toBeDefined();
+			const s = play(X1000, real ?? "");
+			expect(s.cvars.get("sm_servertype")).toBe(mode);
+			expect(s.plugins.has(CLASS_WARS)).toBe(false);
+		}
+	});
+
+	test("Official VSH maps run without the parts of Freak Fortress (#2363)", () => {
+		for (const map of groupMaps("Official VS Saxton Hale")) {
+			const s = play(FF2, map);
+			expect(s.plugins.has(FF2_PLUGIN)).toBe(false);
+			expect(
+				[...s.plugins].filter((p) =>
+					p.startsWith("disabled/freakfortress/ff2r_")
+				)
+			).toEqual([]);
+			expect(s.cvars.get("tf_arena_round_time")).toBe("450");
+		}
+	});
+
+	test("ctf_minetest runs Fort Wars, and no list has a map that runs another mode (#2364)", () => {
+		const s = play(X1000, "ctf_minetest");
+		expect(s.cvars.get("sm_servertype")).toBe("Fort Wars");
+		expect(s.plugins.has("disabled/fortwars/fortwars")).toBe(true);
+		expect([...s.plugins].filter((p) => p.includes("mannvsmann"))).toEqual([]);
+		for (const group of ["Fort Wars", "Mann vs Mann", "Stop That Tank"]) {
+			for (const map of groupMaps(group)) {
+				expect(`${map}: ${play(map).cvars.get("sm_servertype")}`).toBe(
+					`${map}: ${group}`
+				);
+			}
+		}
 	});
 });

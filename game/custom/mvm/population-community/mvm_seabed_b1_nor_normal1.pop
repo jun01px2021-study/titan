@@ -611,7 +611,7 @@ WaveSchedule
    WeaponRestrictions SecondaryOnly
    ItemAttributes
    {
-    ItemName "Enforcer"
+    ItemName "The Enforcer"
    }
   }	
   		T_TFGateBot_Sniper_Huntsman

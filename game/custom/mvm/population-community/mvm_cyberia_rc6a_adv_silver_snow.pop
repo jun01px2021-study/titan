@@ -414,8 +414,8 @@ WaveSchedule
             { 
                 Template    T_TFBot_Pyro
                 Skill       Easy
-                Item        "Blizzard Breather"
-                Item        "Sub Zero Suit"
+                Item        "The Blizzard Breather"
+                Item        "The Sub Zero Suit"
             }
         }
         WaveSpawn
@@ -435,8 +435,8 @@ WaveSchedule
             { 
                 Template    T_TFBot_Pyro
                 Skill       Easy
-                Item        "Blizzard Breather"
-                Item        "Sub Zero Suit"
+                Item        "The Blizzard Breather"
+                Item        "The Sub Zero Suit"
             }
         }
         WaveSpawn

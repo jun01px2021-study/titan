@@ -2262,7 +2262,7 @@ TFBot
 			{
 				"move speed bonus"	0.5
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -3442,7 +3442,7 @@ TFBot
 			{
 				"move speed bonus"	0.5
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -5111,7 +5111,7 @@ TFBot
 			{
 				"move speed bonus"	0.5
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -6945,7 +6945,7 @@ TFBot
 			{
 				"move speed bonus"	0.5
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -9688,7 +9688,7 @@ TFBot
 			{
 				"move speed bonus"	0.5
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -12429,7 +12429,7 @@ TFBot
 			{
 				"move speed bonus"	0.5
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -15490,7 +15490,7 @@ TFBot
 			{
 				"move speed bonus"	0.5
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -18818,7 +18818,7 @@ TFBot
 			{
 				"move speed bonus"	0.5
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -24069,7 +24069,7 @@ TFBot
 			{
 				"move speed bonus"	0.5
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  

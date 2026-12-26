@@ -572,7 +572,7 @@ WaveSpawn
 				Attributes UseBossHealthBar
 				Health 120000
 				Item "Bonk Boy"
-				Item "Milkman"
+				Item "The Milkman"
 				Item "Dillinger's Duffel"
 				Item "The Sandman"
 				Attributes AutoJump
@@ -619,7 +619,7 @@ WaveSpawn
 				Attributes AlwaysCrit //Added for visibility of projectile
                 Health 130000
                 Item "Bonk Boy"
-                Item "Milkman"
+                Item "The Milkman"
                 Item "Dillinger's Duffel"
                 Item "The Flying Guillotine"
                 ClassIcon newbe_reaper                             
@@ -661,7 +661,7 @@ WaveSpawn
 			Attributes UseBossHealthBar
             Health 140000
             Item "Bonk Boy"
-            Item "Milkman"
+            Item "The Milkman"
             Item "Dillinger's Duffel"
             Item "Bonk! Atomic Punch"
 			Item "The Force-A-Nature"
@@ -713,7 +713,7 @@ WaveSpawn
 			Attributes AlwaysCrit
             Health 160000
             Item "Bonk Boy"
-            Item "Milkman"
+            Item "The Milkman"
             Item "Dillinger's Duffel"
 			Item "The Shortstop"
             ClassIcon newbe_reaper

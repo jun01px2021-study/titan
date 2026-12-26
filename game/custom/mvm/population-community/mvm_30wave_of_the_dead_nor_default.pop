@@ -965,7 +965,7 @@ Wave
 				Class Heavyweapons
 				Skill Easy
                                 Name "Gangster"
-                                Item "Mann Co Cap"
+                                Item "Mann Co. Cap"
                                 WeaponRestrictions MeleeOnly
                                 Item "The Eviction Notice"
                                 CharacterAttributes
@@ -1344,7 +1344,7 @@ Wave
 			{
 				"move speed bonus"	0.3
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -1549,7 +1549,7 @@ Wave
 				Class Heavyweapons
 				Skill Easy
                                 Name "Gangster"
-                                Item "Mann Co Cap"
+                                Item "Mann Co. Cap"
                                 WeaponRestrictions MeleeOnly
                                 Item "The Eviction Notice"
                                 CharacterAttributes
@@ -1959,7 +1959,7 @@ Wave
 			{
 				"move speed bonus"	0.3
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -2208,7 +2208,7 @@ Wave
 				Class Heavyweapons
 				Skill Easy
                                 Name "Gangster"
-                                Item "Mann Co Cap"
+                                Item "Mann Co. Cap"
                                 WeaponRestrictions MeleeOnly
                                 Item "The Eviction Notice"
                                 CharacterAttributes
@@ -2742,7 +2742,7 @@ Wave
 			{
 				"move speed bonus"	0.3
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -3050,7 +3050,7 @@ Wave
 				Class Heavyweapons
 				Skill Easy
                                 Name "Gangster"
-                                Item "Mann Co Cap"
+                                Item "Mann Co. Cap"
                                 WeaponRestrictions MeleeOnly
                                 Item "The Eviction Notice"
                                 CharacterAttributes
@@ -3620,7 +3620,7 @@ Wave
 			{
 				"move speed bonus"	0.3
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -3980,7 +3980,7 @@ Wave
 				Class Heavyweapons
 				Skill Easy
                                 Name "Gangster"
-                                Item "Mann Co Cap"
+                                Item "Mann Co. Cap"
                                 WeaponRestrictions MeleeOnly
                                 Item "The Eviction Notice"
                                 CharacterAttributes
@@ -4924,7 +4924,7 @@ Wave
 			{
 				"move speed bonus"	0.3
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -5331,7 +5331,7 @@ Wave
 				Class Heavyweapons
 				Skill Easy
                                 Name "Gangster"
-                                Item "Mann Co Cap"
+                                Item "Mann Co. Cap"
                                 WeaponRestrictions MeleeOnly
                                 Item "The Eviction Notice"
                                 CharacterAttributes
@@ -6068,7 +6068,7 @@ Wave
 			{
 				"move speed bonus"	0.3
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -6530,7 +6530,7 @@ Wave
 				Class Heavyweapons
 				Skill Easy
                                 Name "Gangster"
-                                Item "Mann Co Cap"
+                                Item "Mann Co. Cap"
                                 WeaponRestrictions MeleeOnly
                                 Item "The Eviction Notice"
                                 CharacterAttributes
@@ -7305,7 +7305,7 @@ Wave
 			{
 				"move speed bonus"	0.3
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -7829,7 +7829,7 @@ Wave
 				Class Heavyweapons
 				Skill Easy
                                 Name "Gangster"
-                                Item "Mann Co Cap"
+                                Item "Mann Co. Cap"
                                 WeaponRestrictions MeleeOnly
                                 Item "The Eviction Notice"
                                 CharacterAttributes
@@ -8650,7 +8650,7 @@ Wave
 			{
 				"move speed bonus"	0.3
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -9210,7 +9210,7 @@ Wave
 				Class Heavyweapons
 				Skill Easy
                                 Name "Gangster"
-                                Item "Mann Co Cap"
+                                Item "Mann Co. Cap"
                                 WeaponRestrictions MeleeOnly
                                 Item "The Eviction Notice"
                                 CharacterAttributes
@@ -10800,7 +10800,7 @@ Wave
 			{
 				"move speed bonus"	0.3
 
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  
@@ -11015,7 +11015,7 @@ Wave
 				Class Heavyweapons
 				Skill Easy
                                 Name "Gangster"
-                                Item "Mann Co Cap"
+                                Item "Mann Co. Cap"
                                 WeaponRestrictions MeleeOnly
                                 Item "The Eviction Notice"
                                 CharacterAttributes

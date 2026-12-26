@@ -124,7 +124,7 @@ WaveSchedule
 			}
 			Item	"ttg max pistol"
 			Item	"bonk leadwear"
-			Item    "hawk-eyed hunter"
+			Item    "Hawk Eyed Hunter"
 		}
 		T_TFBot_Scout_Rifleman
 		{
@@ -861,7 +861,7 @@ WaveSchedule
 			Item	"racc mann"
 			Item	"dead'er alive"
 			Item	"the merc's muffler"
-			Item	"the big steel jaw of summer fun"
+			Item	"Big Steel Jaw of Summer Fun"
 			Item	"the hazmat headcase"
 			Item    "warrior's spirit"
 		}

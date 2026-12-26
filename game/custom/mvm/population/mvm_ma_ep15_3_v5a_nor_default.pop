@@ -1863,7 +1863,7 @@ WaveSpawn // Level 5, Special robots 2
 			{
 				"move speed bonus"	3.0
                                 "dmg bonus vs buildings"     100.0
-                                "dmg from sentry reduced" 0.0
+                                "SET BONUS: dmg from sentry reduced" 0.0
 				
 			}
  

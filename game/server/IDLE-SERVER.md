@@ -153,7 +153,9 @@ do not go for the flag, so they keep fighting; players can still take it. The lo
 Bots need a navigation mesh, `maps/<map>.nav`; without one the map has no bots, and the log says so. Make one for a map that joins the idle rotation:
 
 1. Run the workflow "Navigation mesh": `gh workflow run nav-mesh.yml -R titantf/titan -f map=<map>`. It makes the mesh on a
-   throwaway TF2 server, never on a live one, plays on it with bots, and keeps it as the artifact `nav-<map>`.
+   throwaway TF2 server, never on a live one, plays on it with bots, and keeps it as the artifact `nav-<map>`. For maps
+   of other modes give one or more names, `-f map="<map> <map>" -f play=false`: no bots play then, but both teams must be
+   able to walk from their spawn to at least half of each mesh. A map that fails is left out of the artifact.
 2. Put `maps/<map>.nav` on FastDL with a content release (`.github/workflows/fastdl-content.yml`).
 3. A server fetches it when it next asks for the map (`game/server/mapfetch.py`), and uses it from the next map start.
 

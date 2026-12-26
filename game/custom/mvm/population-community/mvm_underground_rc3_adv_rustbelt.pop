@@ -120,7 +120,7 @@ WaveSchedule
 			Name "Steel Sulfur"
 			Item "The Loose Cannon"
 			Item "The Splendid Screen"
-			Item "Broadband Bonnet"
+			Item "The Broadband Bonnet"
 			ClassIcon demo_loosecannon
 			WeaponRestrictions PrimaryOnly
 			Skill Hard

@@ -237,7 +237,7 @@ Mission // Spy - wave 5
 				Template T_TFBot_Demoman_Knight
 				Skill Expert
 				Item "The Half-Zatoichi"
-				Item "Samur-Eye"
+				Item "Demo Kabuto"
 			}
 		}
 		WaveSpawn //WAVE 01c: 50 total, 10 active, Scout (WAITFORALLSPAWNED "WAVE01A")
@@ -258,7 +258,7 @@ Mission // Spy - wave 5
 				{
 					Template T_TFBot_Giant_Demo_RapidFire
 					Attributes AlwaysCrit
-					Item "Bolted Bombardier"
+					Item "The Bolted Bombardier"
 					CharacterAttributes
 					{
 						"bombinomicon effect on death" 1

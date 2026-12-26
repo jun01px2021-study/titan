@@ -128,7 +128,7 @@ WaveSchedule
 					Skill Easy
 					WeaponRestrictions SecondaryOnly
 					Item "The Winger"
-					Item "The Bonk Boy"
+					Item "Bonk Boy"
 					Tag nav_prefer_flank_left
 				}
 				TFBot

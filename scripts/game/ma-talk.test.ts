@@ -14,7 +14,8 @@ const FOLDER = "custom/mvm/ma-talk";
 const SECTION = /^\d+$/u;
 const DELAY = /^\d+(?:\.\d+)?$/u;
 const BLOB = /^[\da-f]{40}$/u;
-const MAP_TRACK = /^ma_music_ep15\/ma_music_ep15_[\d_]+\.wav$/u;
+const MAP_TRACK =
+	/^ma_music_ep(?:9|14|15)\/ma_music_ep(?:9|14|15)[\d_]*\.wav$/u;
 // "ma_music" in the name: the plugin knows our copy as a track.
 const OWN_TRACK = /^titan\/ma_music_ep15\/ma_music_ep15_[\d_]+\.mp3$/u;
 const read = (rel: string) =>
@@ -102,7 +103,7 @@ describe("titan-matalk (#715)", () => {
 			.split("\n")
 			.filter((line) => line !== "" && !line.startsWith("#"))
 			.map((line) => line.split("\t"));
-		expect(rows).toHaveLength(5);
+		expect(rows).toHaveLength(10);
 		for (const row of rows) {
 			expect(row).toHaveLength(5);
 			const [map, sound, seconds, sha, own] = row;

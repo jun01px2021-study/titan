@@ -151,7 +151,7 @@ WaveSchedule
 			Item "Full Metal Drill Hat"
 			ItemAttributes
 			{
-				ItemName "The Sniper Rifle"
+				ItemName "TF_WEAPON_SNIPERRIFLE"
 				"damage bonus" 1
 				"mark for death" 5
 			}
@@ -174,7 +174,7 @@ WaveSchedule
 			Item "Deity's Dress"
 			ItemAttributes
 			{
-				ItemName "The Sniper Rifle"
+				ItemName "TF_WEAPON_SNIPERRIFLE"
 				"damage bonus" 1.5
 				"mark for death" 5
 			}
@@ -197,7 +197,7 @@ WaveSchedule
 			Skill Expert
 			ItemAttributes
 			{
-				ItemName "TF_Weapon_Spy_Sapper"
+				ItemName "TF_WEAPON_BUILDER_SPY"
 				"sapper degenerates buildings" 0.5
                 "sapper damage penalty" 0
 			}
@@ -1319,7 +1319,7 @@ WaveSchedule
 					Template T_TFBot_Giant_Demo_Burst
 					ItemAttributes
 					{
-						ItemName "TF_WEAPON_GERNADELAUNCHER"
+						ItemName "TF_WEAPON_GRENADELAUNCHER"
 						"clip size upgrade atomic" 1.0
 					}
 					Tag bomb_carrier
@@ -1355,7 +1355,7 @@ WaveSchedule
 					Template T_TFBot_Giant_Demo_Burst
 					ItemAttributes
 					{
-						ItemName "TF_WEAPON_GERNADELAUNCHER"
+						ItemName "TF_WEAPON_GRENADELAUNCHER"
 						"clip size upgrade atomic" 1.0
 					}
 					Tag bomb_carrier

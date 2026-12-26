@@ -569,7 +569,7 @@ Templates
 			WeaponRestrictions SecondaryOnly
 			ItemAttributes
 			{
-				ItemName "TF2_WEAPON_SMG"
+				ItemName "TF_WEAPON_SMG"
 				"fire rate penalty" 1
 			}
 			CharacterAttributes
@@ -2557,7 +2557,7 @@ Templates
 
 			ItemAttributes
 			{
-			ItemName "Tartan Shade"
+			ItemName "The Tartan Shade"
 			"SPELL: set Halloween footstep type"	"1"	
 			}								
 			ItemAttributes

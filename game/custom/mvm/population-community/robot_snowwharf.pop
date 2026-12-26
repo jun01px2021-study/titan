@@ -176,7 +176,7 @@ WaveSchedule
 			Name "Kritzkrieg Medic"
 			Skill Easy
 			Item "The Surgeon General"
-			Item "Smock Surgeon"
+			Item "The Smock Surgeon"
 			Item "The Kritzkrieg"
 			Attributes SpawnWithFullCharge
 			ItemAttributes
@@ -241,7 +241,7 @@ WaveSchedule
 			Skill Normal
 			Item "The Salty Dog"
 			//Item "Das Metalmeatencasen"
-			Item "Colonel's Coat"
+			Item "The Colonel's Coat"
 			Attributes SpawnWithFullCharge
 			ItemAttributes
 			{
@@ -268,7 +268,7 @@ WaveSchedule
 			Skill Normal
 			Item "Scrooge McDoc"
 			//Item "Das Metalmeatencasen"
-			Item "Colonel's Coat"
+			Item "The Colonel's Coat"
 			Attributes SpawnWithFullCharge
 			ItemAttributes
 			{

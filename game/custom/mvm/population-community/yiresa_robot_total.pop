@@ -196,7 +196,7 @@ WaveSchedule
 			Attributes MiniBoss
 			Attributes AlwaysFireWeapon
 			Attributes DisableDodge
-			Item "TF_Weapon_Spy_Sapper"
+			Item "TF_WEAPON_BUILDER_SPY"
 			Item "The Counterfeit Billycock"
 			MaxVisionRange 2500 //prevents him turning around
 			//Item "EOTL_demopants" For a different look
@@ -215,7 +215,7 @@ WaveSchedule
 			}
 			ItemAttributes
 			{
-				ItemName "TF_Weapon_Spy_Sapper"
+				ItemName "TF_WEAPON_BUILDER_SPY"
 				"sapper degenerates buildings" 0.5
                 "sapper damage penalty" 0
 				
@@ -323,7 +323,7 @@ WaveSchedule
 			MaxVisionRange 2500
 			ItemAttributes
 			{
-				ItemName "The Sniper Rifle"
+				ItemName "TF_WEAPON_SNIPERRIFLE"
 				"mark for death" 5
 			}
 		}
@@ -2037,7 +2037,7 @@ WaveSchedule
 			Skill Expert
 			Health 8000
 			//Scale 1.9
-			Item "Genuine Cockfighter"
+			Item "The Cockfighter"
 			Item "The Boston Boom-Bringer"
 			Item "Summer Shades"
 			Item "The Sandman"

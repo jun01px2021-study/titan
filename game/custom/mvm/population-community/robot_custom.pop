@@ -114,7 +114,7 @@ WaveSchedule
 			WeaponRestrictions MeleeOnly
 			Item "The Galvanized Gibus"
 			Item "Pyrovision Goggles"
-			Item "The Commissar's Coat"
+			Item "Commissar's Coat"
 			Item "The Razorback"
 			CharacterAttributes
 			{
@@ -172,7 +172,7 @@ WaveSchedule
 			Item "The Direct Hit"
 			Item "The Cross-Comm Express"
 			Item "Duel Medal Plat"
-			Item "Gunboats"
+			Item "The Gunboats"
 			
 			CharacterAttributes
 			{

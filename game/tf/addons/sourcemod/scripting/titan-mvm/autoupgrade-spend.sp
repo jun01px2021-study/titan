@@ -24,7 +24,7 @@
 //   no-shield            a charge upgrade, and the Demoman wears no shield
 //   no-canteen           the player has no canteen in the action slot
 //   canteen-has-charges  a canteen is filled only when it is empty, so a canteen the player filled stays
-//   batch-limit          goes on the next second
+//   batch-limit          goes on AUTO_TICK seconds later (autoupgrade-tries.sp)
 //   extended level<l>    a buy after the plan, on a map with the extended upgrades (autoupgrade-extended.sp, #1640)
 //   rest level<l>        a buy after those (autoupgrade-rest.sp)
 //   list-of-<class>      a Machine Attacks map has the station on another class's list (autoupgrade-lists.sp):
@@ -47,8 +47,10 @@ static StringMap s_hAutoSaid[MAXPLAYERS + 1];
 static bool s_bAutoZone;
 static int s_iAutoCopyAttrs;   // attributes on the player's gold copies when the batch began
 static bool s_bAutoShort;   // this batch met an upgrade that costs more than the cash
+static bool s_bAutoSound[MAXPLAYERS + 1];   // something was bought since the upgrade sound was played
 static bool s_bAutoHeld[MAXPLAYERS + 1];   // cash waits because of another class's list
 
+#include "autoupgrade-tries.sp"
 #include "autoupgrade-known.sp"
 #include "autoupgrade-extended.sp"
 #include "autoupgrade-rest.sp"
@@ -59,6 +61,7 @@ void AutoUpgrade_ForgetAll(int client)
 	AutoUpgrade_Forget(client);
 	AutoKnown_Forget(client);
 	AutoRest_Forget(client);
+	s_bAutoSound[client] = false;
 }
 
 /** True once when cash waited for the player's own or a shared list, and the station has one now. */
@@ -82,7 +85,7 @@ void AutoUpgrade_Forget(int client)
 /**
  * One batch: the plan in order, the extended upgrades of the class where the map has them, then every other upgrade the
  * player's items take, inside one MvM_UpgradesBegin/Done session like the station panel.
- * True when it stopped at the batch limit, so the caller runs it again next second.
+ * True when it stopped at the batch limit, so the caller runs it again at the next tick.
  */
 bool AutoUpgrade_Spend(int client, int class)
 {
@@ -173,8 +176,9 @@ bool AutoUpgrade_Spend(int client, int class)
 	{
 		AutoUpgrade_Session(client, false);
 	}
-	if (count > 0)
+	if (s_bAutoSound[client] && !limited)
 	{
+		s_bAutoSound[client] = false;
 		EmitGameSoundToAll(AUTO_SOUND, client);
 	}
 	AutoHint_Batch(client, start - AutoUpgrade_Cash(client), limited);
@@ -188,7 +192,8 @@ bool AutoUpgrade_Spend(int client, int class)
 /**
  * Buys the levels of one step that the cash allows. TF2's list has some upgrades twice (Damage has an
  * entry for the Demoman, Firing Speed one for the minigun): each is tried, and TF2 sells the right one.
- * Returns the levels bought; `reason` is why it stopped, `price` what the next level costs.
+ * Returns the levels bought; `reason` is why it stopped, `price` what the next level costs. `count` is how often TF2
+ * was asked in this batch, turned down or not.
  */
 int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[] kind, int &count, bool &begun, bool &limited, int &price, char[] reason, int size)
 {
@@ -227,7 +232,7 @@ int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[
 				}
 				break;
 			}
-			if (count >= AUTO_MAX_BUYS)
+			if (AutoTries_Full(count, step.slot == AUTO_SLOT_CANTEEN, levels))
 			{
 				limited = true;
 				price = cost;
@@ -238,14 +243,15 @@ int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[
 				AutoUpgrade_Session(client, true);
 				begun = true;
 			}
+			count++;
 			if (!AutoUpgrade_BuyOne(client, step.slot, i, cash))
 			{
-				AutoUpgrade_SetRefused(client, step.slot, i);
+				AutoUpgrade_SetRefused(client, step.slot, i, AutoTries_CashMayHelp(cash, cost));
 				break;
 			}
 			AutoUpgrade_SetKnown(client, step.slot, i, AUTO_KNOWN_BOUGHT);
+			s_bAutoSound[client] = true;
 			levels++;
-			count++;
 			if (s >= AUTO_STEP_REST)
 			{
 				FormatEx(why, sizeof(why), "rest level%d %s-list", levels, from);
@@ -360,7 +366,7 @@ void AutoUpgrade_Decide(int client, int class, int step, bool buy, int slot, con
  * at a wave start and after a spawn) the zone flag is set for the batch and put back in the same frame.
  *
  * TF2 plays the upgrade sound for each level, and also for one it then turns down as maxed. Those sounds
- * are held back for the batch, and AutoUpgrade_Spend plays it once when something was bought (#1327).
+ * are held back for the batch, and AutoUpgrade_Spend plays it once at its end when something was bought (#1327).
  */
 static void AutoUpgrade_Session(int client, bool begin)
 {

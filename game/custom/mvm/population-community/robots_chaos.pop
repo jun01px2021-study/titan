@@ -419,7 +419,7 @@ WaveSchedule
 			Attributes "MiniBoss"
 			Attributes "UseBossHealthBar"
 			WeaponRestrictions PrimaryOnly
-			Item "Trail-Blazer"
+			Item "The Trail-Blazer"
 			Item "The Anger"
 			Item "The Backburner"
 			ClassIcon pyro_giant

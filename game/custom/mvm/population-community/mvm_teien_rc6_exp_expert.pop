@@ -1111,7 +1111,7 @@ WaveSchedule
 						"damage force reduction" 0.5
 						"airblast vulnerability multiplier" 0.5
 						"override footstep sound set" 4
-						"dmg from sentry reduced" "0.7"
+						"SET BONUS: dmg from sentry reduced" "0.7"
 					}
 					ItemAttributes
 					{ 

@@ -1511,7 +1511,7 @@ population
 					}
 					Item	"the black box"
 					Item	"the battalion's backup"
-					Item	"the grenader's softcap"
+					Item	"The Grenadier's Softcap"
 				}
 			}
 		}
@@ -1915,7 +1915,7 @@ population
 					}
 					Item	"sharpened volcano fragment"
 					Item	"the wraith wrap"
-					Item	"the pyromancer's mask"
+					Item	"Pyromancer's Mask"
 				}
 			}
 		}

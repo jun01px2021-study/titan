@@ -62,7 +62,7 @@ WaveSchedule
 			Skill Expert
 			Item "Upgradeable TF_WEAPON_GRENADELAUNCHER"
 			Item "The Tide Turner"
-			Item "The Mannhattan Project"
+			Item "Explosive Mind"
 			Item "Polly Putrid"
 			WeaponRestrictions PrimaryOnly
 			Attributes UseBossHealthBar
@@ -490,7 +490,7 @@ WaveSchedule
 			Skill Expert
 			Health 300
 			Scale 1.1
-			Item "Samur-Eye"
+			Item "Demo Kabuto"
 			Item "The Chargin' Targe"
 			Item "The Half-Zatoichi"
 			WeaponRestrictions MeleeOnly

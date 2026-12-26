@@ -130,7 +130,7 @@ WaveSchedule
 			Name "Kubical Afterburner"
 			Item "The Black Box"
 			ClassIcon soldier_stun_spammer
-			Item "Sergeant's Drill Hat"
+			Item "Soldier Drill Hat"
 			Attributes HoldFireUntilFullReload
 			Skill Normal
 			ItemAttributes
@@ -246,7 +246,7 @@ WaveSchedule
 			Name "Steel Sulfur"
 			Item "The Loose Cannon"
 			Item "The Splendid Screen"
-			Item "Broadband Bonnet"
+			Item "The Broadband Bonnet"
 			ClassIcon demo_loosecannon
 			WeaponRestrictions PrimaryOnly
 			Skill Hard
@@ -274,8 +274,8 @@ WaveSchedule
 			Name "Buff Riku"
 			Scale 1.9
 			Health 80000
-			Item "Pounding Father"
-			Item "Titanium Towel"
+			Item "The Pounding Father"
+			Item "The Titanium Towel"
 			Attributes MiniBoss
 			Attributes UseBossHealthBar
 			ItemAttributes

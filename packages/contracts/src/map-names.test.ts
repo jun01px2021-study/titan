@@ -26,6 +26,14 @@ describe("map names", () => {
 			["mvm_snowpine_rc4_fix1", "Snowpine"],
 			["mvm_swirl_event_rc7a", "Swirl Event"],
 			["mvm_warehouse_v2_03_d", "Warehouse"],
+			["slender_containmentbreach_v2a", "Containment Breach"],
+			["slender_egyptmansion_a3", "Egypt Mansion"],
+			["slender_fiveroundsatfreddys_b5", "Five Rounds at Freddy's"],
+			["slender_mountaincomplex_v2b", "Mountain Complex"],
+			["slender_newfnaf3_b2_demonhamster", "New FNaF 3 Demonhamster"],
+			["slender_noexit_b2c", "No Exit"],
+			["slender_return_to_freddys_b3", "Return to Freddy's"],
+			["slender_scp_087_b_v3b", "SCP 087 B"],
 			["workshop/pl_frontier_final.ugc123", "Frontier"],
 		] as const;
 		for (const [map, name] of names) {
