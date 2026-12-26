@@ -34,7 +34,32 @@ function kicks(file: string, blanks: readonly string[]): string[] {
 	});
 }
 
+/** What the others on the server read: how a kick text starts, and their line. */
+function shortLines(): [string, string][] {
+	const source = readFileSync(
+		join(SCRIPTING, "titan-server/gameevents.sp"),
+		"utf8"
+	);
+	const table = source.split("KICK_LINES[][][] = {")[1]?.split("};")[0] ?? "";
+	return [...table.matchAll(/\{ "([^"]+)", "([^"]+)" \}/g)].map((match) => [
+		match[1] ?? "",
+		match[2] ?? "",
+	]);
+}
+
 describe("kick messages", () => {
+	test("the others on the server read one short line, without the link", () => {
+		const lines = shortLines();
+		for (const [file, blanks] of Object.entries(FILES)) {
+			for (const text of kicks(file, blanks)) {
+				const line = lines.find(([start]) => text.startsWith(start))?.[1];
+				expect(line, text).toBeDefined();
+				expect(line?.length, text).toBeLessThanOrEqual(60);
+				expect(line).not.toContain("titan.tf/");
+			}
+		}
+	});
+
 	test.each(Object.entries(FILES))(
 		"%s: the links are never cut off",
 		(file, blanks) => {

@@ -6,7 +6,8 @@
 //   its own join lines), player_team (non-silent), server_cvar,
 //   arena_match_maxstreak and player_disconnect;
 // - player_disconnect: "<name> <reason>" unless the reason is a plain
-//   "Disconnect…" (kicks, bans, timeouts stay visible);
+//   "Disconnect…" (kicks, bans, timeouts stay visible). A kick text written
+//   for the player alone is one short line here (KICK_LINES);
 // - player_buyback: "<name> has bought back to life for $N!" + sound;
 // - player_used_powerup_bottle: "<name> has used their CRITS Power Up Canteen!"
 //   + sound;
@@ -18,6 +19,19 @@
 
 #define SOUND_POWERUP "mvm/mvm_used_powerup.wav"
 #define SOUND_BUYBACK "mvm/mvm_bought_in.wav"
+
+/**
+ * How a kick text starts that is meant for the kicked player alone, and what
+ * the others read behind the name instead: no links, no reason of a ban
+ * (titantf/titan#2298). scripts/game/kick-texts.test.ts keeps the two in step.
+ */
+static const char KICK_LINES[][][] = {
+	{ "The last ", "could not join: the last slots are for Titan+ and staff" },
+	{ "This event opens first ", "could not join: the event is not open to everyone yet" },
+	{ "This is a staff test server", "could not join: this is a staff test server" },
+	{ "You are banned from Titan", "is banned from Titan" },
+	{ "This connection is banned from Titan", "is banned from Titan" }
+};
 
 ConVar g_cvCustomBroadcasts;
 
@@ -91,6 +105,14 @@ public Action Event_DisconnectBroadcast(Event event, const char[] name, bool don
 	// The engine prefixes some reasons with the player's name ("<name> timed out").
 	Format(prefix, sizeof(prefix), "%N ", client);
 	ReplaceString(reason, sizeof(reason), prefix, "");
+	for (int i = 0; i < sizeof(KICK_LINES); i++)
+	{
+		if (StrContains(reason, KICK_LINES[i][0]) == 0)
+		{
+			strcopy(reason, sizeof(reason), KICK_LINES[i][1]);
+			break;
+		}
+	}
 	char playerName[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, playerName, sizeof(playerName));
 	Titan_PrintNamed(0, "%s %s", playerName, reason);
