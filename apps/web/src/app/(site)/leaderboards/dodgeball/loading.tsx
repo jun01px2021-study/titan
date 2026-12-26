@@ -1,6 +1,6 @@
-import { ScopedBoardLoading } from "@/components/stats/board-loading";
 import { LOADING_DODGEBALL } from "@/components/stats/board-samples";
 import { DodgeballTable } from "@/components/stats/leaderboard-tables";
+import { ScopedBoardLoading } from "@/components/stats/scoped-board-loading";
 
 export default function DodgeballLoading() {
 	return (

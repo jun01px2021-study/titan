@@ -4,7 +4,10 @@ import {
 	LOADING_HUNTERS,
 	LOADING_WANTED,
 } from "@/components/stats/board-samples";
-import { HuntersTable, WantedTable } from "@/components/stats/bounty-tables";
+import {
+	HuntersTable,
+	WantedTable,
+} from "@/components/stats/bounty-board-tables";
 import { LoadingBlock } from "@/components/stats/loading-block";
 import { StatGrid, StatTile } from "@/components/stats/stat-tile";
 

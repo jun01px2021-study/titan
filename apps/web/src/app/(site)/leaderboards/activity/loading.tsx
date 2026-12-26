@@ -1,6 +1,6 @@
-import { ScopedBoardLoading } from "@/components/stats/board-loading";
 import { LOADING_ACTIVITY } from "@/components/stats/board-samples";
 import { ActivityTable } from "@/components/stats/leaderboard-tables";
+import { ScopedBoardLoading } from "@/components/stats/scoped-board-loading";
 
 export default function ActivityLoading() {
 	return (

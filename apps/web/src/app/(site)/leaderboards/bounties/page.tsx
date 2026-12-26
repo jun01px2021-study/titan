@@ -5,10 +5,10 @@ import { TrophyWall, wallRows } from "@/components/bounty-heads/trophy-wall";
 import { Credits, Num } from "@/components/core/num";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageHeader } from "@/components/site/page-header";
+import { HuntersTable } from "@/components/stats/bounty-board-tables";
 import {
-	HuntersTable,
 	RecentClaimsTable,
-	WantedTable,
+	WantedHeadsTable,
 } from "@/components/stats/bounty-tables";
 import { StatGrid, StatTile } from "@/components/stats/stat-tile";
 import { apiGetPublicForPage } from "@/lib/api";
@@ -96,7 +96,7 @@ export default async function BountiesPage() {
 			) : null}
 			<div className="grid gap-6 lg:grid-cols-2">
 				<BoardSection id="bounties-wanted" title="Most wanted">
-					<WantedTable rows={board.wanted} />
+					<WantedHeadsTable rows={board.wanted} />
 				</BoardSection>
 				<BoardSection id="bounties-hunters" title="Top hunters">
 					<HuntersTable rows={board.hunters} />

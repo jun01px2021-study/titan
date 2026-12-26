@@ -1,12 +1,7 @@
 import type { ReactNode } from "react";
 
-import { PageHeader } from "@/components/site/page-header";
 import { LoadingPart } from "@/components/site/skullet";
-import { ScopeBarView } from "@/components/stats/board-scope-bar";
 import { LoadingBlock } from "@/components/stats/loading-block";
-import { SAMPLE_SCOPE } from "@/components/stats/samples";
-
-const NO_REGIONS = new Map<string, number>();
 
 /**
  * Two layout touches for the skeleton only: the scope chips' row is a real
@@ -44,49 +39,9 @@ export function BoardLoading({
 	);
 }
 
-/** The scope switch of a board, with the regions that always have a chip. */
-export function LoadingScope({ basePath }: { basePath: string }) {
-	return (
-		<ScopeBarView
-			basePath={basePath}
-			countries={[]}
-			regionPlayers={NO_REGIONS}
-			scope={SAMPLE_SCOPE}
-		/>
-	);
-}
-
 /** The top three as one block, as tall as the stage (podium-stage.css). */
 export function LoadingPodium() {
 	return (
 		<LoadingBlock className="mb-6 h-[389px] rounded-[1.125rem] sm:h-[585px]" />
-	);
-}
-
-/** A board that is a header, a scope switch and a table. */
-export function ScopedBoardLoading({
-	basePath,
-	children,
-	description,
-	id,
-	nav,
-	title,
-}: {
-	basePath: string;
-	/** What stands under the scope switch. */
-	children: ReactNode;
-	description: string;
-	id: string;
-	/** What stands above the scope switch. */
-	nav?: ReactNode;
-	title: string;
-}) {
-	return (
-		<BoardLoading id={id}>
-			<PageHeader description={description} title={title} />
-			{nav}
-			<LoadingScope basePath={basePath} />
-			{children}
-		</BoardLoading>
 	);
 }

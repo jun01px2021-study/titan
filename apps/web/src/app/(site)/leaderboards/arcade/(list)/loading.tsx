@@ -1,7 +1,7 @@
 import { ArcadeGameNav } from "@/components/stats/arcade-game-nav";
-import { ScopedBoardLoading } from "@/components/stats/board-loading";
 import { LOADING_ARCADE } from "@/components/stats/board-samples";
 import { CasinoTable } from "@/components/stats/leaderboard-tables";
+import { ScopedBoardLoading } from "@/components/stats/scoped-board-loading";
 
 export default function ArcadeBoardLoading() {
 	return (

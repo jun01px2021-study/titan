@@ -1,9 +1,7 @@
-import {
-	LoadingPodium,
-	ScopedBoardLoading,
-} from "@/components/stats/board-loading";
+import { LoadingPodium } from "@/components/stats/board-loading";
 import { LOADING_ROWS } from "@/components/stats/board-samples";
 import { OverallTable } from "@/components/stats/leaderboard-tables";
+import { ScopedBoardLoading } from "@/components/stats/scoped-board-loading";
 import { CAREER_HREF } from "@/config/leaderboard-pages";
 
 export default function CareerLoading() {
