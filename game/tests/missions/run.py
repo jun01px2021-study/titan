@@ -11,6 +11,8 @@ A job with "kind": "load" only loads its map with the server's own plugins and b
 status and the plugin list (#708 map sweep, #724). A map missing from maps/ comes from FastDL (FASTDL in the
 environment) first, the way players get it; "exec" names configs to run, as the live server.cfg does. "workshop": "<id>"
 loads a Workshop map: steamcmd downloads it here first (anonymous), as the game does on the live server (#719).
+"waves": [112, 119] plays only these waves, "defenders": 2 sets how many, "pop" is a file to play in place of the
+server's mission, and "as" names the result (#2084, waves.py). The second try then plays only the failed waves.
 Results go to <root>/results and, with RESULTS_URL + RESULTS_SAS in the environment, to the results store.
 """
 import bz2
@@ -248,16 +250,20 @@ def play(slot, job, attempt):
         os.makedirs(f"{d}/up/tf/addons/sourcemod/configs/ma-talk")
         shutil.copy(f"{ROOT}/plugins/titan-matalk.smx", f"{d}/up/tf/addons/sourcemod/plugins/")
         shutil.copy(f"{ROOT}/ma-talk/{job['map']}.cfg", f"{d}/up/tf/addons/sourcemod/configs/ma-talk/")
+    if job.get("pop"):
+        os.makedirs(f"{d}/up/tf/scripts/population")
+        shutil.copy(job["pop"], f"{d}/up/tf/scripts/population/{job['mission']}.pop")
     with open(f"{d}/up/tf/cfg/server.cfg", "w") as f:
         f.write(CFG)
     subprocess.run(["chown", "-R", USER, d], check=True)
     # story-test.sp plays only when -tmmission is the map's name: since the #1151 renames a story mission is named
     # mvm_ma_<map>_<difficulty>_default, and the map loads it by itself (titan-mvm)
     target = job["map"] if story else job["mission"]
+    only = f"-tmwaves {','.join(map(str, job['waves']))} -tmdefenders {job['defenders']} " if job.get("waves") else ""
     script = (
         f"mount -t overlay overlay -o lowerdir={MAPS}:{BASE},upperdir={d}/up,workdir={d}/work {d}/m && ip link set lo up && cd {d}/m && "
         f"export HOME={d}/home LD_LIBRARY_PATH=.:bin && exec setpriv --reuid={USER} --regid={USER} --init-groups nice -n 5 "
-        f"./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 -tmmission {target} -tmspeed {speed} -tmstuck {stuck} "
+        f"./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 -tmmission {target} -tmspeed {speed} -tmstuck {stuck} {only}"
         f"+ip 127.0.0.1 +sv_lan 1 +maxplayers 32 +map {job['map']} +servercfgfile server.cfg +mapcyclefile mapcycle.txt")
     log, t0, mem, seen, why = f"{d}/console.log", time.time(), 0, (0, time.time()), ""
     with open(log, "wb") as out:
@@ -282,11 +288,11 @@ def play(slot, job, attempt):
     with open(log, "rb") as f:
         text = IP.sub("[ip]", f.read().decode("utf-8", "replace"))
     talk = ""
-    if job.get("talk"):  # titan-matalk writes its line to SourceMod's log, not the console
+    if job.get("talk") or job.get("waves"):  # titan-matalk and titan-mvm write to SourceMod's log, not the console
         logs = f"{d}/up/tf/addons/sourcemod/logs"
         for name in sorted(x for x in os.listdir(logs) if os.path.isfile(f"{logs}/{x}")):  # skip folders such as stac/
             with open(f"{logs}/{name}", "rb") as f:
-                talk += "".join(x for x in f.read().decode("utf-8", "replace").splitlines(True) if "titan-matalk" in x)
+                talk += "".join(x for x in f.read().decode("utf-8", "replace").splitlines(True) if "titan-matalk" in x or "MvM scale" in x)
         text += "\n" + talk
     r = judge_story(text) if story else judge(text)
     if job.get("talk"):
@@ -303,7 +309,7 @@ def play(slot, job, attempt):
 
 def judge(text):
     lines = [x[3:] for x in text.splitlines() if x.startswith("TM ")]
-    waves, wave, total, why = [], 0, 0, ""
+    waves, wave, total, only, why = [], 0, 0, 0, ""
     for x in lines:
         a = x.split()
         kv = dict(y.split("=", 1) for y in a if "=" in y)
@@ -314,10 +320,13 @@ def judge(text):
                 waves.append({"wave": int(a[1]), "state": a[2], **{k: int(v) for k, v in kv.items() if v.isdigit()}})
             elif a[0] == "MISSION":
                 total = int(kv["waves"]) if kv["waves"].isdigit() else 0
+            elif a[0] == "ONLY":  # a job with "waves": these are all it has to play
+                only = int(kv["waves"])
             elif a[0] == "RESULT":
                 why = x.split("why=", 1)[1]
         except (IndexError, KeyError, ValueError):  # a line the console cut short, or another one written into it (#708)
             continue
+    total = only or total
     won = {w["wave"] for w in waves if w["state"] == "OK"}
     first = next((w for w in waves if w["wave"] == 1), {})
     ended = any(x.startswith("RESULT") for x in lines)
@@ -366,7 +375,7 @@ def worker(slot, jobs, tries):
                     text = IP.sub("[ip]", f.read().decode("utf-8", "replace"))
             except OSError:
                 pass
-        name = f"{job['mission']}{'.talk' if job.get('talk') else ''}.{attempt}"
+        name = f"{job.get('as') or job['mission']}{'.talk' if job.get('talk') else ''}.{attempt}"
         with open(f"{OUT}/{name}.json", "w") as f:
             json.dump(r, f)
         log = gzip.compress(text.encode())
@@ -376,7 +385,8 @@ def worker(slot, jobs, tries):
         put(f"{name}.json", json.dumps(r).encode())
         print(time.strftime("%H:%M:%S"), name, r["status"], r["why"], f"{r.get('won')}/{r.get('total')} {r.get('peak_mb')}MB {r.get('minutes')}min", flush=True)
         if r["status"] == "FAIL" and attempt == 1 or r["status"] == "WARN" and attempt == 1 and job.get("kind") != "load":
-            jobs.put((job, 2))
+            again = {w["wave"] for w in r.get("waves") or [] if w["state"] == "OK"}
+            jobs.put((dict(job, waves=[w for w in job["waves"] if w not in again] or job["waves"]) if job.get("waves") else job, 2))
         else:
             with tries["lock"]:
                 tries["open"] -= 1

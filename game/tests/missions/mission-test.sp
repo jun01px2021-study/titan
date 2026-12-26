@@ -1,7 +1,7 @@
 /**
  * Plays one MvM mission from its first to its last wave on a throwaway offline server (titantf/titan#708).
  * run.py starts one server per mission: -tmmission <popfile> -tmspeed <n> -tmstuck <game seconds>.
- * Three puppet defenders stand in for players and cannot be hurt. Every robot is watched until it has walked,
+ * Three puppet defenders (or -tmdefenders, see mission-waves.sp) stand in for players and cannot be hurt. Every robot is watched until it has walked,
  * then it is killed, so a wave ends only when the mission itself has sent every robot that it needs.
  * All times are game seconds. Lines for run.py start with "TM ".
  */
@@ -15,7 +15,7 @@
 
 public Plugin myinfo = { name = "titan mission test", author = "titan.tf", description = "Plays one MvM mission on a test server", version = "1.0.0", url = "https://titan.tf" };
 
-#define PUPPETS 3
+#define PUPPETS 10 // at most; 3 unless -tmdefenders says more or fewer
 #define WALKED 350.0 // this far from its first position, a robot has left its spawn
 #define HATCH 1000.0 // a bomb carrier dies at this distance from the hatch
 #define POINT 500.0 // a robot dies at this distance from a map's only control point
@@ -23,7 +23,7 @@ public Plugin myinfo = { name = "titan mission test", author = "titan.tf", descr
 
 char g_mission[PLATFORM_MAX_PATH], g_map[PLATFORM_MAX_PATH], g_before[PLATFORM_MAX_PATH];
 float g_speed = 4.0;
-int g_stuck = 240, g_t, g_bot[PUPPETS], g_botId[PUPPETS], g_restarts, g_tour, g_asked;
+int g_stuck = 240, g_puppets = 3, g_t, g_bot[PUPPETS], g_botId[PUPPETS], g_restarts, g_tour, g_asked;
 bool g_running, g_over, g_explored, g_loaded, g_tankRefSeen;
 int g_tanks, g_tanksMoved, g_tank[8], g_tankAt[8]; // tanks of this wave, and those alive now
 float g_tankFrom[8][3];
@@ -31,6 +31,9 @@ int g_wave, g_waves, g_begun, g_last, g_min, g_spawned, g_moved, g_failed, g_pas
 float g_from[MAXPLAYERS + 1][3], g_born[MAXPLAYERS + 1];
 bool g_seen[MAXPLAYERS + 1], g_walked[MAXPLAYERS + 1];
 StringMap g_names; // robot name -> how many came in this wave
+
+#include "mission-bar.sp"
+#include "mission-waves.sp"
 
 void Say(const char[] f, any ...)
 {
@@ -45,6 +48,7 @@ public void OnPluginStart()
 	g_speed = GetCommandLineParamFloat("-tmspeed", 4.0);
 	g_stuck = GetCommandLineParamInt("-tmstuck", 240);
 	g_names = new StringMap();
+	Waves_Init();
 	HookEvent("player_spawn", OnSpawn);
 	HookEvent("mvm_begin_wave", OnBegin);
 	HookEvent("mvm_wave_complete", OnComplete);
@@ -78,7 +82,7 @@ Action OnChangeLevel(int client, const char[] cmd, int argc)
 
 int Resource() { return FindEntityByClassname(-1, "tf_objective_resource"); }
 int Res(const char[] prop) { int e = Resource(); return e == -1 ? -1 : GetEntProp(e, Prop_Send, prop); }
-bool IsPuppet(int c) { for (int i = 0; i < PUPPETS; i++) if (g_bot[i] == c) return true; return false; }
+bool IsPuppet(int c) { for (int i = 0; i < g_puppets; i++) if (g_bot[i] == c) return true; return false; }
 bool IsRobot(int c) { return IsClientInGame(c) && !IsPuppet(c) && GetClientTeam(c) == 3 && IsPlayerAlive(c); }
 
 void Popfile(char[] s, int n)
@@ -101,55 +105,13 @@ void RobotName(int c, char[] n, int len)
 	TrimString(n);
 }
 
-// One entry of the wave bar: icon name, robots left and flags. False after the last one.
-bool WaveClass(int i, char[] icon, int len, int &count, int &flags)
-{
-	int e = Resource();
-	if (e == -1 || i >= 24) return false;
-	char two[2];
-	if (i >= 12) two = "2";
-	char p[64];
-	Format(p, sizeof(p), "m_iszMannVsMachineWaveClassNames%s", two);
-	if (!HasEntProp(e, Prop_Send, p)) return false;
-	GetEntPropString(e, Prop_Send, p, icon, len, i % 12);
-	Format(p, sizeof(p), "m_nMannVsMachineWaveClassCounts%s", two);
-	count = GetEntProp(e, Prop_Send, p, _, i % 12);
-	Format(p, sizeof(p), "m_nMannVsMachineWaveClassFlags%s", two);
-	flags = GetEntProp(e, Prop_Send, p, _, i % 12);
-	return true;
-}
-
-int Left()
-{
-	int sum, count, flags;
-	char icon[64];
-	for (int i = 0; WaveClass(i, icon, sizeof(icon), count, flags); i++) if (flags & CLASS_NORMAL && count > 0) sum += count;
-	return sum;
-}
-
-// Support robots come back for as long as the wave runs; their deaths do not bring its end closer.
-bool IsSupport(int c)
-{
-	char mine[64], icon[64];
-	if (!HasEntProp(c, Prop_Send, "m_iszClassIcon")) return false;
-	GetEntPropString(c, Prop_Send, "m_iszClassIcon", mine, sizeof(mine));
-	int count, flags;
-	bool listed;
-	for (int i = 0; WaveClass(i, icon, sizeof(icon), count, flags); i++)
-	{
-		if (!icon[0] || !StrEqual(icon, mine, false)) continue;
-		listed = true;
-		if (flags & CLASS_NORMAL && count > 0) return false;
-	}
-	return listed;
-}
-
 void OnSpawn(Event e, const char[] n, bool d)
 {
 	int c = GetClientOfUserId(e.GetInt("userid"));
 	if (!c || IsPuppet(c)) return;
 	g_seen[c] = g_walked[c] = false;
 	g_born[c] = GetGameTime();
+	if (g_running && GetClientTeam(c) == 3) Waves_Sent();
 }
 
 void OnBegin(Event e, const char[] n, bool d)
@@ -163,6 +125,7 @@ void OnBegin(Event e, const char[] n, bool d)
 	g_spawned = g_moved = g_tanks = g_tanksMoved = 0;
 	g_explored = false;
 	g_names.Clear();
+	Waves_Begin();
 	Say("BEGIN %d/%d at %d", g_wave, g_waves, g_t);
 }
 
@@ -171,8 +134,9 @@ void OnComplete(Event e, const char[] n, bool d)
 	if (g_over || !g_running) return;
 	g_running = false;
 	g_passed++;
-	Say("WAVE %d OK seconds=%d spawned=%d walked=%d tanks=%d tankswalked=%d explored=%d", g_wave, g_t - g_begun, g_spawned, g_moved, g_tanks, g_tanksMoved, g_explored);
-	if (g_wave >= g_waves) g_ended = g_t;
+	Say("WAVE %d OK seconds=%d spawned=%d walked=%d tanks=%d tankswalked=%d explored=%d sent=%d peak=%d limit=%d gap=%d", g_wave, g_t - g_begun, g_spawned, g_moved, g_tanks, g_tanksMoved, g_explored, g_sent, g_peak, g_limit, g_gap);
+	Waves_Next(true);
+	if (g_wave >= g_waves && !g_onlyCount) g_ended = g_t;
 }
 
 void OnFailed(Event e, const char[] n, bool d)
@@ -215,7 +179,7 @@ void Puppets()
 	if (g_t < 3) return;
 	ConVar idle = FindConVar("mp_idledealmethod");
 	if (idle != null && idle.IntValue != 0) idle.SetInt(0);
-	for (int i = 0; i < PUPPETS; i++)
+	for (int i = 0; i < g_puppets; i++)
 	{
 		if (GetClientOfUserId(g_botId[i]) > 0 || (g_t != 3 && g_t % 5 != 0)) continue;
 		char n[16];
@@ -224,9 +188,9 @@ void Puppets()
 		g_botId[i] = c > 0 ? GetClientUserId(c) : 0;
 		if (g_t > 3) Say("PUPPET %d came back at %d", i + 1, g_t);
 	}
-	for (int i = 0; i < PUPPETS; i++) g_bot[i] = GetClientOfUserId(g_botId[i]);
+	for (int i = 0; i < g_puppets; i++) g_bot[i] = GetClientOfUserId(g_botId[i]);
 	if (g_t < 6) return;
-	for (int i = 0; i < PUPPETS; i++)
+	for (int i = 0; i < g_puppets; i++)
 	{
 		int c = g_bot[i];
 		if (c < 1 || !IsClientInGame(c)) continue;
@@ -241,7 +205,7 @@ void Puppets()
 	}
 }
 
-int Puppet() { for (int i = 0; i < PUPPETS; i++) if (g_bot[i] > 0 && IsClientInGame(g_bot[i]) && IsPlayerAlive(g_bot[i])) return g_bot[i]; return 0; }
+int Puppet() { for (int i = 0; i < g_puppets; i++) if (g_bot[i] > 0 && IsClientInGame(g_bot[i]) && IsPlayerAlive(g_bot[i])) return g_bot[i]; return 0; }
 
 void Center(int e, float o[3])
 {
@@ -262,7 +226,7 @@ void Explore()
 		int e = -1;
 		while ((e = FindEntityByClassname(e, kinds[k])) != -1) if (!GetEntProp(e, Prop_Data, "m_bDisabled")) all.Push(e);
 	}
-	for (int i = 0; i < PUPPETS && all.Length; i++)
+	for (int i = 0; i < g_puppets && all.Length; i++)
 	{
 		int e = all.Get(g_tour++ % all.Length);
 		float o[3], lo[3], hi[3];
@@ -384,6 +348,7 @@ void Robots()
 		if (!g_walked[c] && GetVectorDistance(at, g_from[c]) > WALKED) { g_walked[c] = true; g_moved++; }
 		if (AtHatch(c, at)) continue;
 		if (point != -1 && g_walked[c] && GetVectorDistance(at, spot) < POINT) { Kill(c, by); continue; }
+		if (Waves_Kept(c)) continue;
 		bool support = IsSupport(c);
 		if (support && hold) { SetEntityMoveType(c, MOVETYPE_NONE); continue; }
 		// This support robot stands for a reactor: the map gives the wave to the robots when it dies (#708: nebulus).
@@ -451,6 +416,7 @@ bool Load()
 	if (!ok && g_t < g_asked + 20) return false;
 	Say("MISSION %s now=%s waves=%d ents=%d", ok ? "OK" : "FAIL", now, g_waves, GetEntityCount());
 	if (!ok) { Finish("the mission did not load"); return false; }
+	Waves_Loaded();
 	Speed(g_speed);
 	return true;
 }
@@ -465,7 +431,7 @@ Action Tick(Handle timer)
 	if (!g_running)
 	{
 		if (g_ended && g_t > g_ended + 60) { Say("COMPLETE after the last wave, without the game's mission event"); Finish(""); return Plugin_Stop; }
-		if (g_ended) return Plugin_Continue;
+		if (g_ended || Waves_Between()) return Plugin_Continue;
 		// An intermission can be a minute long and a wave can wait for "ready": end both early.
 		if (GameRules_GetRoundState() != RoundState_RoundRunning && g_t % 10 == 0)
 		{
@@ -477,6 +443,7 @@ Action Tick(Handle timer)
 	}
 	g_restarts = 0;
 	Robots();
+	Waves_Look();
 	int left = Left();
 	if (left < g_min) { g_min = left; g_last = g_t; }
 	int idle = g_t - g_last;
@@ -486,10 +453,11 @@ Action Tick(Handle timer)
 	if (idle <= g_stuck) return Plugin_Continue;
 	g_running = false;
 	g_stuckWaves++;
-	Say("WAVE %d STUCK seconds=%d spawned=%d walked=%d left=%d", g_wave, g_t - g_begun, g_spawned, g_moved, left);
+	Say("WAVE %d STUCK seconds=%d spawned=%d walked=%d left=%d sent=%d peak=%d limit=%d gap=%d", g_wave, g_t - g_begun, g_spawned, g_moved, left, g_sent, g_peak, g_limit, g_gap);
 	Dump();
-	if (g_wave >= g_waves) { Finish("the last wave did not end"); return Plugin_Stop; }
+	Waves_Next(false);
+	if (g_wave >= g_waves && !g_onlyCount) { Finish("the last wave did not end"); return Plugin_Stop; }
 	for (int c = 1; c <= MaxClients; c++) if (IsClientInGame(c) && IsRobot(c)) Kill(c, 0);
-	ServerCommand("tf_mvm_jump_to_wave %d", g_wave + 1);
+	if (!g_onlyCount) ServerCommand("tf_mvm_jump_to_wave %d", g_wave + 1);
 	return Plugin_Continue;
 }
