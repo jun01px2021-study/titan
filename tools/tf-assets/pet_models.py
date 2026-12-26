@@ -40,6 +40,9 @@ PAKFILE = 40
 # The longest side of a texture: a pet is small, and some have many skins.
 TEXTURE_SIZE = 512
 MAX_PARTS = 6
+# The Bumper Car's beams of light are far longer than the car: framed with
+# them, the car itself is tiny.
+BEAMS = ("bumpercar_headlights",)
 
 
 def map_files(path):
@@ -93,6 +96,7 @@ def look_of(pet):
         scale=float(pet.get("modelscale", 1)),
         sequence=pet["anim_idle"],
         skins=int(pet.get("skins", 1)),
+        without=BEAMS,
     )
 
 

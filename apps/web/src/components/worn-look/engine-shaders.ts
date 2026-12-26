@@ -37,6 +37,13 @@ export const RIG = {
 		new Color(1.0, 0.96, 0.9).multiplyScalar(3.2),
 		new Color(0.82, 0.9, 1.0).multiplyScalar(2.2),
 	],
+	// The same for what the game gives no bright edge ($rimlight).
+	specPlain: [
+		new Color(1.0, 0.94, 0.86).multiplyScalar(0.6),
+		new Color(0.6, 0.72, 0.92).multiplyScalar(0.15),
+		new Color(1.0, 0.96, 0.9).multiplyScalar(0.8),
+		new Color(0.82, 0.9, 1.0).multiplyScalar(0.55),
+	],
 };
 
 export const VERT = /* glsl */ `
@@ -72,6 +79,8 @@ uniform sampler2D map;
 uniform sampler2D bumpMap;
 uniform sampler2D warpMap;
 uniform sampler2D expMap;
+uniform sampler2D illumMap;
+uniform sampler2D envMap;
 uniform vec3 uLightDir[4];
 uniform vec3 uLightColor[4];
 uniform vec3 uSpecColor[4];
@@ -79,6 +88,8 @@ uniform vec3 uAmbient[6];
 uniform vec3 uTint;
 uniform vec3 uWash;
 uniform vec3 uFresnelRanges;
+uniform vec3 uEnvTint;
+uniform vec2 uEnvLook;
 uniform float uPhongExp, uPhongBoost, uRimExp, uRimBoost, uAlphaCutoff, uOpacity;
 varying vec3 vViewPosition;
 varying vec3 vNormal;
@@ -95,6 +106,34 @@ vec3 ambientCube(vec3 n) {
 		+ sq.y * mix(uAmbient[3], uAmbient[2], pos.y)
 		+ sq.z * mix(uAmbient[5], uAmbient[4], pos.z);
 }
+
+#ifdef HAS_ENV
+// What a material of its own reflection mirrors in direction r (view space).
+// The picture has the six faces of the game's cube map in a row, and the game
+// has x ahead (to the viewer) and z up.
+vec3 reflection(vec3 r) {
+	vec3 d = (vec4(r, 0.0) * viewMatrix).zxy;
+	vec3 a = abs(d);
+	vec3 face; // place on the face, and its number
+	float most;
+	if (a.x >= a.y && a.x >= a.z) {
+		most = a.x;
+		face = d.x > 0.0 ? vec3(-d.z, -d.y, 0.0) : vec3(d.z, -d.y, 1.0);
+	} else if (a.y >= a.z) {
+		most = a.y;
+		face = d.y > 0.0 ? vec3(d.x, d.z, 2.0) : vec3(d.x, -d.z, 3.0);
+	} else {
+		most = a.z;
+		face = d.z > 0.0 ? vec3(d.x, -d.y, 4.0) : vec3(-d.x, -d.y, 5.0);
+	}
+	// Not past the middle of the outer pixels: the next face lies there.
+	float edge = 0.5 / float(textureSize(envMap, 0).y);
+	vec2 at = clamp(face.xy / most * 0.5 + 0.5, edge, 1.0 - edge);
+	vec3 c = texture2D(envMap, vec2((face.z + at.x) / 6.0, at.y)).rgb;
+	c = mix(c, c * c, uEnvLook.x); // $envmapcontrast
+	return mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, uEnvLook.y);
+}
+#endif
 
 mat3 tangentFrame(vec3 eyePos, vec3 n, vec2 uv) {
 	vec3 q0 = dFdx(eyePos), q1 = dFdy(eyePos);
@@ -119,7 +158,11 @@ void main() {
 	#endif
 	vec3 albedo = texel.rgb;
 	#ifdef TINT
-		albedo = mix(albedo, albedo * uTint, texel.a);
+		#ifdef TINT_WHOLE
+			albedo *= uTint;
+		#else
+			albedo = mix(albedo, albedo * uTint, texel.a);
+		#endif
 	#endif
 	#ifdef WASH
 		albedo *= uWash;
@@ -177,6 +220,14 @@ void main() {
 		rim += uSpecColor[i] * pow(rl, uRimExp) * sat;
 	}
 	vec3 color = albedo * diffuse;
+	#ifdef SELF_ILLUM
+		vec3 illum = vec3(texel.a);
+		#ifdef HAS_ILLUM
+			illum = texture2D(illumMap, vUv).rgb;
+		#endif
+		color = mix(color, albedo, illum);
+	#endif
+	vec3 shine = vec3(0.0); // on top of what glows, as in the game
 	#ifdef PHONG
 		float f = 1.0 - nv;
 		f *= f;
@@ -191,10 +242,19 @@ void main() {
 			vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 			spec += ambientCube(-v) * uRimBoost * clamp(rimMul * dot(n, up), 0.0, 1.0);
 		#endif
-		color += spec;
+		shine += spec;
 	#endif
-	#ifdef SELF_ILLUM
-		color = mix(color, albedo, texel.a);
+	#ifdef HAS_ENV
+		float envMask = 1.0;
+		#ifdef ENV_MASK_BASE
+			envMask = 1.0 - texel.a;
+		#endif
+		shine += reflection(r) * uEnvTint * envMask;
+	#endif
+	color += shine;
+	#ifdef GLOW
+		// Light that is added hides what is behind it as far as it is bright.
+		alpha = clamp(max(alpha, max(shine.r, max(shine.g, shine.b))), 0.0, 1.0);
 	#endif
 	gl_FragColor = vec4(color, alpha);
 	#include <colorspace_fragment>

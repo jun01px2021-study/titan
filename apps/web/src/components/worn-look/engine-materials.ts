@@ -5,6 +5,7 @@
 import {
 	ClampToEdgeWrapping,
 	Color,
+	LinearFilter,
 	type Material,
 	type Mesh,
 	type MeshStandardMaterial,
@@ -13,6 +14,7 @@ import {
 	ShaderMaterial,
 	SRGBColorSpace,
 	type Texture,
+	Vector2,
 	Vector3,
 	type WebGLRenderTarget,
 } from "three";
@@ -21,11 +23,17 @@ import { FRAG, RIG, VERT } from "./engine-shaders";
 
 /** What the converter leaves on each material. */
 interface Tf2Extras {
+	/** The game tints it with $colortint_base (its ItemTintColor proxy). */
+	dyed?: boolean;
 	eye?: boolean;
 	kv?: Record<string, string | undefined>;
 	tex?: {
 		bump?: number | null;
+		/** The six faces of the reflection it always has, in a row. */
+		env?: number | null;
 		exponent?: number | null;
+		/** Where it glows. */
+		illum?: number | null;
 		warp?: number | null;
 	};
 }
@@ -36,6 +44,7 @@ export interface ModelExtras {
 }
 
 const TRIPLE = /([\d.]+)\s+([\d.]+)\s+([\d.]+)/;
+const NOT_NUMBER = /[^\d.-]+/;
 const HEX6 = /^[0-9a-f]{6}$/i;
 
 /** A paint or a dye, "rrggbb". */
@@ -58,8 +67,36 @@ function kvColor(value: string | undefined): Color | null {
 }
 
 function kvNumber(value: string | undefined, fallback: number): number {
-	const n = Number.parseFloat(value ?? "");
+	const n = Number.parseFloat((value ?? "").replace(NOT_NUMBER, ""));
 	return Number.isFinite(n) ? n : fallback;
+}
+
+/** "[a b c]" as it is, with no colour space. */
+function kvVector(value: string | undefined, fallback: Vector3): Vector3 {
+	const m = TRIPLE.exec(value ?? "");
+	return m ? new Vector3(Number(m[1]), Number(m[2]), Number(m[3])) : fallback;
+}
+
+/**
+ * The colour a material is tinted with: a paint, or its own. Where its alpha
+ * is no paint mask ("whole") the game tints all of it.
+ */
+function tintOf(
+	{ dyed, eye, kv = {} }: Tf2Extras,
+	paint: string | undefined
+): { color: Color | null; whole: boolean } {
+	const own = kvColor(kv.$colortint_base ?? kv.$color2);
+	if (kv.$blendtintbybasealpha === "1") {
+		return { color: hexColor(paint) ?? own, whole: false };
+	}
+	if (eye) {
+		return { color: null, whole: true };
+	}
+	const painted = dyed ? hexColor(paint) : null;
+	return {
+		color: painted ?? (dyed || kv.$color2 ? own : null),
+		whole: true,
+	};
 }
 
 export const isMesh = (o: Object3D): o is Mesh => (o as Mesh).isMesh === true;
@@ -94,6 +131,20 @@ async function sideTexture(
 	return t;
 }
 
+/** The faces of a reflection: a smaller copy would mix those side by side. */
+async function facesTexture(
+	parser: GLTFParser,
+	owned: Owned,
+	index: number | null | undefined
+): Promise<Texture | null> {
+	const faces = await sideTexture(parser, owned, index, true, true);
+	if (faces) {
+		faces.generateMipmaps = false;
+		faces.minFilter = LinearFilter;
+	}
+	return faces;
+}
+
 /** The game's shading for one converted material. */
 async function tf2Material(
 	parser: GLTFParser,
@@ -105,10 +156,12 @@ async function tf2Material(
 	const extras = std.userData as Tf2Extras;
 	const kv = extras.kv ?? {};
 	const tex = extras.tex ?? {};
-	const [bump, warp, exp] = await Promise.all([
+	const [bump, warp, exp, illum, env] = await Promise.all([
 		sideTexture(parser, owned, tex.bump, false),
 		sideTexture(parser, owned, tex.warp, true, true),
 		sideTexture(parser, owned, tex.exponent, false),
+		sideTexture(parser, owned, tex.illum, false),
+		facesTexture(parser, owned, tex.env),
 	]);
 	const map = std.map ?? null;
 	if (map) {
@@ -129,19 +182,21 @@ async function tf2Material(
 	on("RIM", kv.$rimlight === "1");
 	on("RIM_MASK", kv.$rimmask === "1");
 	on("BASE_ALPHA_PHONG_MASK", kv.$basemapalphaphongmask === "1");
-	on("SELF_ILLUM", kv.$selfillum === "1");
+	// Its alpha says where it glows, unless another texture does.
+	on("SELF_ILLUM", kv.$selfillum === "1" && (illum || !kv.$selfillummask));
+	on("HAS_ILLUM", illum);
+	on("HAS_ENV", env);
+	on("ENV_MASK_BASE", kv.$basealphaenvmapmask === "1");
 	const blend = std.transparent === true;
 	const cutoff = std.alphaTest > 0 ? std.alphaTest : 0;
 	on("USE_ALPHA", blend || cutoff > 0);
+	on("GLOW", blend && kv.$additive === "1" && kv.$selfillum === "1");
 
-	let tint: Color | null = null;
-	if (kv.$blendtintbybasealpha === "1" && map) {
-		tint = hexColor(paint) ?? kvColor(kv.$colortint_base ?? kv.$color2);
-		on("TINT", tint);
-	}
+	const { color: tint, whole } = tintOf(extras, paint);
+	on("TINT", map && tint);
+	on("TINT_WHOLE", whole);
 	const washed = hexColor(wash);
 	on("WASH", washed);
-	const ranges = TRIPLE.exec(kv.$phongfresnelranges ?? "");
 	let phongExp = kvNumber(kv.$phongexponent, 20);
 	let phongBoost = kvNumber(kv.$phongboost, 1);
 	if (extras.eye) {
@@ -166,14 +221,21 @@ async function tf2Material(
 		transparent: blend,
 		uniforms: {
 			bumpMap: { value: bump },
+			envMap: { value: env },
 			expMap: { value: exp },
+			illumMap: { value: illum },
 			map: { value: map },
 			uAlphaCutoff: { value: cutoff },
 			uAmbient: { value: RIG.ambient },
+			uEnvLook: {
+				value: new Vector2(
+					kvNumber(kv.$envmapcontrast, 0),
+					kvNumber(kv.$envmapsaturation, 1)
+				),
+			},
+			uEnvTint: { value: kvVector(kv.$envmaptint, new Vector3(1, 1, 1)) },
 			uFresnelRanges: {
-				value: ranges
-					? new Vector3(Number(ranges[1]), Number(ranges[2]), Number(ranges[3]))
-					: new Vector3(0, 0.5, 1),
+				value: kvVector(kv.$phongfresnelranges, new Vector3(0, 0.5, 1)),
 			},
 			uLightColor: { value: RIG.colors },
 			uLightDir: { value: RIG.dirs },
@@ -182,7 +244,7 @@ async function tf2Material(
 			uPhongExp: { value: phongExp },
 			uRimBoost: { value: kvNumber(kv.$rimlightboost, 1) },
 			uRimExp: { value: kvNumber(kv.$rimlightexponent, 4) },
-			uSpecColor: { value: RIG.spec },
+			uSpecColor: { value: defines.RIM ? RIG.spec : RIG.specPlain },
 			uTint: { value: tint ?? new Color(1, 1, 1) },
 			uWash: { value: washed ?? new Color(1, 1, 1) },
 			warpMap: { value: warp },

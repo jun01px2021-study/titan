@@ -13,8 +13,9 @@ on the Play page (generator "titan mdl2glb spike", apps/web worn-look):
 - One mesh node per body group choice, named "<group>/<choice>", with extras
   {bodygroup, choice}; a primitive per material, extras {skinref}.
 - One material per model texture in the model's order, extras {vmt, shader,
-  kv, tex: {bump, warp, exponent}}, eye: true for eyes; PNG textures, the
-  longest side at most --size.
+  kv, tex: {bump, warp, exponent}}, eye: true for eyes, dyed: true where the
+  game tints it with $colortint_base; PNG textures, the longest side at most
+  --size.
 - Root extras: source, skins (the skin table: material numbers per family),
   bodygroups, attachments, warnings.
 
@@ -23,7 +24,9 @@ a robot's head, which turns on the spot in the viewer.
 
 --web keeps only what the site's 3D stage draws, so a phone loads it fast: the
 colour textures of the RED skin as WebP, and see-through only where the
-material is (the game reads other alpha as a paint or shine mask).
+material is (the game reads other alpha as a paint or shine mask). With the
+`masks` of a Look it keeps those, the textures of `tex`, and two more there:
+illum (where it glows) and env (the six faces of its reflection in a row).
 
 pet_models.py uses `convert` with a Look: more skins, one choice of each body
 group, a still frame of an animation, and other models on the same bones.
@@ -166,6 +169,8 @@ class Look:
     rotation: tuple | None = None
     # The colour textures keep the alpha that the viewer reads as a mask.
     masks: bool = False
+    # No triangles of the materials with one of these in their name.
+    without: tuple = ()
 
 
 def _drawn_materials(model, table, skins):
@@ -183,6 +188,15 @@ def _chosen(bodygroups, body):
         out.append((group, [choices[body // base % len(choices)]] if choices else []))
         base *= max(1, len(choices))
     return out
+
+
+def _leave_out(bodygroups, names, without):
+    """Takes the parts away whose material has a word of `without` in its name."""
+    for _, choices in bodygroups:
+        for choice in choices:
+            choice.parts = [
+                part for part in choice.parts if not any(word in names[part.material].lower() for word in without)
+            ]
 
 
 def _find_sequence(read, model_path, data, name):
@@ -310,6 +324,7 @@ def convert(read, model_path, size=1024, centre=False, web=False, look=Look()):
             model.bodygroups = _chosen(model.bodygroups, look.body if path == model_path else 0)
         _add_bones(glb, model, _pose(read, path, data, sequence) if sequence else {}, known)
         names, folders = mdl.materials(data)
+        _leave_out(model.bodygroups, names, look.without)
         skins = _skin_table(data)
         drawn = _drawn_materials(model, skins, look.skins) if web else range(len(names))
         first = len(g["materials"])

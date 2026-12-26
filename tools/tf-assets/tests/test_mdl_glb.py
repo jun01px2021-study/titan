@@ -219,6 +219,37 @@ class MdlGlbTest(unittest.TestCase):
         mdl_material.material_of("body", ["models"], read, textures, [])
         self.assertEqual(warnings, ["missing texture models/test/body"])
 
+    def test_only_a_web_file_with_masks_keeps_what_shapes_the_light(self):
+        class Named:
+            """Gives each texture its own name as its number."""
+
+            web = True
+
+            def get(self, name, *_, **__):
+                return name
+
+        def tex(params, masks=True):
+            vmt = VMT.replace(b' "$phong" "1"\n', params)
+            read = {"materials/models/body.vmt": vmt}.get
+            return mdl_material.material_of("body", ["models"], read, Named(), [], masks=masks)["extras"]
+
+        shiny = b' "$phong" "1"\n "$bumpmap" "n"\n "$phongexponenttexture" "e"\n "$envmap" "c"\n'
+        self.assertEqual(tex(shiny)["tex"], {"bump": "n", "exponent": "e"})
+        self.assertEqual(tex(shiny, masks=False)["tex"], {})
+        # Without highlights only its reflection lights it; the map's is no texture.
+        self.assertEqual(tex(b' "$envmap" "c"\n')["tex"], {"env": "c"})
+        self.assertEqual(tex(b' "$envmap" "env_cubemap"\n')["tex"], {})
+        glow = b' "$selfillum" "1"\n "$selfillummask" "i"\n'
+        self.assertEqual(tex(glow)["tex"], {"illum": "i"})
+        self.assertNotIn("dyed", tex(glow))
+        self.assertTrue(tex(b' "Proxies" { "ItemTintColor" { "resultVar" "$color2" } }\n')["dyed"])
+
+    def test_a_look_leaves_materials_out(self):
+        for without, meshes in ((("beam",), ["body/0"]), (("body",), [])):
+            look = mdl_glb.Look(body=0, without=without)
+            glb, _ = mdl_glb.convert(files().get, "models/test.mdl", look=look)
+            self.assertEqual([mesh["name"] for mesh in parse(glb)[0]["meshes"]], meshes)
+
     def test_a_look_shows_one_choice_of_each_group(self):
         for body, meshes in ((0, ["body/0"]), (1, [])):
             glb, _ = mdl_glb.convert(files().get, "models/test.mdl", look=mdl_glb.Look(body=body))
