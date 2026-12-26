@@ -15,7 +15,7 @@ import { RANK_NAMES } from "../words";
 
 const SHORT = 10;
 const GRID =
-	"grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 sm:grid-cols-[1.75rem_minmax(0,1fr)_5rem_4.5rem_4.5rem_5rem] sm:gap-x-3";
+	"grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 sm:grid-cols-[1.75rem_minmax(0,1fr)_4.5rem_4.5rem_5rem] sm:gap-x-3 xl:grid-cols-[1.75rem_minmax(0,1fr)_5rem_4.5rem_4.5rem_5rem]";
 const SIDE =
 	"text-right text-muted-foreground text-xs tabular-nums max-sm:hidden";
 
@@ -57,12 +57,11 @@ function Row({
 							marks="contributor"
 							steamId={player.steamId}
 						/>
-						{rank ? (
-							<span className="shrink-0 text-muted-foreground text-xs">
-								{rank}
-							</span>
-						) : null}
 					</span>
+					{/* The rank has its own line: beside the name it cut the name. */}
+					{rank ? (
+						<span className="block text-muted-foreground text-xs">{rank}</span>
+					) : null}
 					<span className="flex items-center gap-1 text-muted-foreground text-xs tabular-nums sm:hidden">
 						<CareerLevelChip level={stats.level} rebirths={stats.rebirths} />
 						{hours === null ? null : (
@@ -75,7 +74,7 @@ function Row({
 			</span>
 			<span
 				aria-hidden="true"
-				className="h-2 overflow-hidden rounded-[3px] bg-tint-strong max-sm:hidden"
+				className="h-2 overflow-hidden rounded-[3px] bg-tint-strong max-xl:hidden"
 			>
 				<span
 					className="block h-full rounded-[3px] bg-(--guild)"
@@ -148,7 +147,7 @@ export function MemberRoster({
 			>
 				<span className="text-right">#</span>
 				<span>Player</span>
-				<span className="max-sm:hidden" />
+				<span className="max-xl:hidden" />
 				<span className="text-right max-sm:hidden">Level</span>
 				<span className="text-right max-sm:hidden">Hours</span>
 				<span className="text-right">XP</span>

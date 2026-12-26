@@ -131,7 +131,12 @@
 		}
 		.rotl-strip-art {
 			order: 2;
-			height: 9rem;
+			/* As tall as the words when their name takes three lines. */
+			height: auto;
+			min-height: 9rem;
+		}
+		.rotl-strip-art img {
+			height: 8.25rem;
 		}
 		.rotl-strip-text {
 			grid-template-areas:
@@ -158,9 +163,10 @@
 	}
 	@container (min-width: 52rem) {
 		.rotl-strip-art {
-			height: 10.5rem;
+			min-height: 10.5rem;
 		}
 		.rotl-strip-art img {
+			height: 9.75rem;
 			margin-inline: -1.5rem;
 		}
 	}

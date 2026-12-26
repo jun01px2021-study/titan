@@ -20,7 +20,7 @@ export function Stat({
 	return (
 		<div className="min-w-0">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="mt-1 flex items-baseline justify-center gap-1.5 font-display font-extrabold text-3xl uppercase tabular-nums leading-none md:justify-start">
+			<dd className="mt-1 flex items-baseline justify-center gap-1.5 whitespace-nowrap font-display font-extrabold text-2xl uppercase tabular-nums leading-none md:justify-start xl:text-3xl">
 				{children}
 			</dd>
 			<dd className="mt-1.5 text-muted-foreground text-xs">{note}</dd>
@@ -67,7 +67,7 @@ export function HeroStats({
 	}
 	return (
 		<div className="mt-6">
-			<dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+			<dl className="grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-4">
 				<Stat
 					label="This week"
 					note={

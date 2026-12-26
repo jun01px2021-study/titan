@@ -79,7 +79,7 @@ function Row({
 					</span>
 				) : null}
 				{rank ? (
-					<span className="text-muted-foreground text-xs max-sm:hidden">
+					<span className="text-muted-foreground text-xs max-xl:hidden">
 						{rank}
 					</span>
 				) : null}

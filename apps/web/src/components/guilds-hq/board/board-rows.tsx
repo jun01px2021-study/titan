@@ -10,8 +10,9 @@ import type { BoardRow } from "../types";
 
 // Two grids, written out so Tailwind sees them: the all time board (since,
 // members, hours, XP) and the weekly one (moved, counted, level, points).
+// "Since" waits for lg: on a tablet it left the guild names no room.
 const TOTALS_GRID =
-	"grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2.5 px-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_5.5rem_5.5rem_7rem] sm:gap-x-3 sm:px-3 md:grid-cols-[2.5rem_minmax(0,1fr)_6rem_5.5rem_5.5rem_7rem]";
+	"grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-x-2.5 px-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_4.5rem_4.5rem_6rem] sm:gap-x-3 sm:px-3 lg:grid-cols-[2.5rem_minmax(0,1fr)_6rem_5.5rem_5.5rem_7rem]";
 const WEEK_GRID =
 	"grid grid-cols-[2rem_1.75rem_minmax(0,1fr)_auto] items-center gap-x-2 px-2 sm:grid-cols-[2.5rem_2.25rem_minmax(0,1fr)_5.5rem_4rem_5.5rem] sm:gap-x-3 sm:px-3";
 
@@ -23,7 +24,7 @@ const hoursOf = (row: BoardRow): number => Math.round(row.hours ?? 0);
 function TotalsCells({ row }: { row: BoardRow }) {
 	return (
 		<>
-			<span className={cn(SIDE, "whitespace-nowrap max-md:hidden")}>
+			<span className={cn(SIDE, "whitespace-nowrap max-lg:hidden")}>
 				<GuildEst createdAt={row.createdAt} short />
 			</span>
 			<span className={cn(SIDE, "max-sm:hidden")}>
@@ -174,7 +175,7 @@ export function BoardRows({
 					</>
 				) : (
 					<>
-						<span className="text-right max-md:hidden">Since</span>
+						<span className="text-right max-lg:hidden">Since</span>
 						<span className="text-right max-sm:hidden">Members</span>
 						<span className="text-right max-sm:hidden">Hours</span>
 					</>

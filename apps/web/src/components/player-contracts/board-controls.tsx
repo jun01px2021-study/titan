@@ -152,29 +152,32 @@ export function BoardControls({
 	const active = FILTER_KEYS.filter((key) => query[key]).length;
 	return (
 		<div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-2">
-			<ToggleGroup
-				aria-label="Sort"
-				onValueChange={(v) => {
-					const [next] = v as string[];
-					if (next) {
-						go("sort", next === "newest" ? "" : next);
-					}
-				}}
-				size="sm"
-				value={[query.sort ?? "newest"]}
-			>
-				{PLAYER_CONTRACT_SORTS.map((s) => (
-					<ToggleGroupItem key={s} value={s}>
-						{SORT_LABEL[s]}
-					</ToggleGroupItem>
-				))}
-			</ToggleGroup>
+			{/* Below xl the filters have a line of their own, from the left edge. */}
+			<div className="md:max-xl:w-full">
+				<ToggleGroup
+					aria-label="Sort"
+					onValueChange={(v) => {
+						const [next] = v as string[];
+						if (next) {
+							go("sort", next === "newest" ? "" : next);
+						}
+					}}
+					size="sm"
+					value={[query.sort ?? "newest"]}
+				>
+					{PLAYER_CONTRACT_SORTS.map((s) => (
+						<ToggleGroupItem key={s} value={s}>
+							{SORT_LABEL[s]}
+						</ToggleGroupItem>
+					))}
+				</ToggleGroup>
+			</div>
 			<FiltersButton
 				active={active}
 				className="flex-1 md:hidden"
 				onClick={() => setSheetOpen(true)}
 			/>
-			<div className="ml-auto hidden flex-wrap gap-2 md:flex">
+			<div className="hidden flex-wrap gap-2 md:flex xl:ml-auto">
 				<FilterSelects go={go} query={query} />
 			</div>
 			<RememberedReset />

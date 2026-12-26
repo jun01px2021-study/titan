@@ -33,7 +33,7 @@ export function TotalStats({
 		: 0;
 	return (
 		<div className="mt-6">
-			<dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-4">
+			<dl className="grid grid-cols-2 gap-x-6 gap-y-5 xl:grid-cols-4">
 				<Stat
 					label="Season rank"
 					note={

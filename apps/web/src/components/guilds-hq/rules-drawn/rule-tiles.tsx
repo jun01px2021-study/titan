@@ -70,7 +70,7 @@ function Rules({ children }: { children: ReactNode }) {
 			>
 				How the week works
 			</h2>
-			<ul className="grid grid-cols-2 gap-3 md:grid-cols-4">{children}</ul>
+			<ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</ul>
 		</section>
 	);
 }
