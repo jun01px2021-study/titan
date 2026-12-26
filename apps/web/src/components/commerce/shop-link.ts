@@ -1,6 +1,7 @@
 import { itemParam } from "@/components/items/share/shared-item";
 
 import {
+	favouritesParam,
 	kindParam,
 	lookParam,
 	namesCategory,
@@ -17,4 +18,5 @@ export const shopLink = (
 		kindParam(params),
 		lookParam(params),
 		itemParam(params),
+		favouritesParam(params),
 	]);

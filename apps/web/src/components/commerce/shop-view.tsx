@@ -10,10 +10,12 @@ import { useSectionVisit } from "@/hooks/use-news";
 
 import { type InitialShelves, ShopShelves } from "./front/shop-shelves";
 import { SeasonalLink } from "./seasonal/seasonal-link";
+import { type ShopWindow, useShopAddress } from "./shop-address";
 import { ShopBrowse } from "./shop-browse";
 import { ShopDialogs } from "./shop-dialogs";
 import {
 	DEFAULT_SHOP_FILTERS,
+	favouritesParam,
 	kindParam,
 	namesCategory,
 	parseShopFilters,
@@ -24,7 +26,6 @@ import {
 	type ShopGridView,
 	sameFilters,
 	useSettledSearch,
-	useShopUrl,
 } from "./shop-list-hooks";
 import type { Paged, ShopItem } from "./types";
 
@@ -35,6 +36,7 @@ import type { Paged, ShopItem } from "./types";
  */
 export function ShopView({
 	initialChosen = false,
+	initialFavourites = false,
 	initialFilters = DEFAULT_SHOP_FILTERS,
 	initialData,
 	initialItem = null,
@@ -45,6 +47,8 @@ export function ShopView({
 }: {
 	/** The URL names a category: a search keeps it. */
 	initialChosen?: boolean;
+	/** The URL shows only the player's favourites. */
+	initialFavourites?: boolean;
 	initialFilters?: ShopFilters;
 	/** The item a shared link opens (`?item=`, #1429). */
 	initialItem?: string | null;
@@ -66,6 +70,7 @@ export function ShopView({
 	const [view, setView] = useState<ShopGridView>({
 		...initialFilters,
 		chosen: initialChosen,
+		favourites: initialFavourites,
 		kind: initialKind,
 	});
 	const [text, setText] = useState(initialFilters.search);
@@ -84,13 +89,28 @@ export function ShopView({
 		change({
 			category,
 			chosen: namesCategory(params),
+			favourites: favouritesParam(params),
 			kind: kindParam(params),
 			order,
 			page: 1,
 		});
 	};
 	useSettledSearch(text, view, change);
-	useShopUrl(view, look, onAddress);
+	const showView = useCallback((next: ShopGridView) => {
+		setView(next);
+		setText(next.search);
+	}, []);
+	const showWindow = useCallback((next: ShopWindow) => {
+		setInspect(next.item);
+		setLook(next.look);
+	}, []);
+	useShopAddress({
+		onAddress,
+		onView: showView,
+		onWindow: showWindow,
+		view,
+		window: { item: inspect, look },
+	});
 	const newIds = useSectionVisit("shop");
 
 	const isInitialView =
@@ -122,7 +142,7 @@ export function ShopView({
 					<ShopShelves initial={front} newIds={newIds} onInspect={setInspect} />
 				) : null}
 				<RememberedList
-					choices="category order kind"
+					choices="category order kind favourites"
 					className="block"
 					go={open}
 					linkedBy="q look item"

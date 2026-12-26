@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 
 import type { InitialShelves } from "@/components/commerce/front/shop-shelves";
 import {
+	favouritesParam,
 	isFrontPage,
 	kindParam,
 	listsCatalogue,
@@ -73,6 +74,7 @@ export default async function ShopPage({
 			<ShopStart
 				initialChosen={chosen}
 				initialData={initialData}
+				initialFavourites={favouritesParam(params)}
 				initialFilters={filters}
 				initialItem={item}
 				initialKind={kind}

@@ -138,6 +138,10 @@ const first = (v: string | string[] | undefined) =>
 export const lookParam = (params: SearchParams): string | null =>
 	first(params.look)?.slice(0, 80) || null;
 
+/** Whether a shop URL shows only the player's favourites (`?favourites=1`). */
+export const favouritesParam = (params: SearchParams): boolean =>
+	first(params.favourites) === "1";
+
 /**
  * The shop item a `look` names, as the item dialog and its API take it (the
  * legacy item id), or null: a Titan+ perk, or nothing sold.
@@ -183,6 +187,7 @@ const CATALOGUE_PARAMS = [
 	"look",
 	"kind",
 	"item",
+	"favourites",
 ];
 
 /**
@@ -230,12 +235,14 @@ export function impliedCategory(search: string): string {
  * the open site look item (`look`) when there is one, and the kind shown
  * (`kind`, only in the category it is one of). A `chosen` category is always
  * written: plain /shop is the front page, so the default one needs its name.
+ * `also` is what lies over the list: the open item, or only the favourites.
  */
 export function shopFiltersQuery(
 	filters: ShopFilters,
 	look: string | null = null,
 	kind: string | null = null,
-	chosen = false
+	chosen = false,
+	also: { favourites?: boolean; item?: string | null } = {}
 ): string {
 	const qs = new URLSearchParams();
 	if (chosen || filters.category !== impliedCategory(filters.search)) {
@@ -256,6 +263,12 @@ export function shopFiltersQuery(
 	const shown = kindOfCategory(filters.category, kind);
 	if (shown) {
 		qs.set("kind", shown);
+	}
+	if (also.favourites) {
+		qs.set("favourites", "1");
+	}
+	if (also.item) {
+		qs.set("item", also.item);
 	}
 	return qs.toString();
 }

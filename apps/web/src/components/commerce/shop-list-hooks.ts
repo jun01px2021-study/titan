@@ -6,7 +6,6 @@ import {
 	type UseInfiniteQueryResult,
 	useInfiniteQuery,
 } from "@tanstack/react-query";
-import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 import { nextPageParam, uniqueItems } from "@/components/site/infinite-list";
@@ -18,19 +17,17 @@ import {
 	PLUS_KIND,
 	type ShopFilters,
 	SITE_LOOK_CATEGORY,
-	shopFiltersQuery,
 	shopItemsQuery,
 } from "./shop-filters";
-import { shopLink } from "./shop-link";
 import { SITE_PERK_ITEMS, searchSiteShop } from "./site-shop";
 import type { Paged, ShopItem } from "./types";
-
-const LEADING_QUESTION = /^\?/;
 
 /** What the grid shows; `search` is the settled search. */
 export interface ShopGridView extends ShopFilters {
 	/** The category was picked (in the URL or a chip): a search keeps it. */
 	chosen: boolean;
+	/** Only the player's favourites, whatever the category. */
+	favourites: boolean;
 	/** The kind of the category shown, null for all. */
 	kind: string | null;
 }
@@ -54,37 +51,14 @@ export function useSettledSearch(
 			const follows = !chosen && category === impliedCategory(search);
 			change({
 				category: follows ? impliedCategory(next) : category,
+				// A search looks through the shop, not the favourites.
+				...(next ? { favourites: false } : {}),
 				page: 1,
 				search: next,
 			});
 		}, 400);
 		return () => clearTimeout(t);
 	}, [text, category, chosen, search, change]);
-}
-
-/**
- * Keeps the URL in sync so filtered views can be shared and survive Back.
- * The history API, not router.replace: the shop query already fetches the
- * page, and a router navigation would re-run the server page and its
- * catalogue fetch on every filter change (profile-tabs.tsx does the same).
- * The state is null: with Next's own state Next takes the call for its own,
- * useSearchParams keeps the old address and the list memory saves nothing.
- * `onAddress` hears what the address opens, so a refresh keeps this view.
- */
-export function useShopUrl(
-	view: ShopGridView,
-	look: string | null,
-	onAddress: (link: string) => void
-) {
-	const pathname = usePathname();
-	useEffect(() => {
-		const qs = shopFiltersQuery(view, look, view.kind, view.chosen);
-		onAddress(shopLink(Object.fromEntries(new URLSearchParams(qs))));
-		if (qs === window.location.search.replace(LEADING_QUESTION, "")) {
-			return;
-		}
-		window.history.replaceState(null, "", `${pathname}${qs ? `?${qs}` : ""}`);
-	}, [view, look, pathname, onAddress]);
 }
 
 /** Whether two sets of shop filters ask for the same catalogue page. */

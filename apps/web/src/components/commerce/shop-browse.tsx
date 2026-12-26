@@ -4,7 +4,7 @@ import { kindsOfType } from "@hype/contracts/item-type-filter";
 import { POSE_FILTERS, POSE_KIND } from "@hype/contracts/poses";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { ListBar, ListLine } from "@/components/items/picker/list-bar";
 import { sortList } from "@/components/items/picker/list-sort";
@@ -143,7 +143,8 @@ export function ShopBrowse({
 	const { category, chosen, kind, order, page, search } = view;
 	const { data: me } = useMe();
 	const pathname = usePathname();
-	const [favouritesOnly, setFavouritesOnly] = useState(false);
+	// Remembered for a player who is signed out now: they have none to show.
+	const favouritesOnly = view.favourites && me !== null;
 	const favourites = useShopFavourites();
 
 	const siteLooks = category === SITE_LOOK_CATEGORY && !favouritesOnly;
@@ -188,10 +189,15 @@ export function ShopBrowse({
 		favouriteCount: favourites.data?.itemIds.length ?? null,
 		favouritesOnly,
 		onCategory: (c: string) => {
-			onChange({ category: c, chosen: true, kind: null, page: 1 });
-			setFavouritesOnly(false);
+			onChange({
+				category: c,
+				chosen: true,
+				favourites: false,
+				kind: null,
+				page: 1,
+			});
 		},
-		onFavourites: () => setFavouritesOnly((on) => !on),
+		onFavourites: () => onChange({ favourites: !favouritesOnly }),
 		signedIn: Boolean(me),
 	};
 
@@ -212,10 +218,10 @@ export function ShopBrowse({
 					onChange({
 						category: DEFAULT_SHOP_FILTERS.category,
 						chosen: false,
+						favourites: false,
 						kind: null,
 						page: 1,
 					});
-					setFavouritesOnly(false);
 				}}
 				sort={
 					perksOnly

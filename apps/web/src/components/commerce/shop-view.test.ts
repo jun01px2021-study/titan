@@ -6,7 +6,7 @@ import { parseShopFilters, shopFiltersQuery } from "./shop-filters";
 import { shopLink } from "./shop-link";
 
 const source = readFileSync(
-	new URL("./shop-list-hooks.ts", import.meta.url),
+	new URL("./shop-address.ts", import.meta.url),
 	"utf8"
 );
 
@@ -20,7 +20,9 @@ describe("shop filters in the URL", () => {
 	});
 
 	test("Next hears of the new address, so the choice is remembered (#1623)", () => {
-		expect(source).not.toContain("window.history.state");
+		// Only the mark of an open item is ever written, not Next's own state.
+		expect(source).toContain("marked ? { [MARK]: now.own } : null");
+		expect(source).not.toContain("...window.history.state");
 	});
 
 	test("the address a view writes opens that same view (#1424)", () => {
