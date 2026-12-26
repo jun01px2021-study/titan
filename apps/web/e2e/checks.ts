@@ -137,7 +137,8 @@ export function cumulativeLayoutShift(entries: LayoutShiftEntry[]): number {
 
 /**
  * Init script (serialised into the page): buffers every layout-shift entry
- * on `window.__layoutShifts` with the shifted nodes for triage.
+ * on `window.__layoutShifts` with the shifted nodes and where
+ * they moved, for triage.
  */
 export function recordLayoutShifts() {
 	const w = window as unknown as {
@@ -149,15 +150,22 @@ export function recordLayoutShifts() {
 			for (const raw of list.getEntries()) {
 				const entry = raw as PerformanceEntry & {
 					hadRecentInput: boolean;
-					sources?: { node?: Node | null }[];
+					sources?: {
+						currentRect: DOMRectReadOnly;
+						node?: Node | null;
+						previousRect: DOMRectReadOnly;
+					}[];
 					value: number;
 				};
 				w.__layoutShifts?.push({
 					hadRecentInput: entry.hadRecentInput,
 					sources: (entry.sources ?? []).slice(0, 3).map((s) => {
 						const el = s.node as Element | null | undefined;
+						// Where it was and where it went: "top+height".
+						const at = (r: DOMRectReadOnly) =>
+							`${Math.round(r.top)}+${Math.round(r.height)}`;
 						return el?.tagName
-							? `${el.tagName}${el.id ? `#${el.id}` : ""}.${String(el.className).split(" ").slice(0, 3).join(".")}`
+							? `${el.tagName}${el.id ? `#${el.id}` : ""}.${String(el.className).split(" ").slice(0, 3).join(".")} ${at(s.previousRect)} to ${at(s.currentRect)}`
 							: "";
 					}),
 					startTime: entry.startTime,

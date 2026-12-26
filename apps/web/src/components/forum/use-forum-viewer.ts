@@ -12,7 +12,6 @@ export function useForumViewer() {
 	return {
 		isAdmin: Boolean(me) && hasRole(role, "admin"),
 		isLoading,
-		isMod: Boolean(me) && hasRole(role, "mod"),
 		me: me ?? null,
 	};
 }

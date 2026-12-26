@@ -23,7 +23,7 @@ import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { lazy, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ActionsButton } from "@/components/core/actions-button";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
@@ -61,10 +61,8 @@ const PollCard = dynamic(() =>
 );
 
 /* The same for the answer: most threads have none. */
-const ThreadAnswer = dynamic(
-	() => import("./thread-answer").then((module) => module.ThreadAnswer),
-	// A boundary of its own: the page stays while this loads (#2081).
-	{ loading: () => null }
+const ThreadAnswer = dynamic(() =>
+	import("./thread-answer").then((module) => module.ThreadAnswer)
 );
 
 /* Only a signed-in reader has it; its list and phone drawer are big. Its place
@@ -270,6 +268,7 @@ export function ThreadView({
 	// As the page opened: this visit ends it for the next one (#1231).
 	const [unread] = useState(initial.viewer.unread ?? null);
 	const [sought, setSought] = useState<SoughtReply | null>(null);
+	const [answeredAtFirst] = useState(Boolean(initial.answer));
 	const { thread, viewer } = detail;
 	useThreadRead(id, thread.deleted === 0, unread !== null);
 
@@ -294,6 +293,10 @@ export function ThreadView({
 			</Empty>
 		);
 	}
+
+	const answer = detail.answer ? (
+		<ThreadAnswer answer={detail.answer} key={detail.answer.id} threadId={id} />
+	) : null;
 
 	return (
 		<div className="space-y-6">
@@ -364,13 +367,9 @@ export function ThreadView({
 				/>
 			</article>
 
-			{detail.answer ? (
-				<ThreadAnswer
-					answer={detail.answer}
-					key={detail.answer.id}
-					threadId={id}
-				/>
-			) : null}
+			{/* In the first HTML it just stands there (#2331). One that is marked
+			    later waits alone for its code, and the page stays (#2081). */}
+			{answeredAtFirst ? answer : <Suspense fallback={null}>{answer}</Suspense>}
 
 			{detail.poll ? (
 				<PollCard
