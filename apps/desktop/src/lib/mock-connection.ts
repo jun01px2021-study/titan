@@ -2,7 +2,8 @@
 // - `offline`, `titan-down`: titan.tf can't be reached, or says it is broken;
 //   the saved servers, packs and account still show;
 // - `nothing-saved`: with either, there is no saved copy;
-// - `back-online`: the next check finds titan.tf again.
+// - `back-online`: the next check finds titan.tf again;
+// - `packs-down`: only the pack list can't be read, until `window.packsBack()`.
 import type { ConnectionView, Reach } from "./connection";
 import type { CommandName, Events } from "./types";
 
@@ -49,6 +50,14 @@ export function createConnectionMock(
 	} else if (scenarios.has("offline")) {
 		state = "offline";
 	}
+	let packsDown = scenarios.has("packs-down");
+	if (typeof window !== "undefined") {
+		Object.assign(window, {
+			packsBack: () => {
+				packsDown = false;
+			},
+		});
+	}
 	const view = (): ConnectionView => ({
 		state,
 		updatedAt: state !== "online" && saved ? SAVED_AT : null,
@@ -71,7 +80,7 @@ export function createConnectionMock(
 			}
 		},
 		/** `offlineReason` of the pack list. */
-		reason: () => (state === "online" ? null : OFFLINE),
+		reason: () => (state === "online" && !packsDown ? null : OFFLINE),
 		reachable: () => state === "online",
 	};
 }

@@ -21,10 +21,13 @@ import {
 	useServers,
 	useSettings,
 } from "./queries";
+import { saveChoice, savedText } from "./saved-choice";
 import { call } from "./tauri";
 
-/** The server (or Auto) picked since the launcher opened, in the menu or in Settings. */
-let chosen: string | null = null;
+/** Kept until Idle mode starts there: then it is in the settings. */
+const PICK_KEY = "idle-pick";
+/** The server (or Auto) picked last, in the menu or in Settings. */
+let chosen = savedText(PICK_KEY);
 const listeners = new Set<() => void>();
 
 const readChosen = () => chosen;
@@ -38,6 +41,7 @@ function subscribe(listener: () => void) {
 
 function choose(pick: string) {
 	chosen = pick;
+	saveChoice(PICK_KEY, pick);
 	for (const listener of listeners) {
 		listener();
 	}
@@ -124,7 +128,15 @@ export function useIdleMode(play: ReturnType<typeof usePlay>) {
 		signedIn,
 		start: (onStarted?: () => void) => {
 			if (pick) {
-				start.mutate({ serverId: pick }, { onSuccess: () => onStarted?.() });
+				start.mutate(
+					{ serverId: pick },
+					{
+						onSuccess: () => {
+							saveChoice(PICK_KEY, null);
+							onStarted?.();
+						},
+					}
+				);
 			}
 		},
 		tone: doubt || joining ? ("warn" as const) : ("ok" as const),

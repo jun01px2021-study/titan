@@ -18,6 +18,7 @@ import {
 	tileStyle,
 } from "../lib/notification-categories";
 import { keys, useCommand } from "../lib/queries";
+import { saveChoice, savedChoice } from "../lib/saved-choice";
 import { openSitePage } from "../lib/site-pages";
 import { call, errorMessage } from "../lib/tauri";
 import { formatDateTime, timeAgo, useTimeZone } from "../lib/time";
@@ -29,7 +30,9 @@ import { CurrencyText } from "./currency-figure";
 // bell, the latest notifications in a panel beside it, Unread or All, mark
 // read, and the way to the full list on titan.tf.
 
-type Show = "unread" | "all";
+const SHOWS = ["unread", "all"] as const;
+type Show = (typeof SHOWS)[number];
+const SHOW_KEY = "bell-show";
 
 /** What a screen reader says for the bell. */
 const bellLabel = (unread: number) =>
@@ -126,7 +129,13 @@ function Empty({ children, title }: { children?: ReactNode; title: string }) {
 }
 
 function Panel({ onDone, unread }: { onDone: () => void; unread: number }) {
-	const [show, setShow] = useState<Show>("unread");
+	const [show, setShown] = useState<Show>(
+		() => savedChoice(SHOW_KEY, SHOWS) ?? "unread"
+	);
+	const setShow = (next: Show) => {
+		setShown(next);
+		saveChoice(SHOW_KEY, next);
+	};
 	const notifications = useQuery({
 		queryFn: () => call("get_notifications"),
 		queryKey: keys.notifications,
@@ -170,7 +179,7 @@ function Panel({ onDone, unread }: { onDone: () => void; unread: number }) {
 			</div>
 			<fieldset className="mx-3 flex rounded-full bg-muted p-0.5">
 				<legend className="sr-only">Show</legend>
-				{(["unread", "all"] as const).map((key) => (
+				{SHOWS.map((key) => (
 					<button
 						aria-pressed={show === key}
 						className={cn(

@@ -158,11 +158,26 @@ describe("popup data", () => {
 		expect(data.meError).toBeNull();
 	});
 
+	test("a failed server list is an error, not an empty list", async () => {
+		const { api } = client((url) =>
+			url.pathname === "/api/servers"
+				? {
+						body: { error: { code: "BUSY", message: "Too many requests" } },
+						status: 429,
+					}
+				: { body: null, status: 200 }
+		);
+		const data = await loadPopupData(api, "0.1.0");
+		expect(data.error).toBeNull();
+		expect(data.servers).toEqual([]);
+		expect(data.serversError).toBe("Too many requests");
+	});
+
 	test("reports the site as unreachable only when both server calls fail", async () => {
 		const { api } = client(() => ({ status: 503 }));
 		const data = await loadPopupData(api, "0.1.0");
 		expect(data.error).toBe("titan.tf is unreachable.");
-		expect(data.meError).toContain("503");
+		expect(data.meError).toBe("titan.tf did not answer.");
 		expect(data.updateRequired).toBe(false);
 	});
 });

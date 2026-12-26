@@ -1,8 +1,11 @@
 import { keys, useCommand, useGame } from "./queries";
 import { pickFolder } from "./tauri";
 
-/** Asks for the TF2 folder and saves it: the pages that need TF2 look again. */
-export function useTf2Folder() {
+/**
+ * Asks for the TF2 folder and saves it: the pages that need TF2 look again.
+ * `onSaved` is for a list they don't share.
+ */
+export function useTf2Folder(onSaved?: () => unknown) {
 	const game = useGame();
 	const save = useCommand("update_settings", [
 		keys.settings,
@@ -16,7 +19,10 @@ export function useTf2Folder() {
 			game.data?.pickFrom
 		);
 		if (path) {
-			save.mutate({ patch: { tf2Path: path } });
+			save.mutate(
+				{ patch: { tf2Path: path } },
+				{ onSuccess: () => onSaved?.() }
+			);
 		}
 	};
 	return { choose, saving: save.isPending };

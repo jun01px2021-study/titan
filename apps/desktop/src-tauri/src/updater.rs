@@ -17,9 +17,11 @@
 
 pub mod install_kind;
 pub mod portable;
+mod report;
+mod trouble;
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -156,7 +158,10 @@ async fn check_and_download<R: Runtime>(app: &AppHandle<R>) -> Phase {
     }
     set_phase(app, Phase::Checking);
     let checked = match updater(app) {
-        Ok(updater) => updater.check().await.map_err(|e| e.to_string()),
+        Ok(updater) => match tokio::time::timeout(trouble::CHECK_LIMIT, updater.check()).await {
+            Ok(checked) => checked.map_err(|e| e.to_string()),
+            Err(_) => Err(format!("no answer in {} s", trouble::CHECK_LIMIT.as_secs())),
+        },
         Err(e) => Err(e.to_string()),
     };
     let update = match checked {
@@ -174,18 +179,24 @@ async fn check_and_download<R: Runtime>(app: &AppHandle<R>) -> Phase {
     let mut last = Instant::now();
     let progress = app.clone();
     let progress_version = version.clone();
-    let result = update
-        .download(
-            move |chunk, total| {
-                downloaded += chunk as u64;
-                if last.elapsed() >= PROGRESS_EVERY {
-                    last = Instant::now();
-                    set_phase(&progress, downloading(&progress_version, downloaded, total));
-                }
-            },
-            || {},
-        )
-        .await;
+    let heard = Arc::new(Mutex::new(Instant::now()));
+    let chunk_heard = Arc::clone(&heard);
+    let download = update.download(
+        move |chunk, total| {
+            if let Ok(mut at) = chunk_heard.lock() {
+                *at = Instant::now();
+            }
+            downloaded += chunk as u64;
+            if last.elapsed() >= PROGRESS_EVERY {
+                last = Instant::now();
+                set_phase(&progress, downloading(&progress_version, downloaded, total));
+            }
+        },
+        || {},
+    );
+    let Some(result) = trouble::unless_stalled(download, &heard, trouble::STALL_LIMIT).await else {
+        return fail(app, "download", format!("nothing arrived for {} s", trouble::STALL_LIMIT.as_secs()));
+    };
     match result {
         Ok(bytes) => {
             log::info!("update {version} downloaded and verified ({} bytes)", bytes.len());
@@ -206,6 +217,11 @@ fn downloading(version: &str, downloaded: u64, total: Option<u64>) -> Phase {
 }
 
 fn fail<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: String) -> Phase {
+    fail_saying(app, step, message, advice(step))
+}
+
+/// [`fail`] with words of its own for what the player can do.
+fn fail_saying<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: String, shown: &str) -> Phase {
     log::warn!("update {step} failed: {message}");
     let first = app
         .state::<UpdaterSlot>()
@@ -214,9 +230,9 @@ fn fail<R: Runtime>(app: &AppHandle<R>, step: &'static str, message: String) -> 
         .map(|mut reported| should_report(&mut reported, step))
         .unwrap_or(false);
     if first {
-        report_failure(app, step, &message);
+        report::report_failure(app, step, &message);
     }
-    let phase = Phase::Error { message: advice(step).into() };
+    let phase = Phase::Error { message: shown.into() };
     set_phase(app, phase.clone());
     phase
 }
@@ -251,68 +267,6 @@ fn download_step(error: &tauri_plugin_updater::Error) -> &'static str {
         Error::Minisign(_) | Error::Base64(_) | Error::SignatureUtf8(_) => "signature",
         _ => "download",
     }
-}
-
-/// The report for a failed step, in the UI crash reporter's shape
-/// (`commands::client_error_body`): no user folder names, no URL queries.
-fn failure_report(step: &str, message: &str) -> crate::commands::ClientErrorReport {
-    crate::commands::ClientErrorReport {
-        message: format!("update {step} failed: {}", scrub(message)),
-        name: Some("UpdateError".into()),
-        request_id: None,
-        route: Some(format!("/updater/{step}")),
-        stack: None,
-    }
-}
-
-/// Sends one client error report in the background. Best effort: it never
-/// blocks or fails the updater, and a failed send is only logged.
-fn report_failure<R: Runtime>(app: &AppHandle<R>, step: &str, message: &str) {
-    let version = app.package_info().version.to_string();
-    let body = crate::commands::client_error_body(&failure_report(step, message), &version);
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let Some(state) = app.try_state::<AppState>() else {
-            return;
-        };
-        if let Err(e) = crate::api::post_json(&state, "/core/client-errors", &body).await {
-            log::warn!("update failure report failed: {e}");
-        }
-    });
-}
-
-/// Error text that is safe to send: the user folder name in paths becomes
-/// `~`, URL query strings (signed links, tokens) are dropped, and the text
-/// is cut to 300 characters.
-fn scrub(message: &str) -> String {
-    const USER_DIRS: [&str; 3] = ["\\users\\", "/users/", "/home/"];
-    let lower = message.to_ascii_lowercase();
-    let mut out = String::with_capacity(message.len());
-    let mut i = 0;
-    while i < message.len() {
-        let rest = &lower[i..];
-        if let Some(dir) = USER_DIRS.iter().find(|dir| rest.starts_with(**dir)) {
-            let start = i + dir.len();
-            let end = message[start..]
-                .find(['\\', '/', '"', '\'', '\n'])
-                .map_or(message.len(), |n| start + n);
-            out.push_str(&message[i..start]);
-            out.push('~');
-            i = end;
-            continue;
-        }
-        let in_url = message[..i].rsplit(char::is_whitespace).next().is_some_and(|w| w.contains("://"));
-        if rest.starts_with('?') && in_url {
-            i = message[i..]
-                .find(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | ')'))
-                .map_or(message.len(), |n| i + n);
-            continue;
-        }
-        let c = message[i..].chars().next().unwrap_or_default();
-        out.push(c);
-        i += c.len_utf8();
-    }
-    out.chars().take(300).collect()
 }
 
 /// Starts a check in the background unless one is running.
@@ -383,13 +337,14 @@ pub fn install_update(app: AppHandle, state: tauri::State<'_, AppState>) -> AppR
         .ok_or_else(|| AppError::Updater("There is no update to install.".into()))?;
     log::info!("installing update {}", ready.update.version);
     let installed = if crate::portable::is_portable() {
-        portable::install(&ready.bytes).map_err(|e| e.to_string())
+        portable::install(&ready.bytes).map_err(|e| (trouble::portable_kind(&e), e.to_string()))
     } else {
-        ready.update.install(&ready.bytes).map_err(|e| e.to_string())
+        ready.update.install(&ready.bytes).map_err(|e| (trouble::installer_kind(&e), e.to_string()))
     };
-    if let Err(message) = installed {
-        fail(&app, "install", message);
-        return Err(AppError::Updater(advice("install").into()));
+    if let Err((kind, message)) = installed {
+        let shown = trouble::install_advice(kind, crate::portable::is_portable()).unwrap_or(advice("install"));
+        fail_saying(&app, "install", message, shown);
+        return Err(AppError::Updater(shown.into()));
     }
     app.restart()
 }
@@ -464,25 +419,6 @@ mod tests {
         assert_eq!(download_step(&bad), "signature");
         let offline = tauri_plugin_updater::Error::Network("timed out".into());
         assert_eq!(download_step(&offline), "download");
-    }
-
-    #[test]
-    fn failure_report_hides_user_folders_and_url_queries() {
-        let report = failure_report(
-            "install",
-            "failed to run C:\\Users\\Jane Doe\\AppData\\setup.exe from https://cdn.example/a.exe?token=abc (os error 5); /home/jane/x",
-        );
-        let body = crate::commands::client_error_body(&report, "0.2.23");
-        let message = body["message"].as_str().unwrap();
-        assert!(message.starts_with("update install failed: failed to run C:\\Users\\~\\AppData"), "{message}");
-        assert!(!message.to_lowercase().contains("jane"), "{message}");
-        assert!(!message.contains("token"), "{message}");
-        assert!(message.contains("https://cdn.example/a.exe (os error 5); /home/~/x"), "{message}");
-        assert_eq!(body["app"], "desktop");
-        assert_eq!(body["version"], "0.2.23");
-        assert_eq!(body["name"], "UpdateError");
-        assert_eq!(body["route"], "/updater/install");
-        assert_eq!(scrub(&"é".repeat(400)).chars().count(), 300);
     }
 
     #[test]

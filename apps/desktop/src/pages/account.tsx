@@ -120,7 +120,7 @@ export function AccountPage() {
 					description="Optional. Downloads and servers work without an account."
 					title="Account"
 				/>
-				<PageBody className="flex flex-col items-center justify-center">
+				<PageBody className="flex flex-col items-center">
 					<SignInPrompt />
 				</PageBody>
 			</>
@@ -175,7 +175,7 @@ export function AccountPage() {
 						</Button>
 					) : null}
 				</section>
-				<div className="grid grid-cols-3 gap-3">
+				<div className="grid @3xl:grid-cols-4 grid-cols-2 gap-3">
 					{BALANCES.map((balance) => (
 						<BalanceStat
 							amount={balances[balance.currency] ?? 0}

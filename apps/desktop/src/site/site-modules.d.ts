@@ -421,6 +421,7 @@ declare module "@hype/site/lib/platform" {
 		failedPicture: "hide" | "retry";
 		fetch: SiteFetch;
 		gifs?: boolean;
+		openTab?: (path: string) => void;
 		openVideo: ((url: string) => void) | null;
 		origin: () => string;
 		pushUrl: (href: string) => void;

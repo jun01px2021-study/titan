@@ -46,9 +46,30 @@ const VIEWER = {
 	user: { image: null, name: "Pyrolysis", steamId: "76561198000000006" },
 };
 
+const SERVER = {
+	address: "mvm.example:27015",
+	alias: "MvM",
+	connectUrl: "steam://connect/192.0.2.1:27015",
+	live: true,
+	region: "EU",
+	serverId: "s1",
+	state: {
+		hostname: "Stub MvM",
+		map: "mvm_x",
+		mapName: "X",
+		players: 4,
+		slots: 10,
+	},
+};
+
 /** Stub of the site API; `signedIn` flips what the session cookie would do. */
-const site: { requests: string[]; signedIn: boolean } = {
+const site: {
+	requests: string[];
+	serversDown: boolean;
+	signedIn: boolean;
+} = {
 	requests: [],
+	serversDown: false,
 	signedIn: false,
 };
 let server: Server;
@@ -73,7 +94,9 @@ test.beforeAll(async () => {
 			case "/api/servers/playercount":
 				return json(res, 200, { ingame: 5, servers: 1, total: 9, web: 4 });
 			case "/api/servers":
-				return json(res, 200, { servers: [] });
+				return site.serversDown
+					? json(res, 502, "Bad gateway")
+					: json(res, 200, { servers: [SERVER] });
 			case "/api/client-versions":
 				return json(res, 200, { minimum: { extension: "0.0.1" } });
 			case "/api/core/viewer":
@@ -149,6 +172,23 @@ test("signed in: the popup restores per-minute polling and the badge", async () 
 	await expect
 		.poll(() => worker.evaluate(() => chrome.action.getBadgeText({})))
 		.toBe("3");
+	await popup.close();
+});
+
+test("a failed server list says so and can be tried again", async () => {
+	site.serversDown = true;
+	const popup = await context.newPage();
+	await popup.goto(`chrome-extension://${extensionId}/popup.html`);
+	await expect(
+		popup.getByText("Could not load the servers: titan.tf did not answer.")
+	).toBeVisible();
+	await expect(popup.getByText("No live servers right now.")).toHaveCount(0);
+	site.serversDown = false;
+	await popup.getByRole("button", { name: "Try again" }).click();
+	const row = popup.getByRole("link", { name: "Stub MvM" });
+	await expect(row).toHaveAttribute("href", SERVER.connectUrl);
+	// A popup cannot navigate itself away: the link needs a tab.
+	await expect(row).toHaveAttribute("target", "_blank");
 	await popup.close();
 });
 

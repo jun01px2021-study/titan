@@ -13,9 +13,11 @@ import { packSize, packTeam, runningSummary, sizeText } from "../lib/pack-look";
 import { canFetchPack } from "../lib/pack-target";
 import { cardArt } from "../lib/pictures-art";
 import { isActivePhase, useContent, useContentProgress } from "../lib/queries";
+import { errorMessage } from "../lib/tauri";
 import type { PackView, ProgressEvent } from "../lib/types";
 import { Figure, HomeCard, OpenPage } from "./home-card";
 import { useInstalls } from "./install-provider";
+import { RetryButton } from "./load-error";
 import { isPackRunning } from "./pack-controls";
 import { Picture } from "./picture";
 
@@ -87,6 +89,36 @@ function PackLine({
 	);
 }
 
+/** What the card says beside its figures, and whether the list has to be read again. */
+function noteOf(
+	{ data, error }: Pick<ReturnType<typeof useContent>, "data" | "error">,
+	online: boolean,
+	anyInstalled: boolean
+): { failed: boolean; note: string | null } {
+	if (!data) {
+		return { failed: error !== null, note: error && errorMessage(error) };
+	}
+	if (data.offlineReason && online) {
+		return { failed: true, note: data.offlineReason };
+	}
+	// The banner says what is wrong; a second error here reads as a failed
+	// download under the disk bar.
+	if (data.offlineReason) {
+		return {
+			failed: false,
+			note: anyInstalled
+				? "New updates show here once you're back online."
+				: "You can install packs once you're back online.",
+		};
+	}
+	return {
+		failed: false,
+		note: data.tf2Found
+			? null
+			: "TF2 not found. Choose its folder above to install content.",
+	};
+}
+
 /** What the Downloads card shows, from the pack list and the running work. */
 function useDownloadsSummary() {
 	const content = useContent();
@@ -109,34 +141,19 @@ function useDownloadsSummary() {
 	// Without TF2, only Pictures packs can be updated.
 	const toUpdate = updates.filter((p) => canFetchPack(p, tf2));
 
-	let note: string | null = null;
-	if (data?.offlineReason) {
-		// The banner says what is wrong; a second error here reads as a failed
-		// download under the disk bar.
-		if (online) {
-			note = data.offlineReason;
-		} else {
-			note =
-				installed.length > 0
-					? "New updates show here once you're back online."
-					: "You can install packs once you're back online.";
-		}
-	} else if (data && !tf2) {
-		note = "TF2 not found. Choose its folder above to install content.";
-	}
-
 	return {
+		...noteOf(content, online, installed.length > 0),
 		core: packs.find((p) => p.key === "core" && p.remote),
 		enqueue: installs.enqueue,
 		installed,
 		next: toUpdate[0] ?? updates[0],
-		note,
 		now: runningSummary(
 			packs.filter((p) => isPackRunning(p, progress[p.key])),
 			active
 		),
 		packs,
 		pending: content.isPending,
+		query: content,
 		running:
 			installs.busy ||
 			installs.queued.length > 0 ||
@@ -162,15 +179,30 @@ function Running({ s }: { s: DownloadsSummary }) {
 	);
 }
 
+/** The card's note, and Retry when the list didn't load. */
+function Note({ s }: { s: DownloadsSummary }) {
+	return (
+		<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+			<p className="min-w-40 flex-1 text-muted-foreground text-sm leading-snug">
+				{s.note}
+			</p>
+			{s.failed ? <RetryButton query={s.query} /> : null}
+		</div>
+	);
+}
+
 /** Nothing installed: the pack every Titan server needs, to install. */
 function FirstRun({ s }: { s: DownloadsSummary }) {
 	const { core } = s;
 	return (
 		<>
-			<p className="text-muted-foreground text-sm leading-snug">
-				{s.note ??
-					"Nothing installed yet. Start with the pack every Titan server needs."}
-			</p>
+			{s.note ? (
+				<Note s={s} />
+			) : (
+				<p className="text-muted-foreground text-sm leading-snug">
+					Nothing installed yet. Start with the pack every Titan server needs.
+				</p>
+			)}
 			{core ? (
 				<PackLine
 					action={
@@ -215,14 +247,12 @@ function DownloadsStatus({ s }: { s: DownloadsSummary }) {
 					line="Update ready"
 					pack={next}
 				/>
-				{s.note ? (
-					<p className="text-muted-foreground text-sm">{s.note}</p>
-				) : null}
+				{s.note ? <Note s={s} /> : null}
 			</>
 		);
 	}
 	if (s.note) {
-		return <p className="text-muted-foreground text-sm">{s.note}</p>;
+		return <Note s={s} />;
 	}
 	return (
 		<p className="text-muted-foreground text-sm">

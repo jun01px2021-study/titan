@@ -1,8 +1,18 @@
 // What the player opened, filtered and searched on the Installations page. Kept
-// for as long as the app runs, so it is all there after a visit to another page.
+// for as long as the app runs, so it is all there after a visit to another page;
+// the filter is there after a restart too.
 import { useSyncExternalStore } from "react";
 
 import type { InstallFilter } from "./installs";
+import { saveChoice, savedChoice } from "./saved-choice";
+
+const FILTER_KEY = "installs-filter";
+const FILTERS: readonly InstallFilter[] = [
+	"all",
+	"conflicts",
+	"disabled",
+	"enabled",
+];
 
 export interface OpenRow {
 	/** Folders open in the row's file tree; not set until one is touched. */
@@ -18,13 +28,20 @@ export interface InstallsView {
 	rows: ReadonlyMap<string, OpenRow>;
 }
 
-let view: InstallsView = { filter: "all", query: "", rows: new Map() };
+let view: InstallsView = {
+	filter: savedChoice(FILTER_KEY, FILTERS) ?? "all",
+	query: "",
+	rows: new Map(),
+};
 const watchers = new Set<() => void>();
 
 export const installsView = () => view;
 
 export function setInstallsView(patch: Partial<InstallsView>) {
 	view = { ...view, ...patch };
+	if (patch.filter) {
+		saveChoice(FILTER_KEY, patch.filter);
+	}
 	for (const notify of watchers) {
 		notify();
 	}

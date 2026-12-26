@@ -27,6 +27,9 @@ pub enum AppError {
     Tf2NotFound,
     #[error("not a TF2 installation: {0}")]
     InvalidTf2Path(String),
+    /// The folder in the settings no longer is one: moved, renamed or deleted.
+    #[error("the TF2 folder in the settings can't be used: {0}")]
+    Tf2Moved(String),
     #[error("unsafe path rejected: {0}")]
     UnsafePath(String),
     #[error("checksum mismatch for {path}")]
@@ -91,7 +94,7 @@ impl AppError {
             Self::Json(_) => "JSON",
             Self::Api { code, .. } => code,
             Self::SteamNotFound => "STEAM_NOT_FOUND",
-            Self::Tf2NotFound => "TF2_NOT_FOUND",
+            Self::Tf2NotFound | Self::Tf2Moved(_) => "TF2_NOT_FOUND",
             Self::InvalidTf2Path(_) => "INVALID_TF2_PATH",
             Self::UnsafePath(_) => "UNSAFE_PATH",
             Self::Checksum { .. } => "CHECKSUM",

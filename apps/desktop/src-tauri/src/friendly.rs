@@ -9,6 +9,7 @@ use crate::error::AppError;
 const AGAIN: &str = "Something went wrong. Try again.";
 const DOWN: &str = "titan.tf has a problem right now. Try again in a few minutes.";
 const DAMAGED: &str = "A downloaded file arrived damaged. Try again.";
+pub const DRIVE_FULL: &str = "The drive is full. Free up some space and try again.";
 /// Longest message shown as it is.
 const MAX_MESSAGE: usize = 400;
 
@@ -23,6 +24,7 @@ impl AppError {
             Self::SteamNotFound => "Steam wasn't found on this computer. Install Steam, then try again.".into(),
             Self::Tf2NotFound => "Team Fortress 2 wasn't found. Choose its folder, then try again.".into(),
             Self::InvalidTf2Path(_) => "That isn't a Team Fortress 2 folder. Choose the folder named Team Fortress 2.".into(),
+            Self::Tf2Moved(_) => "Your Team Fortress 2 folder isn't there any more. Choose it again.".into(),
             Self::UnsafePath(_) => "One of the files has a name that isn't safe to use.".into(),
             Self::Checksum { .. } => DAMAGED.into(),
             Self::DiskSpace { needed, available } => format!(
@@ -103,7 +105,7 @@ fn api(status: u16, code: &str, message: &str) -> String {
 /// Why a file couldn't be read or written, when the reason helps.
 fn file_problem(e: &std::io::Error) -> Option<&'static str> {
     match e.kind() {
-        ErrorKind::StorageFull => Some("The drive is full. Free up some space and try again."),
+        ErrorKind::StorageFull => Some(DRIVE_FULL),
         ErrorKind::PermissionDenied => Some("The launcher isn't allowed to change that file. Close TF2 and try again."),
         ErrorKind::ReadOnlyFilesystem => Some("That drive can only be read, not changed."),
         ErrorKind::NotFound => Some("A file or folder the launcher needs isn't there any more."),

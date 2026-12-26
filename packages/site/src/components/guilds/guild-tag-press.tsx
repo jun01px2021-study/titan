@@ -12,6 +12,8 @@ import {
 	useState,
 } from "react";
 
+import { platform } from "@/lib/platform";
+
 /**
  * Rows whose own press must win: a picker picks the player, and nothing
  * hidden from screen readers inside a link may take the focus.
@@ -65,7 +67,12 @@ export function GuildTagPress({
 		event.preventDefault();
 		event.stopPropagation();
 		if (event.ctrlKey || event.metaKey || event.shiftKey) {
-			window.open(href, "_blank", "noopener");
+			const { openTab } = platform();
+			if (openTab) {
+				openTab(href);
+			} else {
+				window.open(href, "_blank", "noopener");
+			}
 			return;
 		}
 		router.push(href as Route);

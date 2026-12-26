@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { isBannedAnswer, noteBanned } from "../lib/ban";
 import { pushUrl } from "../lib/nav-history";
+import { saveChoice, savedText } from "../lib/saved-choice";
 import { call, errorMessage, isTauri } from "../lib/tauri";
 import { bundledArt } from "../lib/web-assets";
 import {
@@ -16,7 +17,7 @@ import {
 	type SiteCall,
 	toResponse,
 } from "./answer";
-import { feedAddress } from "./feed-address";
+import { feedAddress, feedStart, feedTabOf } from "./feed-address";
 import { siteHref, siteOrigin } from "./links";
 import { isUpload, sendUpload } from "./upload";
 
@@ -72,6 +73,17 @@ function signIn() {
 		.catch((error: unknown) => toast.error(errorMessage(error)));
 }
 
+const FEED_TAB_KEY = "feed-tab";
+
+/** The feed opens at the tab it was left on (once, before the first page). */
+export function restoreFeedTab() {
+	const { href } = window.location;
+	const start = feedStart(href, savedText(FEED_TAB_KEY));
+	if (start) {
+		window.history.replaceState(window.history.state, "", start);
+	}
+}
+
 /** Once, before the first of the website's components renders. */
 export function installLauncherPlatform() {
 	setPlatform({
@@ -80,6 +92,12 @@ export function installLauncherPlatform() {
 		// A post with only a picture would look empty without it (#743).
 		failedPicture: "retry",
 		fetch: launcherFetch,
+		// The window has no tabs: the browser shows the page.
+		openTab: (path) => {
+			call("open_site", { path }).catch((error: unknown) =>
+				toast.error(errorMessage(error))
+			);
+		},
 		// The window can't play other sites' videos: they open in the browser.
 		openVideo: (url) => {
 			call("open_link", { url }).catch((error: unknown) =>
@@ -87,7 +105,10 @@ export function installLauncherPlatform() {
 			);
 		},
 		origin: siteOrigin,
-		pushUrl: (page) => pushUrl(feedAddress(window.location.href, page)),
+		pushUrl: (page) => {
+			saveChoice(FEED_TAB_KEY, feedTabOf(page));
+			pushUrl(feedAddress(window.location.href, page));
+		},
 		signIn,
 		// The bytes cross to Rust in one piece: there is no part of them to show.
 		uploadProgress: false,

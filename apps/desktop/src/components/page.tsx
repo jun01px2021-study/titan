@@ -75,16 +75,18 @@ export function PageHeader({
 	}, []);
 	return (
 		<header
-			className="ln-header relative z-[2] flex items-end justify-between gap-4 px-8 pt-[calc(var(--ln-caption-room,0px)+2rem)]"
+			className="ln-header relative z-[2] flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-8 pt-[calc(var(--ln-caption-room,0px)+2rem)]"
 			ref={ref}
 			style={{ marginBottom: -height }}
 		>
-			<div className="min-w-0">
+			{/* The title keeps its line: the buttons go under it when both don't fit,
+			    and the line under it never decides that. */}
+			<div className="min-w-0 grow">
 				<h1 className="font-display font-extrabold text-[2rem] uppercase leading-none tracking-tight">
 					{title}
 				</h1>
 				{description ? (
-					<p className="mt-2 truncate text-muted-foreground text-sm">
+					<p className="mt-2 w-0 min-w-full truncate text-muted-foreground text-sm">
 						{description}
 					</p>
 				) : null}

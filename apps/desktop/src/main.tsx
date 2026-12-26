@@ -14,10 +14,11 @@ import { SeasonParticles } from "./components/season-particles";
 import { TitleTooltips } from "./components/title-tooltips";
 import { startLite } from "./lib/lite";
 import { startOthersFlair } from "./lib/others-flair";
+import { startOutsideLinks } from "./lib/outside-links";
 import { startSiteTheme } from "./lib/site-theme";
 import { initTheme, useTheme } from "./lib/theme";
 import { startViewRestore } from "./lib/view-restore";
-import { installLauncherPlatform } from "./site/platform";
+import { installLauncherPlatform, restoreFeedTab } from "./site/platform";
 import "./index.css";
 
 const queryClient = new QueryClient({
@@ -49,6 +50,8 @@ startLite();
 installLauncherPlatform();
 // The window was rebuilt from the tray (#1101): open where it was.
 startViewRestore();
+restoreFeedTab();
+startOutsideLinks();
 // Errors outside React rendering (event handlers, async work).
 window.addEventListener("error", (event) => reportClientError(event.error));
 window.addEventListener("unhandledrejection", (event) =>

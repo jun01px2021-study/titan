@@ -32,7 +32,13 @@ export function ServerList({ servers }: { servers: ServerView[] }) {
 		<ul>
 			{servers.map((s) => (
 				<li key={s.serverId}>
-					<a href={s.connectUrl} title={`Connect to ${s.address}`}>
+					{/* A popup cannot leave its own page: a plain link does nothing there. */}
+					<a
+						href={s.connectUrl}
+						rel="noopener"
+						target="_blank"
+						title={`Connect to ${s.address}`}
+					>
 						<span className="truncate">
 							{s.state?.hostname || s.alias || s.address}
 						</span>

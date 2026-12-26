@@ -15,10 +15,25 @@ export function feedPathOf(search: string): string {
 	return tab ? `/feed/${tab}` : FEED_PATH;
 }
 
+/** The tab a page of the feed is; null for the feed's own page. */
+export const feedTabOf = (page: string): string | null =>
+	TAB_PAGE.exec(page)?.[1] ?? null;
+
+/**
+ * Where the window starts to show the tab the feed was left on. Null: no tab
+ * was kept, or the address names one itself.
+ */
+export function feedStart(here: string, tab: string | null): string | null {
+	const kept = tab === null ? null : feedTabOf(`/feed/${tab}`);
+	return kept === null || new URL(here).searchParams.has("tab")
+		? null
+		: feedAddress(here, `/feed/${kept}`);
+}
+
 /** The window's own address for a page of the feed. */
 export function feedAddress(here: string, page: string): string {
 	const url = new URL(here);
-	const tab = TAB_PAGE.exec(page)?.[1];
+	const tab = feedTabOf(page);
 	if (tab) {
 		url.searchParams.set("tab", tab);
 	} else {

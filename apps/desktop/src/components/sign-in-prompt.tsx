@@ -84,12 +84,13 @@ export function useSignIn() {
  * Signed-out state, one centred card under the brand block of the Content
  * page: sign in with titan in the system browser (PKCE, deep link back).
  * While the browser is open it waits, with a way to reopen the page or give
- * up.
+ * up. It goes in a scrolling column: in the middle of it, or from its top
+ * when the window is too low for the whole card.
  */
 export function SignInPrompt() {
 	const { cancel, pending, reopen, start, waiting } = useSignIn();
 	return (
-		<div className="w-full max-w-[440px] overflow-hidden rounded-3xl bg-card">
+		<div className="my-auto w-full max-w-[440px] shrink-0 overflow-hidden rounded-3xl bg-card">
 			<div className="ln-hero px-7 pt-6 pb-7">
 				<TitanMark className="ln-hero-mark" />
 				<p className="font-semibold text-xs uppercase tracking-[0.14em]">

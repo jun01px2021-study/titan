@@ -132,7 +132,7 @@ button:hover {
 
 .grid {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(2, 1fr);
 	gap: 6px;
 }
 
@@ -201,6 +201,16 @@ footer button {
 	margin: 0;
 	background: var(--surface);
 	border-bottom: 1px solid var(--border);
+}
+
+section .notice {
+	padding: 0;
+	background: none;
+	border: 0;
+}
+
+.notice .pill {
+	flex: none;
 }
 
 .legal {

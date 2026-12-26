@@ -24,6 +24,11 @@ export interface Platform {
 	 */
 	gifs?: boolean;
 	/**
+	 * Opens a page of the site in a new tab. Not set where the browser does that
+	 * itself (the website).
+	 */
+	openTab?: (path: string) => void;
+	/**
 	 * Opens a video's page. Null where players run in the page (the website);
 	 * set where they can't, so a press on a video goes there instead.
 	 */

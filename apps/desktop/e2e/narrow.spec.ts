@@ -254,6 +254,35 @@ test.describe("the minimum window keeps the full sidebar", () => {
 		await expectHeroClear(page);
 		await expectServerNames(page);
 	});
+
+	test("900 px: the Installations title stays one line", async ({ page }) => {
+		await open(page, "custom", ["no-auto-update"]);
+		const title = page.getByRole("heading", { level: 1 });
+		const lines = await title.evaluate((el) => {
+			const text = document.createRange();
+			text.selectNodeContents(el);
+			return new Set(
+				Array.from(text.getClientRects(), (r) => Math.round(r.top))
+			).size;
+		});
+		expect(lines).toBe(1);
+	});
+
+	for (const hash of ["account", "chat"]) {
+		test(`900 px, offline: the whole sign-in card can be read on ${hash}`, async ({
+			page,
+		}) => {
+			await open(page, hash, ["no-auto-update", "offline"]);
+			const card = page.locator("main");
+			for (const part of [
+				card.getByRole("heading", { name: "Sign in to Titan" }),
+				card.getByText("You finish in your browser and come straight back."),
+			]) {
+				await part.scrollIntoViewIfNeeded();
+				await expect(part).toBeInViewport({ ratio: 1 });
+			}
+		});
+	}
 });
 
 test.describe("wide window, 1024 px", () => {

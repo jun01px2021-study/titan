@@ -1,7 +1,7 @@
 import type { ClientVersionsResponse } from "@hype/contracts/client";
 import { isClientOutdated } from "@hype/contracts/client";
 
-import type { ApiClient } from "./request";
+import { type ApiClient, ApiError } from "./request";
 import type { Me, PlayerCount, ServerView } from "./types";
 
 export const MAX_SERVERS = 8;
@@ -14,6 +14,8 @@ export interface PopupData {
 	/** `/api/core/viewer` failed (signed out is `me: null`, not an error). */
 	meError: string | null;
 	servers: ServerView[];
+	/** `/api/servers` failed: an empty list then says nothing about the servers. */
+	serversError: string | null;
 	/** This build is below the server's supported minimum. */
 	updateRequired: boolean;
 }
@@ -25,13 +27,19 @@ export const topServers = (servers: ServerView[], max = MAX_SERVERS) =>
 		.sort((a, b) => (b.state?.players ?? 0) - (a.state?.players ?? 0))
 		.slice(0, max);
 
+/**
+ * What the player reads about a failed request: the API's own sentence, and
+ * plain words for a lost connection, a timeout or a proxy's error page (the
+ * browser's own text is "Failed to fetch").
+ */
 function reason(result: PromiseSettledResult<unknown>): string | null {
 	if (result.status === "fulfilled") {
 		return null;
 	}
-	return result.reason instanceof Error
-		? result.reason.message
-		: String(result.reason);
+	const error: unknown = result.reason;
+	return error instanceof ApiError && !error.code.startsWith("HTTP_")
+		? error.message
+		: "titan.tf did not answer.";
 }
 
 /** Everything the popup shows, loaded in parallel; partial failures degrade. */
@@ -53,6 +61,7 @@ export async function loadPopupData(
 		me: me.status === "fulfilled" ? me.value : null,
 		meError: reason(me),
 		servers: list.status === "fulfilled" ? topServers(list.value.servers) : [],
+		serversError: reason(list),
 		updateRequired:
 			versions.status === "fulfilled" &&
 			isClientOutdated("extension", version, versions.value.minimum),

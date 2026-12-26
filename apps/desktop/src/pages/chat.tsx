@@ -24,6 +24,7 @@ import { chatPlaceOf } from "../lib/chat-place";
 import { failedMessages } from "../lib/chat-store";
 import { goTo } from "../lib/nav-history";
 import { keys, useAccount } from "../lib/queries";
+import { saveChoice, savedText } from "../lib/saved-choice";
 import { SIDEBAR_ITEMS } from "../lib/sidebar-items";
 import { call, errorMessage } from "../lib/tauri";
 import { useNavMarks } from "../lib/use-nav-marks";
@@ -47,6 +48,8 @@ const LIST_PANE_ID = "chat-list";
 const HANDLE_SHOWN = "hidden @min-[560px]:block";
 
 const savedWidths = () => window.localStorage;
+/** The channel that was open last: it opens again, also after a restart. */
+const CHANNEL_KEY = "chat-channel";
 
 /** The channel list's card, as wide as the player dragged it (#1455). */
 function ListPane({
@@ -156,7 +159,13 @@ function ChatPanes({
 	/** Another account starts anew. */
 	me: string;
 }) {
-	const [selected, setSelected] = useState<string | null>(null);
+	const [selected, setSelected] = useState(() =>
+		item ? null : savedText(CHANNEL_KEY)
+	);
+	const pick = (id: string | null) => {
+		setSelected(id);
+		saveChoice(CHANNEL_KEY, id);
+	};
 	const place = chatPlaceOf(item);
 	const unread = useUnread();
 	// A private chat has an address; a channel is only picked here. Whichever
@@ -164,10 +173,11 @@ function ChatPanes({
 	useEffect(() => {
 		if (item) {
 			setSelected(null);
+			saveChoice(CHANNEL_KEY, null);
 		}
 	}, [item]);
 	const openChannel = (id: string) => {
-		setSelected(id);
+		pick(id);
 		if (item) {
 			goTo("chat");
 		}
@@ -184,7 +194,7 @@ function ChatPanes({
 			<Conversation
 				channel={current}
 				key={current.id}
-				onBack={() => setSelected(null)}
+				onBack={() => pick(null)}
 			/>
 		);
 	}
@@ -255,7 +265,7 @@ export function ChatPage({ item }: { item: string | null }) {
 		);
 	} else if (!me) {
 		content = (
-			<div className="flex h-full items-center justify-center">
+			<div className="flex h-full min-h-0 flex-col items-center overflow-y-auto">
 				<SignInPrompt />
 			</div>
 		);

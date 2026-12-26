@@ -182,7 +182,8 @@ export function SettingsPage() {
 					) : null}
 					{g && g.steamRoots.length > 0 ? (
 						<p className="-mt-2 break-words pb-2 text-muted-foreground text-xs">
-							Steam: {g.steamRoots.join(", ")} · {g.libraries.length} libraries
+							Steam: {g.steamRoots.join(", ")} · {g.libraries.length}{" "}
+							{g.libraries.length === 1 ? "library" : "libraries"}
 						</p>
 					) : null}
 					<Separator />

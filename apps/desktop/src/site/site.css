@@ -58,6 +58,12 @@
 	margin-inline-start: -4px;
 }
 
+/* A feed that didn't load: its box stands in from the edges like the posts. */
+.site-feed .border[data-slot="empty"] {
+	width: auto;
+	margin-inline: 1rem;
+}
+
 /*
  * The way back to the list of chats (#2034): the website shows it on phones,
  * the launcher while its page is too narrow for both panes (pages/chat.tsx).

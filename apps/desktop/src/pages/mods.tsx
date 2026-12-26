@@ -106,7 +106,7 @@ function SearchBox() {
 			<input
 				aria-label="Search GameBanana"
 				onChange={(event) => setText(event.target.value)}
-				placeholder="Search GameBanana"
+				placeholder="Search mods"
 				type="search"
 				value={text}
 			/>

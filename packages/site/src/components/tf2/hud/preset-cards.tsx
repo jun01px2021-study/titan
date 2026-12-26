@@ -4,6 +4,7 @@
 
 import { findScreen, HUD_PRESETS, type HudPreset } from "@hype/tf-hud";
 import type { HudDefaults } from "@hype/tf-hud/server";
+import { Button } from "@hype/ui/components/button";
 import { useMemo } from "react";
 
 import { screenPanels } from "@/lib/tf2/hud/frames";
@@ -11,7 +12,7 @@ import { ratioValue } from "@/lib/tf2/hud/look";
 import { START_STATE } from "@/lib/tf2/hud/moment";
 
 import { HudBoard } from "./board";
-import { useHudDefaults } from "./use-defaults";
+import { defaultsError, useHudDefaults } from "./use-defaults";
 
 const GAME = findScreen("game");
 
@@ -83,7 +84,7 @@ export function PresetCards({
 
 /**
  * The presets outside the builder, as a way into it. They are drawn from
- * TF2's own placement: out of reach there are none.
+ * TF2's own placement: out of reach there are none, only a way to try again.
  */
 export function HudStarts({
 	className,
@@ -92,8 +93,23 @@ export function HudStarts({
 	className?: string;
 	onPick: (layout: HudPreset["layout"]) => void;
 }) {
-	const { data } = useHudDefaults();
-	return data ? (
-		<PresetCards className={className} defaults={data} onPick={onPick} />
+	const { data, error, isFetching, refetch } = useHudDefaults();
+	if (data) {
+		return (
+			<PresetCards className={className} defaults={data} onPick={onPick} />
+		);
+	}
+	return error ? (
+		<div className="space-y-3 rounded-2xl bg-muted/50 p-4" role="alert">
+			<p className="text-sm">{defaultsError(error)}</p>
+			<Button
+				disabled={isFetching}
+				onClick={() => refetch()}
+				size="sm"
+				variant="outline"
+			>
+				Try again
+			</Button>
+		</div>
 	) : null;
 }

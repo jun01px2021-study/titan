@@ -401,6 +401,10 @@ function read(route: string, query: URLSearchParams): SiteAnswer | null {
 	}
 	// TF2's own placement, as titan.tf reads it from the game's files.
 	if (route === "/api/hud/defaults") {
+		// Read each time: a test takes the scenario out of the address.
+		if (mocked("hud-down")) {
+			return json(500, { error: "Internal error" });
+		}
 		return { ...json(200, null), body: HUD_DEFAULTS };
 	}
 	// No picture of a map: each shows the cover of its mode, which is bundled.

@@ -136,7 +136,14 @@ export default function App() {
 									: ""}
 							</span>
 						</div>
-						<ServerList servers={data.servers} />
+						{data.serversError ? (
+							<ErrorNotice
+								message={`Could not load the servers: ${data.serversError}`}
+								onRetry={load}
+							/>
+						) : (
+							<ServerList servers={data.servers} />
+						)}
 					</section>
 				</>
 			)}

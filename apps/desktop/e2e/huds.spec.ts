@@ -35,6 +35,24 @@ test.describe("HUDs page", () => {
 		expect(problems).toEqual([]);
 	});
 
+	test("the builder's starts can be read again after a failure", async ({
+		page,
+	}) => {
+		await open(page, "huds", ["no-auto-update", "hud-down"]);
+		const build = page.getByRole("region", { name: "Build your own" });
+		const again = build.getByRole("button", { name: "Try again" });
+		// The launcher tries twice more by itself first.
+		await expect(again).toBeVisible({ timeout: 15_000 });
+		await page.evaluate(() =>
+			window.history.replaceState(null, "", "/?mock=no-auto-update#huds")
+		);
+		await again.click();
+		await expect(
+			build.getByRole("button", { name: /TF2|Titan|HUD/u }).first()
+		).toBeVisible();
+		await expect(again).toHaveCount(0);
+	});
+
 	test("while TF2 runs the window waits, and goes on once it is closed", async ({
 		page,
 	}) => {

@@ -61,6 +61,10 @@ test.describe("installations", () => {
 		for (const name of ["Open folder", "Back up", "Restore"]) {
 			await expect(page.getByRole("button", { name })).toBeDisabled();
 		}
+		// Retry can't find a folder that moved: the way out is to choose it.
+		await expect(
+			page.getByRole("alert").getByRole("button", { name: "Choose TF2 folder" })
+		).toBeEnabled();
 	});
 
 	test("the backup progress bar is named", async ({ page }) => {

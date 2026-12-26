@@ -293,6 +293,21 @@ test.describe("home", () => {
 		await expect(bar).toHaveCount(0);
 	});
 
+	test("a pack list that didn't load can be read again", async ({ page }) => {
+		await open(page, "home", ["no-auto-update", "packs-down"]);
+		const downloads = page.getByRole("region", { name: "Downloads" });
+		const note = downloads.getByText(/^Can't reach titan\.tf/u);
+		await expect(note).toBeVisible();
+		await page.evaluate(() =>
+			(window as unknown as { packsBack: () => void }).packsBack()
+		);
+		await downloads.getByRole("button", { name: "Retry" }).click();
+		await expect(note).toHaveCount(0);
+		await expect(downloads.getByRole("button", { name: "Retry" })).toHaveCount(
+			0
+		);
+	});
+
 	test("the account card: sign in, or level, credits and notifications", async ({
 		page,
 	}) => {

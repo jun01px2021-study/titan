@@ -198,7 +198,7 @@ export function ChannelList({
 						aria-label="Search servers and players"
 						className="text-[15px]"
 						onChange={(event) => setSearch(event.target.value)}
-						placeholder="Search servers and players"
+						placeholder="Search"
 						type="search"
 						value={search}
 					/>

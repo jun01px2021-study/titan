@@ -95,10 +95,19 @@ fn parse_patch_version(inf: &str) -> Option<String> {
         .map(|(_, v)| v.trim().to_owned())
 }
 
+/// The folder in the settings. It was a TF2 folder when it was saved, so one
+/// that isn't any more was moved or deleted, not picked wrong.
+fn chosen(path: &Path) -> AppResult<Tf2Install> {
+    validate(path, "manual").map_err(|e| match e {
+        AppError::InvalidTf2Path(why) => AppError::Tf2Moved(why),
+        other => other,
+    })
+}
+
 /// Manual override first, else the first valid detected install.
 pub fn resolve(manual: Option<&Path>) -> AppResult<Tf2Install> {
     if let Some(path) = manual {
-        return validate(path, "manual");
+        return chosen(path);
     }
     resolve_in(&steam::scan(), None)
 }
@@ -106,7 +115,7 @@ pub fn resolve(manual: Option<&Path>) -> AppResult<Tf2Install> {
 /// [`resolve`] with a scan that is already there.
 pub fn resolve_in(scan: &SteamScan, manual: Option<&Path>) -> AppResult<Tf2Install> {
     if let Some(path) = manual {
-        return validate(path, "manual");
+        return chosen(path);
     }
     scan.tf2_candidates
         .iter()
@@ -183,6 +192,19 @@ mod tests {
         assert_eq!(a.custom_dir, game.join("tf/custom"));
         assert_eq!(a.patch_version.as_deref(), Some("9530000"));
         assert!(validate(dir.path(), "manual").is_err());
+    }
+
+    #[test]
+    fn a_moved_folder_asks_to_be_chosen_again() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let game = fake_game(dir.path());
+        assert!(resolve(Some(&game)).is_ok());
+        std::fs::rename(&game, dir.path().join("Elsewhere")).expect("move");
+        let moved = resolve(Some(&game)).expect_err("moved");
+        assert_eq!(moved.code(), "TF2_NOT_FOUND");
+        assert_eq!(moved.friendly(), "Your Team Fortress 2 folder isn't there any more. Choose it again.");
+        // Picking a wrong folder is another mistake.
+        assert_eq!(validate(&game, "manual").expect_err("wrong").code(), "INVALID_TF2_PATH");
     }
 
     #[test]
