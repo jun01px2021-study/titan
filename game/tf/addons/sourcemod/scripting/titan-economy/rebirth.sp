@@ -243,7 +243,7 @@ public void Rebirth_OnResult(TitanEventStatus status, const char[] eventId, cons
 	}
 	else if (status == TitanEvent_Rejected)
 	{
-		Titan_PrintToChat(client, "The rebirth did not go through (%s). Nothing changed.", code);
+		Titan_PrintToChat(client, "The rebirth did not go through. Nothing changed. Please try again later.");
 	}
 	else
 	{

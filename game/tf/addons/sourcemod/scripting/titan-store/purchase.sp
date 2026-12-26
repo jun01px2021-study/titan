@@ -207,7 +207,7 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 				Titan_PrintToChat(client, "%t", "Buy price changed");
 				Purchase_KeepFresh(client, late);
 			}
-			else if (StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND"))
+			else if (Purchase_NotSold(code))
 			{
 				Titan_PrintToChat(client, "%t", "Item left the shop");
 				Catalog_Sync(true);
@@ -419,6 +419,13 @@ void Purchase_AddToCart(int client, const char[] id)
 	Inspect_Show(client, id, g_bItemFromCart[client]);
 }
 
+/** Refusals of an item the shop does not sell now: taken out, or outside the days of its sale. */
+static bool Purchase_NotSold(const char[] code)
+{
+	return StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND")
+		|| StrEqual(code, "SALE_ENDED") || StrEqual(code, "SALE_NOT_STARTED");
+}
+
 void Purchase_OnCartResult(const char[] steamId64, TitanEventStatus status, const char[] code,
                            JSONObject result)
 {
@@ -436,7 +443,7 @@ void Purchase_OnCartResult(const char[] steamId64, TitanEventStatus status, cons
 	{
 		Titan_PrintToChat(client, "%t", "Cart add full");
 	}
-	else if (StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND"))
+	else if (Purchase_NotSold(code))
 	{
 		Titan_PrintToChat(client, "%t", "Item left the shop");
 	}

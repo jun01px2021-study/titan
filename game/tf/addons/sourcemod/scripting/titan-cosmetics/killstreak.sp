@@ -314,8 +314,10 @@ static void Killstreak_AddRow(Menu menu, int client, const char[] key)
 	int def = TitanSettings_Find(key);
 	Choices_Get(client, key, value);
 	int row = TitanSettings_OptionRow(def, value);
-	char text[112];
-	Format(text, sizeof(text), "[%s] %s", g_TitanSettingOptions[row == -1 ? g_TitanSettings[def].firstOption : row].label, g_TitanSettings[def].label);
+	char name[64], text[112];
+	TitanMenu_Fit(name, sizeof(name), g_TitanSettingOptions[row == -1 ? g_TitanSettings[def].firstOption : row].label,
+		TITAN_MENU_WIDTH - 3 - strlen(g_TitanSettings[def].label));
+	Format(text, sizeof(text), "[%s] %s", name, g_TitanSettings[def].label);
 	menu.AddItem(key, text);
 }
 

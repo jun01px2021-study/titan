@@ -196,7 +196,10 @@ void Trade_Send(int client, int partner)
 static void Trade_Request(int partner, int requester)
 {
 	Menu menu = new Menu(Trade_RequestHandler);
-	Titan_MenuTitle(menu, "%N has requested to trade with you! If you accept,\nyour Steam and Titan trade offer links will be sent to them.", requester);
+	char title[256];
+	Format(title, sizeof(title), "%N has requested to trade with you! If you accept, your Steam and Titan trade offer links will be sent to them.", requester);
+	Titan_WrapText(title, title, sizeof(title));
+	Titan_MenuTitle(menu, "%s", title);
 	char info[32];
 	Format(info, sizeof(info), "yes,%d", GetClientUserId(requester));
 	menu.AddItem(info, "Yes");
@@ -229,6 +232,7 @@ public int Trade_RequestHandler(Menu menu, MenuAction action, int partner, int i
 		PrintToChat(partner, "%sThe request is no longer valid.", C_TITANRED);
 		return 0;
 	}
+	delete g_hTradeTimer[requester]; // answered, yes or no
 	if (!StrEqual(parts[0], "yes"))
 	{
 		char requesterName[TITAN_CHAT_NAME_BYTES], partnerName[TITAN_CHAT_NAME_BYTES];
@@ -238,7 +242,6 @@ public int Trade_RequestHandler(Menu menu, MenuAction action, int partner, int i
 		Titan_PrintNamed(requester, "%s%s has declined your trade request.", partnerName, C_TITANRED);
 		return 0;
 	}
-	delete g_hTradeTimer[requester];
 	PrintHintText(requester, "%N has accepted your trade request.", partner);
 	char requesterName[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(requester, requesterName, sizeof(requesterName), C_GREEN2);
@@ -251,7 +254,10 @@ public int Trade_RequestHandler(Menu menu, MenuAction action, int partner, int i
 static void Trade_AcceptedMenu(int requester, int partner)
 {
 	Menu menu = new Menu(Trade_AcceptedHandler);
-	Titan_MenuTitle(menu, "%N has accepted your trade request.", partner);
+	char title[192];
+	Format(title, sizeof(title), "%N has accepted your trade request.", partner);
+	Titan_WrapText(title, title, sizeof(title));
+	Titan_MenuTitle(menu, "%s", title);
 	int uid = GetClientUserId(partner);
 	char info[32];
 	Format(info, sizeof(info), "live,%d", uid);
@@ -266,7 +272,7 @@ static void Trade_AcceptedMenu(int requester, int partner)
 	}
 	else
 	{
-		menu.AddItem(info, "not set - Send a Trade Offer (Steam)", ITEMDRAW_DISABLED);
+		menu.AddItem(info, "Trade Offer (Steam): not set", ITEMDRAW_DISABLED);
 	}
 	Format(info, sizeof(info), "show,%d", uid);
 	menu.AddItem(info, "Show Links");

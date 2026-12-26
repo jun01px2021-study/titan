@@ -41,7 +41,7 @@ void ShowLooks(int client, int first = 0)
 	Pet_Name(client, name, sizeof name);
 	Menu menu = new Menu(Looks_Handler);
 	menu.ExitBackButton = true;
-	menu.SetTitle("Animal Shelter - Change Look\n%s looks like: %s\n \n", name,
+	menu.SetTitle("Animal Shelter - Change Look\n%s\nLooks like: %s\n \n", name,
 		now == 0 || now == species ? "itself" : g_Pet[now].name);
 	RoleMenu_Label(text, sizeof text, "Its own look", GROUP_FREE, true, now == 0 || now == species);
 	menu.AddItem("-1", text);

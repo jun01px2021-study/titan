@@ -100,7 +100,11 @@ void Inspect_Panel(int client)
 	char toggleLabel[16];
 	strcopy(toggleLabel, sizeof(toggleLabel), equipped ? "Unequip" : "Equip");
 
-	if (Paint_IsTool(g_Selected[client].type))
+	if (StrEqual(g_Selected[client].type, "Present"))
+	{
+		// Sent or unwrapped on the website only; its text says so (#1351).
+	}
+	else if (Paint_IsTool(g_Selected[client].type))
 	{
 		Inspect_Key(panel, client, key, "Use", Action_Paint);
 		Inspect_Key(panel, client, key, favourite, Action_Favourite);

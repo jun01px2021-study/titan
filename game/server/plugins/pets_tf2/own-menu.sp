@@ -25,7 +25,15 @@ void ShowOwn(int client)
 		return;
 	}
 	FormatEx(path, sizeof path, "players/%s/pets", steamId);
+	Titan_ShowLoading(client, "Loading your pets");
+	Titan_LoadingRetry(client, Own_Retry);
 	TitanAPI_Get(path, null, Own_OnList, GetClientUserId(client));
+}
+
+/** "Retry" of the loading panel. */
+static void Own_Retry(int client, any data)
+{
+	ShowOwn(client);
 }
 
 /** The pets could not be read (offline, 404, 500). */
@@ -39,7 +47,7 @@ static void Own_NoList(int client)
 public void Own_OnList(int httpStatus, JSON body, const char[] error, any data)
 {
 	int client = GetClientOfUserId(data);
-	if (client == 0 || !IsClientInGame(client))
+	if (client == 0 || !Titan_HideLoading(client)) // cancelled, or another menu is open by now
 		return;
 	JSONObject root = view_as<JSONObject>(body);
 	if (httpStatus != 200 || root == null || !root.HasKey("pets") || root.IsNull("pets"))
@@ -74,7 +82,7 @@ public void Own_OnList(int httpStatus, JSON body, const char[] error, any data)
 		}
 		if (egg[0] != '\0') // its parents have another owner now
 			PrintToChat(client, TITAN_TAG ... "%s", egg);
-		PrintToChat(client, TITAN_TAG ... "You have no pet yet. Pets hatch from Pet Eggs: buy one in the shop on titan.tf, or get one every month with Titan+.");
+		PrintToChat(client, TITAN_TAG ... "You have no pet yet. Pets hatch from Pet Eggs: find one while you play, buy one in the shop, or get one every month with Titan+.");
 		PrintToChat(client, TITAN_TAG ... "All about eggs and pets: titan.tf/docs/economy/pets");
 		if (staff)
 			ShowStaff(client, 0);

@@ -89,7 +89,7 @@ public void Couples_OnResult(TitanEventStatus status, const char[] eventId, cons
 		}
 		if (status == TitanEvent_Rejected)
 		{
-			Chat_Reply(client, "That did not work (%s). Please try again later.", code);
+			Chat_Reply(client, "That did not work. Please try again later.");
 		}
 		else
 		{

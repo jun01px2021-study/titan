@@ -252,7 +252,7 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	}
 	else
 	{
-		Plus_Reply(client, "Your change could not be saved (%s).", code[0] != '\0' ? code : "offline");
+		Plus_Reply(client, "Your change could not be saved. Please try again later.");
 	}
 	// Roll the optimistic local change back to the stored values.
 	TitanAPI_RefreshPlayer(client, "plus");

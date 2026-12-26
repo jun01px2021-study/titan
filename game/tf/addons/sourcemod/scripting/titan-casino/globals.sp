@@ -42,7 +42,7 @@ bool Casino_RequireOnline(int client)
 	{
 		return true;
 	}
-	Casino_Reply(client, "The casino is temporarily unavailable. Please try again later.");
+	Casino_Reply(client, "The arcade is temporarily unavailable. Please try again later.");
 	return false;
 }
 
@@ -68,7 +68,7 @@ bool Casino_Emit(int client, const char[] type, JSONObject payload, TitanEmitFla
 	bool queued = g_bApi && TitanAPI_EmitEx(client, type, payload, flags, eventId, eventIdLen);
 	if (!queued)
 	{
-		Casino_Reply(client, "The casino is temporarily unavailable. You were not charged.");
+		Casino_Reply(client, "The arcade is temporarily unavailable. You were not charged.");
 	}
 	return queued;
 }

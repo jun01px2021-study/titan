@@ -25,11 +25,9 @@ import {
 	purchaseFingerprint,
 } from "../../commerce/purchase";
 import { getProfileByUserId } from "../../commerce/users";
+import { slotsForItem } from "../../inventory/loadout-slots";
 import type { EventCtx } from "../core/registry";
 import { loadItem, ownerOf, type StoreItemDoc, toItemRef } from "./items";
-
-/** Item types bought without the "Equip …?" offer (legacy purchase.sp). */
-const NOT_EQUIPPABLE_TYPES = new Set(["Miscellaneous", "Passive"]);
 
 /**
  * One line per unit whose prices sum to exactly `total` (the bulk discount is
@@ -97,7 +95,7 @@ export async function applyPurchase(
 	ctx.audit({ itemId: String(item._id), totalCents: total });
 	return {
 		balanceCents: balance,
-		equippable: !NOT_EQUIPPABLE_TYPES.has(item.type ?? ""),
+		equippable: slotsForItem(item).length > 0,
 		inventoryIds: inventoryIds.map(String),
 		item: toItemRef(item),
 		quantity: payload.quantity,

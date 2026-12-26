@@ -315,5 +315,5 @@ void Showdown_OnResult(const char[] steamId64, TitanEventStatus status, const ch
 		return;
 	}
 	LogMessage("Showdown: XP for %L refused: %s", winner, code);
-	Titan_PrintPlain(winner, "The titan.tf service gave no XP for this Showdown. (%s)", code[0] != '\0' ? code : "no reason given");
+	Titan_PrintPlain(winner, "You got no XP for this Showdown.");
 }

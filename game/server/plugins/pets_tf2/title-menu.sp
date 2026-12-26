@@ -21,7 +21,15 @@ void ShowTitles(int client)
 		return;
 	}
 	FormatEx(path, sizeof path, "players/%s/pets", steamId);
+	Titan_ShowLoading(client, "Loading your pet titles");
+	Titan_LoadingRetry(client, Titles_Retry);
 	TitanAPI_Get(path, null, Titles_OnList, GetClientUserId(client));
+}
+
+/** "Retry" of the loading panel. */
+static void Titles_Retry(int client, any data)
+{
+	ShowTitles(client);
 }
 
 static void Titles_NoList(int client)
@@ -33,7 +41,7 @@ static void Titles_NoList(int client)
 public void Titles_OnList(int httpStatus, JSON body, const char[] error, any data)
 {
 	int client = GetClientOfUserId(data);
-	if (client == 0 || !IsClientInGame(client) || !Item_Filled(client))
+	if (client == 0 || !Titan_HideLoading(client) || !Item_Filled(client)) // cancelled, or another menu is open by now
 		return;
 	JSONObject root = view_as<JSONObject>(body);
 	if (httpStatus != 200 || root == null || !HasList(root, "pets") || !HasList(root, "titles"))
@@ -48,7 +56,7 @@ public void Titles_OnList(int httpStatus, JSON body, const char[] error, any dat
 	Pet_Name(client, name, sizeof name);
 	Menu menu = new Menu(Titles_Handler);
 	menu.ExitBackButton = true;
-	menu.SetTitle("Animal Shelter - Title of %s\nNow: %s\n \n", name, now);
+	menu.SetTitle("Animal Shelter - Pet Title\n%s\nNow: %s\n \n", name, now);
 	menu.AddItem("n", "No Title", none ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	AddEarned(client, menu, root);
 	AddItems(client, menu, root);
@@ -111,7 +119,7 @@ static void AddItems(int client, Menu menu, JSONObject root)
 			if (StrEqual(on, g_Item[client].copy))
 				AddTitle(menu, TITLE_ITEM, copy, text, " (on)", true);
 			else
-				AddTitle(menu, TITLE_ITEM, copy, text, on[0] == '\0' ? "" : " (on another pet)", false);
+				AddTitle(menu, TITLE_ITEM, copy, text, on[0] == '\0' ? "" : " (other pet)", false);
 		}
 		delete title;
 	}
@@ -124,7 +132,8 @@ static void AddTitle(Menu menu, char kind, const char[] id, char text[TITLE_LEN]
 	TitanAPI_SanitizeRemoteText(text, sizeof text);
 	Titan_Utf8Clean(text);
 	FormatEx(info, sizeof info, "%c%s", kind, id);
-	FormatEx(line, sizeof line, "%s%s", text, note);
+	TitanMenu_Fit(line, sizeof line - strlen(note), text, TITAN_MENU_WIDTH - strlen(note));
+	StrCat(line, sizeof line, note);
 	menu.AddItem(info, line, worn ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 }
 

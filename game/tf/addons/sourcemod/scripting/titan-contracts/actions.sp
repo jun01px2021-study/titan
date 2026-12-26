@@ -155,13 +155,9 @@ static void Actions_AcceptRefused(int client, const char[] code)
 	{
 		Titan_PrintToChat(client, "You were paid for 3 contracts by this author in the last 7 days.");
 	}
-	else if (code[0] != '\0')
-	{
-		Titan_PrintToChat(client, "This contract cannot be taken right now (%s).", code);
-	}
 	else
 	{
-		Titan_PrintToChat(client, "This contract cannot be taken right now.");
+		Titan_PrintToChat(client, "This contract cannot be taken right now. Please try again later.");
 	}
 }
 

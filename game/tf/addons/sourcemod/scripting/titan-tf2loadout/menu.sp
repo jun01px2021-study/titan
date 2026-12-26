@@ -44,7 +44,7 @@ public Action Command_Tf2Loadout(int client, int args)
 		{
 			char reason[64];
 			Pvp_Reason(off, reason, sizeof(reason));
-			Titan_PrintToChat(client, "You get the hats and the taunt of a TF2 loadout here, not its weapons: %s.", reason);
+			Titan_PrintToChat(client, "You get the hats and taunts of a TF2 loadout here, not its weapons: %s.", reason);
 		}
 		s_iMenuClass[client] = classType;
 		Menu_Request(client, false);
@@ -66,8 +66,19 @@ static void Menu_Request(int client, bool again)
 	StringMap query = new StringMap();
 	query.SetString("classType", number);
 	s_bMenuAgain[client] = again;
+	if (!again)
+	{
+		Titan_ShowLoading(client, "Loading your TF2 loadouts");
+		Titan_LoadingRetry(client, Menu_Retry);
+	}
 	TitanAPI_Get(path, query, Menu_OnSaved, GetClientUserId(client));
 	delete query;
+}
+
+/** "Retry" of the loading panel. */
+static void Menu_Retry(int client, any data)
+{
+	Menu_Request(client, false);
 }
 
 /** The player's saved loadouts for the class of s_iMenuClass. */
@@ -82,10 +93,21 @@ public void Menu_OnSaved(int httpStatus, JSON body, const char[] error, any user
 	{
 		return;
 	}
+	if (!s_bMenuAgain[client] && !Titan_HideLoading(client))
+	{
+		return; // cancelled, or another menu is open by now
+	}
 	JSONObject root = view_as<JSONObject>(body);
 	if (httpStatus != 200 || root == null || !root.HasKey("loadouts"))
 	{
-		Titan_PrintToChat(client, "Your TF2 loadouts can not be loaded now. Try again in a minute.");
+		if (s_bMenuAgain[client])
+		{
+			Titan_PrintToChat(client, "Your TF2 loadouts can not be loaded now. Try again in a minute.");
+		}
+		else
+		{
+			Titan_LoadingFailed(client, "Your TF2 loadouts can not be\nloaded now.");
+		}
 		return;
 	}
 	char className[16];

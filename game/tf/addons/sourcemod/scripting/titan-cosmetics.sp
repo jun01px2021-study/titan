@@ -339,7 +339,7 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	}
 	else
 	{
-		Cosmetics_Reply(client, "Your cosmetic could not be saved (%s).", code[0] != '\0' ? code : "offline");
+		Cosmetics_Reply(client, "Your cosmetic could not be saved. Please try again later.");
 	}
 	TitanAPI_RefreshPlayer(client, "cosmetics");
 }

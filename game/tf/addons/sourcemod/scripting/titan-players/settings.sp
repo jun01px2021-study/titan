@@ -35,17 +35,9 @@ void Settings_Init()
 	RegConsoleCmd("sm_titan", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
 }
 
-public Action Command_Settings(int client, int args)
+/** The list of pages. `!settings` comes here through settings_search.sp, once the saved settings are loaded. */
+void Settings_ShowPages(int client)
 {
-	if (!Players_IsHuman(client))
-	{
-		return Plugin_Handled;
-	}
-	char typed[TITAN_SEARCH_LEN];
-	if (Lists_Typed(args, typed, sizeof(typed)) && SettingsSearch_Open(client, typed))
-	{
-		return Plugin_Handled;
-	}
 	SettingsSearch_Clear(client);
 	Menu menu = new Menu(Menu_Settings, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "Settings\n \n");
@@ -60,7 +52,6 @@ public Action Command_Settings(int client, int args)
 	menu.AddItem("pages", "Website pages");
 	menu.ExitBackButton = true;
 	menu.DisplayAt(client, Lists_First(g_iSettingsFirst[client], menu.ItemCount), MENU_TIME_FOREVER);
-	return Plugin_Handled;
 }
 
 void Settings_Saved(int client)
@@ -243,7 +234,14 @@ static void Settings_ItemText(int client, int def, char[] out, int maxlen)
 			}
 		}
 	}
-	Format(out, maxlen, "[%s] %s%s", shown, g_TitanSettings[def].label, Settings_OpensSite(def) ? " (website)" : "");
+	char after[96];
+	Format(after, sizeof(after), "] %s%s", g_TitanSettings[def].label, Settings_OpensSite(def) ? " (website)" : "");
+	if (g_TitanSettings[def].type == TitanSetting_Colour)
+	{
+		Format(out, maxlen, "[%s%s", shown, after); // half a colour code says nothing
+		return;
+	}
+	Lists_Row(out, maxlen, "[", shown, after);
 }
 
 /** A setting of another one's choice is left out while it does nothing, as on the website. */
@@ -418,6 +416,10 @@ static void Settings_Select(int client, const char[] key)
 		return;
 	}
 	int value = TitanSettings_Next(client, def, Settings_Value(client, def));
+	if (StrEqual(key, "fov") && value > 0 && value < 20)
+	{
+		value = 20; // FOV_MIN of fov.sp: less than that is the game's own view, like 0
+	}
 	if (StrEqual(key, "radioVolume") || StrEqual(key, "music"))
 	{
 		// The plugin that plays it stores the value and changes what is playing at once.
@@ -438,6 +440,10 @@ static void Settings_Select(int client, const char[] key)
 	if (StrEqual(key, "bunnyHop"))
 	{
 		Bhop_Set(client, value != 0);
+	}
+	else if (StrEqual(key, "fov"))
+	{
+		Fov_Load(client);
 	}
 }
 

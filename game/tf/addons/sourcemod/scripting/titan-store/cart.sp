@@ -334,7 +334,8 @@ void Cart_OnChanged(const char[] eventId, const char[] steamId64, TitanEventStat
 		{
 			Titan_PrintToChat(client, "%t", "Cart full", CART_MAX_UNITS);
 		}
-		else if (StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND"))
+		else if (StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND")
+			|| StrEqual(code, "SALE_NOT_STARTED"))
 		{
 			Titan_PrintToChat(client, "%t", "Item left the shop");
 		}

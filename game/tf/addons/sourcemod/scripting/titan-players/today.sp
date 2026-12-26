@@ -310,7 +310,7 @@ static void Today_Render(int client, JSONObject feed)
 	Format(text, sizeof(text), "Upcoming events (%d)", soon);
 	menu.AddItem("upcoming", text);
 	menu.AddItem("shop", "Item Shop");
-	menu.AddItem("casino", "Casino");
+	menu.AddItem("casino", "Arcade");
 	menu.AddItem("outpost", "Outpost");
 	menu.AddItem("plus", "Titan Plus");
 	menu.AddItem("settings", "Settings");

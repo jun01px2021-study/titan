@@ -47,7 +47,15 @@ void ShowFeed(int client)
 		return;
 	}
 	FormatEx(path, sizeof path, "players/%s/pets", steamId);
+	Titan_ShowLoading(client, "Loading your pet food");
+	Titan_LoadingRetry(client, Food_Retry);
 	TitanAPI_Get(path, null, Food_OnList, GetClientUserId(client));
+}
+
+/** "Retry" of the loading panel. */
+static void Food_Retry(int client, any data)
+{
+	ShowFeed(client);
 }
 
 /** The food could not be read (offline, 404, 500): one line and the main menu, never an empty one. */
@@ -65,7 +73,7 @@ void Food_TryAgain(int client)
 public void Food_OnList(int httpStatus, JSON body, const char[] error, any data)
 {
 	int client = GetClientOfUserId(data);
-	if (client == 0 || !IsClientInGame(client) || !Item_Filled(client))
+	if (client == 0 || !Titan_HideLoading(client) || !Item_Filled(client)) // cancelled, or another menu is open by now
 		return;
 	JSONObject root = view_as<JSONObject>(body);
 	if (httpStatus != 200 || root == null || !root.HasKey("foods") || root.IsNull("foods"))
@@ -77,7 +85,7 @@ public void Food_OnList(int httpStatus, JSON body, const char[] error, any data)
 	Pet_Name(client, name, sizeof name);
 	Menu menu = new Menu(Food_Handler);
 	menu.ExitBackButton = true;
-	menu.SetTitle("Animal Shelter - Feed %s\nLevel %d, %s\n \n", name, g_Item[client].level, g_HungerWord[g_Item[client].hunger]);
+	menu.SetTitle("Animal Shelter - Feed Pet\n%s\nLevel %d, %s\n \n", name, g_Item[client].level, g_HungerWord[g_Item[client].hunger]);
 	JSONArray foods = view_as<JSONArray>(root.Get("foods"));
 	for (int i = 0; i < foods.Length; i++)
 	{

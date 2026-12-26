@@ -107,7 +107,8 @@ static CartView Cart_SayRefused(int client, const char[] eventId, const char[] s
 	{
 		Titan_PrintToChat(client, "%t", "Pay cart changed");
 	}
-	else if (StrEqual(code, "SALE_ENDED") || StrEqual(code, "NOT_PURCHASABLE"))
+	else if (StrEqual(code, "SALE_ENDED") || StrEqual(code, "SALE_NOT_STARTED")
+		|| StrEqual(code, "NOT_PURCHASABLE"))
 	{
 		Titan_PrintToChat(client, "%t", "Pay item gone");
 	}

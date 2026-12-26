@@ -39,10 +39,23 @@ static bool Loadout_RowHere(const char[] key)
 
 /* ---- Search ---- */
 
-/** Open what fits `typed`: one slot at once, several as a list, none with the closest names. */
+/** Open what fits `typed`, once the loadout is loaded: before that every slot would look empty. */
 void Loadout_Find(int client, const char[] typed)
 {
-	char plain[TITAN_SEARCH_LEN];
+	strcopy(g_Menu[client].loadoutFind, sizeof(g_Menu[].loadoutFind), typed);
+	Titan_LoadingUntil(client, Loadout_IsReady, Loadout_FindLoaded, 0, "Loading your loadout");
+}
+
+static bool Loadout_IsReady(int client)
+{
+	return g_bApi && TitanAPI_IsPlayerLoaded(client);
+}
+
+/** One slot at once, several as a list, none with the closest names. */
+static void Loadout_FindLoaded(int client, any data)
+{
+	char typed[TITAN_SEARCH_LEN], plain[TITAN_SEARCH_LEN];
+	strcopy(typed, sizeof(typed), g_Menu[client].loadoutFind);
 	TitanSearch_Plain(typed, plain, sizeof(plain));
 	if (plain[0] == '\0')
 	{
@@ -55,7 +68,6 @@ void Loadout_Find(int client, const char[] typed)
 		s_Found[client] = new ArrayList(ByteCountToCells(SLOT_KEY_LEN));
 	}
 	ArrayList found = s_Found[client];
-	strcopy(g_Menu[client].loadoutFind, sizeof(g_Menu[].loadoutFind), typed);
 	Loadout_Collect(client, typed, found);
 	char singular[TITAN_SEARCH_LEN];
 	strcopy(singular, sizeof(singular), typed);

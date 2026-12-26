@@ -22,6 +22,18 @@ void Settings_OnDisconnect(int client)
 	g_iSettingsFirst[client] = 0;
 }
 
+/** `!settings` is the list of pages; with a text it finds a page or a setting. */
+public Action Command_Settings(int client, int args)
+{
+	if (Players_IsHuman(client))
+	{
+		char typed[TITAN_SEARCH_LEN];
+		Lists_Typed(args, typed, sizeof(typed));
+		SettingsSearch_Open(client, typed);
+	}
+	return Plugin_Handled;
+}
+
 /** `!hud` is the HUD page at once; with a text it finds a setting, like `!settings`. */
 public Action Command_Hud(int client, int args)
 {
@@ -33,17 +45,31 @@ public Action Command_Hud(int client, int args)
 	return Plugin_Handled;
 }
 
-/** Look `typed` up. False when nothing fits, which is said in chat: the caller opens the menu then. */
-bool SettingsSearch_Open(int client, const char[] typed)
+/**
+ * Look `typed` up ("" is the list of pages). Waits for the saved settings: before
+ * that every row would show its default as the player's choice.
+ */
+void SettingsSearch_Open(int client, const char[] typed)
 {
 	strcopy(g_sSettingsTyped[client], sizeof(g_sSettingsTyped[]), typed);
+	Titan_LoadingUntil(client, Players_SettingsReady, SettingsSearch_OpenLoaded, 0, "Loading your settings");
+}
+
+/** Nothing fits: that is said in chat, above the list of pages. */
+static void SettingsSearch_OpenLoaded(int client, any data)
+{
+	char typed[TITAN_SEARCH_LEN];
+	strcopy(typed, sizeof(typed), g_sSettingsTyped[client]); // SettingsSearch_Show forgets it
 	g_iSettingsFound[client] = 0;
-	if (SettingsSearch_Show(client, true))
+	if (typed[0] != '\0')
 	{
-		return true;
+		if (SettingsSearch_Show(client, true))
+		{
+			return;
+		}
+		Players_Reply(client, "No setting is called %s%s%s. Pick a page from the menu.", C_BLUE, typed, C_WHITE);
 	}
-	Players_Reply(client, "No setting is called %s%s%s. Pick a page from the menu.", C_BLUE, typed, C_WHITE);
-	return false;
+	Settings_ShowPages(client);
 }
 
 /** Back from a page of settings: the hits it was picked from, else all pages. */

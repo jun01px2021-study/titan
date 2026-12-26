@@ -10,17 +10,17 @@ static const char g_StoreEntries[][] =
 	"backpack|Backpack||/inventory",
 	"cart|Cart|sm_cart|/cart",
 	"loadout|Loadout||/loadout",
-	"chests|Chests||/casino/chests",
+	"chests|Chests||/inventory",
 	"gifts|Gifts|sm_gifts|/gifts",
-	"promotions|Promotions|sm_promotions|/shop",
+	"promotions|Promotions|sm_promotions|/promotions",
 	"market|Marketplace|sm_market|/market",
 	"outpost|Outpost|sm_outpost|/outpost",
 	"collection|Collection Book|sm_collection|/collection",
-	"lottery|Lottery|sm_lottery|/casino/lottery",
+	"lottery|Lottery|sm_lottery|/arcade/lottery",
 	"trade|Trading||/trading",
 	"cards|Trading Cards|sm_cards|/inventory/cards",
-	"giveaways|Giveaways|sm_giveaways|/casino/giveaways",
-	"casino|Casino|sm_casino|/casino"
+	"giveaways|Giveaways|sm_giveaways|/arcade/giveaways",
+	"casino|Arcade|sm_casino|/arcade"
 };
 
 /** Hub entries behind the 18+ casino gate (include/titan/arcade.inc); chests have their own check (chests.inc). */

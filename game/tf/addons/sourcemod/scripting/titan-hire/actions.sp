@@ -219,6 +219,6 @@ static void Actions_FailureText(TitanEventStatus status, const char[] code, char
 	}
 	else
 	{
-		FormatEx(out, maxlen, "That did not work (%s). No gems were taken.", code);
+		strcopy(out, maxlen, "That did not work. No gems were taken. Please try again later.");
 	}
 }

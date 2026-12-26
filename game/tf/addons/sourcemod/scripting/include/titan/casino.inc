@@ -271,7 +271,7 @@ stock void Casino_FailureText(TitanEventStatus status, const char[] code, char[]
 {
 	if (status == TitanEvent_Expired || status == TitanEvent_Offline || status == TitanEvent_Dropped)
 	{
-		strcopy(out, maxlen, "The casino is temporarily unavailable. You were not charged.");
+		strcopy(out, maxlen, "The arcade is temporarily unavailable. You were not charged.");
 	}
 	else if (StrEqual(code, "INSUFFICIENT_FUNDS"))
 	{
@@ -299,14 +299,14 @@ stock void Casino_FailureText(TitanEventStatus status, const char[] code, char[]
 	}
 	else if (StrEqual(code, "FORBIDDEN_TYPE"))
 	{
-		strcopy(out, maxlen, "The casino is only available on official servers.");
+		strcopy(out, maxlen, "The arcade is only available on official servers.");
 	}
 	else if (StrEqual(code, "BUDGET_EXCEEDED") || StrEqual(code, "RATE_LIMITED"))
 	{
-		strcopy(out, maxlen, "The casino is busy right now. Please try again later.");
+		strcopy(out, maxlen, "The arcade is busy right now. Please try again later.");
 	}
 	else
 	{
-		Format(out, maxlen, "The request failed (%s).", code);
+		strcopy(out, maxlen, "That did not work. Please try again later.");
 	}
 }

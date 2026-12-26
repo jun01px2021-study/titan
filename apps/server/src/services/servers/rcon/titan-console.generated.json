@@ -3738,6 +3738,14 @@
 		},
 		{
 			"default": "0",
+			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
+			"max": "1",
+			"min": "0",
+			"name": "titan_loading_braille",
+			"plugin": "titan-tf2loadout"
+		},
+		{
+			"default": "0",
 			"description": "Random loadout event (#212): 1 gives everyone of a class the same random weapons, new ones every minute; ends with the map",
 			"max": "1",
 			"min": "0",

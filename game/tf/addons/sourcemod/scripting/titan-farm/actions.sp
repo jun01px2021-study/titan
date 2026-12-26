@@ -115,7 +115,7 @@ static void Actions_FailureText(int client, TitanEventStatus status, const char[
 	}
 	else
 	{
-		Format(out, maxlen, "The farm could not do that (%s).", code);
+		strcopy(out, maxlen, "The farm could not do that. Please try again later.");
 	}
 }
 

@@ -258,5 +258,5 @@ public void OnReportResult(TitanEventStatus status, const char[] eventId, const 
 		Chat_Reply(client, "Service temporarily unavailable. Your report was not sent, please try again later.");
 		return;
 	}
-	Chat_Reply(client, "Your report could not be submitted (%s).", code);
+	Chat_Reply(client, "Your report could not be sent. Please try again later, or open a ticket on titan.tf/tickets/new.");
 }

@@ -68,7 +68,7 @@ public Action Command_Ragdoll(int client, int args)
 void Loadout_UnequipAllConfirm(int client)
 {
 	Panel panel = new Panel();
-	Titan_PanelTitle(panel, "Are you sure you want to unequip all loadout slots from this preset?");
+	Titan_PanelTitle(panel, "Are you sure you want to unequip\nall loadout slots from this\npreset?");
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	panel.DrawItem("Yes");

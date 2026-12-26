@@ -73,12 +73,13 @@ void ShowMain(int client)
 		ShowOwn(client);
 		return;
 	}
-	char name[NAME_LEN];
+	char name[NAME_LEN], shown[NAME_LEN];
 	Pet_Name(client, name, sizeof name);
+	TitanMenu_Fit(shown, sizeof shown, name, TITAN_MENU_WIDTH - strlen(", level 10"));
 	Menu menu = new Menu(Main_Handler);
 	char age[AGE_LEN];
 	Age_Title(client, age, sizeof age);
-	menu.SetTitle("Animal Shelter\n%s, level %d%s%s\n \n", name, g_Item[client].level, age[0] == '\0' ? "" : "\n", age);
+	menu.SetTitle("Animal Shelter\n%s, level %d%s%s\n \n", shown, g_Item[client].level, age[0] == '\0' ? "" : "\n", age);
 	menu.AddItem("0", "Check Health");
 	menu.AddItem("1", "Change Pet");
 	if (g_FoodLive)
@@ -164,6 +165,7 @@ public Action Command_Status(int client, int args)
 		FormatEx(line, sizeof line, "Personality: %s", g_MoodWord[g_Item[client].mood]);
 		panel.DrawText(line);
 		FormatEx(line, sizeof line, "Perks: %s", g_Item[client].perks[0] == '\0' ? "none" : g_Item[client].perks);
+		ReplaceString(line, sizeof line, ", ", "\n"); // a second perk gets a line of its own: both are too long for one
 		panel.DrawText(line);
 	}
 	else if (g_cvMood.BoolValue)

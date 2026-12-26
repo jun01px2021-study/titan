@@ -2,7 +2,7 @@
 // titan-api) wins over a staff pet saved in !pets (staff.sp). The values are read when the
 // account loads and when its loadout changes, and kept here: getters are too slow for every tick.
 // A field that is missing does no harm: the pet looks and behaves as its species does.
-// One log line at every equip and hunger change: "[pets] pet item: ..., Crow (Rare) level 3, fed, perks xp +4.5%",
+// One log line at every equip and hunger change: "[pets] pet item: ..., Crow (Rare) level 3, fed, perks +4.5% XP",
 // with its gender, age and size (#2017, age.sp), and its title and Unusual effect when it has them (#1949, title.sp).
 
 #define ITEM_SLOT "loadout.slots.pet"
@@ -239,20 +239,26 @@ static bool IsEffectName(const char[] text)
 	return text[0] != '\0';
 }
 
-/** The perks as text ("xp +4.5%, cash +1.0%"), and the cash perk, which this plugin does itself (cash.sp). */
+/** The perks as text, in the words of the website ("+4.5% XP, +1% MvM cash"), and the cash perk, which this plugin does itself (cash.sp). */
 static void ReadPerks(int client, PetItem item)
 {
 	int tenths;
 	if (TitanAPI_GetInt(client, ITEM_PET ... "perks.cash", tenths) && tenths > 0)
 		item.cash = float(tenths) / 10.0;
 	static const char names[][] = { "xp", "cash", "wear", "contracts", "credits", "luck", "present" };
-	char path[64];
+	static const char words[][] = { "XP", "MvM cash", "custom weapon wear", "contract XP", "credits", "drop luck", "daily present" };
+	char path[64], tenth[4];
 	for (int i = 0; i < sizeof names; i++)
 	{
 		FormatEx(path, sizeof path, ITEM_PET ... "perks.%s", names[i]);
-		if (TitanAPI_GetInt(client, path, tenths) && tenths > 0)
-			Format(item.perks, PERKS_LEN, "%s%s%s +%d.%d%%", item.perks, item.perks[0] == '\0' ? "" : ", ",
-				names[i], tenths / 10, tenths % 10);
+		if (!TitanAPI_GetInt(client, path, tenths) || tenths <= 0)
+			continue;
+		tenth[0] = '\0';
+		if (tenths % 10 != 0)
+			FormatEx(tenth, sizeof tenth, ".%d", tenths % 10);
+		// Wear is the one perk that takes away.
+		Format(item.perks, PERKS_LEN, "%s%s%s%d%s%% %s", item.perks, item.perks[0] == '\0' ? "" : ", ",
+			StrEqual(names[i], "wear") ? "-" : "+", tenths / 10, tenth, words[i]);
 	}
 }
 

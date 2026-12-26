@@ -120,7 +120,7 @@ static const char g_sHelpItemLabels[][] =
 	"!challenges: Campaign contracts", "!battlepass: Your battle pass", "!events: Events now and soon",
 	"!farm: Plant, water and harvest", "!xp: Your rank and level", "!levels: Level rewards table",
 	"!rebirth: Restart for more XP", "!lb [country]: Top players", "!toptime: Most time played",
-	"!around: Players ranked near you", "!nr: Your rank in your country", "!arcade: Casino and minigames",
+	"!around: Players ranked near you", "!nr: Your rank in your country", "!arcade: Arcade and minigames",
 	"!coinflip / !rps: Duel a player", "!jackpot 25: Bet Lucky Coins", "!towers: Bet on a tower climb",
 	"!bounties: Prices on players", "!raids: Raids in the next days", "!votes [name]: Community votes",
 	// Fun

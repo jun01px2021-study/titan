@@ -203,7 +203,7 @@
 	"Panel buy sale bulk"
 	{
 		"#format"	"{1:d},{2:s},{3:.0f},{4:d}"
-		"en"		"Buy {1}x for {2} (-{3}%%, bulk -{4}%%)"
+		"en"		"Buy {1}x for {2} (-{3}%%, -{4}%%)"
 	}
 	"Panel add to cart"
 	{
@@ -254,7 +254,7 @@
 	}
 	"Buy sold out"
 	{
-		"en"		"This item is sold out. You were not charged."
+		"en"		"There are not enough copies of this item left. You were not charged."
 	}
 	"Buy needs plus"
 	{
@@ -449,7 +449,7 @@
 	}
 	"Cart item ended"
 	{
-		"en"		"Its sale ended: it is not paid for"
+		"en"		"Its sale ended: not paid for"
 	}
 	"Cart item more"
 	{
@@ -499,7 +499,7 @@
 	}
 	"Cart pay new price"
 	{
-		"en"		"The price changed. Pay the new total?"
+		"en"		"The total changed. Pay it now?"
 	}
 	"Cart pay others"
 	{
@@ -557,7 +557,7 @@
 	}
 	"Pay sold out"
 	{
-		"en"		"An item in your cart is sold out. You were not charged. Take it out to pay for the rest."
+		"en"		"An item in your cart does not have enough copies left. You were not charged. Take some or all of it out to pay for the rest."
 	}
 	"Pay needs plus"
 	{

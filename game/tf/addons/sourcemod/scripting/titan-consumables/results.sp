@@ -421,7 +421,7 @@ static void Results_ShowFailure(int client, TitanEventStatus status, const char[
 	}
 	else if (!Spells_ShowFailure(client, code) && !Giftapult_ShowFailure(client, code))
 	{
-		Titan_PrintPlain(client, "\x07FF4040The titan.tf service refused this item. The item was not consumed. (%s)", code[0] != '\0' ? code : "no reason given");
+		Titan_PrintPlain(client, "\x07FF4040This item can't be used right now. The item was not consumed.");
 	}
 }
 

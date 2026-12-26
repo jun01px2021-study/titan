@@ -100,6 +100,12 @@ void Test_Group()
 	AssertEq("spray", LoadoutFind_Group("spray1"), LoadoutGroup_Use);
 	AssertEq("a hat of the pet", LoadoutFind_Group("pethat2"), LoadoutGroup_Looks);
 	AssertEq("a hat of the buildings", LoadoutFind_Group("buildinghat3"), LoadoutGroup_Looks);
+	AssertEq("a pet", LoadoutFind_Group("pet"), LoadoutGroup_Looks);
+	AssertEq("on the back", LoadoutFind_Group("backbling"), LoadoutGroup_Looks);
+	AssertEq("music of the round start", LoadoutFind_Group("roundstartmusic"), LoadoutGroup_Sounds);
+	AssertEq("music of the round", LoadoutFind_Group("roundmusic"), LoadoutGroup_Sounds);
+	AssertEq("entrance theme", LoadoutFind_Group("entrancetheme"), LoadoutGroup_Sounds);
+	AssertEq("sound of a spray", LoadoutFind_Group("spraysound"), LoadoutGroup_Sounds);
 	AssertEq("a slot of a newer type", LoadoutFind_Group("joinlocation"), LoadoutGroup_Messages);
 	char name[64];
 	LoadoutFind_GroupName(LoadoutGroup_Sounds, name, sizeof(name));

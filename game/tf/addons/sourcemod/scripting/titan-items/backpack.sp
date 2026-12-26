@@ -342,7 +342,7 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 	menu.GetItem(item, info, sizeof(info));
 	if (StrEqual(info, "#web"))
 	{
-		Items_OpenWeb(client, "Titan", g_Menu[client].view == View_Chests ? "/casino/chests" : "/inventory");
+		Items_OpenWeb(client, "Titan", "/inventory");
 	}
 	else if (StrEqual(info, "#look"))
 	{

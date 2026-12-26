@@ -41,6 +41,7 @@ void Ragdolls_EquipMenu(int client)
 	char text[192], info[SLOT_KEY_LEN + ITEM_ID_LEN];
 	Format(text, sizeof(text), "Show %s when?", g_Selected[client].name);
 	Titan_RemoveHexColors(text, sizeof(text));
+	Titan_WrapText(text, text, sizeof(text));
 	Menu menu = new Menu(Ragdolls_EquipHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, text);
 	Ragdolls_AddSlot(client, menu, RAGDOLL_OWN_SLOT, "When you die");
@@ -64,6 +65,7 @@ static void Ragdolls_AddSlot(int client, Menu menu, const char[] slot, const cha
 	char holds[ITEM_NAME_LEN];
 	Actions_SlotHolds(client, slot, "(empty)", holds, sizeof(holds));
 	FormatEx(text, sizeof(text), "%s: %s", label, holds);
+	TitanMenu_Fit(text, sizeof(text), text);
 	FormatEx(info, sizeof(info), "%s|%s", slot, g_Selected[client].inventoryId);
 	menu.AddItem(info, text);
 }

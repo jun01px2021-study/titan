@@ -239,7 +239,7 @@ void Radio_Menu(int client)
 	{
 		char duration[16];
 		Radio_Duration(song, duration, sizeof(duration));
-		Titan_MenuTitle(menu, "Radio\nNow Playing: %s - %s (%s)\nVolume: %d%%\n \n", g_sRadioNames[song], g_sRadioArtists[song], duration,
+		Titan_MenuTitle(menu, "Radio\nNow Playing (%s):\n%s\n%s\nVolume: %d%%\n \n", duration, g_sRadioNames[song], g_sRadioArtists[song],
 			volume);
 	}
 	else

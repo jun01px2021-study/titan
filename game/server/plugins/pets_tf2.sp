@@ -64,6 +64,7 @@
 #include <titan/version>
 #include <titan/common/tag>
 #include <titan/common/entity>
+#include <titan/common/loading>
 #include <titan/common/particle>
 #include <titan/common/worldtext>
 #include <titan/common/utf8>

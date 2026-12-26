@@ -57,7 +57,7 @@ void Menu_ShowHub(int client)
 	Titan_FormatAmount(Casino_LuckyCoins(client), coins, sizeof(coins));
 
 	Menu menu = new Menu(Menu_HubHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	Titan_MenuTitle(menu, "Casino\nLucky Coins: %s", coins);
+	Titan_MenuTitle(menu, "Arcade\nLucky Coins: %s", coins);
 	menu.AddItem("1", "Bounty Hunt");
 	menu.AddItem("2", "Jackpot");
 	menu.AddItem("3", "Towers");
@@ -103,7 +103,7 @@ public int Menu_HubHandler(Menu menu, MenuAction action, int client, int param)
 static void Menu_ShowHelp(int client)
 {
 	Menu menu = new Menu(Menu_HelpHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	Titan_MenuTitle(menu, "Casino -> How it works");
+	Titan_MenuTitle(menu, "Arcade -> How it works");
 	char info[8];
 	for (int i = 1; i < sizeof(s_GameNames); i++)
 	{
@@ -160,7 +160,7 @@ static void Menu_ShowExplanation(int client)
 		return;
 	}
 	char title[96];
-	Format(title, sizeof(title), "Casino -> %s", s_GameNames[game]);
+	Format(title, sizeof(title), "Arcade -> %s", s_GameNames[game]);
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
 	switch (game)
@@ -215,9 +215,9 @@ static void Menu_ShowExplanation(int client)
 	{
 		panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	}
-	panel.DrawItem("Return to Casino");
+	panel.DrawItem("Return to Arcade");
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-	panel.DrawItem("Leave Casino", ITEMDRAW_CONTROL);
+	panel.DrawItem("Leave Arcade", ITEMDRAW_CONTROL);
 	panel.Send(client, Menu_ExplanationHandler, MENU_TIME_FOREVER);
 	delete panel;
 }
@@ -242,7 +242,7 @@ static void Menu_ShowRules(int client)
 {
 	CasinoGame game = s_Selected[client];
 	char title[96];
-	Format(title, sizeof(title), "Casino -> %s", s_GameNames[game]);
+	Format(title, sizeof(title), "Arcade -> %s", s_GameNames[game]);
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
 	switch (game)
@@ -283,9 +283,9 @@ static void Menu_ShowRules(int client)
 	panel.CurrentKey = 6; // the lines above are text; the keys below stay the same
 	panel.DrawItem("Play Game");
 	panel.DrawItem("Game Explanation");
-	panel.DrawItem("Return to Casino");
+	panel.DrawItem("Return to Arcade");
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
-	panel.DrawItem("Leave Casino", ITEMDRAW_CONTROL);
+	panel.DrawItem("Leave Arcade", ITEMDRAW_CONTROL);
 	panel.Send(client, Menu_RulesHandler, MENU_TIME_FOREVER);
 	delete panel;
 }

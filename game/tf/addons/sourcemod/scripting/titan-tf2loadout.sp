@@ -49,6 +49,7 @@
 #include <titan/version>
 #include <titan/common/chat>
 #include <titan/common/entity>
+#include <titan/common/loading>
 #include <titan/common/tf2>
 #include <titan/found-weapon-rules>
 #include <titan/giant>

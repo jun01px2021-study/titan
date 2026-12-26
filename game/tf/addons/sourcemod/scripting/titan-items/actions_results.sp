@@ -52,9 +52,18 @@ static void Actions_FailureText(const char[] type, const char[] code, char[] out
 	{
 		strcopy(out, maxlen, "This server cannot do that.");
 	}
+	else if (StrEqual(code, "ITEM_WRAPPED"))
+	{
+		strcopy(out, maxlen, "This is a wrapped present. Unwrap it in your inventory on the website first.");
+	}
+	else if (StrEqual(code, "ITEM_BROKEN"))
+	{
+		strcopy(out, maxlen, "This weapon is broken. It stays in your inventory, but cannot be used, sold or deleted.");
+	}
 	else
 	{
-		Format(out, maxlen, "That did not work (%s).", code);
+		LogMessage("Inventory: %s was refused with %s", type, code);
+		strcopy(out, maxlen, "That did not work. Please try again later.");
 	}
 }
 

@@ -303,6 +303,7 @@ void Actions_EquipSlotMenu(int client)
 	char text[192];
 	Format(text, sizeof(text), "Equip %s %s in which slot?", g_Selected[client].quality, g_Selected[client].name);
 	Titan_RemoveHexColors(text, sizeof(text));
+	Titan_WrapText(text, text, sizeof(text));
 	Menu menu = new Menu(Actions_EquipSlotHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, text);
 	char key[SLOT_KEY_LEN], holds[ITEM_NAME_LEN], info[SLOT_KEY_LEN + ITEM_ID_LEN];
@@ -311,6 +312,7 @@ void Actions_EquipSlotMenu(int client)
 		FormatEx(key, sizeof(key), "consumable%d", n);
 		Actions_SlotHolds(client, key, "(empty)", holds, sizeof(holds));
 		FormatEx(text, sizeof(text), "Slot %d: %s", n, holds);
+		TitanMenu_Fit(text, sizeof(text), text);
 		// The item travels with the row: a panel opened since must not be equipped.
 		FormatEx(info, sizeof(info), "%s|%s", key, g_Selected[client].inventoryId);
 		menu.AddItem(info, text);
@@ -465,8 +467,10 @@ bool Actions_Reroll(int client)
 /** Legacy one-line confirmation panel (Handler_DoNothing). */
 void Actions_Flash(int client, const char[] text, int seconds)
 {
+	char lines[256];
+	Titan_WrapText(text, lines, sizeof(lines));
 	Panel panel = new Panel();
-	panel.DrawText(text);
+	panel.DrawText(lines);
 	panel.Send(client, Items_PanelNothing, seconds);
 	delete panel;
 }
