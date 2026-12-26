@@ -14203,13 +14203,13 @@
 						"description": "Success"
 					},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`","x-error-codes":["SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRICE_CHANGED`; `SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`","x-error-codes":["PRICE_CHANGED","SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
 				"summary": "Buy cheat codes with gems",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"default":1,"type":"integer","minimum":1,"maximum":200},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},"required":["itemId"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"default":1,"type":"integer","minimum":1,"maximum":200},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"expectedPrice":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["itemId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -14691,13 +14691,13 @@
 						"description": "Success"
 					},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`","x-error-codes":["SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRICE_CHANGED`; `SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`","x-error-codes":["PRICE_CHANGED","SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
 				"summary": "Buy EXP packs with gems",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"default":1,"type":"integer","minimum":1,"maximum":200},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"}},"required":["itemId"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"amount":{"default":1,"type":"integer","minimum":1,"maximum":200},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"expectedPrice":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["itemId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -14735,13 +14735,13 @@
 						"description": "Success"
 					},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`","x-error-codes":["SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRICE_CHANGED`; `SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`","x-error-codes":["PRICE_CHANGED","SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
 				"summary": "Send a credits gift card",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"offFeed":{"default":false,"type":"boolean"},"recipientId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["itemId","recipientId"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"expectedPrice":{"type":"integer","minimum":0,"maximum":9007199254740991},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"offFeed":{"default":false,"type":"boolean"},"recipientId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["itemId","recipientId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -14764,13 +14764,13 @@
 						"description": "Success"
 					},
 					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`","x-error-codes":["SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRICE_CHANGED`; `SALE_ENDED`; `SALE_NOT_STARTED`; `SOLD_OUT`","x-error-codes":["PRICE_CHANGED","SALE_ENDED","SALE_NOT_STARTED","SOLD_OUT"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
 				"summary": "Send a Titan+ pass paid in gems",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"offFeed":{"default":false,"type":"boolean"},"recipientId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["itemId","recipientId"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"expectedPrice":{"type":"integer","minimum":0,"maximum":9007199254740991},"itemId":{"type":"string","pattern":"^([a-f0-9]{24}|\\d{1,9})$"},"offFeed":{"default":false,"type":"boolean"},"recipientId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["itemId","recipientId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -42400,7 +42400,7 @@
 		"/api/market/trades/{id}/accept": {
 			"post": {
 				"operationId": "post_api_market_trades_id_accept",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"status":{"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]}},"required":["id","status"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TRADE_TAX_CHANGED`","x-error-codes":["TRADE_TAX_CHANGED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"status":{"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]}},"required":["id","status"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INSUFFICIENT_FUNDS`","x-error-codes":["INSUFFICIENT_FUNDS"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TRADE_TAX_CHANGED`","x-error-codes":["TRADE_TAX_CHANGED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["market"],
 				"summary": "Accept a trade offer (partner only)",
 				"description": "Send the `taxPercent` of the offer the player saw. When the trade tax is another one now, nothing moves and `message` has the new numbers.",
