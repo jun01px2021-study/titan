@@ -45,12 +45,24 @@ static bool Law_IsInternal(const char[] code)
 }
 
 /**
+ * Is the other player an enemy who is AFK, or for whom the server plays? XP has
+ * the same rule. A boss, a robot or a proxy is the round itself and still counts.
+ */
+static bool Law_AgainstUnplayed(int client, int client2, const char[] code)
+{
+	return client2 > 0 && client2 != client && GetClientTeam(client2) != GetClientTeam(client)
+		&& Round_Side(client2) != LawSide_Other
+		&& Law_IsUnplayed(code, TitanAutoplay_Is(client2), TitanAfk_IsAway(client2));
+}
+
+/**
  * Fire one law module for `client` (a human). `client2` is the other player
  * (victim, patient, …) or 0, `extra` the custom kill / damage type, the
  * mission's seconds (complete_mission) or -1.
  * Returns true when it was dispatched. Nothing counts while the server plays
  * for the client (#1417), but for the New Year show: being there is enough (#1684).
- * Nothing counts either for who is out of the round (round.sp, #1747).
+ * Nothing counts either for who is out of the round (round.sp, #1747), or
+ * against an enemy nobody plays (Law_AgainstUnplayed).
  */
 bool Law_Fire(int client, int client2, const char[] code, int points = 1, int extra = -1)
 {
@@ -74,6 +86,10 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 	if (!internal && Titan_IsForcedRobot(client2))
 	{
 		return false; // a robot staff brought in or changed counts for nothing (#1639)
+	}
+	if (!internal && Law_AgainstUnplayed(client, client2, code))
+	{
+		return false; // AFK or played by the server: free kills otherwise (#1417)
 	}
 	if (!internal && QL_IsFarm() && !TitanNoPay_CodeCounts(code))
 	{

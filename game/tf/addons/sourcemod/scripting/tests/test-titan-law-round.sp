@@ -35,6 +35,7 @@ public void OnPluginStart()
 	Tests_Run("Slender Fortress", Test_Slender);
 	Tests_Run("Slender Fortress, top 3", Test_SlenderTop3);
 	Tests_Run("Freak Fortress, top 3", Test_RedTop3);
+	Tests_Run("an enemy nobody plays", Test_Unplayed);
 	Tests_End();
 }
 
@@ -143,6 +144,18 @@ void Test_SlenderTop3()
 	AssertEq("BLU", StillIn(waits, 3, 0), 0);
 	AssertTrue("a RED one of them", Counts(kind, red, RED, "outlive"));
 	AssertFalse("one who waits", Counts(kind, waits, BLU, "outlive"));
+}
+
+void Test_Unplayed()
+{
+	AssertFalse("a kill of a player", Law_IsUnplayed("kill", false, false));
+	AssertTrue("a kill of an AFK player", Law_IsUnplayed("kill", false, true));
+	AssertTrue("a kill while the server plays", Law_IsUnplayed("kill", true, false));
+	AssertTrue("damage to an AFK player", Law_IsUnplayed("damage", false, true));
+	AssertFalse("the sentry of an AFK Engineer", Law_IsUnplayed("destroy_building", false, true));
+	AssertFalse("the same while it is carried", Law_IsUnplayed("destroy_building_while", false, true));
+	AssertFalse("sapping it", Law_IsUnplayed("sap_building", false, true));
+	AssertTrue("a building while the server plays", Law_IsUnplayed("destroy_building", true, true));
 }
 
 void Test_RedTop3()

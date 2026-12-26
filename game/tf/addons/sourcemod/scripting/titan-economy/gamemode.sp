@@ -64,12 +64,8 @@ int Gamemode_HumanCount()
 	return Titan_CountPlayers();
 }
 
-/**
- * AFK, by `!afk` or the idle detector (include/titan/afk.inc). `!afk` counts once
- * its grace is over, so typing it in a fight does not take the killer's XP.
- */
+/** AFK, by `!afk` or the idle detector (include/titan/afk.inc). */
 bool Gamemode_IsIdle(int client)
 {
-	float manual = TitanAfk_ManualFor(client);
-	return TitanAfk_Is(client) && (manual < 0.0 || manual > TITAN_AFK_MANUAL_GRACE);
+	return TitanAfk_IsAway(client);
 }

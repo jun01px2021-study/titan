@@ -152,6 +152,16 @@ stock bool Law_SideCounts(LawSide side, int teamMask, int team)
 	return side == LawSide_Round || (side == LawSide_Other && teamMask == (1 << team));
 }
 
+/**
+ * Does an event against this enemy count for nothing, as nobody plays them
+ * (#1417)? `autoplay`: the server plays for them; `afk`: they stand still. What an
+ * AFK Engineer built still fights, so their buildings count.
+ */
+stock bool Law_IsUnplayed(const char[] code, bool autoplay, bool afk)
+{
+	return autoplay || (afk && !Law_CodeIs("destroy_building*", code) && !StrEqual(code, "sap_building"));
+}
+
 /** Is a player one of "the last N alive"? */
 stock bool Law_StillIn(LawSide side, bool alive)
 {

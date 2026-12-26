@@ -76,6 +76,16 @@ stock float TitanAfk_ManualFor(int client)
 	return Titan_GetManualAfkTime(client);
 }
 
+/**
+ * AFK, and past the grace of `!afk`: typing it in a fight does not take the
+ * killer's XP or contract progress.
+ */
+stock bool TitanAfk_IsAway(int client)
+{
+	float manual = TitanAfk_ManualFor(client);
+	return TitanAfk_Is(client) && (manual < 0.0 || manual > TITAN_AFK_MANUAL_GRACE);
+}
+
 /** Call it when a player uses a vote command or menu. */
 stock void TitanAfk_Touch(int client)
 {
