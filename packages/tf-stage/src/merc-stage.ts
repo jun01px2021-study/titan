@@ -106,14 +106,14 @@ export async function createMercStage(
 		if (!(current && options.onFigure)) {
 			return;
 		}
-		const { robot } = current;
+		const { built, robot } = current;
 		let normalTop: number | null = null;
 		if (robot && robot.scale !== 1) {
 			camera.updateMatrixWorld();
 			const top = new THREE.Vector3(0, tallOf(current) / robot.scale, 0);
 			normalTop = (1 - top.project(camera).y) / 2;
 		}
-		options.onFigure({ normalTop, robot });
+		options.onFigure({ complete: built.complete, normalTop, robot });
 	}
 
 	function place() {

@@ -255,6 +255,8 @@ async function putProp(
 }
 
 export interface Dressed {
+	/** Whether every item is on him; false when a model did not load. */
+	complete: boolean;
 	/** The prop of his taunt; null without one, or when its model failed to
 	 * load. */
 	prop: TauntProp | null;
@@ -290,6 +292,7 @@ export async function putOn(
 	const added: Three.Object3D[] = [];
 	const coats: SheenCoat[] = [];
 	let prop: TauntProp | null = null;
+	let complete = true;
 	const team = skin?.team ?? "red";
 	const pose = restPose(merc);
 	await Promise.all(
@@ -331,10 +334,12 @@ export async function putOn(
 				}
 			} catch {
 				// Left off: the merc still stands.
+				complete = false;
 			}
 		})
 	);
 	return {
+		complete,
 		prop,
 		shine(seconds) {
 			for (const coat of coats) {

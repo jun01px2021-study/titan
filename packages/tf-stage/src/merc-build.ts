@@ -55,6 +55,9 @@ export interface BuiltMerc {
 	 * `last`: maybe the last step for long, so the sheen stands still where it
 	 * can be seen, not where its band is off the weapon. */
 	animate: (delta: number, seconds: number, last?: boolean) => void;
+	/** Whether all he was asked to wear and hold is on him; false when one of
+	 * the models did not load. */
+	complete: boolean;
 	/** The top of what he wears, in model units from the floor: a tall hat.
 	 * The weapon in his hands and what hangs on his back are left out. */
 	crown: number;
@@ -242,6 +245,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			swapProp();
 			breath?.step(seconds);
 		},
+		complete: dressed.complete && (back !== null || !input.back),
 		crown: 0,
 		floor: null,
 		foot: 0,

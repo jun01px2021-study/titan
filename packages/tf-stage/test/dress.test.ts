@@ -115,6 +115,7 @@ describe("putOn body groups", () => {
 			{ bodygroups: { hands: 2 }, model: "" },
 		]);
 		expect(shown(heavy)).toEqual(["heavy/0", "hands/2"]);
+		expect(dressed.complete).toBe(true);
 		dressed.undress();
 		expect(shown(heavy)).toEqual(["heavy/0", "hands/0"]);
 	});
@@ -132,9 +133,10 @@ describe("putOn: body groups only for models that are on", () => {
 	test("a hat whose model fails to load leaves the hair on", async () => {
 		const soldier = classModel(["soldier", 0], ["hat", 0]);
 		const { load } = loader({ helm: "fail" });
-		await putOn(THREE, load, "/a", soldier, [
+		const dressed = await putOn(THREE, load, "/a", soldier, [
 			{ bodygroups: { hat: 1 }, model: "helm" },
 		]);
+		expect(dressed.complete).toBe(false);
 		expect(shown(soldier)).toEqual(["soldier/0", "hat/0"]);
 		expect(itemsOn(soldier)).toBe(0);
 	});

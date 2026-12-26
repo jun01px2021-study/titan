@@ -20,6 +20,9 @@ export interface MercRobot {
 
 /** Who stands on the stage. */
 export interface MercFigure {
+	/** Whether all he was asked to wear and hold is on him; false when one of
+	 * the models did not load, and he stands there without it. */
+	complete: boolean;
 	/** How far down the canvas, 0 to 1, the top of the same robot at normal
 	 * size is; null for one of normal size. */
 	normalTop: number | null;

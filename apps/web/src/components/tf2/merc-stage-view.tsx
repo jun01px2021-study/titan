@@ -76,6 +76,8 @@ export function MercStageView({
 			return;
 		}
 		let live = true;
+		/** All he was asked to wear and hold is on him. */
+		let complete = true;
 		let detach: (() => void) | undefined;
 		const failed = (reason: unknown) => {
 			reportModelFailure("loadout merc", reason);
@@ -85,6 +87,7 @@ export function MercStageView({
 			grounded: grounding.current,
 			onFigure: (figure) => {
 				if (live) {
+					({ complete } = figure);
 					reportFigure.current?.(figure);
 				}
 			},
@@ -94,6 +97,10 @@ export function MercStageView({
 				}
 				if (next === "failed") {
 					failed(`the merc's model did not load (${error})`);
+				} else if (next === "ready" && control && !complete) {
+					// The item viewer is about that one item: a merc without it
+					// says nothing, so the viewer shows the item's picture.
+					failed("the item's model did not load");
 				} else {
 					tell(next);
 				}
