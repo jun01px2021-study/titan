@@ -19,6 +19,7 @@ import { isoOrNull } from "@hype/db/lib/created-at";
 import { serverPlaceCode } from "@hype/game-contract/server-places";
 import { hasPlus } from "../core/badges";
 import { levelTag } from "../core/shown-level";
+import { shownName } from "../core/user-cards";
 import { coverFor, mapCovers } from "../maps/covers";
 import { countryCodeOf } from "./countries";
 import {
@@ -196,7 +197,7 @@ export async function loadPlayers(pings: PingDoc[], now = Date.now()) {
 			className: HEARTBEAT_TF2_CLASSES[row.class ?? 0] ?? "scout",
 			country: countryCodeOf(p.country),
 			...levelTag(p),
-			name: p.name ?? "",
+			name: shownName(p.name),
 			// Live list: staff count as Titan+ (legacy; core/badges).
 			plus: hasPlus(p.plusUntil, role, { now, staffImpliesPlus: true }),
 			profileId: String(p._id),
