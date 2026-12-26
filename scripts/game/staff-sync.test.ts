@@ -2,7 +2,8 @@
 // Staff sync in game (docs/game/STAFF-SYNC.md) — `bun run game:test`.
 //
 // 1. Roles with the API down keep the last cached flags: titan-api's own
-//    SQLite statements (snapshot_cache.sp, store.sp) run in real SQLite. A
+//    SQLite statements (snapshot_cache.sp, snapshot_rows.sp, store.sp) run in
+//    real SQLite. A
 //    snapshot whose `roles` section failed (missing from `flat`) leaves the
 //    cached roles rows alone, a later connect loads them, and the map-start
 //    purge only drops caches older than 30 days.
@@ -24,6 +25,7 @@ const read = (rel: string) =>
 
 const store = read("titan-api/store.sp");
 const cache = read("titan-api/snapshot_cache.sp");
+const rows = read("titan-api/snapshot_rows.sp");
 const roles = read("titan-admin/roles.sp");
 const bans = read("titan-admin/bans.sp");
 
@@ -61,19 +63,30 @@ function localDb(): Database {
 const STEAM_ID = "76561198000000042";
 
 describe("roles with the API down (titan-api SQLite cache)", () => {
-	const del = sql(cache, "DELETE FROM snapshot_values WHERE steamid = ?");
-	const ins = sql(cache, "INSERT OR REPLACE INTO snapshot_values");
+	const held = sql(
+		rows,
+		"SELECT path, value FROM snapshot_values WHERE steamid = ? AND substr("
+	);
+	const del = sql(rows, "DELETE FROM snapshot_values WHERE steamid = ?");
+	const ins = sql(rows, "INSERT OR REPLACE INTO snapshot_values");
 	const meta = sql(cache, "INSERT OR REPLACE INTO snapshot_cache");
 	const load = sql(cache, "SELECT path, value FROM snapshot_values");
 
-	/** Players_ApplySnapshot: every section present in `flat` is replaced, the others stay. */
+	/** Players_ApplySnapshot: every section present in `flat` is made equal (SnapRows_Replace), the others stay. */
 	function apply(
 		db: Database,
 		flat: Record<string, Record<string, string>>,
 		at: number
 	) {
 		for (const [section, values] of Object.entries(flat)) {
-			db.query(del).run(STEAM_ID, section, section);
+			const old = db
+				.query<{ path: string }, [string, string, string]>(held)
+				.all(STEAM_ID, section, section);
+			for (const { path } of old) {
+				if (!(path in values)) {
+					db.query(del).run(STEAM_ID, path);
+				}
+			}
 			for (const [path, value] of Object.entries(values)) {
 				db.query(ins).run(STEAM_ID, path, value);
 			}
@@ -133,6 +146,9 @@ describe("roles with the API down (titan-api SQLite cache)", () => {
 		expect(applySnap).toContain('data.Get("flat")');
 		expect(applySnap).toContain(
 			"Players_CacheSection(client, section, values, revs, now);"
+		);
+		expect(fn(cache, "static void Players_CacheSection(")).toContain(
+			"SnapRows_Replace(g_sSteamId[client], section, rows);"
 		);
 		expect(fn(cache, "void Players_LoadCache(int client)")).toContain(
 			"g_bFromCache[client] = true;"

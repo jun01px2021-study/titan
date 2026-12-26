@@ -254,7 +254,7 @@ public void Event_RoundEnd(Event event, const char[] name, bool dontBroadcast)
 	// Flush trigger: round end (teamplay_round_win, mvm_wave_complete, mvm_mission_complete).
 	Counters_FlushAll(false);
 	// The WAL checkpoint (two fsyncs) runs here, not in a game frame (#1145).
-	Wal_Checkpoint();
+	Wal_RoundEnd();
 }
 
 public Action Timer_Tick(Handle timer)

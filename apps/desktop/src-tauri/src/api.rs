@@ -434,11 +434,14 @@ mod tests {
     /// on the whole answer ends it.
     #[tokio::test]
     async fn a_trickling_answer_counts_as_unreachable() {
-        use tokio::io::AsyncWriteExt;
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind");
         let url = format!("http://{}/", listener.local_addr().expect("address"));
         tokio::spawn(async move {
             let (mut socket, _) = listener.accept().await.expect("accept");
+            // An answer that comes before the request is refused by the client.
+            let mut request = [0u8; 2048];
+            let _ = socket.read(&mut request).await;
             let _ = socket.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 1000\r\n\r\n").await;
             while socket.write_all(b" ").await.is_ok() {
                 tokio::time::sleep(std::time::Duration::from_millis(20)).await;

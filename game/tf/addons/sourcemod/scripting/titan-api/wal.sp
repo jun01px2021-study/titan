@@ -20,6 +20,8 @@
 #define WAL_MAX_BYTES 134217728
 /** WAL size worth a checkpoint on a server without human players. */
 #define WAL_IDLE_BYTES 1048576
+/** WAL size worth a checkpoint at a round end: short rounds would freeze for one every 90 seconds. */
+#define WAL_ROUND_BYTES 16777216
 /** A checkpoint this long with players on is logged. */
 #define WAL_SLOW_MS 100
 
@@ -44,6 +46,15 @@ void Wal_Tick()
 		Wal_Checkpoint();
 	}
 	else if (bytes >= WAL_IDLE_BYTES && !Wal_HumansOn())
+	{
+		Wal_Checkpoint();
+	}
+}
+
+/** Round end: a checkpoint once enough has gathered. The same pages change again and again, so waiting costs little. */
+void Wal_RoundEnd()
+{
+	if (FileSize(s_WalPath) >= WAL_ROUND_BYTES)
 	{
 		Wal_Checkpoint();
 	}
