@@ -1,5 +1,6 @@
 "use client";
 
+import { LostConnectionError } from "@hype/contracts/lost-connection";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { creditsToastIcon } from "@/components/core/credits-toast";
@@ -18,15 +19,14 @@ export function errorMessage(error: unknown): string {
 		if (error.status === 401) {
 			return SIGNED_OUT_MESSAGE;
 		}
-		if (error.code === "INSUFFICIENT_FUNDS") {
-			return "You do not have enough money for this.";
-		}
 		if (error.code === "RATE_LIMITED") {
 			return "Slow down: too many requests.";
 		}
 		return error.message;
 	}
-	return "Something went wrong. Please try again.";
+	return error instanceof LostConnectionError
+		? error.message
+		: "Something went wrong. Please try again.";
 }
 
 /** Idempotency-Key of one market action attempt (see {@link useMarketAction}). */

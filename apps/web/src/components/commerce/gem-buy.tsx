@@ -4,6 +4,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { MAX_BUY_AMOUNT } from "@hype/contracts/commerce";
 import { Button } from "@hype/ui/components/button";
 import { useMutation } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { AmountControl } from "@/components/core/amount-control";
@@ -12,12 +13,14 @@ import { Num } from "@/components/core/num";
 import { useMe } from "@/hooks/use-me";
 import { mostAffordable } from "@/lib/amount";
 import { api } from "@/lib/api-client";
+import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import {
 	useAttemptKeys,
 	useInvalidateCommerce,
 	useShowNewPrice,
 } from "./hooks";
+import { GetCurrencyButton, MissingNote } from "./swap/get-currency-button";
 import type { PurchaseResult, ShopItem } from "./types";
 import { toastBuyError } from "./use-api-error";
 
@@ -42,6 +45,7 @@ export function GemBuy({
 	was?: number;
 }) {
 	const { data: me } = useMe();
+	const here = usePathname();
 	const invalidate = useInvalidateCommerce();
 	const attempts = useAttemptKeys();
 	const showNewPrice = useShowNewPrice();
@@ -71,6 +75,37 @@ export function GemBuy({
 		},
 	});
 	const gems = me?.balances.gems ?? 0;
+	const missing = price * amount - gems;
+	const cost = (
+		<>
+			<GemsIcon className="size-3.5" />
+			{price < was ? (
+				<>
+					<s className="text-muted-foreground">
+						<span className="sr-only">Was </span>
+						<Num value={was * amount} />
+					</s>
+					<span className="sr-only">, now </span>
+				</>
+			) : null}
+			<Num value={price * amount} />
+			<span className="sr-only"> gems</span>
+		</>
+	);
+	if (me === null) {
+		return (
+			<Button
+				className="w-full"
+				nativeButton={false}
+				render={<a href={steamSignInUrl(here)} />}
+				size="sm"
+				variant="secondary"
+			>
+				Sign in
+				{cost}
+			</Button>
+		);
+	}
 	return (
 		<div className="grid gap-1.5">
 			{me ? (
@@ -84,29 +119,35 @@ export function GemBuy({
 					value={amount}
 				/>
 			) : null}
-			<Button
-				busy={buy.isPending}
-				className="w-full"
-				disabled={!me || gems < price * amount}
-				onClick={() => buy.mutate()}
-				ref={button}
-				size="sm"
-				variant="secondary"
-			>
-				{amount > 1 ? `Buy ${amount}` : null}
-				<GemsIcon className="size-3.5" />
-				{price < was ? (
-					<>
-						<s className="text-muted-foreground">
-							<span className="sr-only">Was </span>
-							<Num value={was * amount} />
-						</s>
-						<span className="sr-only">, now </span>
-					</>
-				) : null}
-				<Num value={price * amount} />
-				<span className="sr-only"> gems</span>
-			</Button>
+			{me && missing > 0 ? (
+				<>
+					<MissingNote
+						amount={missing}
+						currency="gems"
+						price={price * amount}
+					/>
+					<GetCurrencyButton
+						amount={missing}
+						className="w-full"
+						currency="gems"
+						size="sm"
+						variant="secondary"
+					/>
+				</>
+			) : (
+				<Button
+					busy={buy.isPending}
+					className="w-full"
+					disabled={!me}
+					onClick={() => buy.mutate()}
+					ref={button}
+					size="sm"
+					variant="secondary"
+				>
+					{amount > 1 ? `Buy ${amount}` : null}
+					{cost}
+				</Button>
+			)}
 		</div>
 	);
 }

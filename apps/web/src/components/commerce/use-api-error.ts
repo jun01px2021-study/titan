@@ -1,5 +1,7 @@
 "use client";
 
+import { LostConnectionError } from "@hype/contracts/lost-connection";
+
 import { ApiError } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toastSignedOut } from "@/lib/signed-out";
@@ -22,14 +24,10 @@ export function toastError(error: unknown, fallback = "Something went wrong") {
 			toastSignedOut();
 			return;
 		}
-		if (error.code === "INSUFFICIENT_FUNDS") {
-			toast.error("You don't have enough balance for this.");
-			return;
-		}
 		toast.error(error.message || fallback);
 		return;
 	}
-	toast.error(fallback);
+	toast.error(error instanceof LostConnectionError ? error.message : fallback);
 }
 
 /**

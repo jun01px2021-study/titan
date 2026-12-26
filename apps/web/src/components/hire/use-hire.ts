@@ -18,7 +18,7 @@ import {
 } from "@tanstack/react-query";
 
 import { toastError } from "@/components/commerce/use-api-error";
-import { ApiError, api } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { ECONOMY_QUERY_KEYS, livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
@@ -74,15 +74,6 @@ export function withAnswer(mine: HireMine, answer: HireAnswer): HireMine {
 		: others;
 }
 
-/** The server says who is short of gems, which the shared text does not. */
-function hireError(error: unknown) {
-	if (error instanceof ApiError && error.code === "INSUFFICIENT_FUNDS") {
-		toast.error(error.message);
-		return;
-	}
-	toastError(error);
-}
-
 function useHireAction<Body>(
 	send: (body: Body, idempotencyKey: string) => Promise<HireAnswer>,
 	done: (body: Body) => string,
@@ -96,7 +87,7 @@ function useHireAction<Body>(
 		mutationFn: (body: Body) => send(body, attempt.keyFor(body)),
 		onError: (error) => {
 			attempt.settle(error);
-			hireError(error);
+			toastError(error);
 		},
 		// After a refusal too: the offer or the job is not what the page shows.
 		onSettled: () => {

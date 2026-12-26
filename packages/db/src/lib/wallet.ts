@@ -2,6 +2,7 @@ import {
 	COLOURED_GEM_CURRENCIES,
 	type ColouredGemCurrency,
 } from "@hype/contracts/coloured-gem-rules";
+import { fullCents, fullNumber } from "@hype/contracts/number-format";
 import type { ClientSession, Types } from "mongoose";
 
 import {
@@ -37,6 +38,28 @@ export interface WalletOptions {
 export type Balances = Record<Currency, number>;
 export type ColouredGemBalances = Record<ColouredGemCurrency, number>;
 
+const CURRENCY_WORDS: Record<LedgerCurrencyField, string> = {
+	bluegems: "blue gems",
+	credits: "credits",
+	gems: "gems",
+	greengems: "green gems",
+	luckycoins: "lucky coins",
+	redgems: "red gems",
+	tickets: "reward tickets",
+	tokens: "tokens",
+	yellowgems: "yellow gems",
+};
+
+/** Players read this on the website and in the game (#2223). */
+const notEnough = (currency: LedgerCurrencyField, required: number): string => {
+	const words = CURRENCY_WORDS[currency];
+	const amount =
+		currency === "credits"
+			? fullCents(required)
+			: `${fullNumber(required)} ${words}`;
+	return `Not enough ${words}: this needs ${amount}.`;
+};
+
 export class InsufficientFunds extends Error {
 	readonly code = "INSUFFICIENT_FUNDS";
 	readonly currency: LedgerCurrencyField;
@@ -44,7 +67,7 @@ export class InsufficientFunds extends Error {
 	constructor(
 		currency: LedgerCurrencyField,
 		required: number,
-		message = `Insufficient ${currency}: ${required} required`
+		message = notEnough(currency, required)
 	) {
 		super(message);
 		this.name = "InsufficientFunds";
