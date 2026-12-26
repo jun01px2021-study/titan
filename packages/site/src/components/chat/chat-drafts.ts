@@ -1,0 +1,73 @@
+"use client";
+
+// What a player typed in a chat and has not sent yet, per chat. The message
+// box is mounted anew for every chat, so its text lives here: going to another
+// chat and back keeps it. Only in this page's memory, never in the browser's
+// storage: it can be a private message.
+import { useCallback, useSyncExternalStore } from "react";
+
+/** A player picked from the @ list, and what the box says for them. */
+export interface PickedPlayer {
+	steamId: string;
+	text: string;
+}
+
+export interface ChatDraft {
+	/**
+	 * Everyone picked for this message: the server still decides who the names
+	 * mean, a pick only settles which of two players with one name it is.
+	 */
+	players: readonly PickedPlayer[];
+	text: string;
+}
+
+export const EMPTY_DRAFT: ChatDraft = { players: [], text: "" };
+
+const drafts = new Map<string, ChatDraft>();
+const listeners = new Set<() => void>();
+
+/** One player's box in one chat: who signs in next does not see their text. */
+export const draftKey = (userId: string | undefined, chat: string) =>
+	`${userId ?? ""}:${chat}`;
+
+export const readDraft = (key: string): ChatDraft =>
+	drafts.get(key) ?? EMPTY_DRAFT;
+
+export function writeDraft(key: string, draft: ChatDraft) {
+	if (draft.text) {
+		drafts.set(key, draft);
+	} else {
+		drafts.delete(key);
+	}
+	for (const listener of listeners) {
+		listener();
+	}
+}
+
+/** A message that was not sent: back in its box, unless newer text stands there. */
+export function returnDraft(key: string, unsent: ChatDraft) {
+	const now = readDraft(key);
+	writeDraft(key, {
+		players: [...unsent.players, ...now.players],
+		text: now.text || unsent.text,
+	});
+}
+
+function subscribe(listener: () => void) {
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+	};
+}
+
+const noDraft = () => EMPTY_DRAFT;
+
+/** The draft of one chat, and the way to change it. */
+export function useChatDraft(key: string) {
+	const draft = useSyncExternalStore(subscribe, () => readDraft(key), noDraft);
+	const setDraft = useCallback(
+		(next: ChatDraft) => writeDraft(key, next),
+		[key]
+	);
+	return [draft, setDraft] as const;
+}

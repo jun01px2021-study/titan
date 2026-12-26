@@ -17,12 +17,19 @@ import {
 	type KeyboardEvent,
 	type ReactNode,
 	useRef,
-	useState,
 } from "react";
 import { useMentionPicker } from "@/components/core/mention-picker/use-mention-picker";
 import type { MentionCandidate } from "@/components/core/mention-picker/use-mention-search";
+import { useMe } from "@/hooks/use-me";
 import { isSubmitEnter } from "@/lib/keys";
 
+import {
+	draftKey,
+	EMPTY_DRAFT,
+	type PickedPlayer,
+	returnDraft,
+	useChatDraft,
+} from "./chat-drafts";
 import { EmotePicker } from "./emote-picker";
 import type { BubbleSize } from "./message-bubbles";
 
@@ -43,12 +50,6 @@ const SIZE = {
 	},
 } as const;
 
-/** A player picked from the @ list, and what the box says for them. */
-interface PickedPlayer {
-	steamId: string;
-	text: string;
-}
-
 /** The picked players whose names are still in the message (SteamID64s). */
 const pickedIn = (message: string, players: readonly PickedPlayer[]) =>
 	[
@@ -63,11 +64,15 @@ const pickedIn = (message: string, players: readonly PickedPlayer[]) =>
  * button inside its right end that shows once there is text. Enter sends,
  * Shift+Enter breaks the line.
  *
+ * What is typed stays with its chat (chat-drafts.ts): the box can be mounted
+ * anew for another chat and back.
+ *
  * `onType` hears every edit (the typing signal), `status` renders above the
  * pill (who is typing, live or not).
  */
 export function MessageBox({
 	busy,
+	chat,
 	countFrom,
 	disabled = false,
 	label = "Message",
@@ -80,6 +85,8 @@ export function MessageBox({
 }: {
 	/** A message is on its way. */
 	busy: boolean;
+	/** The chat it writes to: each keeps its own unsent text. */
+	chat: string;
 	/** From this many characters on the box counts them. */
 	countFrom?: number;
 	disabled?: boolean;
@@ -95,16 +102,13 @@ export function MessageBox({
 	size?: BubbleSize;
 	status?: ReactNode;
 }) {
-	const [draft, setDraft] = useState("");
+	const key = draftKey(useMe().data?.user.id, chat);
+	const [{ players, text: draft }, setDraft] = useChatDraft(key);
 	const textarea = useRef<HTMLTextAreaElement>(null);
 	const s = SIZE[size];
 
-	// Everyone picked for this message: the server still decides who the names
-	// mean, a pick only settles which of two players with one name it is.
-	const chosen = useRef<PickedPlayer[]>([]);
-
-	const edit = (text: string) => {
-		setDraft(text);
+	const edit = (text: string, picks = players) => {
+		setDraft({ players: picks, text });
 		onType?.(text);
 	};
 
@@ -114,13 +118,11 @@ export function MessageBox({
 		if (!message || busy) {
 			return;
 		}
-		const players = chosen.current;
-		chosen.current = [];
-		setDraft("");
-		onSend(message, pickedIn(message, players)).catch(() => {
-			chosen.current = [...players, ...chosen.current];
-			setDraft((now) => now || message);
-		});
+		setDraft(EMPTY_DRAFT);
+		// Also when the player is in another chat by then.
+		onSend(message, pickedIn(message, players)).catch(() =>
+			returnDraft(key, { players, text: message })
+		);
 		// The send button goes away with the text: keep focus in the box
 		// instead of dropping it to <body> after a click on it.
 		textarea.current?.focus();
@@ -137,8 +139,7 @@ export function MessageBox({
 		const text = `@${mentionName(player.name) || player.username || ""}`;
 		const next = replaceMentionQuery(draft, at, text);
 		picked.current = { start: at.start, text };
-		chosen.current.push({ steamId: player.steamId, text });
-		edit(next.text);
+		edit(next.text, [...players, { steamId: player.steamId, text }]);
 		const el = textarea.current;
 		requestAnimationFrame(() => {
 			el?.focus();

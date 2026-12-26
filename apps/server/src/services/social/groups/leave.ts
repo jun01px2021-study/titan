@@ -21,19 +21,22 @@ import { signalMembers } from "./signals";
 type ObjectId = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
 
-/** Takes a player out. False: they were not in. */
+/**
+ * Takes a player out. Null: they were not in. Else who had an open invite that
+ * went with the group, as the last one out takes it along.
+ */
 async function takeOut(
 	chatId: ObjectId,
 	userId: ObjectId,
 	byId: ObjectId,
 	session: Session
-): Promise<boolean> {
+): Promise<ObjectId[] | null> {
 	const { deletedCount } = await GroupChatMemberModel.deleteOne(
 		{ chatId, kind: "group", userId },
 		{ session }
 	);
 	if (deletedCount === 0) {
-		return false;
+		return null;
 	}
 	const chat = await GroupChatModel.findOneAndUpdate(
 		{ _id: chatId },
@@ -55,11 +58,12 @@ async function takeOut(
 		).lean<{ userId: ObjectId }[]>();
 		await deleteChatRows(chatId, session);
 		// Nobody is left, but open invites to it just went too.
+		const asked = invited.map((row) => row.userId);
 		await signalMembers({ _id: chatId, kind: "group" }, session, [
 			userId,
-			...invited.map((row) => row.userId),
+			...asked,
 		]);
-		return true;
+		return asked;
 	}
 	if (chat?.ownerId?.equals(userId)) {
 		await GroupChatModel.updateOne(
@@ -75,20 +79,26 @@ async function takeOut(
 		{ session, upsert: true }
 	);
 	await signalMembers({ _id: chatId, kind: "group" }, session, [userId]);
-	return true;
+	return [];
 }
+
+const clearInviteBells = (chatId: ObjectId, asked: readonly ObjectId[]) =>
+	Promise.all(asked.map((userId) => clearInviteBell(chatId, userId)));
 
 export async function leaveGroup(
 	viewerId: ObjectId,
 	ref: string
 ): Promise<void> {
 	const chat = await openGroup(viewerId, ref);
-	await withTransaction(async (session) => {
-		if (!(await takeOut(chat._id, viewerId, viewerId, session))) {
+	const asked = await withTransaction(async (session) => {
+		const invited = await takeOut(chat._id, viewerId, viewerId, session);
+		if (!invited) {
 			throw chatNotFound();
 		}
+		return invited;
 	});
 	await clearChatBells(chat, viewerId);
+	await clearInviteBells(chat._id, asked);
 }
 
 /** The owner removes a player, or takes an open invite back. */
@@ -147,8 +157,8 @@ export async function leaveAllGroups(userId: ObjectId): Promise<void> {
 	).lean<{ chatId: ObjectId }[]>();
 	for (const { chatId } of mine) {
 		// biome-ignore lint/performance/noAwaitInLoops: each group is its own transaction
-		await withTransaction(async (session) => {
-			await takeOut(chatId, userId, userId, session);
+		const asked = await withTransaction(async (session) => {
+			const invited = await takeOut(chatId, userId, userId, session);
 			const chat = await GroupChatModel.findById(
 				chatId,
 				{ pictureId: 1 },
@@ -167,6 +177,8 @@ export async function leaveAllGroups(userId: ObjectId): Promise<void> {
 					{ session }
 				);
 			}
+			return invited ?? [];
 		});
+		await clearInviteBells(chatId, asked);
 	}
 }

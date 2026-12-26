@@ -207,7 +207,7 @@ function replyNote({ appeal, closed }: { appeal: boolean; closed: boolean }) {
 	if (appeal) {
 		return closed
 			? APPEAL_SIGN_IN
-			: `You can answer on the same page while the appeal is open. ${APPEAL_SIGN_IN}`;
+			: `You can answer on the same page while the appeal is open and your ban lasts. ${APPEAL_SIGN_IN}`;
 	}
 	return closed
 		? "Still stuck? Reply on the ticket and it opens again."

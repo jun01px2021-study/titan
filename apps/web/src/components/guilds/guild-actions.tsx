@@ -210,7 +210,7 @@ export function GuildActions({ detail }: { detail: Detail }) {
 		buttons.push(
 			<Confirm
 				action="Disband"
-				description="Every member is removed and the tag is freed. This cannot be undone."
+				description="Every member is removed and the tag is freed. Farm land the guild paid for goes too, with the crop still growing on it, and nothing is paid back. This cannot be undone."
 				destructive
 				key="disband"
 				onConfirm={() => disband.mutate()}

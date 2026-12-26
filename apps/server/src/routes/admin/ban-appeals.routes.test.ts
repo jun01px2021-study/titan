@@ -266,6 +266,18 @@ describe("decisions", () => {
 		expect(own).not.toContain(REASON);
 	});
 
+	test("once the ban is over, staff read that the player can't answer", async () => {
+		const { number, player } = await appellant(staff.mod);
+		expect((await open(number)).can.reply).toEqual({ ok: true, text: null });
+		await BanModel.updateOne(
+			{ steamId: player.steamId },
+			{ $set: { expiresAt: new Date(Date.now() - DAY), permanent: false } }
+		);
+		const { reply } = (await open(number)).can;
+		expect(reply.ok).toBe(true);
+		expect(reply.text).toContain("not banned any more");
+	});
+
 	test("a longer ban is not a shorter one", async () => {
 		const { number, player } = await appellant(staff.mod);
 		await BanModel.updateOne(

@@ -33,7 +33,7 @@ import {
 	unseenMaps,
 	unseenMessages,
 } from "./message-list";
-import { catchUpAfter, mergeLines } from "./unread";
+import { catchUpAfter, deletedSince, mergeLines } from "./unread";
 import { type ChatStreamHandlers, useChatStream } from "./use-chat-stream";
 import { isAway, useUnread } from "./use-unread";
 
@@ -100,6 +100,8 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 		eventsAfter: null,
 	});
 	const readyRef = useRef<boolean>(false);
+	/** The lines the channel opened with: maybe those of an earlier visit. */
+	const openedWith = useRef<ChatMessage[]>([]);
 	/** The catch-up read in flight: a second request joins it. */
 	const catching = useRef<Promise<void> | null>(null);
 
@@ -152,13 +154,22 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 		staleTime: 0,
 	});
 
-	// Seed state once from the initial load.
+	// Seed state once from the initial load. Back on a channel that is what it
+	// had last time: the read that follows takes out what was deleted since.
 	const openData = open.data;
 	useEffect(() => {
 		const data = openData;
-		if (!data || ready) {
+		if (!data) {
 			return;
 		}
+		if (ready) {
+			const gone = new Set(deletedSince(openedWith.current, data));
+			if (gone.size > 0) {
+				setEntries((prev) => prev.filter((e) => !gone.has(e.id)));
+			}
+			return;
+		}
+		openedWith.current = data.items;
 		seen.current = new Set(data.items.map((m) => m.id));
 		cursor.current = {
 			after: data.cursor.after,
@@ -346,9 +357,12 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 		live: openData?.cursor.live ?? null,
 	});
 
-	const { data: pollData } = useQuery({
+	useQuery({
 		enabled: ready && status === "fallback",
-		queryFn: () => read(cursor.current.after),
+		queryFn: async () => {
+			await catchUp();
+			return null;
+		},
 		queryKey: ["chat", "poll", channelId],
 		// Also evaluated while a linked channel renders on the server.
 		refetchInterval: () =>
@@ -358,12 +372,6 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 		retry: false,
 		staleTime: 0,
 	});
-
-	useEffect(() => {
-		if (pollData) {
-			applyRead(pollData);
-		}
-	}, [pollData, applyRead]);
 
 	/**
 	 * Page back through history. `beforePrepend` runs right before the older
@@ -401,12 +409,12 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 
 	/**
 	 * Add the viewer's own message (from the POST response) once. Writing
-	 * means the viewer is caught up: the divider goes.
+	 * means the viewer is caught up: the divider goes. The read cursor stays:
+	 * others may have written since the last poll.
 	 */
 	const appendOwn = useCallback(
 		(item: ChatMessage, newEmotes: Record<string, string>) => {
 			setEmotes((prev) => ({ ...prev, ...newEmotes }));
-			cursor.current.after = laterId(cursor.current.after, item.id);
 			if (!seen.current.has(item.id)) {
 				seen.current.add(item.id);
 				const own = [messageEntry(item)];

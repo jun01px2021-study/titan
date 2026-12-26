@@ -16,6 +16,7 @@ import {
 	GuildEventModel,
 	GuildInviteLinkModel,
 	GuildMemberModel,
+	GuildPendingModel,
 	GuildXpModel,
 	mongoose,
 	PostModel,
@@ -131,15 +132,20 @@ export interface JoinedVia {
 
 /**
  * A player who may no longer invite (kicked, left, set back to member): the
- * links they made stop working with the change.
+ * links they made and the invites they sent that nobody answered yet stop
+ * working with the change.
  */
-export async function dropLinksOf(
+export async function dropInvitesOf(
 	guildId: Id,
 	userId: Id,
 	session: Session
 ): Promise<void> {
 	await GuildInviteLinkModel.deleteMany(
 		{ byId: toId(userId), guildId: toId(guildId) },
+		{ session }
+	);
+	await GuildPendingModel.deleteMany(
+		{ byId: toId(userId), guildId: toId(guildId), kind: "invite" },
 		{ session }
 	);
 }

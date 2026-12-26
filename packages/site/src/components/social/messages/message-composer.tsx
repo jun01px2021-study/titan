@@ -42,6 +42,7 @@ export function MessageComposer({
 	return (
 		<MessageBox
 			busy={send.isPending}
+			chat={`message:${to}`}
 			countFrom={NEAR_LIMIT}
 			label={`Message to ${name}`}
 			maxLength={PRIVATE_MESSAGE_MAX}

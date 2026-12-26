@@ -7,6 +7,10 @@
 // application opens a conversation with staff (its own record, ../cases.ts,
 // #1629) and, when the applicant opts in (not for card designers), a public
 // candidacy that players can support (./candidates.ts).
+import {
+	APPLICATION_STATUSES,
+	isDecidedApplicationStatus,
+} from "@hype/contracts/admin-applications";
 import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
 import {
 	APPLICATION_QUESTIONS,
@@ -109,16 +113,24 @@ export const moderatorApplicationMarkdown = (
 
 /* --------------------------------- rules ---------------------------------- */
 
+const DECIDED_STATUSES = APPLICATION_STATUSES.filter(
+	isDecidedApplicationStatus
+);
+
 const MONTH_YEAR = new Intl.DateTimeFormat("en-US", {
 	month: "long",
 	timeZone: "UTC",
 	year: "numeric",
 });
 
-/** True when the user has any application that is still open. */
+/**
+ * True when the user has an application staff still have to decide. One that
+ * is accepted or rejected counts no more, also while its conversation is open:
+ * staff write the reason there after the decision.
+ */
 async function hasOpenApplication(userId: string) {
 	const apps = await StaffApplicationModel.find(
-		{ userId },
+		{ acceptedAt: null, status: { $nin: DECIDED_STATUSES }, userId },
 		{ ticketId: 1 }
 	).lean();
 	if (apps.length === 0) {

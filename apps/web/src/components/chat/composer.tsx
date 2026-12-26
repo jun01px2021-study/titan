@@ -59,6 +59,7 @@ export function Composer({
 	return (
 		<MessageBox
 			busy={send.isPending}
+			chat={`channel:${channelId}`}
 			disabled={disabled}
 			maxLength={CHAT_MESSAGE_MAX}
 			onSend={(message, mentions) => send.mutateAsync({ mentions, message })}

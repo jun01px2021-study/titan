@@ -129,6 +129,24 @@ export function catchUpAfter(after: string | null): string | null {
 	return `${seconds.toString(16).padStart(8, "0")}${"0".repeat(16)}`;
 }
 
+/**
+ * Lines of an earlier read of a channel that a newer read should have and has
+ * not: deleted since. Lines from before the newer read starts are left alone.
+ */
+export function deletedSince(
+	earlier: readonly { id: string }[],
+	{ hasMore, items }: { hasMore: boolean; items: readonly { id: string }[] }
+): string[] {
+	const ids = items.map((item) => item.id);
+	const has = new Set(ids);
+	const start = hasMore ? ids.toSorted()[0] : "";
+	return start === undefined
+		? []
+		: earlier
+				.map((item) => item.id)
+				.filter((id) => id >= start && !has.has(id));
+}
+
 /** "3 new messages", "99+ new messages" for the jump button. */
 export function newMessagesLabel(count: number): string {
 	if (count > 99) {

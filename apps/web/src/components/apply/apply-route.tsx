@@ -53,11 +53,13 @@ async function ApplyForm({
 	position,
 	role,
 	steamId,
+	userId,
 	viewAs,
 }: {
 	position: StaffPosition;
 	role: (typeof ROLES)[number];
 	steamId: string | null;
+	userId: string;
 	viewAs: { view: ViewAs | null } | null;
 }) {
 	const view = viewAs?.view ?? null;
@@ -94,6 +96,7 @@ async function ApplyForm({
 					preview={viewAs}
 					steamId={steamId}
 					title={role.title}
+					userId={userId}
 				/>
 			</div>
 		</PageContainer>
@@ -134,6 +137,7 @@ export async function ApplyRoute({
 				position={position}
 				role={role}
 				steamId={me?.user.steamId ?? null}
+				userId={me?.user.id ?? ""}
 				viewAs={previewing ? { view: viewAs } : null}
 			/>
 		);

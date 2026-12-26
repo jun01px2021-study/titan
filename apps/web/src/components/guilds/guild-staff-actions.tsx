@@ -162,7 +162,7 @@ export function StaffDisband({ detail }: { detail: Detail }) {
 	return (
 		<ReasonDialog
 			confirmLabel="Disband"
-			description="Every member is removed and told the reason. This cannot be undone."
+			description="Every member is removed and told the reason. The guild's farm land goes too, with the crop still growing on it. This cannot be undone."
 			destructive
 			onConfirm={(reason) => disband.mutate(reason)}
 			title="Disband guild (staff)"

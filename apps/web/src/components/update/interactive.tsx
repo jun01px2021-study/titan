@@ -205,7 +205,7 @@ export function TagMaker() {
 					<b className="t2-chat__tag">[{shown}]</b>{" "}
 					<b className="t2-chat__blu">sentry_mom</b> : the sentry stays
 				</p>
-				<p className="t2-chat__sys">2 of 50 members online</p>
+				<p className="t2-chat__sys">2 of 25 members online</p>
 			</div>
 		</div>
 	);

@@ -95,6 +95,7 @@ export function StaffApplicationForm({
 	preview,
 	steamId,
 	title,
+	userId,
 }: {
 	/** Null when the checklist could not load; the server still checks. */
 	eligibility: Eligibility | null;
@@ -103,9 +104,12 @@ export function StaffApplicationForm({
 	preview: { view: ViewAs | null } | null;
 	steamId: string | null;
 	title: string;
+	/** Whose saved answers these are; empty when nobody is signed in. */
+	userId: string;
 }) {
 	const router = useRouter();
 	const [values, setValues, clearDraft] = useApplicationDraft(
+		userId,
 		position,
 		knownAnswers(position, eligibility?.known)
 	);

@@ -15,6 +15,7 @@ import {
 	type GuildJoinMode,
 	normalizeGuildTag,
 } from "@hype/contracts/guilds-limits";
+import { GUILD_BASE_SEATS } from "@hype/contracts/guilds-rules";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -103,7 +104,8 @@ export function CreateGuildDialog() {
 					<DialogHeader>
 						<DialogTitle>Create a guild</DialogTitle>
 						<DialogDescription>
-							Up to 50 members. Your tag shows next to every member's name.
+							Up to {GUILD_BASE_SEATS} members. Your tag shows next to every
+							member's name.
 						</DialogDescription>
 					</DialogHeader>
 					<Field>

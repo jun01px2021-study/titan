@@ -92,5 +92,10 @@ export function appealPowers(
 	if (!banned) {
 		shorten = no("The player is not banned any more.");
 	}
-	return { accept, deny, reply: yes(), shorten };
+	const reply = yes(
+		banned
+			? null
+			: "The player is not banned any more: they read your reply, but can't answer it."
+	);
+	return { accept, deny, reply, shorten };
 }

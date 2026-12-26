@@ -21,7 +21,7 @@ import { shareGuildMoment } from "../social/moment-events";
 import { clearCache } from "../stats/cache";
 import type { GuildLean } from "./dto";
 import { GuildError, guildChanged, rankTooLow } from "./errors";
-import { deleteGuildSocial, dropLinksOf, logGuildEvent } from "./events";
+import { deleteGuildSocial, dropInvitesOf, logGuildEvent } from "./events";
 import { withdrawAnnouncement } from "./founding-post";
 import {
 	type GuildActor,
@@ -84,7 +84,7 @@ export async function setMemberRank(
 			session
 		);
 		if (rank === "member") {
-			await dropLinksOf(guild._id, target.userId, session);
+			await dropInvitesOf(guild._id, target.userId, session);
 		}
 	});
 }
@@ -179,7 +179,7 @@ export async function kickMember(
 			{ byId: actor.id, userId: target.userId },
 			session
 		);
-		await dropLinksOf(f._id, target.userId, session);
+		await dropInvitesOf(f._id, target.userId, session);
 		await notifyAll(
 			[
 				{
@@ -214,7 +214,7 @@ export async function leaveGuild(
 		}
 		await removeMember(f, self, session);
 		await logGuildEvent(f._id, "left", { userId: self.userId }, session);
-		await dropLinksOf(f._id, self.userId, session);
+		await dropInvitesOf(f._id, self.userId, session);
 		return f;
 	});
 	await afterMembershipChange(guild._id);

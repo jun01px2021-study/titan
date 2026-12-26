@@ -19,6 +19,7 @@ import {
 	makeUser,
 	rankOf,
 	registerGuildTestDb,
+	type TestUser,
 } from "./guilds-test-kit";
 
 const {
@@ -194,6 +195,28 @@ describe("join, request, invite", () => {
 		).toBe(1);
 		const joined = await call("POST", `/${guild.tag}/join`, player);
 		expect(await joined.json()).toEqual({ status: "joined" });
+	});
+
+	test("an invite ends when the officer who sent it is removed; the owner's stays", async () => {
+		const { guild, officer, owner } = await crew();
+		const [friend, other] = [await makeUser(), await makeUser()];
+		await call("PATCH", `/${guild.tag}`, owner, {
+			body: { joinMode: "invite" },
+		});
+		const invite = (by: TestUser, user: TestUser) =>
+			call("POST", `/${guild.tag}/invites`, by, {
+				body: { steamId: user.steamId },
+			});
+		expect((await invite(officer, friend)).status).toBe(200);
+		expect((await invite(owner, other)).status).toBe(200);
+		expect(
+			(await call("DELETE", `/${guild.tag}/members/${officer.id}`, owner))
+				.status
+		).toBe(200);
+		const late = await call("POST", `/${guild.tag}/join`, friend);
+		expect(late.status).toBe(403);
+		expect(await errorCode(late)).toBe("GUILD_INVITE_ONLY");
+		expect((await call("POST", `/${guild.tag}/join`, other)).status).toBe(200);
 	});
 
 	test("only officers and the owner invite; outsiders are not members", async () => {

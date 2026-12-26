@@ -4,6 +4,11 @@ import type {
 	ChatViewers,
 } from "@hype/contracts/chat";
 import { membersLabel, unnamedLabel } from "@hype/contracts/chat-view";
+import {
+	draftKey,
+	EMPTY_DRAFT,
+	useChatDraft,
+} from "@hype/site/components/chat/chat-drafts";
 import { PlayerLink } from "@hype/site/components/social/profile-hover";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -26,6 +31,7 @@ import { CHAT_MAX, uuidV4 } from "../lib/chat";
 import { sendChat } from "../lib/chat-send";
 import type { FailedMessage } from "../lib/chat-store";
 import { formatNumber } from "../lib/format";
+import { useAccount } from "../lib/queries";
 import { AuthorAvatar } from "./chat-author";
 import { EmotePicker } from "./chat-emotes";
 
@@ -144,7 +150,11 @@ export function Composer({
 	onFailed: (failed: FailedMessage) => void;
 	onSent: (sent: { emotes: Record<string, string>; item: ChatMessage }) => void;
 }) {
-	const [text, setText] = useState("");
+	// Kept while the player looks at another channel.
+	const [{ text }, setDraft] = useChatDraft(
+		draftKey(useAccount().data?.user.id, `channel:${channel}`)
+	);
+	const setText = (next: string) => setDraft({ ...EMPTY_DRAFT, text: next });
 	const box = useRef<HTMLTextAreaElement>(null);
 	// One key per message, kept while retrying it: a resend after a lost
 	// answer is not posted twice.

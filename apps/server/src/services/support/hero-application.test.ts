@@ -147,6 +147,32 @@ describe("who may apply for Hero", () => {
 	});
 });
 
+describe("after the decision", () => {
+	test("a player may apply again while the conversation is still open", async () => {
+		const user = await player();
+		const first = await submitStaffApplication(user, "hero", heroInput());
+		const ticket = await ApplicationThreadModel.findOne({
+			number: first.number,
+		}).lean();
+		await StaffApplicationModel.updateOne(
+			{ ticketId: ticket?._id },
+			{ $set: { status: "reviewing" } }
+		);
+		expect((await applicationOverview(user)).positions.hero.canApply).toBe(
+			false
+		);
+		await StaffApplicationModel.updateOne(
+			{ ticketId: ticket?._id },
+			{ $set: { status: "rejected" } }
+		);
+		expect((await applicationOverview(user)).positions.hero.canApply).toBe(
+			true
+		);
+		const second = await submitStaffApplication(user, "hero", heroInput());
+		expect(second.number).not.toBe(first.number);
+	});
+});
+
 describe("a Hero application", () => {
 	test("opens a Hero ticket in the applications group", async () => {
 		const user = await player();

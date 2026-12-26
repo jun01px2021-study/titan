@@ -82,9 +82,42 @@ function MemberRow({ chat, member }: { chat: ChatCard; member: Member }) {
 	);
 }
 
+/** A player who was asked and has not answered; the owner can take it back. */
+function InvitedRow({
+	canTakeBack,
+	chat,
+	player,
+}: {
+	canTakeBack: boolean;
+	chat: ChatCard;
+	player: Member["player"];
+}) {
+	const remove = useRemoveMember(chat);
+	return (
+		<PersonRow
+			action={
+				canTakeBack ? (
+					<Button
+						aria-label={`Take back the invite of ${player.name}`}
+						busy={remove.isPending}
+						onClick={() => remove.mutate(player.steamId)}
+						size="sm"
+						variant="outline"
+					>
+						Take back
+					</Button>
+				) : null
+			}
+			player={player}
+		>
+			<p className="text-muted-foreground text-xs">Has not answered yet</p>
+		</PersonRow>
+	);
+}
+
 /**
- * Who is in a chat. The owner of a group adds and removes players; leaders of
- * a guild stop members from writing. Mount it open.
+ * Who is in a chat. The owner of a group adds and removes players and takes
+ * invites back; leaders of a guild stop members from writing. Mount it open.
  */
 export function MembersDialog({
 	chat,
@@ -92,7 +125,7 @@ export function MembersDialog({
 	onClose,
 }: {
 	chat: ChatCard;
-	/** Opens "Add players"; null for who cannot. */
+	/** Opens "Add players"; null for everyone but the owner of a group. */
 	onAdd: (() => void) | null;
 	onClose: () => void;
 }) {
@@ -143,11 +176,12 @@ export function MembersDialog({
 						</h3>
 						<ul className="space-y-1">
 							{data.invited.map((player) => (
-								<PersonRow action={null} key={player.steamId} player={player}>
-									<p className="text-muted-foreground text-xs">
-										Has not answered yet
-									</p>
-								</PersonRow>
+								<InvitedRow
+									canTakeBack={onAdd !== null}
+									chat={chat}
+									key={player.steamId}
+									player={player}
+								/>
 							))}
 						</ul>
 					</section>

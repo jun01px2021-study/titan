@@ -86,11 +86,10 @@ export function Conversation({ appeal }: { appeal: AdminBanAppealDetail }) {
 	return (
 		<CaseSection hint="The player reads this." title="Conversation">
 			<AppealMessages messages={appeal.messages} />
-			{reply.ok ? (
-				<ReplyForm number={appeal.number} />
-			) : (
+			{reply.text ? (
 				<p className="text-muted-foreground text-sm">{reply.text}</p>
-			)}
+			) : null}
+			{reply.ok ? <ReplyForm number={appeal.number} /> : null}
 		</CaseSection>
 	);
 }

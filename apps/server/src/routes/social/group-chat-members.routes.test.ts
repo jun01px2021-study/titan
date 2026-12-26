@@ -65,6 +65,15 @@ const bells = (who: Player, chat: string) =>
 		type: "social.group_message",
 	});
 
+/** Unread notices that a player was asked into a group. */
+const inviteBells = (who: Player, chat: string) =>
+	NotificationModel.countDocuments({
+		"payload.chatId": chat,
+		read: false,
+		recipientId: who.userId,
+		type: "social.group_invite",
+	});
+
 describe("a player who is no longer in a group", () => {
 	test("is shut out the moment the owner removes them", async () => {
 		const [ana, ben, cleo] = await Promise.all([player(), player(), player()]);
@@ -317,7 +326,9 @@ describe("the owner of a group", () => {
 		const { seq } = await say(ana, id, "nobody will read this");
 		await seen(ben, id, seq);
 		await call("POST", `/${id}/leave`, ben);
+		expect(await inviteBells(cleo, id)).toBe(1);
 		await call("POST", `/${id}/leave`, ana);
+		expect(await inviteBells(cleo, id)).toBe(0);
 		const chatId = oid(id);
 		expect(
 			await Promise.all([

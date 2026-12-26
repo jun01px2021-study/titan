@@ -239,16 +239,15 @@ export default function Titan2Page() {
 			{/* ---------- 4. Factions ---------- */}
 			<Part
 				id="factions"
-				kicker="Fifty mercs, one tag, one name on the board."
+				kicker="Twenty-five mercs, one tag, one name on the board."
 				number={4}
 			>
 				<div className="t2-split">
 					<div className="t2-copy">
 						<p>
-							Create a faction or join one, up to 50 members. Give your officers
+							Create a faction or join one, up to 25 members. Give your officers
 							ranks, climb the board, and wear your tag next to your name. On
-							titan.tf they are called guilds. A new one has 25 places and can
-							buy more.
+							titan.tf they are called guilds.
 						</p>
 						<OpenSection href="/guilds">
 							<p>

@@ -41,6 +41,21 @@ declare module "@hype/site/components/chat/channel-row" {
 	}>;
 }
 
+declare module "@hype/site/components/chat/chat-drafts" {
+	export interface ChatDraft {
+		players: readonly { steamId: string; text: string }[];
+		text: string;
+	}
+
+	export const EMPTY_DRAFT: ChatDraft;
+
+	export function draftKey(userId: string | undefined, chat: string): string;
+
+	export function useChatDraft(
+		key: string
+	): readonly [ChatDraft, (next: ChatDraft) => void];
+}
+
 declare module "@hype/site/components/chat/use-lasts" {
 	import type { ChatStreamEvents } from "@hype/contracts/chat";
 	import type { LiveLasts } from "@hype/site/components/chat/channel-last";

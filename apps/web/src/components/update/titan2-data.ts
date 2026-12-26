@@ -234,7 +234,7 @@ export const CHANGES: readonly {
 		group: "From the 2017 trailer",
 		items: [
 			[
-				"Factions, here as guilds: create, join, ranks, up to 50 members, a page and a board",
+				"Factions, here as guilds: create, join, ranks, up to 25 members, a page and a board",
 				"live",
 			],
 			["Weekly guild rivals", "live"],

@@ -199,6 +199,12 @@ describe("the launcher's view of packages/site", () => {
 		);
 		for (const [path, start] of [
 			["components/chat/channel-last.ts", "export const withLasts = ("],
+			["components/chat/chat-drafts.ts", "export const EMPTY_DRAFT: ChatDraft"],
+			["components/chat/chat-drafts.ts", "export const draftKey = ("],
+			[
+				"components/chat/chat-drafts.ts",
+				"export function useChatDraft(key: string) {",
+			],
 			["components/chat/use-lasts.ts", "export function useLasts(): {"],
 			["components/servers/modes.ts", "export const modeCover = ("],
 			["components/servers/modes.ts", "export function modeOf(server: "],

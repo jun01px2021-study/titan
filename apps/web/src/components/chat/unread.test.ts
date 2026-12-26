@@ -7,6 +7,7 @@ import {
 	anchorOf,
 	CATCH_UP_OVERLAP_S,
 	catchUpAfter,
+	deletedSince,
 	mergeLines,
 	newestAt,
 	newMessagesLabel,
@@ -123,6 +124,28 @@ describe("catch-up reads", () => {
 	test("keep an unknown cursor as it is", () => {
 		expect(catchUpAfter(null)).toBeNull();
 		expect(catchUpAfter("nope")).toBe("nope");
+	});
+});
+
+describe("lines deleted since an earlier read", () => {
+	const lines = (...of: string[]) => of.map((id) => ({ id }));
+
+	test("are those the newer read reaches and does not have", () => {
+		const newer = { hasMore: true, items: lines("b", "d", "e") };
+		expect(deletedSince(lines("a", "b", "c", "d"), newer)).toEqual(["c"]);
+	});
+
+	test("reach to the start of a channel that was read whole", () => {
+		const newer = { hasMore: false, items: lines("b") };
+		expect(deletedSince(lines("a", "b"), newer)).toEqual(["a"]);
+		expect(deletedSince(lines("a"), { hasMore: false, items: [] })).toEqual([
+			"a",
+		]);
+	});
+
+	test("none when nothing changed", () => {
+		const items = lines("a", "b");
+		expect(deletedSince(items, { hasMore: true, items })).toEqual([]);
 	});
 });
 
