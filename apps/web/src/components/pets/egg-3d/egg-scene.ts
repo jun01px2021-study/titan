@@ -22,8 +22,12 @@ const SPIN = 0.5;
 const DRAG = 0.01;
 /** Seconds without a drag before it turns by itself again. */
 const REST = 2;
-/** Half the height the camera keeps in view, with some air round the egg. */
-const HALF = 1.25;
+/**
+ * Half the height the camera keeps in view, with some air round the egg, and
+ * the middle of it: the nest reaches further down than the egg goes up.
+ */
+const HALF = 1.35;
+const MIDDLE = -0.2;
 
 /** Phones draw fewer pixels. */
 const pixelRatio = (): number =>
@@ -89,7 +93,11 @@ export function createEggScene({
 	scene.add(tilt);
 
 	const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 20);
-	camera.position.z = HALF / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+	camera.position.set(
+		0,
+		MIDDLE,
+		HALF / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
+	);
 
 	let raf = 0;
 	let last = 0;
