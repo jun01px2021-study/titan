@@ -190,7 +190,7 @@ static bool Reserved_IsPlaying(int client)
 	return IsPlayerAlive(client) && GetClientTeam(client) > 1 && TF2_GetPlayerClass(client) != TFClass_Unknown;
 }
 
-/** Let the player in, or tell them why not and disconnect them (false). */
+/** Let the player in, or tell them why not and disconnect them (false). Keep both texts short: scripts/game/kick-texts.test.ts. */
 static bool Reserved_Decide(int client)
 {
 	if (Reserved_HasRoom(client) || Reserved_IsMember(client) || !Reserved_IsRoleLive(client))
@@ -203,11 +203,11 @@ static bool Reserved_Decide(int client)
 		client, Reserved_CountOthers(client), Reserved_Capacity(), reserved);
 	if (reserved == 1)
 	{
-		KickClient(client, "The last slot is reserved for Titan+ and staff. Try again soon, pick another server on titan.tf/servers, or get Titan+ on titan.tf/plus");
+		KickClient(client, "The last slot is reserved for Titan+ and staff. More servers: titan.tf/servers. Get Titan+: titan.tf/plus");
 	}
 	else
 	{
-		KickClient(client, "The last %d slots are reserved for Titan+ and staff. Try again soon, pick another server on titan.tf/servers, or get Titan+ on titan.tf/plus", reserved);
+		KickClient(client, "The last %d slots are reserved for Titan+ and staff. More servers: titan.tf/servers. Get Titan+: titan.tf/plus", reserved);
 	}
 	return false;
 }

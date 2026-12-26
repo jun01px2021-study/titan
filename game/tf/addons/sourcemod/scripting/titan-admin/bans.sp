@@ -129,7 +129,8 @@ static bool Bans_KickIfActive(int client)
 		Titan_FormatZoneDateTime(expiresAt, offset, zone, when, sizeof(when));
 		Format(until, sizeof(until), "until %s", when);
 	}
-	KickClient(client, "You are banned from Titan%s (%s): %s. Appeal at titan.tf/support", scope, until, reason[0] != '\0' ? reason : "no reason given");
+	// The game cuts the text off after about 126 characters: a long reason, never the link.
+	KickClient(client, "You are banned from Titan%s (%s). Appeal at titan.tf/support. Reason: %s", scope, until, reason[0] != '\0' ? reason : "no reason given");
 	return true;
 }
 

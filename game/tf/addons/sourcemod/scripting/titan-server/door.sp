@@ -110,5 +110,5 @@ public void Door_OnAnswer(int httpStatus, JSON body, const char[] error, any use
 		return;
 	}
 	LogMessage("Event door: %L has not signed up, asked to come back in %d min (#385)", client, minutes);
-	KickClient(client, "The first minutes of this event are for players who signed up. Answer Going on titan.tf/events and join again, or come back in %d min", minutes);
+	KickClient(client, "This event opens first for players who signed up. Answer Going on titan.tf/events, or come back in %d min", minutes);
 }
