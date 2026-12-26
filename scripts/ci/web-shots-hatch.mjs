@@ -1,5 +1,6 @@
 // Test data of hatching pet eggs (#1997) for the Web shots workflow, the sets
-// "hatch-one" (a Legendary pet) and "hatch-many" (24 eggs) of
+// "hatch-one" (a Legendary pet), "hatch-many" (24 eggs) and "hatch-kinds" (24
+// eggs of all six rarities, of which a Mythic one hatches, #2001) of
 // web-shots-fixtures.mjs. The player, the pets and their numbers are made up;
 // the pictures are the site's own. "refetch" first on
 // /inventory/me?category=Pet%20Egg, then "See odds and hatch", "Hatch". For
@@ -31,6 +32,25 @@ const EGG_ITEM = {
 	quality: "Rare",
 	type: "Pet Egg",
 };
+
+const kindOf = (quality) => ({
+	...EGG_ITEM,
+	description: `Found while playing. Hatches into one random pet from the pool of ${quality} Pet Eggs, and you see the pool and the odds before you hatch it.`,
+	function: `PetEgg_${quality.toLowerCase()}`,
+	image: `art/items/pet-egg-${quality.toLowerCase()}.webp`,
+	itemId: `test-item-egg-${quality.toLowerCase()}`,
+	name: `${quality} Pet Egg`,
+	quality,
+});
+/** The eggs found while playing, the first is the one that hatches. */
+export const EGG_KINDS = [
+	"Mythic",
+	"Legendary",
+	"Epic",
+	"Rare",
+	"Uncommon",
+	"Common",
+].map(kindOf);
 
 /** Rarest first: rarity, number in pets.cfg, name, picture, tint, size. */
 const PETS = [
@@ -102,10 +122,11 @@ const looksOf = ([rarity, species, speciesName, , colour, size], index) => ({
 const idOf = (index) => `test-pet-${index}`;
 
 /** The pet as a row of the job's result. */
-const dropOf = (row, index) => ({
+const dropOf = (row, index, eggImage) => ({
 	bonus: false,
 	copyId: idOf(index),
 	count: 1,
+	eggImage,
 	item: itemOf(row),
 	key: idOf(index),
 	level: null,
@@ -145,17 +166,17 @@ const petRow = (row, index) => ({
 	pet: looksOf(row, index),
 	serial: 910_000 + index,
 });
-const EGG_ROW = {
-	...EGG_ITEM,
+const eggRow = (item, index) => ({
+	...item,
 	count: 1,
 	favourite: false,
-	id: "test-egg",
+	id: `test-egg-${index}`,
 	level: null,
 	serial: null,
-};
+});
 
-const jobOf = (count, done, seen) => ({
-	best: done > 0 ? dropOf(PETS[0], 0) : null,
+const jobOf = (count, done, seen, eggImage) => ({
+	best: done > 0 ? dropOf(PETS[0], 0, eggImage) : null,
 	createdAt: AT,
 	done,
 	failed: [],
@@ -172,14 +193,16 @@ const jobOf = (count, done, seen) => ({
 	total: count,
 });
 
-/** A player with 24 eggs, of which `count` hatch. */
+/** A player with 24 eggs of these kinds, of which `count` of the first hatch. */
 export const hatching =
-	(viewer, inventory, count = 1) =>
+	(viewer, inventory, count = 1, kinds = [EGG_ITEM]) =>
 	() => {
 		let started = 0;
 		let seen = false;
 		const pets = PETS.slice(0, count);
-		const items = inventory([EGG_ROW, ...pets.map(petRow)]).reads;
+		const eggs = kinds.map(eggRow);
+		const { image } = kinds[0];
+		const items = inventory([...eggs, ...pets.map(petRow)]).reads;
 		/** A batch takes a few seconds; one egg is there at once. */
 		const done = () => {
 			if (started === 0) {
@@ -188,7 +211,7 @@ export const hatching =
 			const part = count === 1 ? 1 : (Date.now() - started) / BATCH_MS;
 			return Math.min(count, Math.floor(part * count));
 		};
-		const job = () => jobOf(count, done(), seen);
+		const job = () => jobOf(count, done(), seen, image);
 		return {
 			reads: {
 				...items,
@@ -197,7 +220,7 @@ export const hatching =
 				}),
 				[`/api/bulk-jobs/${JOB_ID}`]: () => ({ detail: null, job: job() }),
 				[`/api/bulk-jobs/${JOB_ID}/drops`]: () => ({
-					items: pets.map(dropOf),
+					items: pets.map((row, index) => dropOf(row, index, image)),
 					limit: 60,
 					page: 1,
 					pages: 1,
@@ -206,10 +229,15 @@ export const hatching =
 				"/api/core/viewer": () => viewer,
 				"/api/pets": () => {
 					const hatched = pets.slice(0, done()).map(ownPet);
-					const left = EGGS - hatched.length;
+					const each = EGGS / kinds.length;
 					return {
-						eggs:
-							left > 0 ? [{ count: left, id: EGG_ROW.id, item: EGG_ITEM }] : [],
+						eggs: eggs
+							.map(({ id }, index) => ({
+								count: index === 0 ? each - hatched.length : each,
+								id,
+								item: kinds[index],
+							}))
+							.filter((egg) => egg.count > 0),
 						foods: [],
 						page: 1,
 						pages: 1,
@@ -227,7 +255,13 @@ export const hatching =
 							job: job(),
 							results:
 								count === 1
-									? [{ eggId: EGG_ROW.id, pet: ownPet(PETS[0], 0) }]
+									? [
+											{
+												eggId: eggs[0].id,
+												eggImage: image,
+												pet: ownPet(PETS[0], 0),
+											},
+										]
 									: null,
 							started: true,
 						};

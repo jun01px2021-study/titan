@@ -26,7 +26,7 @@ import { farmDefence } from "./web-shots-farm-defence.mjs";
 import { gameSettings, plusSettings } from "./web-shots-game-settings.mjs";
 import { unusualGravestone } from "./web-shots-gravestone.mjs";
 import { guildLevel } from "./web-shots-guild-level.mjs";
-import { hatching } from "./web-shots-hatch.mjs";
+import { EGG_KINDS, hatching } from "./web-shots-hatch.mjs";
 import { inspect } from "./web-shots-inspect.mjs";
 import { CARD_ITEM, contractItem } from "./web-shots-item-card.mjs";
 import { foundGrid, foundSteps } from "./web-shots-items-found.mjs";
@@ -401,6 +401,7 @@ export const FIXTURES = {
 	inspect: inspect(TEST_VIEWER, inventory),
 	inventory: () => inventory(),
 	"guild-level": guildLevel,
+	"hatch-kinds": hatching(TEST_VIEWER, inventory, 1, EGG_KINDS),
 	"hatch-many": hatching(TEST_VIEWER, inventory, 24),
 	"hatch-one": hatching(TEST_VIEWER, inventory),
 	"items-found": foundSteps(TEST_VIEWER),
