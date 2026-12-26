@@ -4,7 +4,7 @@
 // this browser on the 3D figure: they come with TF2's item data, so no picture
 // file has to be made for a new one. One hidden stage draws them all
 // (portraits.ts), and only once their tile is on the screen. Low performance
-// mode draws none.
+// mode draws none, and a browser without 3D cannot: they show the look's file.
 import { wardrobeKindOf } from "@hype/contracts/wardrobe-catalog";
 import { effectGroupOf, unusualEffectId } from "@hype/contracts/wardrobe-tf2";
 import type { MercSpec } from "@hype/tf-stage";
@@ -20,6 +20,7 @@ import { useReached } from "@/components/worn-look/use-reached";
 import { useLite } from "@/hooks/use-lite";
 import type { TfClass } from "@/lib/class-avatar";
 
+import { LookFile } from "./look-file";
 import { LookWait } from "./look-wait";
 import { useWardrobeCatalog } from "./use-wardrobe-catalog";
 import {
@@ -90,7 +91,9 @@ export function LookStill({ cls, id }: { cls?: string; id: string }) {
 			live = false;
 		};
 	}, [key]);
-	const url = shot?.key === key ? shot.url : null;
+	const done = shot?.key === key ? shot : null;
+	const url = done?.url;
+	const undrawn = lite || done ? <LookFile id={id} /> : <LookWait id={id} />;
 	return (
 		<span className="block size-full select-none" ref={ref}>
 			{url ? (
@@ -104,7 +107,7 @@ export function LookStill({ cls, id }: { cls?: string; id: string }) {
 					width={PORTRAIT_WIDTH}
 				/>
 			) : (
-				<LookWait id={id} />
+				undrawn
 			)}
 		</span>
 	);
