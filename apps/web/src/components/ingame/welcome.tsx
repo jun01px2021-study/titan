@@ -278,7 +278,7 @@ function Tile({ look, tile }: { look: string; tile: WelcomeTile }) {
 		<li className="@container min-h-0">
 			<a
 				className={cn(
-					"group relative isolate flex h-full flex-col overflow-hidden rounded-[18px] px-3.5 pt-3 pb-3 shadow-[0_14px_28px_-18px_rgb(0_0_0/0.6)] transition-transform hover:-translate-y-0.5",
+					"group relative isolate flex h-full flex-col overflow-hidden rounded-[18px] px-2.5 pt-3 pb-3 shadow-[0_14px_28px_-18px_rgb(0_0_0/0.6)] transition-transform hover:-translate-y-0.5",
 					FOCUS,
 					look
 				)}
@@ -299,7 +299,9 @@ function Tile({ look, tile }: { look: string; tile: WelcomeTile }) {
 				<span
 					className={cn(
 						DISPLAY,
-						"mt-2.5 block text-[min(1.5rem,9.6cqw)] leading-[0.95]"
+						// The tile less its padding, over the width of the longest title
+						// (Leaderboards): no word breaks in two.
+						"mt-2.5 block text-[min(1.5rem,calc((100cqw-1.25rem)/9.6))] leading-[0.95]"
 					)}
 				>
 					{tile.title}
