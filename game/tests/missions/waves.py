@@ -8,6 +8,7 @@
 
 Every number of defenders plays the waves twice. "beaten": support robots die after 20 seconds, as when defenders
 shoot them. "kept": nobody kills support robots, so what is left of the robot limit has to be enough for every group.
+Only support robots that a later group waits for (WaitForAllDead) die there too: that group comes when defenders kill them.
 """
 import glob
 import json
@@ -61,6 +62,12 @@ def support(spawn):
     return bool(got) and got[0][1] != "0"
 
 
+def awaited(spawn, wave):
+    """Another group of the wave comes only when these robots are dead."""
+    names = {x[1].lower() for x in named(spawn, "Name")}
+    return any(x[1].lower() in names for s in wave if s is not spawn for x in named(s, "WaitForAllDead"))
+
+
 def bots(block):
     for key, inner, end in block:
         if isinstance(inner, list):
@@ -71,8 +78,8 @@ def bots(block):
 
 
 def kept(text):
-    """The mission with every support robot called KEPT. Nothing else changes."""
-    ends = [e for w in waves(text) for s in w if support(s) for e in bots(s)]
+    """The mission with every support robot called KEPT, unless another group waits until it is dead. Nothing else changes."""
+    ends = [e for w in waves(text) for s in w if support(s) and not awaited(s, w) for e in bots(s)]
     for end in sorted(ends, reverse=True):
         text = f'{text[:end]}Name "{KEPT}"\n{text[end:]}'
     return text
