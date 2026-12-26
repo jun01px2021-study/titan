@@ -160,9 +160,10 @@ describe.skipIf(!ctx)("chaos: a slow or missing database", () => {
 	}, 60_000);
 
 	test("no primary → 503 DATABASE_UNAVAILABLE: reads in 5 s, writes in 10 s, then normal again", async () => {
+		// MongoDB reads the first key as the name of the command.
 		await admin({
-			force: true,
 			replSetStepDown: 60,
+			force: true,
 			secondaryCatchUpPeriodSecs: 0,
 		});
 		try {
