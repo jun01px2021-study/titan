@@ -21,9 +21,9 @@ import { classBot, templateBot } from "@/lib/mvm/robot-picks";
 import {
 	CLASS_IDS,
 	classLabel,
+	type FaceLook,
 	faceOf,
 	READY_ROBOTS,
-	type RobotFace,
 } from "@/lib/mvm/robots";
 import type { Single } from "@/lib/mvm/squad";
 import { useMissionScene } from "./mission-scene";
@@ -47,7 +47,7 @@ function Tile({
 	tip,
 }: {
 	children: ReactNode;
-	face?: Pick<RobotFace, "giant" | "look">;
+	face?: FaceLook;
 	/** A picture of its own, for what is no robot. */
 	icon?: ReactNode;
 	onPick: () => void;
@@ -241,6 +241,7 @@ export function RobotGridDialog({
 									<Tile
 										face={{
 											giant: robot.giant,
+											icon: robot.icon,
 											look: CLASS_IDS[robot.botClass],
 										}}
 										key={robot.template}

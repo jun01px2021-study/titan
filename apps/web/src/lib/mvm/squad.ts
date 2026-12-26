@@ -8,7 +8,7 @@ import type { Bot, RawSpawner, Spawner, Tank, WaveSpawn } from "./mission";
 import { numberOf } from "./numbers";
 import { spawnerNodes } from "./pop-export";
 import { readSpawner } from "./pop-import";
-import { faceOf, type RobotFace } from "./robots";
+import { faceKey, faceOf, type RobotFace } from "./robots";
 
 /** One robot or tank sent on its own. */
 export type Single = Bot | Tank;
@@ -217,7 +217,7 @@ export function tallyFaces(
 		const faces = facesOf(spawn.spawner, templates);
 		const share = shareOf(spawn, faces.length);
 		for (const face of faces) {
-			const key = `${face.look}:${face.giant}`;
+			const key = faceKey(face);
 			const old = tally.get(key);
 			tally.set(key, {
 				count: old ? add(old.count, share) : share,

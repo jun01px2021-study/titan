@@ -187,6 +187,7 @@ test("an icon TF2 does not have shows the class it names", () => {
 		giant: true,
 		look: "soldier",
 	});
+	expect(hudIconFace("soldier_buff_giant").icon).toBe("soldier_buff");
 	expect(hudIconFace("tank_red").look).toBe("tank");
 	expect(hudIconFace("scout").giant).toBe(false);
 });

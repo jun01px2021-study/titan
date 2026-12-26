@@ -1,12 +1,12 @@
 "use client";
 
-// The picture of a robot (#1303): its class as the game's own icon, on red
-// for a giant the way the wave bar in TF2 shows it.
+// The picture of a robot (#1303): the icon the game has for it, else its
+// class, on red for a giant the way the wave bar in TF2 shows it.
 
 import { cn } from "@hype/ui/lib/utils";
-import { BombIcon, BotIcon } from "lucide-react";
+import { BotIcon } from "lucide-react";
 
-import type { RobotFace } from "@/lib/mvm/robots";
+import { type FaceLook, faceKey } from "@/lib/mvm/robots";
 import type { FaceCount } from "@/lib/mvm/squad";
 
 /** The icons are dark, so they stand on a light fill in both themes. */
@@ -19,16 +19,17 @@ const SIZES = {
 	sm: "size-7 rounded-md",
 } as const;
 
-const pictureOf = (look: Exclude<RobotFace["look"], "buster" | "unknown">) =>
-	look === "sentry"
-		? "/hud/tf2/building-sentry-blu.webp"
-		: `/hud/tf2/leaderboard/${look}.webp`;
-
-function Picture({ look }: { look: RobotFace["look"] }) {
-	if (look === "buster") {
-		return <BombIcon className="size-3/5 text-black" />;
+function pictureOf({ icon, look }: FaceLook): string | null {
+	if (look === "sentry") {
+		return "/hud/tf2/building-sentry-blu.webp";
 	}
-	if (look === "unknown") {
+	const name = icon ?? (look === "buster" ? "sentry_buster" : look);
+	return name === "unknown" ? null : `/hud/tf2/leaderboard/${name}.webp`;
+}
+
+function Picture({ face }: { face: FaceLook }) {
+	const src = pictureOf(face);
+	if (src === null) {
 		return <BotIcon className="size-3/5 text-black" />;
 	}
 	return (
@@ -40,7 +41,7 @@ function Picture({ look }: { look: RobotFace["look"] }) {
 			draggable={false}
 			height={64}
 			loading="lazy"
-			src={pictureOf(look)}
+			src={src}
 			width={64}
 		/>
 	);
@@ -51,7 +52,7 @@ export function RobotIcon({
 	face,
 	size = "md",
 }: {
-	face: Pick<RobotFace, "giant" | "look">;
+	face: FaceLook;
 	size?: keyof typeof SIZES;
 }) {
 	return (
@@ -63,12 +64,10 @@ export function RobotIcon({
 				face.giant ? GIANT_FILL : FILL
 			)}
 		>
-			<Picture look={face.look} />
+			<Picture face={face} />
 		</span>
 	);
 }
-
-const faceKey = ({ face }: FaceCount) => `${face.look}:${face.giant}`;
 
 /** What a wave sends, as icons with how many of each. */
 export function FaceTally({
@@ -86,7 +85,7 @@ export function FaceTally({
 			{shown.map((entry) => (
 				<span
 					className="grid justify-items-center gap-0.5"
-					key={faceKey(entry)}
+					key={faceKey(entry.face)}
 				>
 					<RobotIcon face={entry.face} size="sm" />
 					<span className="text-xs tabular-nums leading-none">

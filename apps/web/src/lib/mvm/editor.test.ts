@@ -25,7 +25,7 @@ import {
 	templateBot,
 	withStockBases,
 } from "./robot-picks";
-import { classOf, faceOf, READY_ROBOTS, robotLabel } from "./robots";
+import { classOf, faceKey, faceOf, READY_ROBOTS, robotLabel } from "./robots";
 import {
 	addMember,
 	facesOf,
@@ -377,6 +377,33 @@ describe("robots", () => {
 		expect(robotLabel({ ...newBot(), name: "Captain" })).toBe("Captain");
 		expect(robotLabel({ ...newBot(), scale: "1.75" })).toBe("Giant Scout");
 		expect(faceOf(newTank()).look).toBe("tank");
+	});
+
+	test("shows a robot with the picture TF2 has for it", () => {
+		const iconOf = (name: string, templates: Mission["templates"] = []) =>
+			faceOf(templateBot(name), templates).icon;
+		expect(iconOf("T_TFBot_Demoman_Knight")).toBe("demoknight");
+		expect(iconOf("T_TFBot_Demoman")).toBeUndefined();
+		expect(iconOf("T_TFBot_SentryBuster")).toBe("sentry_buster");
+		expect(
+			faceOf({ ...newBot(), classIcon: "scout_stun_giant_armored" }).icon
+		).toBe("scout_stun_armored");
+		const own = [
+			{
+				key: "T_Chief",
+				value: [{ key: "Template", value: "T_TFBot_Giant_Soldier_Crit" }],
+			},
+			{ key: "T_Loop", value: [{ key: "Template", value: "T_Loop" }] },
+		];
+		expect(iconOf("T_Chief", own)).toBe("soldier_crit");
+		expect(iconOf("T_Loop", own)).toBeUndefined();
+	});
+
+	test("robots with pictures of their own are counted apart", () => {
+		const keys = READY_ROBOTS.map(({ template }) =>
+			faceKey(faceOf(templateBot(template)))
+		);
+		expect(new Set(keys).size).toBeGreaterThan(40);
 	});
 
 	test("every stock flag is offered once", () => {

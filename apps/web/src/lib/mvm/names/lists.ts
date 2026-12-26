@@ -232,8 +232,8 @@ const robotsOf = async (file: RobotFile): Promise<NameEntry[]> => {
 
 /** TF2's robots by name, for when its files cannot be read. */
 const readyRobots = (): NameEntry[] =>
-	READY_ROBOTS.map(({ botClass, giant, label, template }) => ({
-		face: { giant, look: CLASS_IDS[botClass] },
+	READY_ROBOTS.map(({ botClass, giant, icon, label, template }) => ({
+		face: { giant, icon, look: CLASS_IDS[botClass] },
 		group: "template",
 		label,
 		means: "From TF2's robot files",

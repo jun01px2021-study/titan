@@ -1,8 +1,9 @@
 // The wave bar icons TF2 has for robots (#1303), by the name a ClassIcon key
 // takes, for the classes they show.
 
+import { hudPicture } from "./hud-pictures";
 import type { BotClass } from "./mission";
-import { CLASS_IDS, type RobotFace } from "./robots";
+import { CLASS_IDS, type FaceLook } from "./robots";
 
 const ICONS: Readonly<Record<BotClass, readonly string[]>> = {
 	Demoman: [
@@ -68,7 +69,7 @@ const classNamed = (icon: string) =>
 	CLASS_STARTS.find(([start]) => icon.startsWith(start))?.[1];
 
 /** The robot an icon shows, as far as its name says. */
-export function hudIconFace(icon: string): Pick<RobotFace, "giant" | "look"> {
+export function hudIconFace(icon: string): FaceLook {
 	const name = icon.toLowerCase();
 	if (name.startsWith("sentry_buster")) {
 		return { giant: true, look: "buster" };
@@ -77,6 +78,7 @@ export function hudIconFace(icon: string): Pick<RobotFace, "giant" | "look"> {
 	const other = name.startsWith("tank") ? "tank" : "unknown";
 	return {
 		giant: name.includes("giant"),
+		icon: hudPicture(name),
 		look: botClass ? CLASS_IDS[botClass] : other,
 	};
 }

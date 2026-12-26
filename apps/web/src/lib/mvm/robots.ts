@@ -4,6 +4,7 @@
 
 import type { TfClass } from "@hype/contracts/tf2-creations/common";
 
+import { hudPicture, stockPicture } from "./hud-pictures";
 import { childText, isKey, type KvNode } from "./keyvalues";
 import { BOT_CLASSES, type Bot, type BotClass, type Spawner } from "./mission";
 import { numberOf } from "./numbers";
@@ -113,6 +114,8 @@ const STOCK_ROBOTS: readonly string[] = [
 interface ReadyRobot {
 	botClass: BotClass;
 	giant: boolean;
+	/** The picture TF2 has for it, when it is not its class's. */
+	icon?: string;
 	label: string;
 	template: string;
 }
@@ -173,6 +176,7 @@ export const READY_ROBOTS: readonly ReadyRobot[] = STOCK_ROBOTS.flatMap(
 					{
 						botClass,
 						giant: GIANT_WORD.test(name),
+						icon: stockPicture(name),
 						label: templateLabel(template),
 						template,
 					},
@@ -209,6 +213,33 @@ export function classOf(
 	);
 }
 
+/**
+ * The picture a template gives: its own ClassIcon, else that of the template
+ * it is made from, the mission's templates first.
+ */
+function templatePicture(
+	name: string,
+	templates: readonly KvNode[]
+): string | undefined {
+	const own = ownTemplate(name, templates);
+	if (!Array.isArray(own?.value)) {
+		return stockPicture(name);
+	}
+	const icon = childText(own.value, "ClassIcon");
+	return icon
+		? hudPicture(icon)
+		: templatePicture(
+				childText(own.value, "Template").trim(),
+				templates.filter((node) => node !== own)
+			);
+}
+
+/** The picture TF2 has for a robot; undefined when it is its class's. */
+const pictureOf = (bot: Bot, templates: readonly KvNode[]) =>
+	bot.classIcon.trim()
+		? hudPicture(bot.classIcon)
+		: templatePicture(bot.template.trim(), templates);
+
 /** A robot this big or bigger is a giant (Valve's are 1.75). */
 const GIANT_SCALE = 1.5;
 
@@ -241,9 +272,18 @@ export function robotLabel(bot: Bot): string {
 /** The picture of one robot or tank of a squad. */
 export interface RobotFace {
 	giant: boolean;
+	/** The game's picture of this very robot, when it is not its class's. */
+	icon?: string;
 	label: string;
 	look: "buster" | "sentry" | "tank" | "unknown" | TfClass;
 }
+
+/** What a picture needs to know of a robot. */
+export type FaceLook = Pick<RobotFace, "giant" | "icon" | "look">;
+
+/** The same for two robots with the same picture. */
+export const faceKey = ({ giant, icon, look }: FaceLook): string =>
+	`${icon ?? look}:${giant}`;
 
 export function faceOf(
 	spawner: Exclude<Spawner, { kind: "raw" }>,
@@ -258,6 +298,7 @@ export function faceOf(
 	const known = botClass ? CLASS_IDS[botClass] : "unknown";
 	return {
 		giant: isGiant(spawner),
+		icon: pictureOf(spawner, templates),
 		label: robotLabel(spawner),
 		look: buster ? "buster" : known,
 	};

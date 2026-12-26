@@ -1,12 +1,12 @@
 // The names the Mission Maker's pickers offer (#1618): wave bar icons, spawn
 // points, map objects and the like, each as one row of the shared search.
 
-import type { RobotFace } from "../robots";
+import type { FaceLook } from "../robots";
 
 export interface NameEntry {
 	/** The map objects that take this order. */
 	classes?: readonly string[];
-	face?: Pick<RobotFace, "giant" | "look">;
+	face?: FaceLook;
 	/** The family its icon and colour come from. */
 	group: string;
 	/** The name in plain words. */

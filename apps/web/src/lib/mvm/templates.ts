@@ -3,7 +3,7 @@
 
 import { isKey, type KvNode } from "./keyvalues";
 import { readSpawner } from "./pop-import";
-import { faceOf, type RobotFace } from "./robots";
+import { type FaceLook, faceOf, type RobotFace } from "./robots";
 
 export type TemplateKind = "bot" | "tank" | "waveSpawn";
 
@@ -51,9 +51,9 @@ export function templateFace(
 	const kind = templateKind(node);
 	const set =
 		kind === "bot" ? readSpawner({ key: "TFBot", value: node.value }) : null;
-	const { giant, look } =
+	const { giant, icon, look }: FaceLook =
 		set?.kind === "bot"
 			? faceOf({ ...set, template: set.template || node.key }, templates)
-			: ({ giant: false, look: kind === "tank" ? "tank" : "unknown" } as const);
-	return { giant, label: node.key, look };
+			: { giant: false, look: kind === "tank" ? "tank" : "unknown" };
+	return { giant, icon, label: node.key, look };
 }

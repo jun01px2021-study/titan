@@ -39,6 +39,7 @@ import {
 	type StockMap,
 } from "@/lib/mvm/presets/catalog";
 import { loadPreset } from "@/lib/mvm/presets/load";
+import { faceKey } from "@/lib/mvm/robots";
 import { toast } from "@/lib/toast";
 
 import { RobotIcon } from "./robot-face";
@@ -114,11 +115,7 @@ function PresetCard({
 				</span>
 				<span className="flex flex-wrap gap-1">
 					{(more > 0 ? faces.slice(0, MAX_FACES - 1) : faces).map((face) => (
-						<RobotIcon
-							face={face}
-							key={`${face.look}:${face.giant}`}
-							size="sm"
-						/>
+						<RobotIcon face={face} key={faceKey(face)} size="sm" />
 					))}
 					{more > 0 ? (
 						<span className="flex size-7 items-center justify-center rounded-md bg-tint-strong text-xs tabular-nums">
