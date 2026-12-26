@@ -97,9 +97,10 @@ function Figure({ item }: { item: PreviewItem }) {
 	);
 }
 
+/** Its one row is as high as the stage: an open row grows with the picture. */
 function Picture({ item }: { item: PreviewItem }) {
 	return (
-		<div className="grid h-(--stage-h) place-items-center overflow-hidden rounded-xl bg-muted p-6">
+		<div className="grid h-(--stage-h) grid-rows-[minmax(0,1fr)] place-items-center overflow-hidden rounded-xl bg-muted p-6">
 			<PreviewPicture
 				className={brokenArt(item.wear)}
 				item={item}
