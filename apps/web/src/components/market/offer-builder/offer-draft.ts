@@ -3,6 +3,7 @@ import {
 	TRADE_MAX_ITEMS_PER_SIDE,
 	tradesCreditsForGems,
 } from "@hype/contracts/market-limits";
+import { plainEnglish, type Translate } from "@/i18n/translate";
 // Pure model of a trade offer being built (unit-tested in offer-draft.test.ts).
 import { itemSearch } from "../../items/picker/model";
 import type { InventoryEntry, SendOfferBody } from "../types";
@@ -67,21 +68,36 @@ export const withItems = (items: string[], ids: string[]): string[] => [
 ];
 
 /** "12 / 200 items" of one side. */
-export const sideCount = (count: number) =>
-	`${count} / ${TRADE_MAX_ITEMS_PER_SIDE} items`;
+export const sideCount = (count: number, t: Translate = plainEnglish) =>
+	t("{count} / {max} items", { count, max: TRADE_MAX_ITEMS_PER_SIDE });
 
 /** Said where items are picked once the side is full. */
-export const SIDE_FULL = `Limit reached: at most ${TRADE_MAX_ITEMS_PER_SIDE} items per side. Remove one to add another.`;
+export const sideFull = (t: Translate = plainEnglish) =>
+	t("Limit reached: at most {max} items per side. Remove one to add another.", {
+		max: TRADE_MAX_ITEMS_PER_SIDE,
+	});
 
 /** Why the offer cannot be sent as it is, or null when it can. */
-export function offerBlocker(draft: OfferDraft): string | null {
+export function offerBlocker(
+	draft: OfferDraft,
+	t: Translate = plainEnglish
+): string | null {
 	if (isOfferEmpty(draft)) {
-		return "Add an item, credits or gems to either side first.";
+		return t("Add an item, credits or gems to either side first.");
 	}
 	for (const side of ["mine", "theirs"] as const) {
 		const over = draft[side].items.length - TRADE_MAX_ITEMS_PER_SIDE;
 		if (over > 0) {
-			return `At most ${TRADE_MAX_ITEMS_PER_SIDE} items per side. Remove ${over} from ${side === "mine" ? "your" : "their"} side.`;
+			const values = { max: TRADE_MAX_ITEMS_PER_SIDE, over };
+			return side === "mine"
+				? t(
+						"At most {max} items per side. Remove {over} from your side.",
+						values
+					)
+				: t(
+						"At most {max} items per side. Remove {over} from their side.",
+						values
+					);
 		}
 	}
 	const amount = (value: string) => (hasAmount(value) ? Number(value) : 0);
@@ -93,7 +109,7 @@ export function offerBlocker(draft: OfferDraft): string | null {
 			theirGems: amount(draft.theirs.gems),
 		})
 	) {
-		return CREDITS_FOR_GEMS_MESSAGE;
+		return t(CREDITS_FOR_GEMS_MESSAGE);
 	}
 	return null;
 }
@@ -150,21 +166,25 @@ export function availableEntries(
 export function autoAddError(
 	raw: string,
 	available: number,
-	count: number
+	count: number,
+	t: Translate = plainEnglish
 ): string | null {
 	const n = Number(raw);
 	if (!Number.isInteger(n) || n <= 0) {
-		return "Invalid input specified.";
+		return t("Invalid input specified.");
 	}
 	if (n > available) {
-		return "Not enough items to add.";
+		return t("Not enough items to add.");
 	}
 	const room = roomFor(count);
 	if (room === 0) {
-		return SIDE_FULL;
+		return sideFull(t);
 	}
 	if (n > room) {
-		return `At most ${TRADE_MAX_ITEMS_PER_SIDE} items per side: you can add ${room} more.`;
+		return t("At most {max} items per side: you can add {room} more.", {
+			max: TRADE_MAX_ITEMS_PER_SIDE,
+			room,
+		});
 	}
 	return null;
 }

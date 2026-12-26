@@ -20,6 +20,7 @@ import { ItemFullName } from "@/components/inventory/item-full-name";
 import { ItemTile } from "@/components/items/item-tile";
 import { PetBrief } from "@/components/pets/pet-brief";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import type { BoxContent, Mysterybox, MysteryboxDetail } from "./types";
@@ -30,6 +31,7 @@ export const BUNDLE_PLACE = "market-bundle";
 
 /** Every item of a bundle with its full name; its picture opens the preview card. */
 export function BundleItems({ contents }: { contents: BoxContent[] }) {
+	const t = useT();
 	return (
 		<ul className="grid gap-1.5 sm:grid-cols-2">
 			{contents.map(({ id, item }) => (
@@ -40,7 +42,7 @@ export function BundleItems({ contents }: { contents: BoxContent[] }) {
 					<ItemTile item={item} size={48} />
 					<div className="min-w-0 text-sm">
 						<p className="line-clamp-2 font-medium">
-							{item ? <ItemFullName item={item} /> : "Item"}
+							{item ? <ItemFullName item={item} /> : t("Item")}
 						</p>
 						{item?.type ? (
 							<p className="truncate text-muted-foreground text-xs">
@@ -74,6 +76,7 @@ export function BundleDialog({
 	onBuy: (id: string) => void;
 	onOpenChange: (open: boolean) => void;
 }) {
+	const t = useT();
 	const id = box?.id ?? "";
 	const query = useQuery({
 		enabled: box !== null,
@@ -99,11 +102,11 @@ export function BundleDialog({
 							<QueryState
 								empty={
 									<p className="py-6 text-center text-muted-foreground text-sm">
-										This bundle is not for sale any more.
+										{t("This bundle is not for sale any more.")}
 									</p>
 								}
 								error={query.error}
-								errorTitle="Couldn't load the items"
+								errorTitle={t("Couldn't load the items")}
 								isEmpty={query.isSuccess && contents.length === 0}
 								loading={query.isPending}
 								onRetry={() => query.refetch()}
@@ -128,7 +131,7 @@ export function BundleDialog({
 						) : null}
 						<DialogFooter>
 							<Button onClick={() => onOpenChange(false)} variant="outline">
-								Close
+								{t("Close")}
 							</Button>
 							{missing > 0 ? (
 								<GetCurrencyButton

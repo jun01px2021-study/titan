@@ -13,8 +13,9 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
-
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { ApiError, api } from "@/lib/api-client";
 
 import type { PartnerCheck } from "../types";
@@ -23,13 +24,17 @@ import { OfferBuilder } from "./offer-builder";
 import { parseTradeUrl, partnerProblem, type TradeUrlParts } from "./trade-url";
 
 /** Why the player could not be looked up, or cannot get an offer. */
-function problemOf(error: unknown, check: PartnerCheck | undefined) {
+function problemOf(
+	error: unknown,
+	check: PartnerCheck | undefined,
+	t: Translate
+) {
 	if (error) {
 		return error instanceof ApiError && error.status === 404
-			? "This user does not exist."
+			? t("This user does not exist.")
 			: errorMessage(error);
 	}
-	return check ? partnerProblem(check) : null;
+	return check ? partnerProblem(check, t) : null;
 }
 
 function SendItemSteps({
@@ -39,6 +44,7 @@ function SendItemSteps({
 	inventoryItemId: string;
 	onSent: () => void;
 }) {
+	const t = useT();
 	const urlId = useId();
 	const [text, setText] = useState("");
 	const form = useFormErrors();
@@ -52,10 +58,13 @@ function SendItemSteps({
 		return (
 			<>
 				<DialogHeader>
-					<DialogTitle>Trading with {check.partner.name}</DialogTitle>
+					<DialogTitle>
+						{t("Trading with {name}", { name: check.partner.name })}
+					</DialogTitle>
 					<DialogDescription>
-						Your item is on your side. Nothing is held until your partner
-						accepts.
+						{t(
+							"Your item is on your side. Nothing is held until your partner accepts."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<OfferBuilder
@@ -68,12 +77,12 @@ function SendItemSteps({
 			</>
 		);
 	}
-	const problem = problemOf(lookup.error, check);
+	const problem = problemOf(lookup.error, check, t);
 	return (
 		<>
 			<DialogHeader>
-				<DialogTitle>Send in a trade</DialogTitle>
-				<DialogDescription>Who is it for?</DialogDescription>
+				<DialogTitle>{t("Send in a trade")}</DialogTitle>
+				<DialogDescription>{t("Who is it for?")}</DialogDescription>
 			</DialogHeader>
 			<form
 				className="space-y-4"
@@ -88,12 +97,12 @@ function SendItemSteps({
 					() => ({
 						[urlId]: parseTradeUrl(text)
 							? null
-							: "Paste the player's Titan trade URL.",
+							: t("Paste the player's Titan trade URL."),
 					})
 				)}
 			>
 				<div className="space-y-1.5">
-					<Label htmlFor={urlId}>Their trade URL</Label>
+					<Label htmlFor={urlId}>{t("Their trade URL")}</Label>
 					<Input
 						autoComplete="off"
 						id={urlId}
@@ -110,11 +119,11 @@ function SendItemSteps({
 					{form.error(urlId)}
 					{problem ? <FieldError>{problem}</FieldError> : null}
 					<p className="text-muted-foreground text-xs">
-						Ask the player for it: they copy it from the Trading page.
+						{t("Ask the player for it: they copy it from the Trading page.")}
 					</p>
 				</div>
 				<Button busy={lookup.isPending} type="submit">
-					Continue
+					{t("Continue")}
 				</Button>
 			</form>
 		</>

@@ -12,6 +12,7 @@ import {
 
 import { GotItems } from "@/components/inventory/got-items";
 
+import { useT } from "@/i18n/provider";
 import { BundleItems } from "./bundle-dialog";
 import type { BuyMysteryboxResult } from "./types";
 
@@ -24,6 +25,7 @@ export function BundleBought({
 	/** Null: closed. */
 	result: BuyMysteryboxResult | null;
 }) {
+	const t = useT();
 	return (
 		<Dialog
 			onOpenChange={(open) => (open ? null : onClose())}
@@ -33,9 +35,11 @@ export function BundleBought({
 				{result ? (
 					<>
 						<DialogHeader>
-							<DialogTitle>Bought</DialogTitle>
+							<DialogTitle>{t("Bought")}</DialogTitle>
 							<DialogDescription className="break-words">
-								Everything in {result.name} is in your inventory.
+								{t("Everything in {name} is in your inventory.", {
+									name: result.name,
+								})}
 							</DialogDescription>
 						</DialogHeader>
 						<div className="-mx-1 max-h-[min(55dvh,32rem)] overflow-y-auto px-1">
@@ -43,7 +47,7 @@ export function BundleBought({
 						</div>
 						<DialogFooter>
 							<Button onClick={onClose} variant="outline">
-								Done
+								{t("Done")}
 							</Button>
 							<GotItems items={result.got} onLeave={onClose} />
 						</DialogFooter>

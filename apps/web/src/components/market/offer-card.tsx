@@ -17,6 +17,7 @@ import { TodoMark } from "@/components/site/section-count";
 import { NewHere } from "@/components/site/section-visit";
 import { FinishedTrade } from "@/components/trade-reputation/finished-trade";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { acceptSummary } from "./offer-summary";
 import { SideWords } from "./side-words";
@@ -63,6 +64,7 @@ function SideColumn({
 	label: string;
 	taxPercent?: number;
 }) {
+	const t = useT();
 	const count = side.items.length;
 	return (
 		<div className="min-w-0 flex-1 space-y-2">
@@ -113,8 +115,8 @@ function SideColumn({
 				)}
 			>
 				{count === 0
-					? "No items on this side."
-					: `${gives ? "−" : "+"} ${count} ${count === 1 ? "item" : "items"}`}
+					? t("No items on this side.")
+					: `${gives ? "−" : "+"} ${count === 1 ? t("1 item") : t("{count} items", { count })}`}
 			</p>
 		</div>
 	);
@@ -153,6 +155,7 @@ export function OfferCard({
 	/** Searched words to mark in the other player's name and the message. */
 	words?: readonly string[];
 }) {
+	const t = useT();
 	const mine = offer.role === "sender" ? offer.sender : offer.partner;
 	const theirs = offer.role === "sender" ? offer.partner : offer.sender;
 	const pending = offer.status === "pending";
@@ -168,16 +171,16 @@ export function OfferCard({
 		{
 			success: (_d, kind) =>
 				({
-					accept: "The trade offer was accepted.",
-					cancel: "The trade offer was cancelled.",
-					decline: "The trade offer was declined.",
+					accept: t("The trade offer was accepted."),
+					cancel: t("The trade offer was cancelled."),
+					decline: t("The trade offer was declined."),
 				})[kind],
 		}
 	);
 
 	let subtitle: string;
 	if (pending) {
-		subtitle = `Expires ${dateTime(offer.expiresAt)}`;
+		subtitle = t("Expires {date}", { date: dateTime(offer.expiresAt) });
 	} else {
 		subtitle = offer.endedAt ? dateTime(offer.endedAt) : "";
 	}
@@ -188,7 +191,7 @@ export function OfferCard({
 				<div className="flex min-w-0 flex-wrap items-center gap-2 text-sm max-sm:w-full">
 					<RepeatIcon className="size-4 shrink-0 text-muted-foreground" />
 					<span className="font-medium">
-						{offer.role === "sender" ? "To" : "From"}{" "}
+						{offer.role === "sender" ? t("To") : t("From")}{" "}
 						<Highlight text={theirs.user.name} words={words} />
 					</span>
 					{/* The score and "New" come after the card is drawn. On a phone
@@ -210,7 +213,7 @@ export function OfferCard({
 						)}
 					</span>
 					<Badge variant={STATUS_VARIANT[offer.status]}>
-						{STATUS_LABEL[offer.status]}
+						{t(STATUS_LABEL[offer.status])}
 					</Badge>
 				</div>
 				<div className="flex items-center gap-2">
@@ -219,7 +222,7 @@ export function OfferCard({
 							subtitle
 						) : (
 							<>
-								{STATUS_LABEL[offer.status]}{" "}
+								{t(STATUS_LABEL[offer.status])}{" "}
 								{offer.endedAt ? <RelativeTime date={offer.endedAt} /> : null}
 							</>
 						)}
@@ -228,7 +231,7 @@ export function OfferCard({
 						<>
 							<ConfirmButton
 								busy={action.isPending}
-								confirmLabel="Accept trade"
+								confirmLabel={t("Accept trade")}
 								description={
 									<AcceptTerms
 										mine={mine}
@@ -240,10 +243,12 @@ export function OfferCard({
 								destructive={summary.oneSided}
 								onConfirm={() => action.mutate("accept")}
 								size="xs"
-								title={`Accept the trade from ${theirs.user.name}?`}
+								title={t("Accept the trade from {name}?", {
+									name: theirs.user.name,
+								})}
 								variant="default"
 							>
-								Accept
+								{t("Accept")}
 							</ConfirmButton>
 							<Button
 								busy={action.isPending}
@@ -251,7 +256,7 @@ export function OfferCard({
 								size="xs"
 								variant="outline"
 							>
-								Decline
+								{t("Decline")}
 							</Button>
 						</>
 					) : null}
@@ -262,7 +267,7 @@ export function OfferCard({
 							size="xs"
 							variant="outline"
 						>
-							Cancel trade
+							{t("Cancel trade")}
 						</Button>
 					) : null}
 				</div>
@@ -270,14 +275,14 @@ export function OfferCard({
 			<div className="flex flex-col gap-4 p-3 sm:flex-row">
 				<SideColumn
 					gives
-					label="You give"
+					label={t("You give")}
 					side={mine}
 					taxPercent={offer.taxPercent}
 				/>
 				<div className="hidden w-px bg-border sm:block" />
 				<SideColumn
 					gives={false}
-					label="You get"
+					label={t("You get")}
 					side={theirs}
 					taxPercent={offer.taxPercent}
 				/>
@@ -288,7 +293,7 @@ export function OfferCard({
 						<Highlight text={offer.message} words={words} />
 					</p>
 				) : (
-					<p className="text-muted-foreground">No message.</p>
+					<p className="text-muted-foreground">{t("No message.")}</p>
 				)}
 				{offer.status === "accepted" ? (
 					<FinishedTrade name={theirs.user.name} offer={offer} />

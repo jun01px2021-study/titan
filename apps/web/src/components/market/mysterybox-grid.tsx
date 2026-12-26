@@ -16,6 +16,7 @@ import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { BundleBought } from "./bundle-bought";
@@ -42,6 +43,7 @@ export function MysteryboxGrid({
 	/** First page from the server; without it the grid loads itself. */
 	initial?: CursorPage<Mysterybox>;
 }) {
+	const t = useT();
 	const { data: me } = useMe();
 	const [open, setOpen] = useState<Mysterybox | null>(null);
 	const [bought, setBought] = useState<BuyMysteryboxResult | null>(null);
@@ -58,7 +60,7 @@ export function MysteryboxGrid({
 			api
 				.get<MysteryboxDetail>(`${PATH}/${encodeURIComponent(id)}`)
 				.then(setOpen)
-				.catch(() => toast.error("Couldn't open the bundle again"));
+				.catch(() => toast.error(t("Couldn't open the bundle again")));
 		}
 	});
 	const buy = useMarketAction(
@@ -75,7 +77,8 @@ export function MysteryboxGrid({
 	const withdraw = useMarketAction(
 		(id: string, attempt) => api.delete(`${PATH}/${id}`, undefined, attempt),
 		{
-			success: () => "Bundle withdrawn. Its items are back in your inventory.",
+			success: () =>
+				t("Bundle withdrawn. Its items are back in your inventory."),
 		}
 	);
 	const show = useMarketAction(
@@ -85,7 +88,7 @@ export function MysteryboxGrid({
 				undefined,
 				attempt
 			),
-		{ success: () => "Your bundle is for sale, with its items in view." }
+		{ success: () => t("Your bundle is for sale, with its items in view.") }
 	);
 	const myId = me?.user.id;
 	const running = (action: { isPending: boolean; variables?: string }) =>
@@ -98,7 +101,7 @@ export function MysteryboxGrid({
 				href={docsUrl("economy/market#bundles") as Route}
 			>
 				<HelpCircleIcon className="size-3.5" />
-				What are bundles?
+				{t("What are bundles?")}
 			</Link>
 			<QueryState
 				empty={
@@ -107,15 +110,15 @@ export function MysteryboxGrid({
 							<EmptyMedia variant="icon">
 								<PackageIcon />
 							</EmptyMedia>
-							<EmptyTitle>No bundles found.</EmptyTitle>
+							<EmptyTitle>{t("No bundles found.")}</EmptyTitle>
 							<EmptyDescription>
-								Create one from items in your inventory.
+								{t("Create one from items in your inventory.")}
 							</EmptyDescription>
 						</EmptyHeader>
 					</Empty>
 				}
 				error={boxes.length === 0 ? query.error : null}
-				errorTitle="Couldn't load bundles"
+				errorTitle={t("Couldn't load bundles")}
 				isEmpty={boxes.length === 0}
 				loading={query.isPending}
 				onRetry={() => query.refetch()}

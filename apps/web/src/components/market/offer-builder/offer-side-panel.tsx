@@ -8,6 +8,7 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
 import { PetBriefs } from "@/components/pets/pet-brief";
 
+import { useT } from "@/i18n/provider";
 import { TradeTaxNote } from "../trade-tax-note";
 import type { InventoryEntry, MarketUser } from "../types";
 import { UserChip } from "../user-chip";
@@ -21,11 +22,12 @@ function CurrencyChip({
 	children: ReactNode;
 	onRemove: () => void;
 }) {
+	const t = useT();
 	return (
 		<button
 			className="inline-flex h-10 items-center rounded-md border px-2 text-xs hover:bg-muted"
 			onClick={onRemove}
-			title="Remove"
+			title={t("Remove")}
 			type="button"
 		>
 			{children}
@@ -57,6 +59,7 @@ export function OfferSidePanel({
 	title: string;
 	user: MarketUser | null;
 }) {
+	const t = useT();
 	const listRef = useRef<HTMLDivElement>(null);
 	// Removing a tile unmounts the focused button: focus the next one (or the
 	// panel) instead of dropping to <body>.
@@ -75,11 +78,11 @@ export function OfferSidePanel({
 			<div className="flex items-center justify-between gap-2 text-sm">
 				{user ? <UserChip user={user} /> : <span>{title}</span>}
 				<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-					{sideCount(side.items.length)}
+					{sideCount(side.items.length, t)}
 				</span>
 			</div>
 			<section
-				aria-label={`${user ? user.name : title}: offered`}
+				aria-label={t("{name}: offered", { name: user ? user.name : title })}
 				className="flex min-h-16 flex-wrap gap-1.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
 				data-offer-panel
 				ref={listRef}
@@ -113,14 +116,14 @@ export function OfferSidePanel({
 						}
 						item={e.item}
 						key={e.inventoryItemId}
-						label={`Remove ${plainText(e.item.name)}`}
+						label={t("Remove {name}", { name: plainText(e.item.name) })}
 						onClick={() => removeAt(e.inventoryItemId, i)}
 						size={40}
 					/>
 				))}
 				{entries.length === 0 && !(credits || gems) ? (
 					<span className="self-center text-muted-foreground text-xs">
-						Nothing added yet.
+						{t("Nothing added yet.")}
 					</span>
 				) : null}
 			</section>

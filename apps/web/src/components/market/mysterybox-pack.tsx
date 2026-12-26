@@ -7,6 +7,7 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { ItemTile } from "@/components/items/item-tile";
+import { useT } from "@/i18n/provider";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { playSfx } from "@/lib/sfx";
 import type { StakeItem } from "./types";
@@ -49,6 +50,7 @@ export function PackingBox({
 	/** Where each newly picked item was on screen. */
 	origins: RefObject<Map<string, DOMRect>>;
 }) {
+	const t = useT();
 	const box = useRef<HTMLDivElement>(null);
 	const slots = useRef(new Map<string, HTMLElement>());
 
@@ -115,7 +117,7 @@ export function PackingBox({
 					<div className="pack-inside">
 						{entries.length === 0 ? (
 							<p className="py-5 text-center text-sm text-white/60">
-								Pick items from your inventory to pack them in.
+								{t("Pick items from your inventory to pack them in.")}
 							</p>
 						) : (
 							<ul
@@ -127,7 +129,9 @@ export function PackingBox({
 								{entries.map((entry) => (
 									<li key={entry.id}>
 										<button
-											aria-label={`Take ${plainText(entry.item.name)} out of the box`}
+											aria-label={t("Take {name} out of the box", {
+												name: plainText(entry.item.name),
+											})}
 											className="pack-slot w-full outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-white active:scale-95"
 											disabled={sealed}
 											onClick={() => onRemove(entry.id)}
@@ -138,7 +142,7 @@ export function PackingBox({
 													slots.current.delete(entry.id);
 												}
 											}}
-											title="Take out"
+											title={t("Take out")}
 											type="button"
 										>
 											<ItemTile

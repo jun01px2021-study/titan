@@ -5,6 +5,7 @@ import { Input } from "@hype/ui/components/input";
 
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { LabeledField } from "@/components/core/labeled-field";
+import { useT } from "@/i18n/provider";
 import { formatCredits } from "@/lib/format";
 
 import type { SideDraft } from "./offer-draft";
@@ -33,6 +34,7 @@ export function OfferCurrencyInputs({
 	onAmount: (kind: "credits" | "gems", value: string) => void;
 	side: SideDraft;
 }) {
+	const t = useT();
 	return (
 		<div className="flex flex-wrap items-end gap-3 border-b p-2">
 			<LabeledField
@@ -40,7 +42,7 @@ export function OfferCurrencyInputs({
 				label={
 					<>
 						<CreditsIcon className="size-3.5" />
-						{mine ? "Your credits ($)" : "Their credits ($)"}
+						{mine ? t("Your credits ($)") : t("Their credits ($)")}
 					</>
 				}
 			>
@@ -55,7 +57,7 @@ export function OfferCurrencyInputs({
 						placeholder={
 							maxCredits === undefined
 								? "0.00"
-								: `max ${formatCredits(maxCredits)}`
+								: t("max {price}", { price: formatCredits(maxCredits) })
 						}
 						step="0.01"
 						type="number"
@@ -68,7 +70,7 @@ export function OfferCurrencyInputs({
 				label={
 					<>
 						<GemsIcon className="size-3.5" />
-						{mine ? "Your gems" : "Their gems"}
+						{mine ? t("Your gems") : t("Their gems")}
 					</>
 				}
 			>
@@ -81,14 +83,16 @@ export function OfferCurrencyInputs({
 						onChange={(e) =>
 							onAmount("gems", e.target.value.replace(NON_DIGITS, ""))
 						}
-						placeholder={maxGems === undefined ? "0" : `max ${maxGems}`}
+						placeholder={
+							maxGems === undefined ? "0" : t("max {maxGems}", { maxGems })
+						}
 						value={side.gems}
 					/>
 				)}
 			</LabeledField>
 			{locked ? (
 				<p className="w-full text-muted-foreground text-xs">
-					{CREDITS_FOR_GEMS_MESSAGE}
+					{t(CREDITS_FOR_GEMS_MESSAGE)}
 				</p>
 			) : null}
 		</div>

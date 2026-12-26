@@ -21,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ItemPicker } from "@/components/items/picker/item-picker";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { isSubmitEnter } from "@/lib/keys";
@@ -40,6 +41,7 @@ export function CreateMysteryboxDialog({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
+	const t = useT();
 	const [name, setName] = useState("");
 	const [message, setMessage] = useState("");
 	const [price, setPrice] = useState("");
@@ -123,7 +125,7 @@ export function CreateMysteryboxDialog({
 					stillPage() ? 0 : SEAL_MS
 				);
 			},
-			success: () => "Your bundle is now for sale.",
+			success: () => t("Your bundle is now for sale."),
 		}
 	);
 	const empty =
@@ -133,18 +135,18 @@ export function CreateMysteryboxDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-3xl">
 				<DialogHeader>
-					<DialogTitle>Create a bundle</DialogTitle>
+					<DialogTitle>{t("Create a bundle")}</DialogTitle>
 					<DialogDescription>
-						Sell items from your inventory together for one price. Buyers see
-						every item before they pay. The items leave your inventory until the
-						bundle is sold or withdrawn.
+						{t(
+							"Sell items from your inventory together for one price. Buyers see every item before they pay. The items leave your inventory until the bundle is sold or withdrawn."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				{empty ? (
 					<div className="rounded-md bg-tint p-6 text-center text-sm">
-						<p className="font-medium">No items in your inventory.</p>
+						<p className="font-medium">{t("No items in your inventory.")}</p>
 						<p className="mt-1 text-muted-foreground">
-							Bundles are made from items in your inventory.
+							{t("Bundles are made from items in your inventory.")}
 						</p>
 					</div>
 				) : (
@@ -157,28 +159,28 @@ export function CreateMysteryboxDialog({
 					>
 						<div className="space-y-3">
 							<div className="space-y-1">
-								<Label htmlFor="box-name">Name</Label>
+								<Label htmlFor="box-name">{t("Name")}</Label>
 								<Input
 									id="box-name"
 									maxLength={MYSTERYBOX_NAME_MAX}
 									onChange={(e) => setName(e.target.value)}
-									placeholder="Winter Hats"
+									placeholder={t("Winter Hats")}
 									value={name}
 								/>
 							</div>
 							<div className="space-y-1">
-								<Label htmlFor="box-message">Message</Label>
+								<Label htmlFor="box-message">{t("Message")}</Label>
 								<Textarea
 									id="box-message"
 									maxLength={MYSTERYBOX_MESSAGE_MAX}
 									onChange={(e) => setMessage(e.target.value)}
-									placeholder="Anything buyers should know…"
+									placeholder={t("Anything buyers should know…")}
 									rows={3}
 									value={message}
 								/>
 							</div>
 							<div className="space-y-1">
-								<Label htmlFor="box-price">Price ($)</Label>
+								<Label htmlFor="box-price">{t("Price ($)")}</Label>
 								<Input
 									id="box-price"
 									inputMode="decimal"
@@ -220,8 +222,10 @@ export function CreateMysteryboxDialog({
 								toolbar={
 									selected.length >= MAX_ITEMS ? (
 										<p className="text-muted-foreground text-xs" role="status">
-											A bundle holds at most {MAX_ITEMS} items. Take one out to
-											add another.
+											{t(
+												"A bundle holds at most {max} items. Take one out to add another.",
+												{ max: MAX_ITEMS }
+											)}
 										</p>
 									) : null
 								}
@@ -238,9 +242,9 @@ export function CreateMysteryboxDialog({
 								}
 								type="submit"
 							>
-								{sealed ? "Sealed" : null}
-								{!sealed && create.isPending ? "Creating…" : null}
-								{sealed || create.isPending ? null : "Create bundle"}
+								{sealed ? t("Sealed") : null}
+								{!sealed && create.isPending ? t("Creating…") : null}
+								{sealed || create.isPending ? null : t("Create bundle")}
 							</Button>
 						</DialogFooter>
 					</form>

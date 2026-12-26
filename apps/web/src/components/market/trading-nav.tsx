@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SectionCount, TodoMark } from "@/components/site/section-count";
 import { SubNav, SubNavCount } from "@/components/site/sub-nav";
 import { TRADING_PAGES, TRADING_TABS } from "@/config/trading-pages";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { TRADE_COUNTS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -13,6 +14,7 @@ import type { OfferCounts } from "./types";
 
 /** The tabs of the trade offers: the one of the page's address is lit. */
 export function TradingNav() {
+	const t = useT();
 	const { data: counts } = useQuery({
 		queryFn: () => api.get<OfferCounts>("/api/market/trades/counts"),
 		queryKey: TRADE_COUNTS_KEY,
@@ -28,7 +30,7 @@ export function TradingNav() {
 					href: TRADING_PAGES[view].path,
 					title: (
 						<>
-							{TRADING_PAGES[view].label}
+							{t(TRADING_PAGES[view].label)}
 							{count ? <SubNavCount value={count} /> : null}
 							{view === "received" ? (
 								<TodoMark kinds={["trade-offer"]} />
@@ -40,7 +42,7 @@ export function TradingNav() {
 					),
 				};
 			})}
-			label="Trade offers"
+			label={t("Trade offers")}
 		/>
 	);
 }

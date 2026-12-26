@@ -35,6 +35,7 @@ import { SectionVisit, useNewIds } from "@/components/site/section-visit";
 import { TRADING_PAGES } from "@/config/trading-pages";
 import { newFirst } from "@/hooks/use-news";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
+import { useT } from "@/i18n/provider";
 import { announce } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { tradesKey } from "@/lib/live/query-keys";
@@ -52,11 +53,17 @@ const EMPTY_TEXT: Record<OfferBox, string> = {
 	sent: "You have no sent trade offers at this time.",
 };
 
-const EMPTY_LABEL = {
-	history: "Past",
-	received: "Received",
-	sent: "Sent",
-} as const;
+const LIST_LABEL: Record<OfferBox, string> = {
+	history: "Past trade offers",
+	received: "Received trade offers",
+	sent: "Sent trade offers",
+};
+
+const SEARCH_LABEL: Record<OfferBox, string> = {
+	history: "Search past trade offers",
+	received: "Search received trade offers",
+	sent: "Search sent trade offers",
+};
 
 type OfferBox = "received" | "sent" | "history";
 
@@ -73,6 +80,7 @@ type OffersQuery = ReturnType<
 
 /** One box of trade offers, searchable by player name, SteamID or message. */
 export function OffersList({ box }: { box: OfferBox }) {
+	const t = useT();
 	const q = useSearchParams().get("q")?.trim() ?? "";
 	const words = searchWords(q);
 	const {
@@ -101,13 +109,15 @@ export function OffersList({ box }: { box: OfferBox }) {
 				(o) => o.status === "pending" && !before.has(o.id)
 			);
 			if (fresh.length === 1 && fresh[0]) {
-				announce(`New trade offer from ${fresh[0].sender.user.name}.`);
+				announce(
+					t("New trade offer from {name}.", { name: fresh[0].sender.user.name })
+				);
 			} else if (fresh.length > 1) {
-				announce(`${fresh.length} new trade offers.`);
+				announce(t("{count} new trade offers.", { count: fresh.length }));
 			}
 		}
 		seen.current = { ids, q };
-	}, [offers, box, loaded, q]);
+	}, [offers, box, loaded, q, t]);
 	useLinkedOffer(
 		offers.map((offer) => offer.id),
 		{ answered: box === "received" && !query.hasNextPage, loaded }
@@ -125,8 +135,8 @@ export function OffersList({ box }: { box: OfferBox }) {
 		<div className="space-y-4">
 			<div className="max-w-xl space-y-2">
 				<ListSearch
-					label={`Search ${EMPTY_LABEL[box].toLowerCase()} trade offers`}
-					placeholder="Search by player name, SteamID or message"
+					label={t(SEARCH_LABEL[box])}
+					placeholder={t("Search by player name, SteamID or message")}
 				/>
 				{firstPage ? (
 					<SearchSummary
@@ -166,6 +176,7 @@ function OfferResults({
 	query: OffersQuery;
 	words: readonly string[];
 }) {
+	const t = useT();
 	const newIds = useNewIds();
 	const empty = q ? (
 		<NoMatches
@@ -176,9 +187,9 @@ function OfferResults({
 	) : (
 		<Empty className="border border-dashed">
 			<EmptyHeader>
-				<EmptyTitle>{EMPTY_TEXT[box]}</EmptyTitle>
+				<EmptyTitle>{t(EMPTY_TEXT[box])}</EmptyTitle>
 				<EmptyDescription>
-					Share your trade URL so others can send you offers.
+					{t("Share your trade URL so others can send you offers.")}
 				</EmptyDescription>
 			</EmptyHeader>
 		</Empty>
@@ -187,7 +198,7 @@ function OfferResults({
 		<QueryState
 			empty={empty}
 			error={query.error}
-			errorTitle="Couldn't load trade offers"
+			errorTitle={t("Couldn't load trade offers")}
 			isEmpty={offers.length === 0}
 			loading={query.isPending}
 			onRetry={() => query.refetch()}
@@ -198,7 +209,7 @@ function OfferResults({
 			}
 		>
 			<section
-				aria-label={`${EMPTY_LABEL[box]} trade offers`}
+				aria-label={t(LIST_LABEL[box])}
 				className="space-y-3 outline-none"
 				ref={listRef}
 				tabIndex={-1}
@@ -214,6 +225,7 @@ function OfferResults({
 
 /** Trade URL: https://<site>/trading/new?partner=<id>&secret=<key>. */
 export function TradeUrlCard() {
+	const t = useT();
 	const [origin, setOrigin] = useState("");
 	useEffect(() => setOrigin(window.location.origin), []);
 	const { data, isPending, error, refetch } = useQuery({
@@ -223,7 +235,7 @@ export function TradeUrlCard() {
 	const regenerate = useMarketAction(
 		(_: null, attempt) =>
 			api.post("/api/market/trades/url/regenerate", undefined, attempt),
-		{ success: () => "Your trade url was regenerated." }
+		{ success: () => t("Your trade url was regenerated.") }
 	);
 	const url = data
 		? `${origin}/trading/new?partner=${data.partner}&secret=${data.secret}`
@@ -231,7 +243,7 @@ export function TradeUrlCard() {
 	return (
 		<section className="space-y-3 rounded-lg bg-tint p-4">
 			<div>
-				<h2 className="font-medium">Trade URL</h2>
+				<h2 className="font-medium">{t("Trade URL")}</h2>
 				<p className="text-muted-foreground text-sm">
 					Players with this link can send you trade offers. Choose who may in
 					your{" "}
@@ -246,19 +258,19 @@ export function TradeUrlCard() {
 				<QueryError
 					error={error}
 					onRetry={() => refetch()}
-					title="Couldn't load your trade URL"
+					title={t("Couldn't load your trade URL")}
 				/>
 			) : null}
 			{data ? (
 				<div className="flex gap-2">
 					<Input
-						aria-label="Your trade URL"
+						aria-label={t("Your trade URL")}
 						className="font-mono text-xs"
 						readOnly
 						value={url}
 					/>
 					<CopyButton
-						label="Copy trade URL"
+						label={t("Copy trade URL")}
 						size="icon"
 						value={url}
 						variant="outline"
@@ -269,7 +281,7 @@ export function TradeUrlCard() {
 						variant="outline"
 					>
 						<RefreshCwIcon data-icon="inline-start" />
-						Regenerate
+						{t("Regenerate")}
 					</Button>
 				</div>
 			) : null}
@@ -278,10 +290,11 @@ export function TradeUrlCard() {
 }
 
 export function TradeFaq() {
+	const t = useT();
 	return (
 		<Accordion className="rounded-lg bg-tint px-4">
 			<AccordionItem value="secret">
-				<AccordionTrigger>What is a secret key?</AccordionTrigger>
+				<AccordionTrigger>{t("What is a secret key?")}</AccordionTrigger>
 				<AccordionContent>
 					A secret key is a randomly generated string of 8 alphanumeric
 					characters. It forms part of your trade URL and restricts who can send
@@ -293,15 +306,16 @@ export function TradeFaq() {
 				</AccordionContent>
 			</AccordionItem>
 			<AccordionItem value="share">
-				<AccordionTrigger>Can I share my trade url?</AccordionTrigger>
+				<AccordionTrigger>{t("Can I share my trade url?")}</AccordionTrigger>
 				<AccordionContent>
-					Yes, you can share your trade url with anyone you want to trade with.
-					Players with your trade url have the ability to send you trade offers.
+					{t(
+						"Yes, you can share your trade url with anyone you want to trade with. Players with your trade url have the ability to send you trade offers."
+					)}
 				</AccordionContent>
 			</AccordionItem>
 			<AccordionItem value="send">
 				<AccordionTrigger>
-					How do I send a trade offer to someone?
+					{t("How do I send a trade offer to someone?")}
 				</AccordionTrigger>
 				<AccordionContent>
 					Some players show Send trade offer in the menu of their profile. For
@@ -314,27 +328,29 @@ export function TradeFaq() {
 				</AccordionContent>
 			</AccordionItem>
 			<AccordionItem value="expire">
-				<AccordionTrigger>Do trade offers expire?</AccordionTrigger>
+				<AccordionTrigger>{t("Do trade offers expire?")}</AccordionTrigger>
 				<AccordionContent>
-					Trade offers expire 2 weeks after creation. If a trade offer is still
-					pending 2 weeks after creation, it is automatically cancelled.
+					{t(
+						"Trade offers expire 2 weeks after creation. If a trade offer is still pending 2 weeks after creation, it is automatically cancelled."
+					)}
 				</AccordionContent>
 			</AccordionItem>
 			<AccordionItem value="tax">
-				<AccordionTrigger>Is there a tax on trades?</AccordionTrigger>
+				<AccordionTrigger>{t("Is there a tax on trades?")}</AccordionTrigger>
 				<AccordionContent>
-					Items are never taxed. Credits and gems can be: the offer then shows
-					the tax and what you get after it, before you accept.
+					{t(
+						"Items are never taxed. Credits and gems can be: the offer then shows the tax and what you get after it, before you accept."
+					)}
 				</AccordionContent>
 			</AccordionItem>
 			<AccordionItem value="escrow">
 				<AccordionTrigger>
-					Are my items held while an offer is pending?
+					{t("Are my items held while an offer is pending?")}
 				</AccordionTrigger>
 				<AccordionContent>
-					No. Items and funds stay with their owners until the offer is
-					accepted. If anything is missing at that point the offer ends
-					automatically.
+					{t(
+						"No. Items and funds stay with their owners until the offer is accepted. If anything is missing at that point the offer ends automatically."
+					)}
 				</AccordionContent>
 			</AccordionItem>
 		</Accordion>

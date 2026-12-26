@@ -3,6 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { FieldError } from "@hype/ui/components/field";
 import { useState } from "react";
+import { useT } from "@/i18n/provider";
 
 /**
  * "Send trade offer" stays enabled (useFormErrors convention): an offer that
@@ -19,6 +20,7 @@ export function SendOfferButton({
 	onSend: () => void;
 	pending: boolean;
 }) {
+	const t = useT();
 	const [error, setError] = useState<string | null>(null);
 	const shown = blocker ? error : null;
 	return (
@@ -35,7 +37,7 @@ export function SendOfferButton({
 					onSend();
 				}}
 			>
-				{pending ? "Sending…" : "Send trade offer"}
+				{pending ? t("Sending…") : t("Send trade offer")}
 			</Button>
 			{shown ? <FieldError id="send-offer-error">{shown}</FieldError> : null}
 		</div>

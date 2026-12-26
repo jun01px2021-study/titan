@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 import { useAttemptKey } from "@/lib/attempt-keys";
 
 import { type OfferPost, sendOfferRequest } from "../offer-source";
@@ -47,6 +48,7 @@ export function OfferBuilder({
 	post?: OfferPost;
 	secret: string;
 }) {
+	const t = useT();
 	const router = useRouter();
 	const { data: me } = useMe();
 	const [tab, setTab] = useState<Side>("mine");
@@ -84,7 +86,7 @@ export function OfferBuilder({
 					router.push("/trading/sent");
 				}
 			},
-			success: () => "The trade offer was successfully sent.",
+			success: () => t("The trade offer was successfully sent."),
 		}
 	);
 
@@ -102,7 +104,7 @@ export function OfferBuilder({
 					onRemove={(id) => remove("mine", id)}
 					side={draft.mine}
 					taxPercent={taxPercent}
-					title="You"
+					title={t("You")}
 					user={null}
 				/>
 				<ArrowLeftRightIcon className="mx-auto size-5 shrink-0 text-muted-foreground" />
@@ -119,12 +121,12 @@ export function OfferBuilder({
 			</div>
 			<div className="flex flex-col gap-2 sm:flex-row sm:items-end">
 				<div className="flex-1 space-y-1">
-					<Label htmlFor="trade-message">Message</Label>
+					<Label htmlFor="trade-message">{t("Message")}</Label>
 					<Textarea
 						id="trade-message"
 						maxLength={TRADE_MESSAGE_MAX}
 						onChange={(e) => setMessage(e.target.value)}
-						placeholder="Optional note for your partner"
+						placeholder={t("Optional note for your partner")}
 						rows={2}
 						value={message}
 					/>
@@ -136,13 +138,15 @@ export function OfferBuilder({
 								onCheckedChange={(checked) => setAsGift(checked === true)}
 							/>
 							{giftRefused
-								? `Not a gift: ${giftRefused.item.name} cannot be given`
-								: 'Send as a gift: each item is marked "Gifted by" you'}
+								? t("Not a gift: {name} cannot be given", {
+										name: giftRefused.item.name,
+									})
+								: t('Send as a gift: each item is marked "Gifted by" you')}
 						</Label>
 					) : null}
 				</div>
 				<SendOfferButton
-					blocker={offerBlocker(draft)}
+					blocker={offerBlocker(draft, t)}
 					onSend={() => send.mutate(undefined)}
 					pending={send.isPending}
 				/>

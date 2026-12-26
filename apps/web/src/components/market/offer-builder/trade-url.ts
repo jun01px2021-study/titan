@@ -1,3 +1,4 @@
+import { plainEnglish, type Translate } from "@/i18n/translate";
 import type { PartnerCheck } from "../types";
 
 /** The two parts of a player's Titan trade URL. */
@@ -29,19 +30,28 @@ export function parseTradeUrl(text: string): TradeUrlParts | null {
 }
 
 /** Why no offer can be sent to this player, or null when one can. */
-export function partnerProblem(check: {
-	partner: Pick<PartnerCheck["partner"], "name">;
-	status: PartnerCheck["status"];
-}): string | null {
+export function partnerProblem(
+	check: {
+		partner: Pick<PartnerCheck["partner"], "name">;
+		status: PartnerCheck["status"];
+	},
+	t: Translate = plainEnglish
+): string | null {
 	switch (check.status) {
 		case "self":
-			return "This is your own trade URL. You cannot trade with yourself.";
+			return t("This is your own trade URL. You cannot trade with yourself.");
 		case "mismatch":
-			return "This trade URL no longer works. Ask the player for their current one.";
+			return t(
+				"This trade URL no longer works. Ask the player for their current one."
+			);
 		case "closed":
-			return `${check.partner.name} isn't taking trade offers from you.`;
+			return t("{name} isn't taking trade offers from you.", {
+				name: check.partner.name,
+			});
 		case "private":
-			return `${check.partner.name}'s inventory is set to private.`;
+			return t("{name}'s inventory is set to private.", {
+				name: check.partner.name,
+			});
 		default:
 			return null;
 	}
