@@ -2,14 +2,17 @@
 // ban from an earlier year, puts nothing in (the site ban through the shared
 // transfer check, ../market/transfer-guard.ts). The recipient's state never
 // blocks a giver: the recipient was drawn, not chosen. A recipient with a trade
-// ban gets nothing out: the parcel stays closed and goes back in the end.
+// ban gets nothing out: the parcel stays closed and goes back in the end, like
+// the parcel for a player who deleted their account.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import {
 	BanModel,
 	mongoose,
 	NotificationModel,
+	ProfileModel,
 	SecretSantaBanModel,
+	SecretSantaEntryModel,
 	SecretSantaParcelModel,
 	TradeBanModel,
 } from "@hype/db";
@@ -31,6 +34,7 @@ import {
 	setupSantaDb,
 	wipe,
 } from "./test-helpers";
+import { buildState } from "./views";
 
 setupSantaDb();
 beforeEach(async () => {
@@ -92,6 +96,45 @@ describe("the gift and site bans", () => {
 		expect(await inventoryOf(b)).toHaveLength(0);
 		// Their own gift is back, next to the one they were given.
 		expect(await inventoryOf(a)).toHaveLength(2);
+		expect((await loadEvent()).deliveredAt).toEqual(after);
+		expect(
+			await NotificationModel.countDocuments({
+				recipientId: a.userId,
+				type: "santa.refused",
+			})
+		).toBe(1);
+		// The page tells the giver, and shows nothing for the recipient.
+		expect((await buildState(a, after)).viewer?.outgoing).toMatchObject({
+			returnedReason: "refused",
+			state: "returned",
+		});
+		expect((await buildState(b, after)).viewer?.incoming).toBeNull();
+	});
+
+	test("a recipient who deleted their account: the gift goes back to its giver, once", async () => {
+		const { event, players } = await matchedEvent(3);
+		const [a, b, c] = (await inCycleOrder(players)) as [
+			SantaActor,
+			SantaActor,
+			SantaActor,
+		];
+		await finalMatch(event._id, dec(24, 23));
+		// What the deletion removes (../core/account-data): the parcels stay.
+		await ProfileModel.deleteOne({ userId: b.userId });
+		await SecretSantaEntryModel.deleteOne({ userId: b.userId });
+		const after = new Date(Date.UTC(2027, 0, 24));
+		// `b`'s own gift still reaches `c`, and `a` gets the one from `c`.
+		expect(await autoDeliver(event._id, after)).toEqual({
+			delivered: 2,
+			failed: 0,
+		});
+		expect(await autoDeliver(event._id, after)).toEqual({
+			delivered: 0,
+			failed: 0,
+		});
+		expect(await inventoryOf(a)).toHaveLength(2);
+		expect(await inventoryOf(b)).toHaveLength(0);
+		expect(await inventoryOf(c)).toHaveLength(1);
 		expect((await loadEvent()).deliveredAt).toEqual(after);
 		expect(
 			await NotificationModel.countDocuments({

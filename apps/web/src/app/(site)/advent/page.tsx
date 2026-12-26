@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { AdventCalendar } from "@/components/xmas/advent/advent-calendar";
-import { utcDayRange } from "@/components/xmas/shared/season";
+import { calendarIntro } from "@/components/xmas/advent/copy";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
 
@@ -30,9 +30,7 @@ export default async function AdventPage() {
 			/>
 			<PageHeader
 				description={
-					calendar
-						? `One door a day, ${utcDayRange(calendar.firstDate, calendar.lastDate)}. Play ${MINUTES} minutes on a Titan server and open the day's door.`
-						: "One door a day until Christmas."
+					calendar ? calendarIntro(calendar) : "One door a day until Christmas."
 				}
 				title="Advent Calendar"
 			/>

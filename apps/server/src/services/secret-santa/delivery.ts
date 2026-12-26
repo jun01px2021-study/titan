@@ -3,7 +3,11 @@
 // opened in the open window (`autoDeliver`). See ./parcels.ts for the rules
 // every item move follows.
 import { PRESENT_NAME } from "@hype/contracts/gift-wrap";
-import { SecretSantaEventModel, SecretSantaParcelModel } from "@hype/db";
+import {
+	ProfileModel,
+	SecretSantaEventModel,
+	SecretSantaParcelModel,
+} from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { assertNotTradeBanned, tradeBannedAmong } from "../core/trade-bans";
@@ -141,8 +145,8 @@ export function openParcel(actor: SantaActor, now: Date): Promise<void> {
 
 /**
  * One parcel of the sweep: to its recipient, or back to its giver when the
- * recipient has a trade ban. A giver banned since still gives: the recipient
- * did nothing. True when it was delivered.
+ * recipient has a trade ban or deleted their account. A giver banned since
+ * still gives: the recipient did nothing. True when it was delivered.
  */
 async function deliverOrReturn(
 	parcelId: ObjectId,
@@ -162,7 +166,10 @@ async function deliverOrReturn(
 		now,
 		session
 	);
-	if (!banned) {
+	const here = await ProfileModel.exists({
+		userId: parcel.recipientId,
+	}).session(session);
+	if (here && !banned) {
 		return Boolean(await deliver({ _id: parcelId }, now, true, session));
 	}
 	if (await returnParcel(parcelId, "refused", now, session)) {

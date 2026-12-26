@@ -184,6 +184,23 @@ async function giveKeepsake(
 }
 
 /**
+ * True when the player has opened every door and none of them late: the feed's
+ * "finished the advent calendar". Doors dug out of the snow count, because
+ * the calendar was late and not the player.
+ */
+async function openedAll(
+	cal: CalendarDoc,
+	userId: string,
+	session: ClientSession
+): Promise<boolean> {
+	const opened = await AdventClaimModel.countDocuments(
+		{ kind: { $in: ["door", "snowed"] }, userId, year: cal.year },
+		{ session }
+	);
+	return opened === cal.doors.length;
+}
+
+/**
  * Open door `day` for `viewer`. Idempotent: a door that is already open
  * answers with what it paid and pays nothing. Throws `AdventError` when the
  * door cannot be opened (not its day yet, not enough play, banned, over).
@@ -267,11 +284,11 @@ export async function openDoor(
 				{ day, id, reason: "advent.door", year: cal.year },
 				session
 			);
-			const keepsake =
-				kind === "door" && day === last
-					? await giveKeepsake(cal, viewer, { base, now, total }, session)
-					: null;
-			if (keepsake) {
+			const finale = kind === "door" && day === last;
+			const keepsake = finale
+				? await giveKeepsake(cal, viewer, { base, now, total }, session)
+				: null;
+			if (finale && (await openedAll(cal, viewer.userId, session))) {
 				await shareAdventDone(viewer.userId, cal.year, { now, session });
 			}
 			return { alreadyOpened: false, claim, keepsake };

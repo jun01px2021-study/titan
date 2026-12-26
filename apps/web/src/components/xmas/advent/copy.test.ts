@@ -12,7 +12,15 @@ import type {
 
 import { formatCountdown } from "../shared/countdown";
 import { utcDayLabel, utcDayRange } from "../shared/season";
-import { bandLine, doorLabel, glyphOf, rewardHelp, rewardText } from "./copy";
+import {
+	bandLine,
+	calendarIntro,
+	doorLabel,
+	glyphOf,
+	lateRule,
+	rewardHelp,
+	rewardText,
+} from "./copy";
 
 const door = (extra: Partial<AdventDoor> = {}): AdventDoor => ({
 	date: "2026-12-12",
@@ -155,6 +163,10 @@ describe("door labels", () => {
 		expect(doorLabel(door({ state: "missed" }), viewer())).toBe(
 			"Door 12, 12 December, missed, shut"
 		);
+		// After the end every door is shut; only a viewer can have missed one.
+		expect(doorLabel(door({ state: "missed" }), null)).toBe(
+			"Door 12, 12 December, closed"
+		);
 		expect(doorLabel(door({ state: "late" }), viewer())).toBe(
 			"Door 12, 12 December, missed, open late"
 		);
@@ -164,6 +176,27 @@ describe("door labels", () => {
 		expect(
 			doorLabel(door({ snowReady: true, state: "snowed" }), viewer())
 		).toBe("Door 12, 12 December, snowed in, ready to dig out");
+	});
+});
+
+describe("the page's texts", () => {
+	const running = calendar(door());
+	const over: AdventCalendarView = { ...running, phase: "keepsake" };
+
+	test("while the calendar runs they say how to open a door", () => {
+		expect(calendarIntro(running)).toBe(
+			"One door a day, 1 to 25 December. Play 30 minutes on a Titan server and open the day's door."
+		);
+		expect(lateRule(running)).toContain("You can open it late until 24:00 UTC");
+	});
+
+	test("after the last day they ask nobody to play or open a door", () => {
+		expect(calendarIntro(over)).toBe(
+			"One door a day, 1 to 25 December. The calendar is over, so no door can be opened now."
+		);
+		expect(lateRule(over)).toBe(
+			"Missed doors could be opened late until 24:00 UTC on 25 December. They stay shut now."
+		);
 	});
 });
 

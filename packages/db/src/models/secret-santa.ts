@@ -110,7 +110,7 @@ const santaParcelSchema = new Schema(
 		/** Set when the giver is matched; until then the parcel waits for one. */
 		recipientId: { ref: "User", type: ObjectId },
 		returnedAt: { type: Date },
-		/** `unwrapped`, `replaced`, `cancelled` or `solo`. */
+		/** `unwrapped`, `replaced`, `cancelled`, `solo` or `refused`. */
 		returnedReason: { type: String },
 		/** The giver. Never sent to the recipient before they open. */
 		santaId: { ref: "User", required: true, type: ObjectId },

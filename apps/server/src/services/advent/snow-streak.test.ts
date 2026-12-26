@@ -10,6 +10,7 @@ import {
 	FlairUnlockModel,
 	mongoose,
 	NotificationModel,
+	PostModel,
 	StoreItemModel,
 } from "@hype/db";
 
@@ -222,6 +223,48 @@ describe("streak keepsake", () => {
 		const player = await makePlayer();
 		expect((await openAll(player, [24, 25]))?.keepsake).toBeNull();
 		expect((await holdings(player)).claims).toHaveLength(2);
+	});
+});
+
+describe("the feed post for a finished calendar", () => {
+	/** Doors 1 to 24 opened before, door `late` of them on a later day. */
+	const almostDone = async (late: number | null) => {
+		await makeCalendar({
+			firstDate: "2026-12-01",
+			liveAt: at("2026-12-01T00:00:00.000Z"),
+		});
+		const player = await makePlayer();
+		await AdventClaimModel.insertMany(
+			Array.from({ length: 24 }, (_, i) => ({
+				day: i + 1,
+				kind: i + 1 === late ? ("late" as const) : ("door" as const),
+				paid: [],
+				steamId: player.steamId,
+				userId: new mongoose.Types.ObjectId(player.userId),
+				utcDay: december(i + 1),
+				year: 2026,
+			}))
+		);
+		await playOn(player, [25]);
+		return player;
+	};
+	const posts = (player: AdventViewerRef) =>
+		PostModel.countDocuments({
+			authorId: player.userId,
+			kind: "advent_done",
+		});
+
+	test("every door on its day: one post, also without a keepsake", async () => {
+		const player = await almostDone(null);
+		expect((await openDoor(player, 25, noon(25))).keepsake).toBeNull();
+		await openDoor(player, 25, noon(25));
+		expect(await posts(player)).toBe(1);
+	});
+
+	test("one door opened late: no post", async () => {
+		const player = await almostDone(7);
+		await openDoor(player, 25, noon(25));
+		expect(await posts(player)).toBe(0);
 	});
 });
 

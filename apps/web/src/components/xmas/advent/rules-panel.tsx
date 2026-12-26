@@ -13,7 +13,7 @@ import { docsUrl } from "@/components/core/docs-link";
 
 import { Countdown } from "../shared/countdown";
 import { utcDayLabel, utcDayRange } from "../shared/season";
-import { PLAY_MINUTES } from "./copy";
+import { lateRule, PLAY_MINUTES } from "./copy";
 
 /** "1 month", "3 months". */
 const plusSpan = (months: number): string =>
@@ -72,7 +72,10 @@ export function NextDoor({
 	);
 }
 
-/** The rules in a few short lines, and the one line about snowed-in doors. */
+/**
+ * The rules in a few short lines, and the one line about snowed-in doors while
+ * they can be dug out.
+ */
 export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 	const range = utcDayRange(calendar.firstDate, calendar.lastDate);
 	return (
@@ -86,12 +89,7 @@ export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 					door opens once you have played {PLAY_MINUTES} minutes on a Titan
 					server that day.
 				</li>
-				<li>
-					Missed a door? You can open it late until 24:00 UTC on{" "}
-					{utcDayLabel(calendar.lastDate)}, for the same reward but not for your
-					streak. After the first {PLAY_MINUTES} minutes of a day, every{" "}
-					{PLAY_MINUTES} minutes more opens one missed door.
-				</li>
+				<li>{lateRule(calendar)}</li>
 				<li>Doors cannot be bought, skipped or gifted.</li>
 				<li>
 					Under {ADVENT_TOTAL_PLAY_SECONDS / 3600} hours of total play, a door
@@ -103,14 +101,14 @@ export function RulesPanel({ calendar }: { calendar: AdventCalendarView }) {
 					in place of anything else.
 				</li>
 			</ol>
-			{calendar.lastDoorPlusMonths > 0 ? (
+			{calendar.lastDoorPlusMonths > 0 && calendar.phase !== "keepsake" ? (
 				<p className="mt-3 rounded-xl bg-tint px-3 py-2 text-sm">
 					The last door, on {utcDayLabel(calendar.lastDate)}, also gives{" "}
 					{plusSpan(calendar.lastDoorPlusMonths)} of Titan+, added on top of any
 					time you have left.
 				</p>
 			) : null}
-			{calendar.snow ? (
+			{calendar.snow?.open ? (
 				<p className="mt-3 rounded-xl bg-tint px-3 py-2 text-sm">
 					We started late, so the {calendar.snow.doors} doors before{" "}
 					{utcDayLabel(calendar.liveAt.slice(0, 10))} are snowed in: until{" "}

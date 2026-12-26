@@ -133,18 +133,24 @@ function OutgoingParcel({
 }
 
 /** Why the viewer's gift came back, or null. */
-function ReturnedNote({ viewer }: { viewer: SantaViewer }) {
-	if (viewer.outgoing?.returnedReason !== "solo") {
-		return null;
+function returnedText({ outgoing }: SantaViewer): string | null {
+	switch (outgoing?.returnedReason) {
+		case "solo":
+			return "When joining closed there was nobody left to match you with, so your items are back in your inventory.";
+		case "refused":
+			return "Your gift could not be delivered, so its items are back in your inventory.";
+		default:
+			return null;
 	}
-	return (
+}
+
+function ReturnedNote({ viewer }: { viewer: SantaViewer }) {
+	const text = returnedText(viewer);
+	return text ? (
 		<Note title="Your gift came back">
-			<p>
-				When joining closed there was nobody left to match you with, so your
-				items are back in your inventory.
-			</p>
+			<p>{text}</p>
 		</Note>
-	);
+	) : null;
 }
 
 /** Join: the short rules, then the gift builder. */
@@ -250,7 +256,7 @@ export function GiftDesk({
 			<>
 				{shelf}
 				<ReturnedNote viewer={viewer} />
-				{viewer.outgoing?.returnedReason === "solo" ? null : (
+				{returnedText(viewer) ? null : (
 					<Note title="Joining is closed">
 						<p>
 							<Num value={event.joinedCount} />{" "}

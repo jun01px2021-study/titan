@@ -182,8 +182,11 @@ function AdventView({
 			) : null}
 			{calendar.phase === "keepsake" ? (
 				<p className="mb-3 rounded-2xl bg-tint px-4 py-3 text-[15px]">
-					The calendar is over. This room shows what each present gave you,
-					until {lastShownDay(calendar.closesAt)}.
+					The calendar is over.{" "}
+					{viewer
+						? "This room shows what each present gave you, until"
+						: "Sign in to see what each present gave you, until"}{" "}
+					{lastShownDay(calendar.closesAt)}.
 				</p>
 			) : null}
 			<AdventScene

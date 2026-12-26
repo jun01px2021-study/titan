@@ -248,6 +248,22 @@ function SnowedBody({
 	);
 }
 
+/** A door that is shut for good. Signed out, it may well be an opened one. */
+function ShutBody({ signedIn }: { signedIn: boolean }) {
+	if (signedIn) {
+		return <p className="text-[15px]">This door stayed shut.</p>;
+	}
+	return (
+		<>
+			<p className="text-[15px]">
+				The calendar is over. Sign in to see if you opened this door and what it
+				gave you.
+			</p>
+			<SteamSignInButton callbackURL="/advent" size="default" />
+		</>
+	);
+}
+
 /**
  * Everything about one door: what state it is in, what to do about it, and
  * (once opened) what it gave. Today's door shows the play time and the Open
@@ -294,7 +310,7 @@ export function DoorPanel({
 			/>
 		);
 	} else if (door.state === "missed") {
-		body = <p className="text-[15px]">This door stayed shut.</p>;
+		body = <ShutBody signedIn={viewer !== null} />;
 	} else {
 		body = (
 			<p className="text-[15px]">
@@ -319,7 +335,9 @@ export function DoorPanel({
 				<span
 					className={`rounded-full px-2.5 py-0.5 font-semibold text-xs ${STATE_TONE[door.state]}`}
 				>
-					{STATE_WORD[door.state]}
+					{door.state === "missed" && !viewer
+						? "Closed"
+						: STATE_WORD[door.state]}
 				</span>
 				<span className="text-muted-foreground text-sm">
 					{utcDayLabel(door.date)}

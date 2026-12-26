@@ -74,6 +74,19 @@ export function seasonAt(now: Date = new Date()): Season | null {
 	return SEASON_IDS.find((id) => inWindow(SEASONS[id], now)) ?? null;
 }
 
+/** Milliseconds until a season next starts or ends, always more than 0. */
+export function seasonWait(now: Date = new Date()): number {
+	const t = now.getTime();
+	const year = now.getUTCFullYear();
+	const turns = SEASON_IDS.flatMap((id) => [SEASONS[id].start, SEASONS[id].end])
+		.flatMap(([month, day]) => [
+			Date.UTC(year, month, day),
+			Date.UTC(year + 1, month, day),
+		])
+		.filter((turn) => turn > t);
+	return Math.min(...turns) - t;
+}
+
 export function isSeason(value: unknown): value is Season {
 	return SEASON_IDS.includes(value as Season);
 }

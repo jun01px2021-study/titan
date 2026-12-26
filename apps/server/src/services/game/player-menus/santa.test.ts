@@ -17,6 +17,7 @@ import { PlayerMenuActResponse, PlayerMenuScreen } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import type { EventDoc, SantaActor } from "../../secret-santa/common";
+import { autoDeliver } from "../../secret-santa/delivery";
 import { finalMatch, matchWaiting } from "../../secret-santa/matching";
 import { wrapGift } from "../../secret-santa/parcels";
 import { createEvent } from "../../secret-santa/schedule";
@@ -175,10 +176,11 @@ async function matched(card = ""): Promise<EventDoc> {
 }
 
 /** The same, on opening day. */
-async function opening(card = ""): Promise<void> {
+async function opening(card = ""): Promise<EventDoc> {
 	const event = await matched(card);
 	await moveTo("open");
 	await finalMatch(event._id, new Date());
+	return event;
 }
 
 /** The player who gives to A. */
@@ -362,6 +364,24 @@ describe("opening a gift", () => {
 		expect(second.rows).toEqual([]);
 		expect(`${first.text} ${second.text}`).toBe(LONG_CARD);
 		expect(await statusOf("card:3")).toBe(404);
+	});
+
+	test("the giver reads that their gift could not be delivered", async () => {
+		const event = await opening();
+		const player = await santa(A);
+		const entry = await entryOf(player);
+		// The one A gives to deletes their account before the delivery.
+		await ProfileModel.deleteOne({ userId: entry?.recipientId });
+		await moveTo("done");
+		expect(await autoDeliver(event._id, new Date())).toEqual({
+			delivered: 2,
+			failed: 0,
+		});
+		const home = await screenOf();
+		expect(home.text).toContain("The gift you put in could not be delivered");
+		expect(home.text).toContain("went to your inventory by itself.");
+		expect(idsOf(home)).toEqual(["got", "inv", "how"]);
+		expect(await inventoryOf(player)).toHaveLength(2);
 	});
 
 	test("nothing for a player who did not join", async () => {

@@ -33,6 +33,8 @@ const CARD_PAGE_BYTES = 360;
 const CARD_PAGE_RE = /^card(?::([2-9]))?$/;
 const MOVED_BACK =
 	"Nobody was left to match you with, so your gift is back in your inventory.";
+const NOT_DELIVERED =
+	"The gift you put in could not be delivered, so its items are back in your inventory.";
 
 interface Side {
 	event: SantaEventView;
@@ -148,6 +150,16 @@ function incomingText(
 	];
 }
 
+/** What became of the gift the player put in. Empty without one. */
+function ownGift(side: Side): string {
+	if (giftIn(side.viewer)) {
+		return giftStatus(side);
+	}
+	return side.viewer.outgoing?.returnedReason === "refused"
+		? NOT_DELIVERED
+		: "";
+}
+
 /** From opening day on, and when the event is over. */
 function openText(side: Side): string[] {
 	const { event, now, viewer } = side;
@@ -155,7 +167,7 @@ function openText(side: Side): string[] {
 	if (matchPending(viewer)) {
 		return ["The last match is still running. Look again in a minute."];
 	}
-	const own = giftIn(viewer) ? giftStatus(side) : "";
+	const own = ownGift(side);
 	if (incoming) {
 		const next = incoming.canOpen ? "" : nextYear(now);
 		return [...incomingText(side, incoming), own, next];

@@ -158,7 +158,7 @@ export interface SantaOutgoingView {
 	offFeed?: boolean;
 	openedAt: string | null;
 	paper: SantaPaper;
-	/** Set when the parcel came back (event cancelled, or nobody to give to). */
+	/** Set when the parcel came back (event cancelled, nobody to give to, or not deliverable). */
 	returnedReason: string | null;
 	state: "wrapped" | "opened" | "returned";
 	wrappedAt: string;

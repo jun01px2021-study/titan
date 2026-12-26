@@ -48,6 +48,16 @@ function StreakLine({
 	);
 }
 
+/** The words in the empty strip. */
+function emptyText(over: boolean, signedIn: boolean): string {
+	if (!over) {
+		return "Nothing yet. What you get from each door is kept here.";
+	}
+	return signedIn
+		? "You did not open a door this time."
+		: "Sign in to see what your doors gave you.";
+}
+
 /** "Today: door 12" pinned to the top of a phone screen. */
 export function TodayBar({
 	door,
@@ -115,6 +125,7 @@ export function Collected({
 			</div>
 			<CollectedStrip
 				doors={calendar.doors}
+				empty={emptyText(calendar.phase === "keepsake", viewer !== null)}
 				landed={landed}
 				onPick={onPick}
 				selected={selected}

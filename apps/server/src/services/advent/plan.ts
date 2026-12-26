@@ -15,8 +15,8 @@
 // best chest that exists: the Legendary chest, and one month of Titan Plus.
 //
 // Shape of the month: small credits on most days, gems or lucky coins twice a
-// week, something better on Sundays (6, 13, 20 December 2026), on St Nicholas
-// (6), on 12, 18 and 24, and the best on 25.
+// week, something better on St Nicholas (6), on 12, 13, 18, 20 and 24, and the
+// best on 25. The plan is used every year, so no text names a weekday.
 //
 // Per player who opens every door, with every item in the catalogue:
 //   315.00 credits (31 500 cents), 110 gems, 80 lucky coins,
@@ -83,14 +83,14 @@ export const ADVENT_DEFAULT_PLAN: readonly PlanDoor[] = [
 	door("The well again. It likes you.", lucky(20)),
 	door("Change from the shop counter.", credits(10)),
 	door("Halfway. The shop left its light on.", item(RARE_CHEST, 30)),
-	door("Sunday in the square.", item(UNCOMMON_CHEST, 15), credits(20)),
+	door("Music in the square.", item(UNCOMMON_CHEST, 15), credits(20)),
 	door("Chimney smoke and a small tip.", credits(10)),
 	door("Icicles that are not icicles.", gems(15)),
 	door("The baker says thanks.", credits(10)),
 	door("Tossed from a passing sleigh.", lucky(20)),
 	door("One week to go.", item(EPIC_CHEST, 40)),
 	door("Found in a coat pocket.", credits(10)),
-	door("The last Sunday of Advent.", item(RARE_CHEST, 30), credits(20)),
+	door("The last candle is lit.", item(RARE_CHEST, 30), credits(20)),
 	door("The longest night, the brightest window.", gems(15)),
 	door("Carol singers pass the hat round.", credits(10)),
 	door("Nearly there.", lucky(20)),

@@ -114,11 +114,14 @@ export function RewardList({
  */
 export function CollectedStrip({
 	doors,
+	empty,
 	landed,
 	selected,
 	onPick,
 }: {
 	doors: readonly AdventDoor[];
+	/** What it says while no door is opened. */
+	empty: string;
 	landed: number | null;
 	selected: number | null;
 	onPick: (day: number) => void;
@@ -139,7 +142,7 @@ export function CollectedStrip({
 	if (opened.length === 0) {
 		return (
 			<p className="rounded-2xl bg-tint px-4 py-5 text-muted-foreground text-sm">
-				Nothing yet. What you get from each door is kept here.
+				{empty}
 			</p>
 		);
 	}

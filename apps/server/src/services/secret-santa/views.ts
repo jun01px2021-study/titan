@@ -219,18 +219,21 @@ async function viewerState(
 }
 
 /**
+ * Why a parcel came back without its giver asking: the event was cancelled,
+ * nobody else joined, or it could not be delivered.
+ */
+const CAME_BACK = new Set(["cancelled", "refused", "solo"]);
+
+/**
  * The viewer's parcel to show: the live one (wrapped or opened), else the one
- * that came back because the event was cancelled or nobody else joined.
+ * that came back by itself.
  */
 function shownOutgoing(mine: ParcelDoc[]): ParcelDoc | null {
 	const live = mine.find((p) => p.live);
 	if (live) {
 		return live;
 	}
-	const back = mine.find(
-		(p) => p.returnedReason === "cancelled" || p.returnedReason === "solo"
-	);
-	return back ?? null;
+	return mine.find((p) => CAME_BACK.has(p.returnedReason ?? "")) ?? null;
 }
 
 const entryViewOf = (entry: EntryDoc): SantaEntryView => ({

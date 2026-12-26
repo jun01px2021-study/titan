@@ -20,6 +20,9 @@ import {
 	SEASON_AUTO,
 	SEASON_PREVIEW_KEY,
 	SEASON_QUERY,
+	type Season,
+	seasonAt,
+	seasonWait,
 } from "@/lib/seasonal-theme";
 
 // A fixed full-screen canvas drawn after hydration only: its own chunk,
@@ -58,12 +61,22 @@ function writePreview(value: string | null) {
 	}
 }
 
+function showSeason(season: Season | null) {
+	const root = document.documentElement;
+	if (season) {
+		root.setAttribute("data-season", season);
+	} else {
+		root.removeAttribute("data-season");
+	}
+}
+
 /**
  * Applies a `?season=` preview to <html>. The server layout already set
  * `data-season` from the date; a preview (`christmas` or `off`) lasts for the
- * tab, and `?season=auto` ends it.
+ * tab, and `?season=auto` ends it. Without a preview, a tab left open follows
+ * the date: the season starts and ends in it without a reload.
  */
-function useSeasonPreview() {
+function useSeasonOnPage() {
 	useEffect(() => {
 		const query = parseSeasonOverride(
 			new URLSearchParams(window.location.search).get(SEASON_QUERY)
@@ -74,16 +87,27 @@ function useSeasonPreview() {
 			writePreview(query);
 		}
 		const preview = query === SEASON_AUTO ? null : (query ?? readPreview());
-		if (!preview && query !== SEASON_AUTO) {
-			return; // no preview: the date decided on the server
+		if (preview || query === SEASON_AUTO) {
+			showSeason(resolveSeason(new Date(), preview));
 		}
-		const season = resolveSeason(new Date(), preview);
-		const root = document.documentElement;
-		if (season) {
-			root.setAttribute("data-season", season);
-		} else {
-			root.removeAttribute("data-season");
+		if (preview) {
+			return;
 		}
+		// The date was decided on the server. Only a change from here on counts,
+		// so a wrong clock on the device does not undo it.
+		let last = seasonAt();
+		let timer = 0;
+		const check = () => {
+			const now = new Date();
+			const season = seasonAt(now);
+			if (season !== last) {
+				last = season;
+				showSeason(season);
+			}
+			timer = window.setTimeout(check, Math.min(seasonWait(now), RECHECK_MS));
+		};
+		check();
+		return () => window.clearTimeout(timer);
 	}, []);
 }
 
@@ -118,9 +142,9 @@ function useNewYearNear(): boolean {
 	return near;
 }
 
-/** Season preview, the falling snow and the New Year, for every page. */
+/** The season of the page, the falling snow and the New Year, for every page. */
 export function SeasonalLayer() {
-	useSeasonPreview();
+	useSeasonOnPage();
 	const snows = useSnowFalling();
 	// The snow measures the page when it starts. While the page still loads,
 	// that is one more layout of all of it: half a second on a slow phone.

@@ -2,6 +2,7 @@
 // of a door for screen readers, and the one line of the home band. Plain
 // TypeScript, so the server band and the client page share it.
 import type {
+	AdventCalendarView,
 	AdventDoor,
 	AdventRewardView,
 	AdventState,
@@ -14,10 +15,31 @@ import {
 
 import { countLabel, formatCredits } from "@/lib/format";
 
-import { utcDayLabel } from "../shared/season";
+import { utcDayLabel, utcDayRange } from "../shared/season";
 import type { GlyphKind } from "./door-glyphs";
 
 export const PLAY_MINUTES = ADVENT_PLAY_SECONDS / 60;
+
+type CalendarDates = Pick<
+	AdventCalendarView,
+	"firstDate" | "lastDate" | "phase"
+>;
+
+/** The line under the page's title. */
+export function calendarIntro(calendar: CalendarDates): string {
+	const days = `One door a day, ${utcDayRange(calendar.firstDate, calendar.lastDate)}.`;
+	return calendar.phase === "keepsake"
+		? `${days} The calendar is over, so no door can be opened now.`
+		: `${days} Play ${PLAY_MINUTES} minutes on a Titan server and open the day's door.`;
+}
+
+/** The rule about missed doors, in the past tense once the calendar is over. */
+export function lateRule(calendar: CalendarDates): string {
+	const until = `24:00 UTC on ${utcDayLabel(calendar.lastDate)}`;
+	return calendar.phase === "keepsake"
+		? `Missed doors could be opened late until ${until}. They stay shut now.`
+		: `Missed a door? You can open it late until ${until}, for the same reward but not for your streak. After the first ${PLAY_MINUTES} minutes of a day, every ${PLAY_MINUTES} minutes more opens one missed door.`;
+}
 
 /** True when the viewer has the play time to open one missed door late now. */
 export const lateReady = (viewer: AdventViewer | null): boolean =>
@@ -115,7 +137,8 @@ export function doorLabel(
 		case "late":
 			return `${base}, missed, open late`;
 		case "missed":
-			return `${base}, missed, shut`;
+			// Signed out, nobody knows whether this door was opened.
+			return viewer ? `${base}, missed, shut` : `${base}, closed`;
 		default:
 			return `${base}, not open yet`;
 	}

@@ -6,6 +6,7 @@ import {
 	resolveSeason,
 	SEASONS,
 	seasonAt,
+	seasonWait,
 } from "@/lib/seasonal-theme";
 
 const utc = (iso: string) => new Date(`${iso}Z`);
@@ -64,6 +65,36 @@ describe("seasonAt: christmas runs 1 Dec 00:00 UTC to 16 Jan 00:00 UTC", () => {
 	test("one window, in one place", () => {
 		expect(SEASONS.christmas.start).toEqual([11, 1]);
 		expect(SEASONS.christmas.end).toEqual([0, 16]);
+	});
+});
+
+describe("seasonWait: how long a tab left open waits for the next change", () => {
+	const HOUR = 3_600_000;
+
+	test("to the end of the season, across New Year", () => {
+		expect(seasonWait(utc("2027-01-15T23:00:00"))).toBe(HOUR);
+		expect(seasonWait(utc("2026-12-31T00:00:00"))).toBe(16 * 24 * HOUR);
+	});
+
+	test("to the start of the season", () => {
+		expect(seasonWait(utc("2026-11-30T23:00:00"))).toBe(HOUR);
+	});
+
+	test("at a change it waits for the next one, never 0", () => {
+		expect(seasonWait(utc("2027-01-16T00:00:00"))).toBe(
+			utc("2027-12-01T00:00:00").getTime() -
+				utc("2027-01-16T00:00:00").getTime()
+		);
+		expect(seasonWait(utc("2026-12-01T00:00:00"))).toBe(46 * 24 * HOUR);
+	});
+
+	test("the season is another one after the wait", () => {
+		for (const iso of ["2026-11-20T10:00:00", "2026-12-26T10:00:00"]) {
+			const now = utc(iso);
+			const turn = now.getTime() + seasonWait(now);
+			expect(seasonAt(new Date(turn - 1))).toBe(seasonAt(now));
+			expect(seasonAt(new Date(turn))).not.toBe(seasonAt(now));
+		}
 	});
 });
 
