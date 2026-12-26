@@ -2,8 +2,7 @@
 // .github/workflows/web-shots.yml): 1440 and 390 wide, light and dark,
 // signed out. Each shot is the top of the page; with `SHOT_SELECTOR`, also
 // the page scrolled to that element and the element alone. Writes PNGs to
-// `SHOT_OUT` (default ./shots). Runs in the Playwright image, no repo
-// install. Everything below is optional and off by default.
+// `SHOT_OUT` (default ./shots). Everything below is optional, off by default.
 //
 // `SHOT_CLICK`: steps before the shot, split by ";;". A plain selector is
 // clicked, then 1.5 s pass, so an open menu or drawer can be shot; one not
@@ -69,6 +68,7 @@ import {
 	readFor,
 	sentBy,
 } from "./web-shots-reads.mjs";
+import { watchErrors } from "./web-shots-redrawn.mjs";
 import { restyle } from "./web-shots-restyle.mjs";
 import { wearSiteTheme } from "./web-shots-site-theme.mjs";
 import { smooth } from "./web-shots-smooth.mjs";
@@ -457,7 +457,7 @@ async function shoot(chrome, theme, size) {
 		await answerInBrowser(context, name);
 	}
 	const page = await context.newPage();
-	page.on("pageerror", (error) => console.log(`${name}: page error ${error}`));
+	await watchErrors(page, name);
 	await page.goto(url, { timeout: 60_000, waitUntil: "domcontentloaded" });
 	const loadedAt = Date.now();
 	await page.waitForTimeout(SETTLE_MS);

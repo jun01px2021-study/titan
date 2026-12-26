@@ -208,6 +208,12 @@ describe("profile themes", () => {
 		expect(urls(looks).filter((url) => !inPublic(url))).toEqual([]);
 	});
 
+	test("a frame's light blends with the frame, not with the page (#2157)", () => {
+		const base = read("../../flair-themes.css");
+		const [, frame] = base.split('[class*="flair-frame--theme-"] {');
+		expect(frame?.split("}")[0]).toContain("isolation: isolate");
+	});
+
 	test("the site loads the stylesheet of every theme", () => {
 		const index = read("../../themes/index.css");
 		expect(themes.filter((file) => !index.includes(`"./${file}"`))).toEqual([]);

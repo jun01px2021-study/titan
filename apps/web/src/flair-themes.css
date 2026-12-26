@@ -64,8 +64,11 @@ html.dark:not([data-flair-others="off"]) [data-profile-theme],
 }
 
 /* ------------------------------- pieces -------------------------------- */
+/* A light that blends stays inside its frame: blending with the page takes the
+ * blur off a see-through panel behind it (#2157). */
 [class*="flair-frame--theme-"] {
 	background: var(--day) center / contain no-repeat;
+	isolation: isolate;
 }
 [class*="flair-backdrop--theme-"],
 [class*="flair-banner--theme-"],
