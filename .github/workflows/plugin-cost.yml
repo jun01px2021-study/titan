@@ -1,0 +1,63 @@
+# What our SourceMod plugins cost a TF2 server (titantf/titan#2204): the time of each plugin and of its functions in a
+# server frame, their longest calls, and the frame time with and without our plugins. For Mann vs. Machine, x1000 and
+# Slender Fortress, each on a server that game/server/setup.sh installs. The runner is the server: only bots, no live API,
+# gone when the job ends. By hand only: each case downloads the whole game (about 14 GB) and takes about 90 minutes.
+# <patch> measures a change that is not pushed yet, in the form of try.yml. Steps: game/tests/plugin-cost.sh.
+name: Cost of plugins on a server
+run-name: "Cost of plugins: ${{ inputs.case }}${{ inputs.patch && format(' with {0}', inputs.patch) || '' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      case:
+        description: Which server
+        type: choice
+        options: [all, mvm, x1000, slender]
+        default: all
+      rounds:
+        description: Rounds of three sessions (with our plugins, without, with every call timed)
+        default: "4"
+      seconds:
+        description: Seconds measured in each session
+        default: "120"
+      patch:
+        description: Optional, a change to measure, as <base commit>:<blob> (scripts/ci/apply-patch.sh)
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  cost:
+    name: ${{ matrix.case }}
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(inputs.case == 'all' && '["mvm","x1000","slender"]' || format('["{0}"]', inputs.case)) }}
+    # Two game server tests at a time over all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-2, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Apply the change
+        if: inputs.patch != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: Measure a server with and without our plugins
+        env:
+          CASE: ${{ matrix.case }}
+          ROUNDS: ${{ inputs.rounds }}
+          SECONDS_EACH: ${{ inputs.seconds }}
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/plugin-cost.sh "$CASE" "$ROUNDS" "$SECONDS_EACH" "$RUNNER_TEMP/plugin-cost"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: plugin-cost-${{ matrix.case }}
+          path: ${{ runner.temp }}/plugin-cost
+          retention-days: 14

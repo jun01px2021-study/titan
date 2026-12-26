@@ -1,0 +1,241 @@
+#!/bin/bash
+# What our SourceMod plugins cost a TF2 server, and which functions take it (titantf/titan#2204).
+# .github/workflows/plugin-cost.yml runs it as root on a throwaway GitHub-hosted runner, never on a live server.
+#
+#   plugin-cost.sh <mvm | x1000 | slender> <rounds> <seconds> <out dir>
+#
+# mvm      mvm_decoy, 10 bots on RED against 22 robots in a wave without an end
+# x1000    ctf_2fort with the map config of the x1000 server, 24 bots
+# slender  slender_mansion_b3b on the same server, 24 bots, the boss is put on the map
+#
+# game/server/setup.sh itself installs the server, with the settings of the live ones, so the plugins, configs and
+# extensions are theirs. Each session is a new server: WARM seconds of play, then <seconds> are measured. A round has one
+# session with our plugins, one without, and one with them while the extension plugin-cost/prof.cpp times every call into
+# a plugin. The order turns each round, so a machine that gets slower counts for all three.
+#
+# Nothing here reaches a live service: the API is plugin-cost/api.py, and while a server runs it reaches only this machine.
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
+CASE=$1 ROUNDS=$2 WINDOW=$3 OUT=$4
+[[ $CASE =~ ^(mvm|x1000|slender)$ && $ROUNDS =~ ^[1-9]$ && $WINDOW =~ ^[1-9][0-9]{1,2}$ ]] || { echo "usage: plugin-cost.sh <mvm | x1000 | slender> <1-9 rounds> <10-999 seconds> <out dir>"; exit 2; }
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+HERE=$ROOT/game/tests/plugin-cost
+WARM=45 LAST_START=$((105 * 60)) # no new round after this; the job has 130 minutes
+FIFO=/run/cost-console WORK=/tmp/plugin-cost TRACE=/sys/kernel/tracing LOG=/dev/null PID= API_PORT=27480
+R=/srv/titan OFF=/srv/tf2/plugins-off
+SOURCEMOD=b1761f4405394c7e92bfe8734b48e03953e13ba4 # alliedmodders/sourcemod, branch 1.12-dev: the interfaces prof.cpp uses
+SOURCEPAWN=11b22edb634b9764d19fd28699e03289cfd18520 AMTL=2d3b1a3378a3728637f26660c9ffc2df3189cf62 # its submodules
+NATIVEVOTES=6d7b84e3bbe87d9b436f356b5ac52e9b869eb171 # of sapphonie/sourcemod-nativevotes-updated (GPL-3.0)
+mkdir -p "$OUT" $WORK
+say() { echo; echo "=== $*"; }
+collect() {
+	sort $WORK/requests.log 2>/dev/null | uniq -c | sort -rn >"$OUT/requests.txt" || true
+	cat "$OUT"/*.errors 2>/dev/null | sed -E 's/^L [^ ]+ - [^ ]+ //' | sort | uniq -c | sort -rn | cut -c1-220 | head -n 60 >"$OUT/errors.txt" || true
+	python3 "$HERE/cost.py" report "$OUT" "$CASE" "$WINDOW" "$R/src/game" "$R/src/build/game" >"$OUT/report.md" || return 1
+}
+die() {
+	echo "FAILED: $*"; tail -n 80 "$LOG" 2>/dev/null || true; tail -n 30 $R/setup.log 2>/dev/null || true
+	cp $R/setup.log "$OUT/" 2>/dev/null || true
+	if [[ -s $OUT/order.txt ]]; then collect || true; { echo "**FAILED: $***"; cat "$OUT/report.md" || true; } >>"$GITHUB_STEP_SUMMARY"; fi
+	chmod -R a+rX "$OUT"; exit 1
+}
+. "$ROOT/game/tests/tf2-server.sh"
+SM=$TF/addons/sourcemod
+
+# The settings of the live servers (game/server/README.md). setup.sh names what it cannot install: the closed and archived
+# plugins are only on the servers' own disks.
+STOCK="admin-flatfile adminmenu antiflood basebans basechat basecomm basecommands basetriggers basevotes funcommands funvotes nextmap playercommands reservedslots sounds mapchooser nominations rockthevote clientprefs adminhelp"
+if [[ $CASE == mvm ]]; then
+	MAP=mvm_decoy SLOTS=32
+	SETTINGS='TITAN_GAMEMODES=mvm
+TITAN_MVM_DEFENDERS=10'
+	HUB="cash comcycle mvm_killfeed mvm_mobileupgrades fc customvotes gamevoting overflow mvm_norefunds dynamictargeting default-dance smugdance tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem"
+else
+	MAP=ctf_2fort SLOTS=24; [[ $CASE == x1000 ]] || MAP=slender_mansion_b3b
+	SETTINGS='TITAN_GAMEMODES=1
+TITAN_CBASENPC=1'
+	HUB="unrestricted_fov umc-core umc-nominate umc-rockthevote umc-endvote umc-endvote-warnings umc-echonextmap umc-mapcommands umc-timelimits umc-votecommand umc-adminmenu killstreak sheens footprints pets_tf2 engipads EdictLimiter extendmap votemute voicepitch spec list_disconnections adminsmite tf2spafixer tf_botclassfix GiveBotsMoreCosmetics workshopbrowserstrip setspawn SetSpell GiveItem tf_tauntem default-dance smugdance idlesystem gamevoting nativevotes supersprayhandler preventnsfwsprays trailgun GiveBotsMoreWeapons TF2_DrivableVehicles tfforceholidays destroybuildings necromash balls BeMerasmus wheelofdoom dynamictargeting pose rainbowglow noisemaker buildinghats win-panel tradechat bot_crash_fix csrd_bot_swap SendFileExploitFixV2 tf2-comp-fixes voiceannounce_ex voice_amount downloadtable_statistics listcmd nuke addcond"
+fi
+CLASSES=(scout soldier pyro demoman heavyweapons engineer medic sniper spy soldier)
+
+say "the timing extension and the test plugin" # first, as TF2 takes minutes to download
+dpkg --add-architecture i386
+timeout -k 15 600 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 update -qq
+DEBIAN_FRONTEND=noninteractive timeout -k 15 600 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 install -y -qq g++-multilib >/dev/null
+at_commit() { # repository, commit, folder
+	mkdir -p "$3"; git init -q "$3"
+	git -C "$3" fetch -q --depth 1 "https://github.com/$1.git" "$2" && git -C "$3" checkout -q FETCH_HEAD || die "no $1 at $2"
+}
+at_commit alliedmodders/sourcemod $SOURCEMOD $WORK/sm
+at_commit alliedmodders/sourcepawn $SOURCEPAWN $WORK/sm/sourcepawn
+at_commit alliedmodders/amtl $AMTL $WORK/sm/public/amtl
+(cd $WORK/sm && g++ -m32 -std=c++17 -O2 -fPIC -shared -static-libstdc++ -static-libgcc -Wl,-Bsymbolic -I"$HERE" -Ipublic -Ipublic/extensions -Ipublic/amtl -Ipublic/amtl/amtl \
+	-Isourcepawn/include "$HERE/prof.cpp" public/smsdk_ext.cpp -ldl -o $WORK/titan_cost.ext.so) || die "the timing extension does not compile"
+nm -D $WORK/titan_cost.ext.so | grep ' T GetSMExtAPI' || die "the timing extension has no entry"
+export VENDOR_CACHE=/var/cache/titan-vendor
+mkdir -p $WORK/compiler
+bash "$ROOT/game/scripts/vendor.sh" fetch compiler $WORK/compiler
+SPCOMP=$WORK/compiler/addons/sourcemod/scripting/spcomp64
+(cd $WORK && $SPCOMP "$HERE/plugin-cost.sp" -i"${SPCOMP%/*}/include" -o$WORK/plugin-cost.smx) || die "the test plugin does not compile"
+at_commit sapphonie/sourcemod-nativevotes-updated $NATIVEVOTES $WORK/nativevotes
+(cd $WORK/nativevotes/addons/sourcemod/scripting && $SPCOMP nativevotes.sp -i"${SPCOMP%/*}/include" -v0 -o$WORK/nativevotes.smx) || die "NativeVotes does not compile"
+
+tf2_server binutils bzip2 iptables
+
+say "game/server/setup.sh"
+systemctl stop cron 2>/dev/null || true # setup writes cron jobs and units: none of them may run here
+mkdir -p $R/secrets /etc/titan $WORK/bin
+printf '#!/bin/sh\nexit 0\n' >$WORK/bin/systemctl # "titan-tf2 runs", so with --no-restart setup starts nothing
+chmod 755 $WORK/bin/systemctl
+cp -a "$ROOT" $R/src; chown -R root:root $R/src
+echo "gs_$(tr -dc a-f0-9 </proc/sys/kernel/random/uuid)" >$R/secrets/api-token # made up, for the stand-in
+{
+	printf 'TITAN_HOSTNAME="plugin cost"\nTITAN_MAP=%s\nTITAN_MAXPLAYERS=%s\nTITAN_MODE=x1000\n%s\n' $MAP $SLOTS "$SETTINGS"
+	printf 'TITAN_PLUGINS="%s"\n' "$(grep -E '^titan-[a-z0-9-]+\.sp' "$ROOT/game/plugins.txt" | sed 's/\.sp.*//' | grep -vx titan-hire | tr '\n' ' ')"
+	printf 'TITAN_SM_STOCK="%s"\nTITAN_HUB_PLUGINS="%s"\nTITAN_API_URL=http://127.0.0.1:%s\n' "$STOCK" "$HUB" $API_PORT
+	printf 'TITAN_UMC_FILE=%s/no-umc-check\nTITAN_PLACE=DE\nTITAN_MIN_FREE_PCT=1\n' $WORK # the map guard asks FastDL for every map of the vote list: not needed here
+} >/etc/titan/server.env
+echo $MAP >/etc/titan/mapcycle.txt
+PATH=$WORK/bin:$PATH TITAN_SETUP_INNER=1 timeout -k 30 2400 bash $R/src/game/server/setup.sh --no-restart || die "setup.sh did not finish"
+rm -f /etc/cron.d/titan-* /etc/systemd/system/titan-*
+cp $R/setup.log "$OUT/setup.log"
+grep -E 'skipped|FAILED|WARNING' $R/setup.log | sed -E 's/^.* setup: //' | sort -u >"$OUT/skipped.txt" || true
+[[ -s $TF/maps/$MAP.bsp ]] || die "$MAP is not on the server"
+sed -i 's/"allow_insecure"\t"0"/"allow_insecure"\t"1"/' $SM/configs/titan/api.cfg
+grep -q '"allow_insecure"."1"' $SM/configs/titan/api.cfg || die "the stand-in API is not set"
+sed -i 's/^sv_lan 0/sv_lan 1/' $TF/cfg/server.cfg
+echo 'exec plugin-cost.cfg' >>$TF/cfg/server.cfg
+printf 'sv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_timelimit 0\nmp_idledealmethod 0\nmp_autoteambalance 0\ntf_bot_auto_vacate 0\ntf_bot_join_after_player 0\nlog on\nsv_logecho 1\n' >$TF/cfg/plugin-cost.cfg
+cp $WORK/{nativevotes,plugin-cost}.smx $SM/plugins/
+cp $WORK/titan_cost.ext.so $SM/extensions/
+mkdir -p $OFF $SM/logs $TF/scripts/population
+{ # robots without an end: Support ones come back until the last WaveSpawn is done, which never starts
+	printf 'WaveSchedule\n{\n\tStartingCurrency 400\n\tWave\n\t{\n\t\tStartWaveOutput\n\t\t{\n\t\t\tTarget wave_start_relay\n\t\t\tAction Trigger\n\t\t}\n\t\tDoneOutput\n\t\t{\n\t\t\tTarget wave_finished_relay\n\t\t\tAction Trigger\n\t\t}\n'
+	robots() { # class, how many at a time, more lines
+		printf '\t\tWaveSpawn\n\t\t{\n\t\t\tWhere spawnbot\n\t\t\tTotalCount %s\n\t\t\tMaxActive %s\n\t\t\tSpawnCount 1\n\t\t\tWaitBetweenSpawns 1\n\t\t\tTotalCurrency 0\n%b\t\t\tTFBot\n\t\t\t{\n\t\t\t\tClass %s\n\t\t\t\tSkill Normal\n\t\t\t\tAttributes IgnoreFlag\n\t\t\t}\n\t\t}\n' "$2" "$2" "$3" "$1"
+	}
+	for kind in 'Scout 6' 'Soldier 6' 'Demoman 4' 'Pyro 4' 'HeavyWeapons 2'; do robots ${kind% *} ${kind#* } '\t\t\tSupport 1\n'; done
+	robots Scout 1 '\t\t\tWaitBeforeStarting 90000\n'
+	printf '\t}\n}\n'
+} >$TF/scripts/population/mvm_decoy_plugincost.pop
+chown -R tf2:tf2 $OFF $TF/addons $TF/cfg $TF/scripts
+df -h / | tail -n 1
+
+python3 "$HERE/api.py" $API_PORT $WORK/requests.log >/dev/null 2>&1 &
+(cd / && exec runuser -u tf2 -- python3 $R/bin/mapfetch.py serve) >/dev/null 2>&1 & # the map helper our plugins ask
+for rule in iptables ip6tables; do $rule -A OUTPUT -m owner --uid-owner tf2 ! -o lo -j REJECT; done
+! as_tf2 curl -s --max-time 5 -o /dev/null https://titan.tf || die "the server's user still reaches the internet"
+
+send() { echo "$1" >&9; }
+alive() { [[ -n $PID && -d /proc/$PID ]] && ! grep -q '^State:.*Z' /proc/$PID/status 2>/dev/null; }
+MARK=0
+mark() { MARK=$(wc -l <"$LOG"); }
+wait_new() { # seconds, regex in the console since mark
+	local end=$((SECONDS + $1))
+	while ((SECONDS < end)); do
+		tail -n +$((MARK + 1)) "$LOG" | grep -E "$2" >/dev/null && return 0
+		[[ -z $PID ]] || alive || return 1
+		sleep 1
+	done
+	return 1
+}
+failed() { # what happened: the session does not count
+	if alive; then echo "$NAME: $1"; else echo "$NAME: the server crashed ($1): $(tail -n 3 "$LOG" | tr -d '\r' | cut -c1-200 | tr '\n' ' ')"; fi | tee -a "$OUT/crashes.txt"
+	rm -f "$OUT/$NAME.json"
+}
+stop_server() {
+	! alive || send quit
+	for _ in {1..20}; do pgrep -x srcds_linux >/dev/null || break; sleep 1; done
+	pkill -9 -x srcds_linux || true
+	sleep 2; PID=
+	cat $SM/logs/errors_*.log 2>/dev/null | tr -d '\r' | cut -c1-300 | head -n 2000 >"$OUT/$NAME.errors" || true
+	if compgen -G "$OFF/*.smx" >/dev/null; then mv $OFF/*.smx $SM/plugins/; fi
+}
+
+PROBES=unset
+probes() { # the kernel notes when a frame of the engine starts and ends, and when the game thread waits for the disk
+	if [[ $PROBES == unset ]]; then
+		PROBES=
+		local lib at
+		lib=$(awk '/\/engine(_srv)?\.so/ { print $6; exit }' /proc/$PID/maps)
+		[[ -e $TRACE/uprobe_events ]] || mount -t tracefs nodev $TRACE || return 0
+		echo mono >$TRACE/trace_clock && echo 8192 >$TRACE/buffer_size_kb || return 0
+		at=$(python3 "$HERE/cost.py" offset "$lib" _Z14_Host_RunFramef _Z13Host_RunFramef) || return 0
+		echo "p:pc/frame_in $lib:$at" >>$TRACE/uprobe_events && echo "r:pc/frame_out $lib:$at" >>$TRACE/uprobe_events && PROBES=frame
+		echo "p:pc/sync_in ext4_sync_file" >>$TRACE/kprobe_events && echo "r:pc/sync_out ext4_sync_file" >>$TRACE/kprobe_events && PROBES+=" sync"
+		echo "times: ${PROBES:-not measured} ($lib)"
+	fi
+	echo $PID >$TRACE/set_event_pid || true
+}
+probe() { [[ -z $PROBES ]] || echo "$1" >$TRACE/events/pc/enable || true; }
+
+session() { # number, with | without | timed, round
+	local mode=$2 i file ready='on=1'
+	NAME=$(printf 's%02d-%s' "$1" "$mode") LOG=$OUT/$NAME.log
+	say "session $NAME"
+	echo "$NAME $mode $3" >>"$OUT/order.txt"
+	rm -f $SM/logs/*.log $TF/plugin-cost.prof
+	if [[ $mode == without ]]; then
+		for file in $SM/plugins/*.smx; do
+			i=$(basename "$file" .smx)
+			[[ " $STOCK plugin-cost " == *" $i "* ]] || mv "$file" $OFF/
+		done
+	fi
+	: >"$LOG"; MARK=0 PID=
+	rm -f $FIFO; mkfifo $FIFO; exec 9<>$FIFO
+	cd $SRV
+	setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin PLUGIN_COST_SECONDS=$((WINDOW + 1)) PLUGIN_COST_OUT=$TF/plugin-cost.prof ./srcds_linux -game tf -console -norestart -insecure -port 27015 +clientport 27005 +tv_port 27020 +tv_enable 0 +ip 0.0.0.0 +sv_lan 1 +maxplayers $SLOTS +servercfgfile server.cfg +mapcyclefile mapcycle.txt +map $MAP" /dev/null <$FIFO >>"$LOG" 2>&1 9>&- &
+	for i in {1..30}; do PID=$(pgrep -x srcds_linux | head -n 1) && [[ -n $PID ]] && break; sleep 1; done
+	[[ -n $PID ]] || { failed "no start"; return 1; }
+	wait_new 300 "PC map up $MAP" || { failed "the map did not start"; return 1; }
+	sleep 15 # the map's config has run
+	probes
+	send 'sm plugins list'; send 'sm exts list'
+	if [[ $CASE == mvm ]]; then
+		send 'tf_mvm_popfile mvm_decoy_plugincost'; sleep 8
+		send 'sm_cvar tf_bot_reevaluate_class_in_spawnroom 0'; send 'sm_cvar tf_bot_keep_class_after_death 1'
+		for i in "${CLASSES[@]}"; do send "tf_bot_add 1 $i red noquota"; done
+		send 'sm_cvar mp_waitingforplayers_cancel 1'; send pc_wave
+		ready='red=10 .*on=1'
+	else
+		send 'sm_cvar tf_bot_quota_mode normal'; send "sm_cvar tf_bot_quota $SLOTS"
+		if [[ $CASE == slender && $mode != without ]]; then ready='on=1 boss=[1-9]'; else send 'sm_cvar mp_waitingforplayers_cancel 1'; fi
+	fi
+	mark; wait_new 240 "PC state .*$ready" || { failed "the game does not run"; return 1; }
+	sleep $WARM
+	alive || { failed "in the first $WARM s"; return 1; }
+
+	[[ $mode != timed ]] || send 'sm exts load titan_cost'
+	send 'pc_say start'
+	: >$TRACE/trace || true
+	probe 1
+	python3 "$HERE/cost.py" measure "$PID" "$WINDOW" "$OUT/$NAME.json" || { probe 0; failed "while measured"; return 1; }
+	probe 0
+	[[ -z $PROBES ]] || cat $TRACE/trace >"$OUT/$NAME.trace"
+	send 'pc_say end'
+	sleep 4
+	if [[ $mode == timed ]]; then cp $TF/plugin-cost.prof "$OUT/$NAME.prof" || { failed "the plugins were not timed"; return 1; }; fi
+	alive || { failed "after it was measured"; return 1; }
+	python3 "$HERE/cost.py" finish "$NAME" "$OUT" || die "the numbers of $NAME cannot be read"
+	python3 -c 'import json, sys; print({k: round(v, 2) for k, v in json.load(open(sys.argv[1])).items()})' "$OUT/$NAME.json"
+	stop_server
+}
+
+n=0 bad=0
+for ((round = 1; round <= ROUNDS; round++)); do
+	((SECONDS < LAST_START)) || { echo "no time for round $round"; break; }
+	case $((round % 3)) in 1) order=(with without timed) ;; 2) order=(timed with without) ;; 0) order=(without timed with) ;; esac
+	for mode in "${order[@]}"; do
+		n=$((n + 1))
+		session $n $mode $round && continue
+		stop_server
+		bad=$((bad + 1))
+		((n > 1 && bad < 3)) || die "$(tail -n 1 "$OUT/crashes.txt")"
+	done
+done
+
+say "result"
+collect || die "too few whole sessions"
+cat "$OUT/report.md"
+cat "$OUT/report.md" >>"$GITHUB_STEP_SUMMARY"
+chmod -R a+rX "$OUT"
