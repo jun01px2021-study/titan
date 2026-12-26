@@ -12,24 +12,27 @@ import { HOME_MESSAGES } from "./english-home";
 import { INVENTORY_MESSAGES } from "./english-inventory";
 import { MARKET_MESSAGES } from "./english-market";
 import { NAV_MESSAGES } from "./english-nav";
+import { OPTIONS_MESSAGES } from "./english-options";
 import { SETTINGS_MESSAGES } from "./english-settings";
 import deBirthday from "./messages/de/birthday.json";
 import deHome from "./messages/de/home.json";
 import deInventory from "./messages/de/inventory.json";
 import deMarket from "./messages/de/market.json";
 import deNav from "./messages/de/nav.json";
+import deOptions from "./messages/de/options.json";
 import deSettings from "./messages/de/settings.json";
 import plBirthday from "./messages/pl/birthday.json";
 import plHome from "./messages/pl/home.json";
 import plInventory from "./messages/pl/inventory.json";
 import plMarket from "./messages/pl/market.json";
 import plNav from "./messages/pl/nav.json";
+import plOptions from "./messages/pl/options.json";
 import plSettings from "./messages/pl/settings.json";
 import type { Messages } from "./translate";
 
 /**
  * A part of the site with its own file: the birthday banner, the home page, the
- * inventory, the market, the menus, the settings pages.
+ * inventory, the market, the menus, the names of the player settings, the settings pages.
  */
 export type Area =
 	| "birthday"
@@ -37,6 +40,7 @@ export type Area =
 	| "inventory"
 	| "market"
 	| "nav"
+	| "options"
 	| "settings";
 
 /** Every English text, by area. */
@@ -46,6 +50,7 @@ export const ENGLISH: Readonly<Record<Area, readonly string[]>> = {
 	inventory: INVENTORY_MESSAGES,
 	market: MARKET_MESSAGES,
 	nav: NAV_MESSAGES,
+	options: OPTIONS_MESSAGES,
 	settings: SETTINGS_MESSAGES,
 };
 
@@ -64,6 +69,7 @@ export const CATALOGUES: Readonly<
 		inventory: deInventory,
 		market: deMarket,
 		nav: deNav,
+		options: deOptions,
 		settings: deSettings,
 	},
 	pl: {
@@ -72,6 +78,7 @@ export const CATALOGUES: Readonly<
 		inventory: plInventory,
 		market: plMarket,
 		nav: plNav,
+		options: plOptions,
 		settings: plSettings,
 	},
 };
