@@ -121,7 +121,7 @@ export function PlayerReportForm({
 						id="r-evidence"
 						maxLength={2000}
 						onChange={(e) => set("evidence")(e.target.value)}
-						placeholder="Links to YouTube videos, imgur, Dropbox…"
+						placeholder="YouTube, Imgur or Dropbox links"
 						required
 						value={form.evidence}
 					/>
@@ -198,7 +198,7 @@ export function BugReportForm({ userId }: { userId: string }) {
 						id="b-evidence"
 						maxLength={2000}
 						onChange={(e) => change({ evidence: e.target.value })}
-						placeholder="Links to YouTube videos, imgur, Dropbox…"
+						placeholder="YouTube, Imgur or Dropbox links"
 						required
 						value={evidence}
 					/>

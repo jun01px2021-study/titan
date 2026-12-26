@@ -163,7 +163,7 @@ function GuildRow({ mine, row }: { mine: boolean; row: RaidGuildRow }) {
 			<TableCell className="w-10 text-right text-muted-foreground tabular-nums">
 				{rank}
 			</TableCell>
-			<TableCell className="max-w-0">
+			<TableCell className="w-full max-w-0">
 				<Link
 					className="block truncate font-semibold underline-offset-4 hover:underline"
 					href={`/guilds/${encodeURIComponent(guild.tag)}`}

@@ -143,7 +143,7 @@ function RoleCard({
 		>
 			<div
 				className={cn(
-					"group relative space-y-2 p-5 pr-28",
+					"group @container relative space-y-2 p-5 pr-28",
 					r.tone.soft,
 					wide && "md:w-1/2"
 				)}
@@ -160,7 +160,8 @@ function RoleCard({
 				>
 					{r.apply}
 				</span>
-				<h2 className="font-display font-extrabold text-4xl uppercase leading-none">
+				{/* Sized by the room next to the picture, so "Moderator" never splits. */}
+				<h2 className="@min-[16.5rem]:text-4xl font-display font-extrabold text-[1.375rem] uppercase leading-none">
 					{r.title}
 				</h2>
 				<p className="text-[15px]">{r.focus}</p>

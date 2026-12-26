@@ -6,7 +6,7 @@ import { ABILITIES, STAFF_ROLES } from "./staff-roles";
 
 function Cell({ on, tone }: { on: boolean; tone: string }) {
 	return (
-		<td className="w-24 px-2 py-2.5 text-center sm:w-32">
+		<td className="w-24 px-1 py-2.5 text-center sm:w-32 sm:px-2">
 			{on ? (
 				<span
 					className={cn(
@@ -29,7 +29,7 @@ function Cell({ on, tone }: { on: boolean; tone: string }) {
 /** What a role asks for, or a dash when it doesn't ask. */
 function NeedCell({ value }: { value: string | null }) {
 	return (
-		<td className="w-24 px-2 py-2.5 text-center tabular-nums sm:w-32">
+		<td className="w-24 px-1 py-2.5 text-center tabular-nums sm:w-32 sm:px-2">
 			{value ?? (
 				<MinusIcon
 					aria-label="Not needed"
@@ -44,7 +44,7 @@ function GroupRow({ title }: { title: string }) {
 	return (
 		<tr className="bg-tint">
 			<th
-				className="px-4 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wide"
+				className="px-3 py-2 text-left font-semibold text-muted-foreground text-xs uppercase tracking-wide sm:px-4"
 				colSpan={3}
 				scope="colgroup"
 			>
@@ -56,7 +56,7 @@ function GroupRow({ title }: { title: string }) {
 
 function RowLabel({ label, note }: { label: string; note?: string }) {
 	return (
-		<th className="px-4 py-2.5 text-left font-normal" scope="row">
+		<th className="py-2.5 pr-2 pl-3 text-left font-normal sm:px-4" scope="row">
 			{label}
 			{note ? (
 				<span className="block text-muted-foreground text-xs">{note}</span>
@@ -100,10 +100,10 @@ export function RoleCompare() {
 								<span className="sr-only">Requirement or tool</span>
 							</th>
 							{[mod, admin].map((r) => (
-								<th className="px-2 py-3" key={r.position} scope="col">
+								<th className="px-1 py-3 sm:px-2" key={r.position} scope="col">
 									<span
 										className={cn(
-											"inline-flex rounded-full px-2.5 py-1 font-display font-extrabold text-xs uppercase tracking-wide",
+											"inline-flex rounded-full px-2 py-1 font-display font-extrabold text-[10px] uppercase sm:px-2.5 sm:text-xs sm:tracking-wide",
 											r.tone.fill
 										)}
 									>

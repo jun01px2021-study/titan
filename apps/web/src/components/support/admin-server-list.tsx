@@ -79,7 +79,7 @@ export function AdminServerList({
 						{items.map((s) => (
 							<TableRow key={s.id}>
 								<TableCell className="font-mono text-xs">#{s.number}</TableCell>
-								<TableCell className="max-w-0">
+								<TableCell className="w-full max-w-0">
 									<Link
 										className="block truncate font-medium hover:underline"
 										href={`${PATH}/${s.number}` as Route}

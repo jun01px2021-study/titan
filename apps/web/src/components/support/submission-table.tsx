@@ -53,7 +53,9 @@ export function SubmissionTable({
 									"—"
 								)}
 							</TableCell>
-							<TableCell className="max-w-0 truncate">{r.type}</TableCell>
+							<TableCell className="w-full max-w-0 truncate max-sm:whitespace-normal">
+								{r.type}
+							</TableCell>
 							<TableCell className="hidden text-muted-foreground text-xs sm:table-cell">
 								<ViewerDate at={r.createdAt} />
 							</TableCell>

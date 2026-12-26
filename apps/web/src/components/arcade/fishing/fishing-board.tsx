@@ -26,7 +26,7 @@ function Row({ mine, row }: { mine: boolean; row: FishingBoardRow }) {
 	return (
 		<TableRow className="op-row" data-mine={mine ? "" : undefined}>
 			<TableCell className="w-9 text-right tabular-nums">{row.rank}</TableCell>
-			<TableCell className="max-w-0">
+			<TableCell className="w-full max-w-0">
 				<PlayerCell player={row.player} showLevel={false} />
 			</TableCell>
 			<TableCell className="w-28 text-right">

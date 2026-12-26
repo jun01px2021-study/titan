@@ -35,7 +35,7 @@ function Row({ mine, row }: { mine: boolean; row: SleighBoardRow }) {
 			<TableCell className="w-10 text-right text-muted-foreground tabular-nums">
 				{row.rank}
 			</TableCell>
-			<TableCell className="max-w-0">
+			<TableCell className="w-full max-w-0">
 				<span className="flex min-w-0 items-center gap-2">
 					<PlayerCell player={row.player} />
 					{mine ? (

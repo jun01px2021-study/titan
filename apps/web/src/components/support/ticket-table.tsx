@@ -72,9 +72,10 @@ function SubjectCell({
 			? ` · ${TICKET_SOURCE_LABELS[t.source]}`
 			: "";
 	return (
-		<TableCell className="max-w-0">
+		<TableCell className="w-full max-w-0">
+			{/* On a phone the subject gets a second line before it is cut. */}
 			<Link
-				className="block truncate font-medium hover:underline"
+				className="block truncate font-medium hover:underline max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:break-words"
 				href={hrefFor(t.number, t) as Route}
 			>
 				<Highlight text={t.subject} words={words} />

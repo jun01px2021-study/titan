@@ -37,7 +37,7 @@ export function InvoiceTable({
 				<TableHeader>
 					<TableRow>
 						<TableHead className="w-20">#</TableHead>
-						<TableHead className="w-1/2">Bill for</TableHead>
+						<TableHead>Bill for</TableHead>
 						{showOwner ? (
 							<TableHead className="hidden md:table-cell">Sponsor</TableHead>
 						) : null}
@@ -58,7 +58,7 @@ export function InvoiceTable({
 									<Highlight text={`#${i.number}`} words={words} />
 								</Link>
 							</TableCell>
-							<TableCell className="max-w-0 truncate">
+							<TableCell className="w-full max-w-0 truncate max-sm:whitespace-normal">
 								<Highlight text={i.description} words={words} />
 							</TableCell>
 							{showOwner && i.owner ? (

@@ -28,7 +28,7 @@ export function BanBoardToolbar({ view }: { view: BanBoardView }) {
 			search={
 				<ListSearch
 					label="Search bans"
-					placeholder="Search by player name or SteamID64"
+					placeholder="Player name or SteamID64"
 				/>
 			}
 		>

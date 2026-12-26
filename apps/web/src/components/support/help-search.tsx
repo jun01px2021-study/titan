@@ -11,7 +11,7 @@ export function HelpSearch() {
 				className="h-11 pl-9 text-base"
 				maxLength={100}
 				name="q"
-				placeholder="You have questions? We have the answers!"
+				placeholder="Questions? We have the answers!"
 				type="search"
 			/>
 		</form>

@@ -61,7 +61,7 @@ export default async function TicketsPage({
 				<div className="mb-4 max-w-xl space-y-2">
 					<ListSearch
 						label="Search your requests"
-						placeholder="Search by subject, category or number"
+						placeholder="Search subject, category, number"
 					/>
 					<SearchSummary
 						clearHref="/tickets"
