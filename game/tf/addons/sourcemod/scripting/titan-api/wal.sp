@@ -7,6 +7,10 @@
 // round end, map end, on a server without human players, or (long round) once
 // the WAL passes WAL_MAX_BYTES: one hitch, as before, but far less often.
 //
+// Its length follows the number of different pages in the WAL, not the WAL's
+// size: about 1 ms each on our disks. So write only what changed
+// (snapshot_rows.sp, #2587); one that takes WAL_SLOW_MS with players on is logged.
+//
 // Every commit still goes to the WAL as before (synchronous=NORMAL), so a srcds
 // crash loses nothing. Not on another thread: SourceMod opens SQLite in shared
 // cache mode, where a checkpoint on a second connection would hold the cache
@@ -16,6 +20,8 @@
 #define WAL_MAX_BYTES 134217728
 /** WAL size worth a checkpoint on a server without human players. */
 #define WAL_IDLE_BYTES 1048576
+/** A checkpoint this long with players on is logged. */
+#define WAL_SLOW_MS 100
 
 static char s_WalPath[PLATFORM_MAX_PATH];
 
@@ -54,12 +60,19 @@ void Wal_Checkpoint()
 	{
 		return;
 	}
+	int bytes = FileSize(s_WalPath);
+	float start = GetEngineTime();
 	if (!SQL_FastQuery(g_DB, "PRAGMA wal_checkpoint(TRUNCATE)"))
 	{
 		char error[256];
 		SQL_GetError(g_DB, error, sizeof(error));
 		LogError("%s WAL checkpoint failed: %s", PLUGIN_TAG, error);
 		return;
+	}
+	int ms = RoundToNearest((GetEngineTime() - start) * 1000.0);
+	if (ms >= WAL_SLOW_MS && Wal_HumansOn())
+	{
+		LogMessage("%s the checkpoint of a %d KB WAL took %d ms with players on", PLUGIN_TAG, bytes / 1024, ms);
 	}
 	Clock_Save(true);
 }

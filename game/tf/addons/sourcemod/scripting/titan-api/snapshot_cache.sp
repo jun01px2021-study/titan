@@ -2,26 +2,6 @@
 // g_Sections) and its SQLite cache (§7.1): loaded at connect, replaced per
 // section by a snapshot response, patched by batch `hot` values (§7.2).
 
-/** The statement that writes one flat value to the cache (null when SQLite is unusable). */
-static DBStatement Players_PrepareValueInsert()
-{
-	return Store_Prepare("INSERT OR REPLACE INTO snapshot_values (steamid, path, value) VALUES (?, ?, ?)");
-}
-
-/** One flat value into memory and, when `ins` is prepared, into the SQLite cache. */
-static void Players_CacheValue(int client, DBStatement ins, const char[] path, const char[] value)
-{
-	g_Flat[client].SetString(path, value);
-	ClassPicks_OnValue(client, path);
-	if (ins != null)
-	{
-		SQL_BindParamString(ins, 0, g_sSteamId[client], false);
-		SQL_BindParamString(ins, 1, path, false);
-		SQL_BindParamString(ins, 2, value, false);
-		Store_Exec(ins);
-	}
-}
-
 static void Players_RemoveSection(int client, const char[] section)
 {
 	char prefix[PATH_LEN], key[PATH_LEN];
@@ -90,25 +70,19 @@ void Players_LoadCache(int client)
 static void Players_CacheSection(int client, const char[] section, JSONObject values, JSONObject revs, int now)
 {
 	Players_RemoveSection(client, section);
-	DBStatement del = Store_Prepare("DELETE FROM snapshot_values WHERE steamid = ? AND substr(path, 1, length(?) + 1) = ? || '.'");
-	if (del != null)
-	{
-		SQL_BindParamString(del, 0, g_sSteamId[client], false);
-		SQL_BindParamString(del, 1, section, false);
-		SQL_BindParamString(del, 2, section, false);
-		Store_Exec(del);
-		delete del;
-	}
 	char path[PATH_LEN], value[VALUE_LEN], rev[REV_LEN];
-	DBStatement ins = Players_PrepareValueInsert();
+	StringMap rows = new StringMap();
 	JSONObjectKeys keys = values.Keys();
 	while (keys.ReadKey(path, sizeof(path)))
 	{
 		values.GetString(path, value, sizeof(value));
-		Players_CacheValue(client, ins, path, value);
+		g_Flat[client].SetString(path, value);
+		ClassPicks_OnValue(client, path);
+		rows.SetString(path, value);
 	}
 	delete keys;
-	delete ins;
+	SnapRows_Replace(g_sSteamId[client], section, rows);
+	delete rows;
 
 	rev[0] = '\0';
 	if (revs != null)
@@ -264,14 +238,19 @@ void Players_ApplyHot(const char[] steamid, JSONObject values)
 		return;
 	}
 	ArrayList sections = new ArrayList(ByteCountToCells(64));
-	DBStatement ins = Players_PrepareValueInsert();
+	DBStatement ins = SnapRows_PrepareInsert();
 	char path[PATH_LEN], value[VALUE_LEN], section[64];
 	Store_Begin();
 	JSONObjectKeys keys = values.Keys();
 	while (keys.ReadKey(path, sizeof(path)))
 	{
 		values.GetString(path, value, sizeof(value));
-		Players_CacheValue(client, ins, path, value);
+		g_Flat[client].SetString(path, value);
+		ClassPicks_OnValue(client, path);
+		if (ins != null)
+		{
+			SnapRows_Insert(ins, g_sSteamId[client], path, value);
+		}
 		int dot = FindCharInString(path, '.');
 		if (dot > 0)
 		{
