@@ -3542,6 +3542,61 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/retention": {
+			"get": {
+				"operationId": "get_api_admin_retention",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"days": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"complete": {"type":"object","properties":{"back1":{"type":"boolean"},"back3":{"type":"boolean"},"back7":{"type":"boolean"}},"required":["back1","back3","back7"],"additionalProperties":false},
+													"day": {"type":"string"},
+													"loading": {"type":"object","properties":{"new":{"type":"object","properties":{"left":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"medianSeconds":{"type":["number","null"]},"recorded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["left","medianSeconds","recorded"],"additionalProperties":false},"returning":{"type":"object","properties":{"left":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"medianSeconds":{"type":["number","null"]},"recorded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["left","medianSeconds","recorded"],"additionalProperties":false}},"required":["new","returning"],"additionalProperties":false},
+													"players": {
+														"type": "object",
+														"properties": {
+															"new": {"type":"object","properties":{"back1":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"back3":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"back7":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"connected":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"gotIn":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"played10":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["back1","back3","back7","connected","gotIn","played10"],"additionalProperties":false},
+															"returning": {"type":"object","properties":{"back1":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"back3":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"back7":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"connected":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"gotIn":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"played10":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["back1","back3","back7","connected","gotIn","played10"],"additionalProperties":false}
+														},
+														"required": ["new","returning"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["complete","day","loading","players"],
+												"additionalProperties": false
+											}
+										},
+										"from": {"type":"string"},
+										"loading": {"type":"object","properties":{"new":{"type":"object","properties":{"left":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"medianSeconds":{"type":["number","null"]},"recorded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["left","medianSeconds","recorded"],"additionalProperties":false},"returning":{"type":"object","properties":{"left":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"medianSeconds":{"type":["number","null"]},"recorded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["left","medianSeconds","recorded"],"additionalProperties":false}},"required":["new","returning"],"additionalProperties":false},
+										"options": {"type":"object","properties":{"maps":{"type":"array","items":{"type":"string"}},"modes":{"type":"array","items":{"type":"string"}},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}}},"required":["maps","modes","servers"],"additionalProperties":false},
+										"referrals": {"type":"array","items":{"type":"object","properties":{"closed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"invited":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paid":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"days":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waiting":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"week":{"type":"string"}},"required":["closed","invited","paid","days","waiting","week"],"additionalProperties":false}},
+										"to": {"type":"string"},
+										"updatedAt": {"type":["string","null"]}
+									},
+									"required": ["days","from","loading","options","referrals","to","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "How many players get in, stay and come back per day",
+				"parameters": [{"in":"query","name":"days","required":false,"schema":{"default":30,"type":"number"}},{"in":"query","name":"launcher","required":false,"schema":{"type":"string","enum":["yes","no","unknown"]}},{"in":"query","name":"map","required":false,"schema":{"type":"string","minLength":1,"maxLength":128}},{"in":"query","name":"mode","required":false,"schema":{"type":"string","minLength":1,"maxLength":64}},{"in":"query","name":"server","required":false,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/admin/search": {
 			"get": {
 				"operationId": "get_api_admin_search",

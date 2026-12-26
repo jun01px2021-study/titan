@@ -202,10 +202,12 @@ export const sessionStart = defineEvent({
 export const sessionEnd = defineEvent({
 	class: "session",
 	description:
-		"The connection ended (disconnect, map-change timeout, plugin reload). Closes the presence and writes `ServerDisconnect`.",
+		"The connection ended (disconnect, map-change timeout, plugin reload). Closes the presence and writes `ServerDisconnect`. `entered` is false when the player left while loading, and `loadSeconds` is the time from connecting to being in the game (#2091); both are left out when the server cannot tell.",
 	domain: "foundation",
 	emitters: ["titan-api"],
 	payload: z.object({
+		entered: z.boolean().optional(),
+		loadSeconds: z.number().int().min(0).max(86_400).optional(),
 		map: optionalText(128),
 		reason: optionalText(128),
 		sessionId: EventId,

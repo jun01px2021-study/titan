@@ -1,7 +1,6 @@
 // biome-ignore-all lint/performance/useTopLevelRegex: each pattern is used once, next to the finding it pins
-// titan-api (SourceMod) regression gate — `bun run game:test`, CI `game` /
-// backend job. There is no SourcePawn VM in CI, so the plugin is checked in
-// two ways next to `scripts/game/compile.sh` (warnings as errors):
+// titan-api (SourceMod) regression gate: `bun run game:test`. CI has no SourcePawn
+// VM, so it is checked in two ways next to `scripts/game/compile.sh`:
 //
 // 1. Runtime, in real SQLite (bun:sqlite): the plugin's local schema is built
 //    from its own migrations and EVERY literal SQL statement of titan-api is
@@ -30,6 +29,7 @@ const API_FILES = [
 	"titan-api/globals.sp",
 	"titan-api/held.sp",
 	"titan-api/http.sp",
+	"titan-api/join_load.sp",
 	"titan-api/load_state.sp",
 	"titan-api/natives.sp",
 	"titan-api/natives_outbox.sp",

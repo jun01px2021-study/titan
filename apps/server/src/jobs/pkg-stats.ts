@@ -1,5 +1,6 @@
 // Work package: stats — extra scheduled jobs owned by this package (append here).
 import { ENV } from "../env.server";
+import { saveRecentDays } from "../services/player-return/days";
 import { parseRetentionMode } from "../services/retention/switch";
 import { repairBotCounts } from "../services/stats/bot-count-repair";
 import { refreshRichest } from "../services/stats/richest-leaderboard";
@@ -105,10 +106,27 @@ const richestBoard = defineJob({
 	timeoutMs: 15 * 60_000,
 });
 
+/**
+ * How many players connected, got in, stayed and came back (#2091), counted
+ * from play time that is deleted after 40 days. Each day is counted again
+ * until its 7 days to come back are over; a count replaces the older one.
+ */
+const playerReturn = defineJob({
+	name: "player-return",
+	async run(ctx) {
+		const result = await saveRecentDays(new Date(), ctx.signal);
+		ctx.log("player return days counted", { ...result });
+		return result;
+	},
+	schedule: "20 0 * * *",
+	timeoutMs: 10 * 60_000,
+});
+
 export const statsJobs: Job[] = [
 	statsSnapshot,
 	saveServerStat,
 	statsRollup,
 	repairBotCountsJob,
 	richestBoard,
+	playerReturn,
 ];

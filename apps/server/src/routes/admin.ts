@@ -42,6 +42,7 @@
 //   /storms/*                             admin   the network Overcharge Storms (#1973), see ./admin/storms.ts
 //   /sponsor-lines/*                      mod     the sponsor line in chat (#99); approving is admin, see ./admin/sponsor-lines.ts
 //   /ad-earnings/*                        admin   what ads and sponsors bring in (#953), see ./admin/ad-earnings.ts
+//   GET    /retention                     admin   how many players get in, stay and come back (#2091), see ./admin/player-return.ts
 //   /chat-replace/*                       mod     the words chat swaps for others (#177), see ./admin/chat-replace.ts
 //   /daily-quotes/*                       mod     the quote of the day (#195), see ./admin/daily-quotes.ts
 //   POST   /users/:id/revoke-sessions    admin
@@ -109,6 +110,7 @@ import { ledgerAdminRoutes } from "./admin/ledger";
 import { missionRunRoutes } from "./admin/mission-runs";
 import { overviewRoutes } from "./admin/overview";
 import { partnerServersAdminRoutes } from "./admin/partner-servers";
+import { playerReturnAdminRoutes } from "./admin/player-return";
 import { queuesRoutes } from "./admin/queues";
 import { roleLevelRoutes } from "./admin/role-levels";
 import { adminSearchRoutes } from "./admin/search";
@@ -180,6 +182,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", sponsorLinesAdminRoutes)
 	.route("/", accountMoveRoutes)
 	.route("/", adEarningsAdminRoutes)
+	.route("/", playerReturnAdminRoutes)
 	.route("/", chatReplaceAdminRoutes)
 	.route("/", dailyQuotesAdminRoutes)
 	.route("/", activityRoutes)

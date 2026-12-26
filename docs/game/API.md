@@ -1624,7 +1624,7 @@ Result:
 
 #### `session.end`
 
-The connection ended (disconnect, map-change timeout, plugin reload). Closes the presence and writes `ServerDisconnect`.
+The connection ended (disconnect, map-change timeout, plugin reload). Closes the presence and writes `ServerDisconnect`. `entered` is false when the player left while loading, and `loadSeconds` is the time from connecting to being in the game (#2091); both are left out when the server cannot tell.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1636,6 +1636,14 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "entered": {
+      "type": "boolean"
+    },
+    "loadSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 86400
+    },
     "map": {
       "type": "string",
       "maxLength": 512

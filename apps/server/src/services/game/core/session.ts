@@ -16,6 +16,7 @@ import {
 	type SessionMove,
 } from "../../chat/player-lines";
 import { agentTagsOnJoin } from "../../events/agent-tags";
+import { noteLauncher, noteLoading } from "../../player-return/join";
 import { endInterest } from "../../servers/interested/ends";
 import { welcomeOnJoin } from "../../welcome-boost/give";
 import { carriedPlay } from "./play-run";
@@ -108,7 +109,7 @@ export function registerSessions(): void {
 			session,
 			ctx.receivedAt
 		);
-		await ServerConnectModel.create(
+		const [join] = await ServerConnectModel.create(
 			[
 				{
 					createdAt: ctx.occurredAt,
@@ -116,6 +117,7 @@ export function registerSessions(): void {
 					map: payload.map,
 					server: ctx.server.name,
 					serverId: ctx.server._id,
+					sessionId: payload.sessionId,
 					steamId,
 					userId: ctx.userId,
 				},
@@ -127,6 +129,7 @@ export function registerSessions(): void {
 		ctx.afterCommit(async () => {
 			await recordTitan3Activity(userId, ctx.occurredAt);
 		});
+		ctx.afterCommit(() => noteLauncher(join?._id, userId, ctx.occurredAt));
 		ctx.afterCommit(() =>
 			agentTagsOnJoin({
 				at: ctx.occurredAt,
@@ -201,6 +204,16 @@ export function registerSessions(): void {
 			{ serverIp: ctx.server.address, steamId },
 			{ $set: { lastPlayedAt: ctx.occurredAt, serverIp: "", status: "" } },
 			{ session }
+		);
+		ctx.afterCommit(() =>
+			noteLoading({
+				endedAt: ctx.occurredAt,
+				entered: payload.entered,
+				loadSeconds: payload.loadSeconds,
+				sessionId: payload.sessionId,
+				sessionSeconds: payload.sessionSeconds,
+				steamId,
+			})
 		);
 		ctx.afterCommit(() =>
 			playerLeft(moveOf(ctx, payload.sessionId), payload.reason ?? "")

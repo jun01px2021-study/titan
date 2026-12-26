@@ -54,6 +54,8 @@ const referralSchema = new Schema(
 referralSchema.plugin(legacyPlugin);
 referralSchema.index({ referredSteamId: 1 }, { unique: true });
 referralSchema.index({ referrerSteamId: 1, createdAt: -1 });
+// The referrals of a day (#2091).
+referralSchema.index({ createdAt: 1 });
 // The reward job walks waiting rows oldest first.
 referralSchema.index(
 	{ status: 1, createdAt: 1, _id: 1 },

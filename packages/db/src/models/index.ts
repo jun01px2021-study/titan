@@ -166,6 +166,8 @@ export * from "./oauth-apps";
 export * from "./partner-servers";
 export * from "./platform";
 export * from "./player-contracts";
+// Whether new players get in, stay and come back, per day (#2091).
+export * from "./player-return";
 // What each player tracks on the in-game side panel, in order (#748).
 export * from "./player-tracking";
 // Who saw a player's posts and profile, and the daily totals (#924).

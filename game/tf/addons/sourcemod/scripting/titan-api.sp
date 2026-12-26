@@ -49,6 +49,7 @@
 #include "titan-api/counters.sp"
 #include "titan-api/held.sp"
 #include "titan-api/players.sp"
+#include "titan-api/join_load.sp"
 #include "titan-api/sessions.sp"
 #include "titan-api/snapshot.sp"
 #include "titan-api/snapshot_cache.sp"
@@ -223,6 +224,7 @@ public void OnClientPutInServer(int client)
 	{
 		Players_OnAuthorized(client);
 	}
+	JoinLoad_PutInServer(client);
 	// A load that completed during signon fires now that the client is in game.
 	Players_OnPutInServer(client);
 	LoadState_OnPutInServer(client);

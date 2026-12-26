@@ -1,4 +1,4 @@
-import { GaugeIcon } from "lucide-react";
+import { GaugeIcon, UserCheckIcon } from "lucide-react";
 
 import { BOARD_NAV_ITEM } from "@/components/admin/board/board-nav";
 import type { AdminNavGroup } from "@/config/admin-nav-types";
@@ -15,6 +15,14 @@ export const OVERVIEW_NAV: AdminNavGroup = {
 			title: "Overview",
 		},
 		BOARD_NAV_ITEM,
+		{
+			description: "Whether new players get in, stay and come back",
+			href: "/admin/retention",
+			icon: UserCheckIcon,
+			// Same role as GET /api/admin/retention (titantf/titan#2091).
+			minRole: "admin",
+			title: "Retention",
+		},
 	],
 	tab: true,
 	title: "Overview",

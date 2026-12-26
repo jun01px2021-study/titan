@@ -209,7 +209,7 @@ CREATE TABLE IF NOT EXISTS snapshot_cache (
   PRIMARY KEY (steamid, section)
 );
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL, etag TEXT, fetched_at INTEGER NOT NULL);
-  -- reserved keys: 'install_id', 'clock_offset', 'clock_last', 'bootstrap'; read cache rows 'get:<path>'
+  -- reserved keys: 'install_id', 'clock_offset', 'clock_last', 'bootstrap', 'join:<session id>'; read cache rows 'get:<path>'
 CREATE TABLE IF NOT EXISTS dead_letter (            -- rejected/expired/dropped events, kept 7 days for debugging
   seq INTEGER PRIMARY KEY, type TEXT, steamid TEXT, payload TEXT, status TEXT, code TEXT, at INTEGER
 );
@@ -413,8 +413,8 @@ connection ends. It survives map changes and plugin reloads. Its id is
 - **Disconnect** (a `player_disconnect` event preceded it and no level change is under way):
   1. Fire `TitanAPI_OnPlayerUnloading(client, false)`, the last chance to add counters.
   2. Flush the player's counters into the outbox.
-  3. Emit `session.end` with `{ sessionId, reason, sessionSeconds, map }` and delete the
-     `sessions` row.
+  3. Emit `session.end` with `{ sessionId, reason, sessionSeconds, map, entered?, loadSeconds? }`
+     (got into the game, after how long; join_load.sp, #2091) and delete the `sessions` row.
   4. Drop the in-memory snapshot. The SQLite cache stays.
 - **Plugin (re)load.** On a late load, every in-game human is re-attached to its `sessions`
   row (same SteamID64 and userid) or gets a new session. Rows for players no longer

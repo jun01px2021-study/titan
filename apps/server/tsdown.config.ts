@@ -38,6 +38,8 @@ export default defineConfig({
 	// rarity of their stats (rerunnable, dry run by default);
 	// backfill-mission-runs gives MvM runs saved before #1893 their server and
 	// classes, from their waves (rerunnable, dry run by default);
+	// backfill-player-return counts the days since 13 Dec 2026 for the admin page
+	// Retention (#2091, rerunnable, dry run by default);
 	// backfill-kept-trade-flags opens trading, gifts and the market for the robot
 	// heads and custom weapons made before #1718, and backfill-robot-head-pictures
 	// gives those heads their own picture (both rerunnable, dry run by default);
@@ -85,6 +87,7 @@ export default defineConfig({
 		"backfill-legend-titles": "./src/scripts/backfill-legend-titles.ts",
 		"backfill-kept-trade-flags": "./src/scripts/backfill-kept-trade-flags.ts",
 		"backfill-medal-items": "./src/scripts/backfill-medal-items.ts",
+		"backfill-player-return": "./src/scripts/backfill-player-return.ts",
 		"backfill-robot-head-pictures":
 			"./src/scripts/backfill-robot-head-pictures.ts",
 		"backfill-title-history": "./src/scripts/backfill-title-history.ts",

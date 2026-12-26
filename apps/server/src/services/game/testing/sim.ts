@@ -206,7 +206,11 @@ export class SimServer {
 	}
 
 	/** The connection ends: counters flushed, then `session.end`. */
-	disconnect(steamId: string, reason = "Disconnect by user."): void {
+	disconnect(
+		steamId: string,
+		reason = "Disconnect by user.",
+		loading: { entered?: boolean; loadSeconds?: number } = {}
+	): void {
 		this.flushCounters(steamId);
 		const sessionId = this.state.sessions.get(steamId);
 		if (!sessionId) {
@@ -217,6 +221,7 @@ export class SimServer {
 			reason,
 			sessionId,
 			sessionSeconds: 60,
+			...loading,
 		});
 		this.state.sessions.delete(steamId);
 	}

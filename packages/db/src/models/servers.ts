@@ -84,10 +84,17 @@ const serverConnectSchema = new Schema(
 	{
 		...legacyField, // id
 		createdAt: { default: Date.now, type: Date }, // date
+		/** Got into the game before leaving; missing: not recorded (#2091). */
+		entered: { type: Boolean },
 		ip: { default: "", type: String }, // ip (server address)
+		/** Had the Titan launcher at the join; missing: not recorded (#2091). */
+		launcher: { type: Boolean },
+		/** Seconds from connecting to being in the game (#2091). */
+		loadSeconds: { min: 0, type: Number },
 		map: { default: "", type: String }, // map
 		server: { default: "", type: String }, // server (hostname)
 		serverId: { ref: "GameServer", type: ObjectId }, // new
+		sessionId: { type: String }, // new (#2091)
 		steamId: { required: true, type: String }, // steamid (Steam3 → 64)
 		userId: { ref: "User", type: ObjectId },
 	},

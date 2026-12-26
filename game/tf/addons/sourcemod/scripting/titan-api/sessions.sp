@@ -181,6 +181,7 @@ static bool Players_StartSession(int client)
 	{
 		strcopy(g_sSessionId[client], sizeof(g_sSessionId[]), sessionId);
 		g_iSessionStart[client] = now;
+		JoinLoad_Start(client, sessionId);
 		// Not deadline-bound, but flushed right away (the snapshot needs the profile).
 		g_bFlushRequested = true;
 	}
@@ -243,8 +244,10 @@ static void Players_EmitSessionEnd(const char[] steamid, const char[] sessionId,
 	payload.SetString("reason", reason);
 	payload.SetInt("sessionSeconds", seconds < 0 ? 0 : seconds);
 	payload.SetString("map", g_sMap);
+	JoinLoad_AddTo(payload, sessionId);
 	bool ok = Players_SerializeSessionPayload(payload);
 	Store_Begin();
+	JoinLoad_Forget(sessionId);
 	if (ok)
 	{
 		Outbox_Insert(steamid, sessionId, "session.end", "session", s_SessionPayload, 1, occurredAt, false);
