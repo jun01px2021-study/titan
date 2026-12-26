@@ -106,6 +106,10 @@ function wordLabel(word: string, tier: MissionTier | null): string {
 	if (!letters) {
 		return number;
 	}
+	// "v60" and "xlr-8" stay one word (titantf/titan#2259).
+	if (letters.endsWith("-") || letters.toLowerCase() === "v") {
+		return word.charAt(0).toUpperCase() + word.slice(1);
+	}
 	const text = tier
 		? MISSION_TIER_LABELS[tier]
 		: letters.charAt(0).toUpperCase() + letters.slice(1);

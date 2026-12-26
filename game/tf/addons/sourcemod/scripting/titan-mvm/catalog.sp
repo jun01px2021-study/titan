@@ -220,6 +220,11 @@ void Catalog_Describe(const char[] map, MissionEntry entry)
 		{
 			digits--;
 		}
+		// "v60" and "xlr-8" stay one word (titantf/titan#2259).
+		if (digits > 0 && (words[i][digits - 1] == '-' || (digits == 1 && words[i][0] == 'V')))
+		{
+			digits = strlen(words[i]);
+		}
 		char number[16];
 		strcopy(number, sizeof(number), words[i][digits]);
 		if (i == tierWord && digits > 0)

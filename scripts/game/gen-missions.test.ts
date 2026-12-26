@@ -57,6 +57,10 @@ describe("popfile names", () => {
 			label: "Advanced 2",
 			tier: "advanced",
 		});
+		expect(describePopfile("mvm_alps", "mvm_alps_exp_xlr-8_v60")).toEqual({
+			label: "Xlr-8 V60",
+			tier: "expert",
+		});
 	});
 
 	test("belong to the longest map name they start with", () => {
