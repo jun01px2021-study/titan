@@ -1,18 +1,33 @@
-// Job alerts. A failed run is logged (`action: "job.failed"`) and, when
-// JOBS_ALERT_WEBHOOK_URL is set, posted to that Discord webhook so a broken
-// draw/payout job pages someone instead of waiting for a user report. Jobs
-// raise their own alerts (stuck trade-bot orders, …) with `ctx.alert`.
+// Job alerts. A failed run is logged (`action: "job.failed"`) and posted to
+// Discord so a broken draw/payout job pages someone instead of waiting for a
+// user report: to JOBS_ALERT_WEBHOOK_URL when it is set, else in the staff
+// tickets channel (#2247). Jobs raise their own alerts (stuck trade-bot
+// orders, …) with `ctx.alert`.
 // One alert per job and kind per window (a job failing every minute sends one
 // message); the window is claimed on the job's `JobRun` document, so every
 // replica and restart shares it. A successful run re-arms the failure alert.
+// The tickets channel is read by all staff, so it gets less: a longer window,
+// no raw error, and a failed run only once the job has not worked for a while.
 import { JobRunModel } from "@hype/db";
 import { log } from "evlog";
 
 import { ENV } from "../env.server";
+import { cardMessage } from "../services/discord-feeds/card";
+import { type PostResult, postToFeed } from "../services/discord-feeds/post";
+import { discordText } from "../services/discord-feeds/text";
+import { feedTarget } from "../services/discord-feeds/webhooks";
 import { isDiscordWebhookUrl, postWebhook } from "../services/servers/discord";
 
 /** Minimum time between two alerts of the same job and kind. */
 export const JOB_ALERT_WINDOW_MS = 60 * 60 * 1000;
+
+/** The same in the staff tickets channel. */
+export const STAFF_ALERT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Staff hear of a failed run when the job's last success is older than this. */
+export const STAFF_FAILING_FOR_MS = 90 * 60 * 1000;
+
+const RED = 0xdc_26_26;
 
 /** Debounce kind of failed runs (re-armed by the next successful run). */
 export const FAILURE_ALERT = "failure";
@@ -26,16 +41,24 @@ const alertPath = (kind: string): string => {
 	return `alerts.${kind}`;
 };
 
+/** When a claim is given. */
+export interface ClaimRule {
+	/** Only when the job has not worked for this long. */
+	failingForMs?: number;
+	windowMs?: number;
+}
+
 /**
  * Claim the alert window of (job, kind) on its JobRun document: true when
  * this caller may send (no alert in the last `windowMs`), false otherwise —
- * also on another replica that claimed it first.
+ * also on another replica that claimed it first. With `failingForMs` also
+ * false when the job last worked less than that long ago.
  */
 export async function claimJobAlert(
 	job: string,
 	kind: string,
 	now: number,
-	windowMs = JOB_ALERT_WINDOW_MS
+	{ failingForMs, windowMs = JOB_ALERT_WINDOW_MS }: ClaimRule = {}
 ): Promise<boolean> {
 	const path = alertPath(kind);
 	const res = await JobRunModel.updateOne(
@@ -45,6 +68,10 @@ export async function claimJobAlert(
 				{ [path]: { $lte: new Date(now - windowMs) } },
 			],
 			name: job,
+			// `$not` also takes a job that has never worked.
+			...(failingForMs === undefined
+				? {}
+				: { lastSuccessAt: { $not: { $gt: new Date(now - failingForMs) } } }),
 		},
 		{ $set: { [path]: new Date(now) } },
 		{ upsert: false }
@@ -72,15 +99,78 @@ export interface JobAlert {
 	kind: string;
 	/** Body lines (Markdown). */
 	lines: string[];
+	/** What staff read in the tickets channel: plain words, no raw error. */
+	staff: string;
 	title: string;
 }
 
 export interface AlertOptions {
 	/** Debounce claim; default: the shared JobRun claim (claimJobAlert). */
-	claim?: (job: string, kind: string, now: number) => Promise<boolean>;
+	claim?: typeof claimJobAlert;
 	fetchImpl?: typeof fetch;
 	now?: number;
+	/**
+	 * Sends one message to staff when there is no webhook; default: the tickets
+	 * channel. null: there is none.
+	 */
+	postToStaff?: StaffPost | null;
 	url?: string;
+}
+
+type StaffPost = (
+	key: string,
+	body: Record<string, unknown>
+) => Promise<PostResult>;
+
+const ticketsChannel = (): StaffPost | null =>
+	feedTarget("tickets")
+		? (key, body) => postToFeed("tickets", key, body)
+		: null;
+
+const warnAlert = (action: string, alert: JobAlert, error?: unknown) =>
+	log.warn({
+		action,
+		...(error === undefined
+			? {}
+			: { error: error instanceof Error ? error.message : String(error) }),
+		job: alert.job,
+		kind: alert.kind,
+	});
+
+/** Posts an alert in the staff channel; whether Discord has or gets it. */
+async function sendToStaff(
+	alert: JobAlert,
+	now: number,
+	claim: typeof claimJobAlert,
+	post: StaffPost
+): Promise<boolean> {
+	const { job, kind } = alert;
+	try {
+		const claimed = await claim(job, kind, now, {
+			failingForMs: kind === FAILURE_ALERT ? STAFF_FAILING_FOR_MS : undefined,
+			windowMs: STAFF_ALERT_WINDOW_MS,
+		});
+		if (!claimed) {
+			return false;
+		}
+		const result = await post(
+			`job:${job}:${kind}:${now}`,
+			cardMessage({
+				color: RED,
+				description: discordText(alert.staff, 1500),
+				timestamp: new Date(now),
+				title: alert.title,
+			})
+		);
+		// "queued" is sent by the retry job; "unknown" may have arrived.
+		if (result !== "off" && result !== "failed") {
+			return true;
+		}
+		warnAlert("job.alert.failed", alert);
+	} catch (error) {
+		warnAlert("job.alert.failed", alert, error);
+	}
+	return false;
 }
 
 /** Post an alert (debounced per job + kind). Never throws; returns whether a message was sent. */
@@ -90,19 +180,18 @@ export async function sendJobAlert(
 		claim = claimJobAlert,
 		fetchImpl = fetch,
 		now = Date.now(),
+		postToStaff = ticketsChannel(),
 		url = ENV.JOBS_ALERT_WEBHOOK_URL,
 	}: AlertOptions = {}
 ): Promise<boolean> {
 	if (!(url && isDiscordWebhookUrl(url))) {
-		return false;
+		return postToStaff
+			? await sendToStaff(alert, now, claim, postToStaff)
+			: false;
 	}
 	const claimed = await claim(alert.job, alert.kind, now).catch(
 		(error: unknown) => {
-			log.warn({
-				action: "job.alert.claim-failed",
-				error: error instanceof Error ? error.message : String(error),
-				job: alert.job,
-			});
+			warnAlert("job.alert.claim-failed", alert, error);
 			return false;
 		}
 	);
@@ -115,7 +204,7 @@ export async function sendJobAlert(
 			allowed_mentions: { parse: [] },
 			embeds: [
 				{
-					color: 0xdc_26_26,
+					color: RED,
 					description: alert.lines.join("\n"),
 					title: alert.title,
 				},
@@ -125,7 +214,7 @@ export async function sendJobAlert(
 		"jobs.alert"
 	);
 	if (!sent) {
-		log.warn({ action: "job.alert.failed", job: alert.job, kind: alert.kind });
+		warnAlert("job.alert.failed", alert);
 	}
 	return sent;
 }
@@ -153,6 +242,8 @@ export function alertJobFailure(
 				failure.error.slice(0, 1500),
 				"```",
 			],
+			staff:
+				"This job of the website fails and has not worked for at least 90 minutes. It tries again at its next run. The reason is in the site's log.",
 			title: `Job failed: ${failure.job}`,
 		},
 		options

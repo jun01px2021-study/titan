@@ -156,6 +156,7 @@ async function execute(
 				job: job.name,
 				kind,
 				lines: [message, `**Host:** ${INSTANCE_ID}`],
+				staff: message,
 				title: `Job alert: ${job.name}`,
 			}).catch(() => undefined);
 		},

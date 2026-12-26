@@ -157,6 +157,22 @@ describe("run telemetry, overdue detection and alerts", () => {
 		);
 	});
 
+	test("a claim for a job that keeps failing waits until its last success is old", async () => {
+		const now = Date.now();
+		const rule = { failingForMs: 90 * 60_000 };
+		const claimAfter = async (name: string, minutes?: number) => {
+			await JobRunModel.create({
+				lastSuccessAt:
+					minutes === undefined ? undefined : new Date(now - minutes * 60_000),
+				name,
+			});
+			return claimJobAlert(name, FAILURE_ALERT, now, rule);
+		};
+		expect(await claimAfter("test-worked-just-now", 5)).toBe(false);
+		expect(await claimAfter("test-worked-long-ago", 91)).toBe(true);
+		expect(await claimAfter("test-never-worked")).toBe(true);
+	});
+
 	test("summarizeResult keeps small results and truncates big ones", () => {
 		expect(summarizeResult({ expired: 1 })).toEqual({ expired: 1 });
 		expect(summarizeResult(undefined)).toBeNull();

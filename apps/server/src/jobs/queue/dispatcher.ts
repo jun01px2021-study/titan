@@ -175,6 +175,7 @@ export function startDispatcher(options: DispatcherOptions = {}): Dispatcher {
 					`**Last error:** ${result.error.slice(0, 500)}`,
 					`**Host:** ${INSTANCE_ID}`,
 				],
+				staff: `${dropped} planned run(s) of this job failed ${QUEUE_MAX_ATTEMPTS} times and were given up. Its regular run still covers them. The reason is in the site's log.`,
 				title: `Delayed job dead-lettered: ${job.name}`,
 			}).catch(() => undefined);
 		}

@@ -9,7 +9,8 @@ export interface JobContext {
 	/**
 	 * Something needs staff: logged at warn level (`action: "job.alert"`) and
 	 * posted to JOBS_ALERT_WEBHOOK_URL, at most once per hour per job and
-	 * `kind` across replicas (jobs/alert.ts). `kind`: lower-case kebab.
+	 * `kind` across replicas, or without it in the staff tickets channel, once
+	 * a day (jobs/alert.ts). `kind`: lower-case kebab.
 	 */
 	alert: (
 		kind: string,

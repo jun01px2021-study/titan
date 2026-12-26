@@ -1,9 +1,16 @@
-// Job failure alerts: Discord webhook, debounced per job, re-armed on success.
+// Job failure alerts: Discord webhook, debounced per job, re-armed on success,
+// or the staff tickets channel when there is no webhook (#2247).
 // The shared (JobRun-backed) claim is tested in jobs.test.ts; here an
 // in-memory claim with the same contract.
 import { describe, expect, test } from "bun:test";
 
-import { alertJobFailure, JOB_ALERT_WINDOW_MS } from "./alert";
+import {
+	alertJobFailure,
+	JOB_ALERT_WINDOW_MS,
+	STAFF_ALERT_WINDOW_MS,
+	STAFF_FAILING_FOR_MS,
+	sendJobAlert,
+} from "./alert";
 
 const memoryClaim = () => {
 	const last = new Map<string, number>();
@@ -92,17 +99,99 @@ describe("alertJobFailure", () => {
 		expect(bodies[0]?.embeds[0]?.description).toContain("boom");
 	});
 
-	test("does nothing without a Discord webhook URL", async () => {
+	test("does nothing without a Discord webhook URL and staff channel", async () => {
 		const { bodies, fetchImpl } = recorder();
 		expect(
-			await alertJobFailure(failure("draw-z"), { fetchImpl, url: undefined })
+			await alertJobFailure(failure("draw-z"), {
+				fetchImpl,
+				postToStaff: null,
+				url: undefined,
+			})
 		).toBe(false);
 		expect(
 			await alertJobFailure(failure("draw-z"), {
 				fetchImpl,
+				postToStaff: null,
 				url: "https://evil.example/hook",
 			})
 		).toBe(false);
 		expect(bodies).toHaveLength(0);
+	});
+});
+
+describe("without a webhook, in the staff tickets channel", () => {
+	const staffRecorder = (result: "failed" | "queued" | "sent" = "sent") => {
+		const claims: unknown[][] = [];
+		const posts: { body: string; key: string }[] = [];
+		return {
+			claims,
+			options: {
+				claim: (...args: unknown[]) => {
+					claims.push(args);
+					return Promise.resolve(true);
+				},
+				now: 1_000_000,
+				postToStaff: (key: string, body: Record<string, unknown>) => {
+					posts.push({ body: JSON.stringify(body), key });
+					return Promise.resolve(result);
+				},
+				url: "",
+			},
+			posts,
+		};
+	};
+
+	test("a failed run is posted without its raw error, once the job keeps failing", async () => {
+		const { claims, options, posts } = staffRecorder();
+		expect(
+			await alertJobFailure(
+				{ ...failure("draw-x"), error: "mongodb://db-1:27017 refused" },
+				options
+			)
+		).toBe(true);
+		expect(claims).toEqual([
+			[
+				"draw-x",
+				"failure",
+				1_000_000,
+				{
+					failingForMs: STAFF_FAILING_FOR_MS,
+					windowMs: STAFF_ALERT_WINDOW_MS,
+				},
+			],
+		]);
+		expect(posts).toHaveLength(1);
+		expect(posts[0]?.key).toBe("job:draw-x:failure:1000000");
+		expect(posts[0]?.body).toContain("Job failed: draw-x");
+		expect(posts[0]?.body).not.toContain("mongodb");
+		expect(posts[0]?.body).not.toContain("api-1");
+	});
+
+	test("a job's own alert is posted at once, also when Discord takes it later", async () => {
+		const { claims, options, posts } = staffRecorder("queued");
+		const alert = {
+			job: "ledger-check",
+			kind: "ledger-mismatch",
+			lines: ["2 balances are wrong", "**Host:** api-1"],
+			staff: "2 balances are wrong",
+			title: "Job alert: ledger-check",
+		};
+		expect(await sendJobAlert(alert, options)).toBe(true);
+		expect(claims[0]?.[3]).toEqual({ windowMs: STAFF_ALERT_WINDOW_MS });
+		expect(posts[0]?.body).toContain("2 balances are wrong");
+		expect(posts[0]?.body).not.toContain("api-1");
+	});
+
+	test("says so when the post failed or was claimed before", async () => {
+		const { options } = staffRecorder("failed");
+		expect(await alertJobFailure(failure("draw-x"), options)).toBe(false);
+		const second = staffRecorder();
+		expect(
+			await alertJobFailure(failure("draw-x"), {
+				...second.options,
+				claim: () => Promise.resolve(false),
+			})
+		).toBe(false);
+		expect(second.posts).toHaveLength(0);
 	});
 });
