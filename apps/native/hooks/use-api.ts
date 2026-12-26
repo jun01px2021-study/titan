@@ -7,7 +7,12 @@ import {
 import { useCallback, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
-import { flattenPages, type ItemsPage, type ListRow } from "@/lib/cache";
+import {
+	flattenPages,
+	type ItemsPage,
+	type ListRow,
+	refreshUnlessSkipped,
+} from "@/lib/cache";
 import { isOfflineWithoutData, readError } from "@/lib/offline";
 import { apiKey, infiniteKey } from "@/lib/query-keys";
 import { nextPageParam, type QueryValue } from "@/lib/request";
@@ -70,10 +75,13 @@ export function useApi<T>(
 	});
 	const { refetch } = result;
 	const pull = usePullToRefresh(
-		useCallback(() => refetch({ cancelRefetch: true }), [refetch])
+		useCallback(
+			() => refreshUnlessSkipped(path, () => refetch({ cancelRefetch: true })),
+			[path, refetch]
+		)
 	);
 	return {
-		data: result.data,
+		data: path === null ? undefined : result.data,
 		error: readError(result),
 		loading: path !== null && result.isLoading,
 		offline: isOfflineWithoutData(result),
@@ -138,15 +146,18 @@ export function useInfiniteApi<
 	});
 	const { refetch } = result;
 	const pull = usePullToRefresh(
-		useCallback(() => refetch({ cancelRefetch: true }), [refetch])
+		useCallback(
+			() => refreshUnlessSkipped(path, () => refetch({ cancelRefetch: true })),
+			[path, refetch]
+		)
 	);
 	return {
 		error: readError(result),
 		fetchingMore: result.isFetchingNextPage,
 		/** First page (headers: totals, summaries). */
-		firstPage: result.data?.pages[0],
+		firstPage: path === null ? undefined : result.data?.pages[0],
 		hasMore: result.hasNextPage,
-		items: flattenPages<T>(result.data),
+		items: flattenPages<T>(path === null ? undefined : result.data),
 		loadMore: () => {
 			if (result.hasNextPage && !result.isFetchingNextPage) {
 				result.fetchNextPage().catch(() => undefined);

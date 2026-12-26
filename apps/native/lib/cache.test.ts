@@ -9,6 +9,7 @@ import {
 	mapItems,
 	mapListItems,
 	nextPageNumber,
+	refreshUnlessSkipped,
 	retryDelay,
 	shouldRetryMutation,
 	shouldRetryQuery,
@@ -201,5 +202,18 @@ describe("paged lists (native-inventory-truncated-200, native-forum-pagination-b
 		});
 		expect(mapListItems(undefined, fav)).toBeUndefined();
 		expect(mapListItems({ other: 1 }, fav)).toEqual({ other: 1 });
+	});
+});
+
+describe("refreshUnlessSkipped", () => {
+	test("a skipped read is never fetched, any other is", async () => {
+		const asked: string[] = [];
+		const refetch = (name: string) => () => {
+			asked.push(name);
+			return Promise.resolve();
+		};
+		await refreshUnlessSkipped(null, refetch("skipped"));
+		await refreshUnlessSkipped("/api/casino/lottery", refetch("lottery"));
+		expect(asked).toEqual(["lottery"]);
 	});
 });

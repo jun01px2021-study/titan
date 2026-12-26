@@ -177,3 +177,17 @@ export function keyedByOccurrence<T extends { id: string }>(
 		return { item, key: n === 1 ? item.id : `${item.id}#${n}` };
 	});
 }
+
+/**
+ * A pull to refresh of a read that is skipped (`path` null, e.g. signed out)
+ * does nothing. TanStack refetches a disabled query when asked to, which
+ * saved the website's front page as the answer of every skipped read.
+ */
+export async function refreshUnlessSkipped(
+	path: string | null,
+	refetch: () => Promise<unknown>
+): Promise<void> {
+	if (path !== null) {
+		await refetch();
+	}
+}
