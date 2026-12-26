@@ -29,28 +29,31 @@ export function StaffViewSwitch({
 	return (
 		<nav
 			aria-label="Profile view"
-			className="z-20 -mx-1 px-1 py-1 max-md:sticky max-md:top-(--page-top) max-md:bg-background"
+			className="pointer-events-none z-20 py-1 max-md:sticky max-md:top-(--page-top)"
 		>
-			<div className="inline-flex gap-1 rounded-full bg-card p-1">
-				{options.map((o) => {
-					const active = o.value === view;
-					return (
-						<Link
-							aria-current={active ? "page" : undefined}
-							className={cn(
-								"flex h-9 items-center rounded-full px-4 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-								active
-									? "bg-foreground text-background"
-									: "text-muted-foreground hover:bg-tint hover:text-foreground"
-							)}
-							href={o.href as Route}
-							key={o.value}
-							scroll={false}
-						>
-							{o.label}
-						</Link>
-					);
-				})}
+			{/* Only the pill is filled: the page scrolls past on both sides of it. */}
+			<div className="pointer-events-auto w-fit rounded-full max-md:bg-background">
+				<div className="flex gap-1 rounded-full bg-card p-1">
+					{options.map((o) => {
+						const active = o.value === view;
+						return (
+							<Link
+								aria-current={active ? "page" : undefined}
+								className={cn(
+									"flex h-9 items-center rounded-full px-4 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+									active
+										? "bg-foreground text-background"
+										: "text-muted-foreground hover:bg-tint hover:text-foreground"
+								)}
+								href={o.href as Route}
+								key={o.value}
+								scroll={false}
+							>
+								{o.label}
+							</Link>
+						);
+					})}
+				</div>
 			</div>
 		</nav>
 	);
