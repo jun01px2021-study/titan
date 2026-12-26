@@ -8924,6 +8924,7 @@ sound	ui/system_message_alert.wav
 sound	ui/trade_up_crate_smash.wav
 sound	weapons/gas_can_explode.wav
 sound	weapons/guitar_strum.wav
+sound	)weapons/guitar_strum.wav
 sound	player/taunt_v01.wav
 sound	player/taunt_v02.wav
 sound	player/taunt_v03.wav
@@ -8944,6 +8945,7 @@ sound	ambient_mp3/spacebase/spacebase_rumble_08.mp3
 sound	ambient_mp3/spacebase/spacebase_rumble_09.mp3
 sound	items/gift_spawn.wav
 sound	items/gift_pickup.wav
+sound	items/gift_drop.wav
 sound	items/pumpkin_drop.wav
 sound	items/pumpkin_pickup.wav
 sound	music/mvm_end_last_wave.wav
