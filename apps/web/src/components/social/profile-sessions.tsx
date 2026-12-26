@@ -92,42 +92,44 @@ export function ProfileSessions({ steamId }: { steamId: string }) {
 		>
 			{(rows) => (
 				<div className="space-y-3">
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>Server</TableHead>
-								<TableHead className="max-sm:hidden">Map</TableHead>
-								<TableHead className="text-right">Length</TableHead>
-								<TableHead className="hidden sm:table-cell">Reason</TableHead>
-								<TableHead className="text-right">Ended</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{rows.map((s) => (
-								<TableRow key={s.id}>
-									<TableCell className="w-full max-w-0 truncate sm:w-auto sm:max-w-48">
-										{s.server}
-										{/* A phone has no room for a map column. */}
-										<span className="mt-0.5 block truncate text-muted-foreground text-xs sm:hidden">
-											<SessionMap map={s.map} />
-										</span>
-									</TableCell>
-									<TableCell className="font-mono text-xs max-sm:hidden">
-										<SessionMap map={s.map} />
-									</TableCell>
-									<TableCell className="text-right font-mono tabular-nums">
-										{formatSessionLength(s.seconds)}
-									</TableCell>
-									<TableCell className="hidden max-w-48 truncate text-muted-foreground sm:table-cell">
-										{s.reason || "—"}
-									</TableCell>
-									<TableCell className="text-right text-muted-foreground text-xs">
-										<RelativeTime date={s.endedAt} />
-									</TableCell>
+					<div className="@container">
+						<Table>
+							<TableHeader>
+								<TableRow>
+									<TableHead>Server</TableHead>
+									<TableHead className="@max-2xl:hidden">Map</TableHead>
+									<TableHead className="text-right">Length</TableHead>
+									<TableHead className="@max-2xl:hidden">Reason</TableHead>
+									<TableHead className="text-right">Ended</TableHead>
 								</TableRow>
-							))}
-						</TableBody>
-					</Table>
+							</TableHeader>
+							<TableBody>
+								{rows.map((s) => (
+									<TableRow key={s.id}>
+										<TableCell className="@2xl:w-auto w-full @2xl:max-w-48 max-w-0 truncate">
+											{s.server}
+											{/* A narrow list has no room for a map column. */}
+											<span className="mt-0.5 block @2xl:hidden truncate text-muted-foreground text-xs">
+												<SessionMap map={s.map} />
+											</span>
+										</TableCell>
+										<TableCell className="@max-2xl:hidden font-mono text-xs">
+											<SessionMap map={s.map} />
+										</TableCell>
+										<TableCell className="text-right font-mono tabular-nums">
+											{formatSessionLength(s.seconds)}
+										</TableCell>
+										<TableCell className="@max-2xl:hidden max-w-48 truncate text-muted-foreground">
+											{s.reason || "—"}
+										</TableCell>
+										<TableCell className="text-right text-muted-foreground text-xs">
+											<RelativeTime date={s.endedAt} />
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					</div>
 					<InfiniteEnd count={rows.length} noun="sessions" query={sessions} />
 				</div>
 			)}

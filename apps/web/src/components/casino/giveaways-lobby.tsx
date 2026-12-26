@@ -65,7 +65,7 @@ function GiveawayTitle({
 }) {
 	return (
 		<div className={cn("flex items-center gap-2", className)}>
-			<span className="min-w-0 max-md:line-clamp-2 md:truncate">
+			<span className="@max-5xl:line-clamp-2 min-w-0 @5xl:truncate">
 				<Link
 					className="hover:underline"
 					data-row-link=""
@@ -81,18 +81,19 @@ function GiveawayTitle({
 	);
 }
 
-/** What a number in a phone's row is; from `md` up the column head says it. */
+/** What a number in a phone's row is; in a wide list the column head says it. */
 function PhoneLabel({ children }: { children: string }) {
 	return (
-		<span className="font-sans text-muted-foreground md:hidden">
+		<span className="@5xl:hidden font-sans text-muted-foreground">
 			{children}{" "}
 		</span>
 	);
 }
 
 /**
- * A table from `md` up. On a phone each giveaway is a block: title, host and
- * Join, then all its items, then the numbers, so nothing is off the side.
+ * A table where it has the room. In a narrower list (phones and tablets) each
+ * giveaway is a block: title, host and Join, then all its items, then the
+ * numbers, so nothing is off the side.
  */
 function GiveawayTable({
 	rows,
@@ -103,75 +104,77 @@ function GiveawayTable({
 }) {
 	const newIds = useNewIds();
 	return (
-		<Table className="max-md:block">
-			<TableHeader className="max-md:hidden">
-				<TableRow>
-					<TableHead className="pl-6">Host</TableHead>
-					<TableHead>Title</TableHead>
-					<TableHead>Items</TableHead>
-					<TableHead className="text-right">Value</TableHead>
-					<TableHead className="text-right">Entries</TableHead>
-					<TableHead className="pr-6 text-right">
-						{ended ? "Winner" : "Ends in"}
-					</TableHead>
-					{ended ? null : (
-						<TableHead className="pr-6">
-							<span className="sr-only">Join</span>
+		<div className="@container">
+			<Table className="@max-5xl:block">
+				<TableHeader className="@max-5xl:hidden">
+					<TableRow>
+						<TableHead className="pl-6">Host</TableHead>
+						<TableHead>Title</TableHead>
+						<TableHead>Items</TableHead>
+						<TableHead className="text-right">Value</TableHead>
+						<TableHead className="text-right">Entries</TableHead>
+						<TableHead className="pr-6 text-right">
+							{ended ? "Winner" : "Ends in"}
 						</TableHead>
-					)}
-				</TableRow>
-			</TableHeader>
-			<TableBody className="max-md:block">
-				{newFirst(rows, (g) => newIds.has(g.id)).map((g) => (
-					<TableRow
-						className="cursor-pointer max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-2.5 max-md:px-4 max-md:py-3.5"
-						key={g.id}
-						onClick={pressRowLink}
-					>
-						<TableCell className="pl-6 max-md:min-w-0 max-md:flex-1 max-md:p-0">
-							<GiveawayTitle
-								className="mb-2 whitespace-normal md:hidden"
-								row={g}
-							/>
-							<UserChip user={g.host} />
-						</TableCell>
-						<TableCell className="max-w-64 max-md:hidden">
-							<GiveawayTitle row={g} />
-						</TableCell>
-						<TableCell className="max-md:order-2 max-md:basis-full max-md:p-0">
-							<ItemStrip extraOf={priceLine} items={g.items} max={6} />
-						</TableCell>
-						<TableCell className="text-right font-mono tabular-nums max-md:order-3 max-md:p-0">
-							<span className="inline-flex items-center gap-1">
-								<Credits cents={g.pot} />
-							</span>
-						</TableCell>
-						<TableCell className="text-right font-mono tabular-nums max-md:order-3 max-md:p-0">
-							<PhoneLabel>Entries</PhoneLabel>
-							<Num value={g.entryCount} />
-							{g.maxEntries > 0 ? ` / ${formatNumber(g.maxEntries)}` : ""}
-						</TableCell>
-						<TableCell
-							className={cn(
-								"pr-6 text-right max-md:order-3 max-md:flex max-md:min-w-0 max-md:items-center max-md:gap-2.5 max-md:p-0",
-								ended ? "max-md:basis-full" : "max-md:gap-1"
-							)}
-						>
-							<PhoneLabel>{ended ? "Winner" : "Ends in"}</PhoneLabel>
-							<Outcome ended={ended} row={g} />
-						</TableCell>
 						{ended ? null : (
-							<TableCell
-								className="pr-6 text-right max-md:order-1 max-md:p-0"
-								onClick={(event) => event.stopPropagation()}
-							>
-								<JoinGiveawayButton giveaway={g} size="sm" />
-							</TableCell>
+							<TableHead className="pr-6">
+								<span className="sr-only">Join</span>
+							</TableHead>
 						)}
 					</TableRow>
-				))}
-			</TableBody>
-		</Table>
+				</TableHeader>
+				<TableBody className="@max-5xl:block">
+					{newFirst(rows, (g) => newIds.has(g.id)).map((g) => (
+						<TableRow
+							className="@max-5xl:flex cursor-pointer @max-5xl:flex-wrap @max-5xl:items-center @max-5xl:gap-x-3 @max-5xl:gap-y-2.5 @max-5xl:px-4 @max-5xl:py-3.5"
+							key={g.id}
+							onClick={pressRowLink}
+						>
+							<TableCell className="@max-5xl:min-w-0 @max-5xl:flex-1 @max-5xl:p-0 pl-6">
+								<GiveawayTitle
+									className="mb-2 @5xl:hidden whitespace-normal"
+									row={g}
+								/>
+								<UserChip user={g.host} />
+							</TableCell>
+							<TableCell className="@max-5xl:hidden max-w-64">
+								<GiveawayTitle row={g} />
+							</TableCell>
+							<TableCell className="@max-5xl:order-2 @max-5xl:basis-full @max-5xl:p-0">
+								<ItemStrip extraOf={priceLine} items={g.items} max={6} />
+							</TableCell>
+							<TableCell className="@max-5xl:order-3 @max-5xl:p-0 text-right font-mono tabular-nums">
+								<span className="inline-flex items-center gap-1">
+									<Credits cents={g.pot} />
+								</span>
+							</TableCell>
+							<TableCell className="@max-5xl:order-3 @max-5xl:p-0 text-right font-mono tabular-nums">
+								<PhoneLabel>Entries</PhoneLabel>
+								<Num value={g.entryCount} />
+								{g.maxEntries > 0 ? ` / ${formatNumber(g.maxEntries)}` : ""}
+							</TableCell>
+							<TableCell
+								className={cn(
+									"@max-5xl:order-3 @max-5xl:flex @max-5xl:min-w-0 @max-5xl:items-center @max-5xl:gap-2.5 @max-5xl:p-0 pr-6 text-right",
+									ended ? "@max-5xl:basis-full" : "@max-5xl:gap-1"
+								)}
+							>
+								<PhoneLabel>{ended ? "Winner" : "Ends in"}</PhoneLabel>
+								<Outcome ended={ended} row={g} />
+							</TableCell>
+							{ended ? null : (
+								<TableCell
+									className="@max-5xl:order-1 @max-5xl:p-0 pr-6 text-right"
+									onClick={(event) => event.stopPropagation()}
+								>
+									<JoinGiveawayButton giveaway={g} size="sm" />
+								</TableCell>
+							)}
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</div>
 	);
 }
 
