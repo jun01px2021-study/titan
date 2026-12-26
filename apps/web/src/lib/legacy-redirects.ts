@@ -30,6 +30,14 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// The legacy /about (the old site's statistics) is the landing page now
 	// (app/(site)/about, titan#452).
 	["/profile", "/profiles"],
+	// Addresses a new player types for the sign-in and for help (#2230). There
+	// is no separate sign-up: the first Steam sign-in makes the account.
+	["/signin", "/login"],
+	["/sign-in", "/login"],
+	["/signup", "/login"],
+	["/sign-up", "/login"],
+	["/register", "/login"],
+	["/faq", "/docs/help"],
 	["/id/:key", "/profiles/:key"],
 	["/p/:key", "/profiles/:key"],
 	["/user/:key", "/profiles/:key"],

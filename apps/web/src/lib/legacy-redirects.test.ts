@@ -169,6 +169,20 @@ describe("legacy redirects", () => {
 		expect(first("/event/12")).toBe("/events/:id");
 	});
 
+	test("the usual words for signing in lead to the sign-in page (#2230)", () => {
+		const map = new Map(LEGACY_REDIRECTS);
+		for (const typed of [
+			"signin",
+			"sign-in",
+			"signup",
+			"sign-up",
+			"register",
+		]) {
+			expect(map.get(`/${typed}`), typed).toBe("/login");
+		}
+		expect(map.get("/faq")).toBe("/docs/help");
+	});
+
 	test("the retired DLC short links go to the downloads page", () => {
 		const map = new Map(LEGACY_REDIRECTS);
 		expect(map.get("/dlc")).toBe("/downloads");
