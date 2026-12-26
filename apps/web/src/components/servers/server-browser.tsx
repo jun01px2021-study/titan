@@ -243,31 +243,52 @@ function ServerSection({
 	);
 }
 
+/**
+ * The columns go by the width of the table itself: it stands across a page
+ * and in half of one. The name of the server takes the room the others leave.
+ */
 export function ServerTable({ servers }: { servers: ServerView[] }) {
 	return (
-		<Table>
-			<TableHeader>
-				<TableRow>
-					<TableHead className="hidden w-24 pl-4 md:table-cell">
-						Server
-					</TableHead>
-					<TableHead>Gamemode</TableHead>
-					<TableHead>Map</TableHead>
-					<TableHead className="hidden lg:table-cell">Mission</TableHead>
-					<TableHead className="hidden md:table-cell">Wave</TableHead>
-					<TableHead className="hidden xl:table-cell">Status</TableHead>
-					<TableHead>Players</TableHead>
-					<TableHead className="hidden md:table-cell" />
-					<TableHead className="w-28 pr-4 text-right" />
-				</TableRow>
-			</TableHeader>
-			<TableBody>
-				{servers.map((s) => (
-					<ServerRow key={s.serverId} server={s} />
-				))}
-			</TableBody>
-		</Table>
+		<div className="@container">
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead className="hidden w-24 pl-4 @2xl:table-cell">
+							Server
+						</TableHead>
+						<TableHead className="pl-4 @2xl:pl-2">Gamemode</TableHead>
+						<TableHead className="hidden @4xl:table-cell">Map</TableHead>
+						<TableHead className="hidden @min-[68rem]:table-cell">
+							Mission
+						</TableHead>
+						<TableHead className="hidden @4xl:table-cell">Wave</TableHead>
+						<TableHead className="hidden @min-[68rem]:table-cell">
+							Status
+						</TableHead>
+						<TableHead>Players</TableHead>
+						<TableHead className="hidden @2xl:table-cell" />
+						<TableHead className="w-28 pr-4 text-right" />
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{servers.map((s) => (
+						<ServerRow key={s.serverId} server={s} />
+					))}
+				</TableBody>
+			</Table>
+		</div>
 	);
+}
+
+function MapUnderName({ state }: { state: ServerView["state"] }) {
+	return state ? (
+		<Link
+			className="block truncate text-muted-foreground text-xs hover:underline @4xl:hidden"
+			href={mapHref(state.map)}
+		>
+			{state.mapName}
+		</Link>
+	) : null;
 }
 
 function ServerRow({ server }: { server: ServerView }) {
@@ -276,12 +297,12 @@ function ServerRow({ server }: { server: ServerView }) {
 	const full = s ? s.players >= s.slots && s.slots > 0 : false;
 	return (
 		<TableRow className={cn(dead && "bg-muted/40 text-muted-foreground")}>
-			<TableCell className="hidden pl-4 font-mono text-xs md:table-cell">
+			<TableCell className="hidden pl-4 font-mono text-xs @2xl:table-cell">
 				<Flag className="mr-1.5" code={server.flagId || server.countryId} />
 				{server.countryId} #{server.id}
 			</TableCell>
-			<TableCell className="max-w-64">
-				<div className="flex items-center gap-1.5">
+			<TableCell className="w-full min-w-0 max-w-0 pl-4 @2xl:pl-2 @min-[68rem]:w-auto @min-[68rem]:max-w-64">
+				<div className="flex min-w-0 items-center gap-1.5 @max-2xl:flex-wrap">
 					{s?.locked ? (
 						<Tooltip>
 							<TooltipTrigger render={<span />}>
@@ -293,7 +314,7 @@ function ServerRow({ server }: { server: ServerView }) {
 						</Tooltip>
 					) : null}
 					<Link
-						className="truncate font-medium hover:underline"
+						className="max-w-full truncate font-medium hover:underline"
 						href={`/servers/${server.serverId}` as Route}
 					>
 						{s ? s.hostname : "-"}
@@ -323,12 +344,13 @@ function ServerRow({ server }: { server: ServerView }) {
 						</Tooltip>
 					) : null}
 				</div>
-				{/* A phone has no room for the faces' own column. */}
-				<div className="md:hidden">
+				{/* The map and the faces, where they have no column of their own. */}
+				<MapUnderName state={s} />
+				<div className="@2xl:hidden">
 					<PlayerIcons className="mt-1.5" max={4} players={server.players} />
 				</div>
 			</TableCell>
-			<TableCell className="whitespace-nowrap">
+			<TableCell className="hidden whitespace-nowrap @4xl:table-cell">
 				{s ? (
 					<Link className="hover:underline" href={mapHref(s.map)}>
 						{s.mapName}
@@ -337,15 +359,15 @@ function ServerRow({ server }: { server: ServerView }) {
 					"-"
 				)}
 			</TableCell>
-			<TableCell className="hidden lg:table-cell">
+			<TableCell className="hidden @min-[68rem]:table-cell">
 				{s?.mission ? s.missionName : "-"}
 			</TableCell>
-			<TableCell className="hidden font-mono text-xs tabular-nums md:table-cell">
+			<TableCell className="hidden font-mono text-xs tabular-nums @4xl:table-cell">
 				{s && (s.currentWave !== 0 || s.totalWaves !== 0)
 					? `${s.currentWave} / ${s.totalWaves}`
 					: "-"}
 			</TableCell>
-			<TableCell className="hidden text-muted-foreground text-xs xl:table-cell">
+			<TableCell className="hidden text-muted-foreground text-xs @min-[68rem]:table-cell">
 				{s?.status || "-"}
 			</TableCell>
 			<TableCell
@@ -366,7 +388,7 @@ function ServerRow({ server }: { server: ServerView }) {
 					"0 / 0"
 				)}
 			</TableCell>
-			<TableCell className="hidden md:table-cell">
+			<TableCell className="hidden @2xl:table-cell">
 				<PlayerIcons max={6} players={server.players} />
 			</TableCell>
 			<TableCell className="pr-4">

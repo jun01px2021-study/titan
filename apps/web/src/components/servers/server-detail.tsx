@@ -52,6 +52,10 @@ export interface ServerDetailResponse {
 	stats: StatsResponse;
 }
 
+/** "RED", "BLU" or "Spectating". */
+const teamName = (team: string): string =>
+	team === "spectator" ? "Spectating" : team.toUpperCase();
+
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
 	return (
 		<div className="space-y-0.5">
@@ -212,28 +216,36 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 							<TableHeader>
 								<TableRow>
 									<TableHead className="pl-4">Player</TableHead>
-									<TableHead>Level</TableHead>
+									<TableHead className="hidden sm:table-cell">Level</TableHead>
 									<TableHead>Class</TableHead>
-									<TableHead>Team</TableHead>
+									<TableHead className="hidden sm:table-cell">Team</TableHead>
 									<TableHead className="pr-4 text-right">Session</TableHead>
 								</TableRow>
 							</TableHeader>
 							<TableBody>
 								{server.players.map((p) => (
 									<TableRow key={p.steamId}>
-										<TableCell className="pl-4">
+										<TableCell className="pl-4 max-sm:w-full max-sm:min-w-0 max-sm:max-w-0 max-sm:overflow-x-clip">
 											<PlayerLink
-												className="flex items-center gap-2 hover:underline"
+												className="flex min-w-0 items-center gap-2 hover:underline"
 												steamId={p.steamId}
 											>
 												<PlayerPicture player={p} size="sm" />
 												<Flag code={p.country} />
-												{p.name}
+												<span className="truncate">{p.name}</span>
 												<PlayerRole marks steamId={p.steamId} />
 												{p.away ? <AwayMark /> : null}
 											</PlayerLink>
+											{/* A phone has no room for these two columns. */}
+											<span className="mt-1 flex items-center gap-2 text-muted-foreground text-xs sm:hidden">
+												{teamName(p.team)}
+												<CareerLevelChip
+													level={p.level}
+													rebirths={p.rebirths}
+												/>
+											</span>
 										</TableCell>
-										<TableCell>
+										<TableCell className="hidden sm:table-cell">
 											<CareerLevelChip level={p.level} rebirths={p.rebirths} />
 										</TableCell>
 										<TableCell>
@@ -241,13 +253,13 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 												{isTfClass(p.className) ? (
 													<ClassIcon tfClass={p.className} />
 												) : null}
-												{titleCase(p.className)}
+												<span className="max-sm:sr-only">
+													{titleCase(p.className)}
+												</span>
 											</span>
 										</TableCell>
-										<TableCell>
-											{p.team === "spectator"
-												? "Spectating"
-												: p.team.toUpperCase()}
+										<TableCell className="hidden sm:table-cell">
+											{teamName(p.team)}
 										</TableCell>
 										<TableCell className="pr-4 text-right font-mono text-xs">
 											<Num value={p.sessionMinutes} />m

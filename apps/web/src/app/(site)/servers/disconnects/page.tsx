@@ -59,30 +59,46 @@ export default async function DisconnectsPage() {
 					<Table>
 						<TableHeader>
 							<TableRow>
-								<TableHead className="pl-4">ID</TableHead>
-								<TableHead>Date</TableHead>
-								<TableHead>Server</TableHead>
-								<TableHead>Map</TableHead>
-								<TableHead>Player</TableHead>
-								<TableHead className="pr-4">Reason</TableHead>
+								<TableHead className="pl-4">Player</TableHead>
+								<TableHead className="hidden md:table-cell">Reason</TableHead>
+								<TableHead className="hidden md:table-cell">Server</TableHead>
+								<TableHead className="hidden lg:table-cell">Map</TableHead>
+								<TableHead className="pr-4 text-right md:pr-2">Date</TableHead>
+								<TableHead className="hidden pr-4 xl:table-cell">ID</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
 							{items.map((d) => (
 								<TableRow key={String(d.id)}>
-									<TableCell className="pl-4 font-mono text-xs">
-										{d.id}
+									{/* What has no column on a narrow screen is under the name. */}
+									<TableCell className="max-w-56 pl-4 max-md:w-full max-md:max-w-0">
+										<span className="block truncate" title={d.name}>
+											{d.name}
+										</span>
+										<span className="block whitespace-normal text-pretty text-muted-foreground text-xs md:hidden">
+											{d.reason}
+										</span>
+										<span className="block truncate text-muted-foreground text-xs md:hidden">
+											{d.hostname}, {d.map}
+										</span>
 									</TableCell>
-									<TableCell className="whitespace-nowrap text-muted-foreground text-xs">
+									<TableCell className="hidden min-w-40 whitespace-normal text-muted-foreground text-xs md:table-cell">
+										{d.reason}
+									</TableCell>
+									<TableCell className="hidden max-w-56 md:table-cell">
+										<span className="block truncate">{d.hostname}</span>
+										<span className="block truncate font-mono text-muted-foreground text-xs lg:hidden">
+											{d.map}
+										</span>
+									</TableCell>
+									<TableCell className="hidden font-mono text-xs lg:table-cell">
+										{d.map}
+									</TableCell>
+									<TableCell className="pr-4 text-right text-muted-foreground text-xs max-md:align-top max-md:leading-5 md:pr-2">
 										<RelativeTime date={d.createdAt} withTitle />
 									</TableCell>
-									<TableCell className="max-w-56 truncate">
-										{d.hostname}
-									</TableCell>
-									<TableCell className="font-mono text-xs">{d.map}</TableCell>
-									<TableCell>{d.name}</TableCell>
-									<TableCell className="pr-4 text-muted-foreground text-xs">
-										{d.reason}
+									<TableCell className="hidden pr-4 font-mono text-xs xl:table-cell">
+										{d.id}
 									</TableCell>
 								</TableRow>
 							))}
