@@ -11,7 +11,27 @@ const WHITESPACE = /\s+/g;
 const SPACE = /\s/;
 /** Signs that are not letters and not emoji: stars, arrows, maths. */
 const SIGN = /[\p{S}\p{Math}]/u;
-const EMOJI = /\p{Emoji}/u;
+const EMOJI = /[\p{Emoji}\p{Emoji_Component}]/u;
+/** Roman numerals, small digits and joined letters: they have a plain form. */
+const STYLED = /[\p{Nl}\p{No}\u2071\u207F\u2090-\u209C\uFB00-\uFB06]/u;
+/** Not drawn at all, apart from the joiners that shape a word. */
+const INVISIBLE = /(?![\u200C\u200D])[\p{Default_Ignorable_Code_Point}\p{Cc}]/u;
+const MARK = /\p{M}/u;
+/** Drawn around the character before it. */
+const AROUND = /\p{Me}/u;
+/** Scripts whose own marks next/og draws: it loads a Noto font for each. */
+const MARKED_SCRIPT =
+	/[\p{scx=Arab}\p{scx=Beng}\p{scx=Cyrl}\p{scx=Deva}\p{scx=Hebr}\p{scx=Hira}\p{scx=Kana}\p{scx=Knda}\p{scx=Mlym}\p{scx=Taml}\p{scx=Telu}\p{scx=Thai}]/u;
+/** The other scripts it loads one for; Common is punctuation. */
+const PLAIN_SCRIPT =
+	/[\p{scx=Grek}\p{scx=Hang}\p{scx=Hani}\p{scx=Latn}\p{scx=Common}]/u;
+/** Joins a character that takes none of it, and is then a box: the sign that
+ * asks for an emoji, a key drawn around a digit, a Japanese voice mark. */
+const LOOSE =
+	/(?<![\p{scx=Hira}\p{scx=Kana}])\uFF9E|(?<!\p{Emoji})[\uFE0E\uFE0F]|(?<=[\d#*])(?:\uFE0E|\uFE0F(?!\u20E3))|(?<![\d#*]\uFE0F?)\u20E3/gu;
+/** The small Japanese ring after a character that takes none, as in a face
+ * made of signs: next/og asks for one font for the pair and gets none. */
+const LOOSE_RING = /(?<![\p{scx=Hira}\p{scx=Kana}])\uFF9F/gu;
 
 function findTable(view: DataView, tag: number): number | null {
 	const count = view.getUint16(4);
@@ -120,26 +140,48 @@ export function drawableText(
 	return out.replace(WHITESPACE, " ").trim();
 }
 
+/** What to draw for one character of a name that no font in the image has. */
+function fallback(char: string, drawn: (char: string) => boolean): string {
+	if (EMOJI.test(char) || SPACE.test(char)) {
+		return char;
+	}
+	if (INVISIBLE.test(char) || AROUND.test(char)) {
+		return "";
+	}
+	const sign = SIGN.test(char);
+	if (sign || STYLED.test(char)) {
+		const plain = char.normalize("NFKC");
+		if (plain !== char && [...plain].every(drawn)) {
+			return plain;
+		}
+	}
+	const loads =
+		MARKED_SCRIPT.test(char) || (PLAIN_SCRIPT.test(char) && !MARK.test(char));
+	return loads && !sign ? char : "";
+}
+
 /**
- * A player's name without the signs that no font in `covered` draws, spaces
- * collapsed and trimmed. next/og loads a font for other scripts and a picture
- * for an emoji, but for a sign it asks fonts that lack it and then draws an
- * empty box (#2096).
+ * A player's name without the characters that would be an empty box in the
+ * picture, spaces collapsed and trimmed. next/og loads a font for a list of
+ * other scripts and a picture for an emoji. It has nothing for the signs that
+ * no font in `covered` draws, the scripts outside its list, private
+ * characters and marks stacked on a letter (#2096, #2098). Styled letters
+ * become the plain ones. "" when nothing is left.
  */
 export function drawableName(
 	name: string,
 	covered: readonly ReadonlySet<number>[]
 ): string {
+	const drawn = (char: string) =>
+		covered.some((set) => set.has(char.codePointAt(0) ?? 0));
 	let out = "";
-	for (const char of name) {
-		const code = char.codePointAt(0) ?? 0;
-		if (
-			!SIGN.test(char) ||
-			EMOJI.test(char) ||
-			covered.some((set) => set.has(code))
-		) {
-			out += char;
-		}
+	// NFC first: a letter and its accent become one character.
+	for (const char of name.normalize("NFC")) {
+		out += drawn(char) ? char : fallback(char, drawn);
 	}
-	return out.replace(WHITESPACE, " ").trim();
+	return out
+		.replace(LOOSE, "")
+		.replace(LOOSE_RING, "°")
+		.replace(WHITESPACE, " ")
+		.trim();
 }

@@ -9,7 +9,7 @@ import { ImageResponse } from "next/og";
 
 import { apiGetPublicOrNull } from "@/lib/api";
 import { signFonts } from "@/lib/og/fonts";
-import { drawableName, fontCoverage } from "@/lib/og/glyphs";
+import { drawableName, drawableText, fontCoverage } from "@/lib/og/glyphs";
 import { CARD_CACHE, cardCacheControl } from "@/lib/og/theme";
 
 /**
@@ -90,10 +90,7 @@ export default async function Image({
 		readFile(join(FONTS, "HankenGrotesk-SemiBold.ttf")),
 		signFonts(),
 	]);
-	const name = drawableName(card?.name ?? "", [
-		fontCoverage(display),
-		signs.covered,
-	]);
+	const letters = fontCoverage(display);
 	const finish = card?.finish ?? "steel";
 	const look = METAL[finish];
 	const number = card?.number ? `#${padMemberNumber(card.number)}` : "titan.tf";
@@ -101,122 +98,133 @@ export default async function Image({
 		? `Titan 3 player · No. ${count.format(card.number)} of ${count.format(card.total)}`
 		: "Titan 3 player";
 	const engraved = { color: look.ink, textShadow: `0 2px 0 ${look.lift}` };
-	return new ImageResponse(
-		<div
-			style={{
-				alignItems: "center",
-				backgroundColor: "#0b0d10",
-				backgroundImage: `radial-gradient(circle at 50% 42%, ${look.glow}, rgba(11, 13, 16, 0) 62%)`,
-				display: "flex",
-				flexDirection: "column",
-				height: "100%",
-				justifyContent: "center",
-				width: "100%",
-			}}
-		>
+	const draw = async (shown: string) => {
+		const image = new ImageResponse(
 			<div
 				style={{
-					backgroundImage: look.metal,
-					borderRadius: cq(4.2),
-					boxShadow:
-						"0 24px 48px -8px rgba(0, 0, 0, 0.6), 0 6px 12px rgba(0, 0, 0, 0.35)",
+					alignItems: "center",
+					backgroundColor: "#0b0d10",
+					backgroundImage: `radial-gradient(circle at 50% 42%, ${look.glow}, rgba(11, 13, 16, 0) 62%)`,
 					display: "flex",
 					flexDirection: "column",
-					fontFamily: "Mona Sans",
-					height: Math.round((CARD * 630) / 1000),
-					justifyContent: "space-between",
-					padding: `${cq(6)}px ${cq(7)}px ${cq(5.5)}px`,
-					position: "relative",
-					width: CARD,
+					height: "100%",
+					justifyContent: "center",
+					width: "100%",
 				}}
 			>
-				{/* The light, from the top left like the card at rest. */}
 				<div
 					style={{
-						backgroundImage:
-							"radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 50%)",
+						backgroundImage: look.metal,
 						borderRadius: cq(4.2),
+						boxShadow:
+							"0 24px 48px -8px rgba(0, 0, 0, 0.6), 0 6px 12px rgba(0, 0, 0, 0.35)",
 						display: "flex",
-						inset: 0,
-						position: "absolute",
-					}}
-				/>
-				<div
-					style={{
-						...engraved,
-						display: "flex",
-						fontSize: cq(3),
+						flexDirection: "column",
+						fontFamily: "Mona Sans",
+						height: Math.round((CARD * 630) / 1000),
 						justifyContent: "space-between",
-						letterSpacing: "0.16em",
-						textTransform: "uppercase",
+						padding: `${cq(6)}px ${cq(7)}px ${cq(5.5)}px`,
+						position: "relative",
+						width: CARD,
 					}}
 				>
-					<span>titan.tf</span>
-					<span>Titan 3</span>
-				</div>
-				<div
-					style={{
-						backgroundClip: "text",
-						backgroundImage: look.num,
-						color: "transparent",
-						display: "flex",
-						fontSize: Math.min(cq(19), cq(76 / Math.max(number.length, 4))),
-						lineHeight: 1,
-						textShadow: `-3px -4px 0 ${look.lift}, 5px 6px 4px ${look.sink}`,
-					}}
-				>
-					{number}
-				</div>
-				<div
-					style={{
-						...engraved,
-						alignItems: "flex-end",
-						display: "flex",
-						justifyContent: "space-between",
-					}}
-				>
-					<span
+					{/* The light, from the top left like the card at rest. */}
+					<div
 						style={{
-							fontSize: cq(4.4),
-							maxWidth: cq(62),
-							overflow: "hidden",
-							textOverflow: "ellipsis",
-							whiteSpace: "nowrap",
+							backgroundImage:
+								"radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 50%)",
+							borderRadius: cq(4.2),
+							display: "flex",
+							inset: 0,
+							position: "absolute",
 						}}
-					>
-						{name}
-					</span>
-					<span
+					/>
+					<div
 						style={{
-							fontSize: cq(2.9),
+							...engraved,
+							display: "flex",
+							fontSize: cq(3),
+							justifyContent: "space-between",
 							letterSpacing: "0.16em",
 							textTransform: "uppercase",
 						}}
 					>
-						{card?.role ?? ""}
-					</span>
+						<span>titan.tf</span>
+						<span>Titan 3</span>
+					</div>
+					<div
+						style={{
+							backgroundClip: "text",
+							backgroundImage: look.num,
+							color: "transparent",
+							display: "flex",
+							fontSize: Math.min(cq(19), cq(76 / Math.max(number.length, 4))),
+							lineHeight: 1,
+							textShadow: `-3px -4px 0 ${look.lift}, 5px 6px 4px ${look.sink}`,
+						}}
+					>
+						{number}
+					</div>
+					<div
+						style={{
+							...engraved,
+							alignItems: "flex-end",
+							display: "flex",
+							justifyContent: "space-between",
+						}}
+					>
+						<span
+							style={{
+								fontSize: cq(4.4),
+								maxWidth: cq(62),
+								overflow: "hidden",
+								textOverflow: "ellipsis",
+								whiteSpace: "nowrap",
+							}}
+						>
+							{shown}
+						</span>
+						<span
+							style={{
+								fontSize: cq(2.9),
+								letterSpacing: "0.16em",
+								textTransform: "uppercase",
+							}}
+						>
+							{card?.role ?? ""}
+						</span>
+					</div>
 				</div>
-			</div>
-			<div
-				style={{
-					color: "rgba(255, 255, 255, 0.72)",
-					display: "flex",
-					fontFamily: "Hanken Grotesk",
-					fontSize: 26,
-					marginTop: 28,
-				}}
-			>
-				{caption}
-			</div>
-		</div>,
-		{
-			...size,
-			fonts: [
-				{ data: display, name: "Mona Sans", style: "normal", weight: 800 },
-				{ data: text, name: "Hanken Grotesk", style: "normal", weight: 600 },
-				...signs.fonts,
-			],
-			headers: { "cache-control": cardCacheControl(CARD_CACHE.profile) },
-		}
-	);
+				<div
+					style={{
+						color: "rgba(255, 255, 255, 0.72)",
+						display: "flex",
+						fontFamily: "Hanken Grotesk",
+						fontSize: 26,
+						marginTop: 28,
+					}}
+				>
+					{caption}
+				</div>
+			</div>,
+			{
+				...size,
+				fonts: [
+					{ data: display, name: "Mona Sans", style: "normal", weight: 800 },
+					{ data: text, name: "Hanken Grotesk", style: "normal", weight: 600 },
+					...signs.fonts,
+				],
+				headers: { "cache-control": cardCacheControl(CARD_CACHE.profile) },
+			}
+		);
+		return new Response(await image.arrayBuffer(), { headers: image.headers });
+	};
+	const name = card?.name ?? "";
+	try {
+		return await draw(drawableName(name, [letters, signs.covered]));
+	} catch (error) {
+		// next/og stops at a font rule it does not know, as in most Arabic names.
+		console.error("[og] profile card drawn with plain letters only:", error);
+		return await draw(drawableText(name, letters));
+	}
 }
