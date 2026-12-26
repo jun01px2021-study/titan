@@ -26,13 +26,13 @@ done < <(find "$potato_src/scripts" -type f ! -path '*/scripts/population/*' -pr
 # MvM servers: the models, materials and sounds the missions bring (content.txt), the same copies players
 # download from the FastDL. Root fetches them into the vendor cache and checks each file's git blob hash,
 # then tf2 copies them into tf/custom/potato-memes. Maps are left to the map fetcher, `titan` files are the
-# folder's own (above). A failed download is logged and skipped, it never stops setup.
+# folder's own (above), and scripts come with setup.sh. A failed download is logged and skipped, it never stops setup.
 # configs/map-downloads.txt ("<map>\t<path>" lines) tells map-downloads.smx what to send on which map.
 potato_blob() { { printf 'blob %d\0' "$(stat -c %s "$1")"; cat "$1"; } | sha1sum | cut -c1-40; }
 if [[ $TITAN_GAMEMODES == mvm ]]; then
 	potato_cache=$VENDOR_CACHE/potato-memes potato_n=0 potato_bad=0
 	mkdir -p "$potato_cache"
-	potato_rows=$(grep -v '^#' "$potato_src/content.txt" | awk -F'\t' 'NF == 5 && $4 != "titan" && $5 !~ /^maps\// { print $2 "\t" $5 }' | sort -u)
+	potato_rows=$(grep -v '^#' "$potato_src/content.txt" | awk -F'\t' 'NF == 5 && $4 != "titan" && $5 !~ /^(maps|scripts)\// { print $2 "\t" $5 }' | sort -u)
 	while IFS=$'\t' read -r sha p; do
 		[[ -n $p ]] || continue
 		if ! [[ $sha =~ ^[0-9a-f]{40}$ && $p =~ ^(materials|models|sound|particles)/[A-Za-z0-9_./()-]+$ && $p != *..* ]]; then

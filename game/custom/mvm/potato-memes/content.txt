@@ -13,6 +13,8 @@
 #   - game/server/plugins/map-downloads.sp adds a map's files to the downloads table on that map only.
 #   - materials/ma/: a wall texture that Machine Attacks episode 10 names and its map file lacks (#2372). No mission
 #     names a map's own textures, so map-downloads.sp sends these itself.
+#   - scripts/soundscapes_mvm_ma_ep10b_3_v3.txt: the ambient sounds of episode 10b, which its map file holds in the
+#     wrong folder (#2406). The servers have it from game/custom/mvm/scripts.
 # A file several maps use is listed once per map. Change a file only under a new name (FastDL never replaces one).
 mvm_4_5_3_15_25_a42	1532dc31463fdf1ed0e7c1e911448450a5d340e3	56752940	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	maps/mvm_4_5_3_15_25_a42.bsp
 mvm_coastrock_rc3	5d612485e2e11b47531c38ee27433d66011fbb2a	21983295	potato-tf/BB2Assets@e49f56ce20c4eca8656f9bff0b20d673774f556f	maps/mvm_coastrock_rc3.bsp
@@ -1244,3 +1246,4 @@ mvm_ventus_b6	d8f3f4db8a61aee41a0c3037abc7bafd3d09e8a9	1964767	potato-tf/MemesAs
 mvm_ventus_b6	5d241c8e9800a84cd167049022fcb2e9aa8be23e	1932453	potato-tf/MemesAssets@2ae979c3a537f72d52f7e1a712604991dc79f3fb	sound/dirge_startwave.mp3
 mvm_ma_ep10_3_v4	ff26c1f3430854fe9c47544895c263a959046517	67	release:content-20261226-ma-ep10-texture	materials/ma/premium_tutorial.vmt
 mvm_ma_ep10_3_v4	bad4fc4d592fab2c6c895f640d7ddb58b95944a0	174984	release:content-20261226-ma-ep10-texture	materials/ma/premium_tutorial.vtf
+mvm_ma_ep10b_3_v3	9541c2e7deb9b87b058567a4c51569035ab76b8c	1223	release:content-20261226-ma-ep10b-ambience	scripts/soundscapes_mvm_ma_ep10b_3_v3.txt

@@ -137,6 +137,18 @@ describe("Memes vs Machines missions (#962)", () => {
 				content.filter((row) => row.path === path).map((row) => row.map)
 			).toEqual(["mvm_ma_ep10_3_v4"]);
 		}
+		// #2406: episode 10b's ambient sounds, the same file the servers get from custom/mvm/scripts.
+		const ambience = "scripts/soundscapes_mvm_ma_ep10b_3_v3.txt";
+		expect(
+			content
+				.filter((row) => row.path === ambience)
+				.map((row) => [row.map, row.sha])
+		).toEqual([
+			[
+				"mvm_ma_ep10b_3_v3",
+				gitBlob(readFileSync(join(GAME, "custom/mvm", ambience))),
+			],
+		]);
 		// A mission's upgrade list is listed for its own map, so its players get it.
 		for (const name of missions) {
 			const map = rotation.find((m) => name.startsWith(`${m}_`)) ?? "";
