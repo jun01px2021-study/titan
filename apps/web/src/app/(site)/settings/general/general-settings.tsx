@@ -141,6 +141,8 @@ function AvatarRow({ identity }: { identity: SettingsResponse["identity"] }) {
 		<AvatarChange name={identity.name} steamId={identity.steamId}>
 			{(open) => (
 				<SettingRow
+					// Avatar frames stick out above the picture.
+					className="max-sm:gap-6"
 					description={t(
 						"Your Steam picture, or your own 3D character on a backdrop you pick. It shows on your posts, in chat, on the leaderboards and in the launcher."
 					)}

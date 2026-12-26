@@ -60,6 +60,7 @@ export function NewsCard() {
 					<SettingRow
 						description={t(NEWS_LABEL[section].description)}
 						id={`setting-new-${section}`}
+						inline
 						key={section}
 						label={title}
 					>

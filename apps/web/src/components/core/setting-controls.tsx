@@ -24,6 +24,8 @@ const TEXT_SIDE = "sm:grow-999 sm:basis-56";
  *
  * The text keeps at least 14rem beside the control. Where both do not fit (a
  * slider on a tablet) the control goes on its own line and fills it.
+ *
+ * `inline`: a small control (a switch) stays at the right on a phone too.
  */
 export function SettingRow({
 	label,
@@ -32,6 +34,7 @@ export function SettingRow({
 	children,
 	className,
 	id,
+	inline = false,
 	preview,
 }: {
 	label: ReactNode;
@@ -40,6 +43,7 @@ export function SettingRow({
 	children: ReactNode;
 	className?: string;
 	id?: string;
+	inline?: boolean;
 	preview?: ReactNode;
 }) {
 	const text = (
@@ -57,6 +61,7 @@ export function SettingRow({
 		<div
 			className={cn(
 				"flex scroll-mt-20 flex-col gap-2 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2",
+				inline && "flex-row items-center justify-between gap-3",
 				className
 			)}
 			id={id}

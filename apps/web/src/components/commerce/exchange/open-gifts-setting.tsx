@@ -64,6 +64,7 @@ export function OpenGiftsSetting() {
 						)
 			}
 			id="setting-open-gifts"
+			inline
 			label={t("Let anyone send me gifts")}
 		>
 			<Switch

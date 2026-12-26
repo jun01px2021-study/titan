@@ -134,6 +134,7 @@ export function ShowOthersRow({
 		<SettingRow
 			description="Off: other players' hats, frames, backdrops, nameplates, name styles, banners, effects and profile themes are not drawn. Yours still show to you."
 			id="setting-othersFlair"
+			inline
 			label="Show other players' flair"
 			preview={<SettingPreview id="othersFlair" value={checked} />}
 		>

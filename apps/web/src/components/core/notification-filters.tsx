@@ -246,16 +246,25 @@ export function NotificationToolbar({
 	);
 }
 
-export function ResultCount({ summary }: { summary?: NotificationSummary }) {
+/** How many the list holds: all with the unread ones, or only the unread. */
+export function ResultCount({
+	summary,
+	unreadOnly = false,
+}: {
+	summary?: NotificationSummary;
+	unreadOnly?: boolean;
+}) {
+	const count = unreadOnly ? summary?.unread : summary?.total;
 	return (
 		<p className="text-muted-foreground text-sm" role="status">
-			{summary ? (
+			{summary && count !== undefined ? (
 				<>
 					<span className="font-medium text-foreground tabular-nums">
-						<Num value={summary.total} />
+						<Num value={count} />
 					</span>{" "}
-					{summary.total === 1 ? "notification" : "notifications"}
-					{summary.unread > 0 ? (
+					{unreadOnly ? "unread " : null}
+					{count === 1 ? "notification" : "notifications"}
+					{summary.unread > 0 && !unreadOnly ? (
 						<>
 							{", "}
 							<span className="font-medium text-brand-text tabular-nums">

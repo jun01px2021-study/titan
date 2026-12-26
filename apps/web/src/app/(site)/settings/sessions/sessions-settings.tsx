@@ -198,6 +198,10 @@ function SessionRow({
 		browser: session.browser,
 		os: session.os,
 	});
+	// The title already names the device, unless it has a nickname.
+	const details = [session.name ? device : "", session.ip]
+		.filter(Boolean)
+		.join(" · ");
 	return (
 		<div className="flex flex-wrap items-center gap-3 py-3">
 			<div className="flex size-8 shrink-0 items-center justify-center rounded-md border text-muted-foreground">
@@ -245,18 +249,19 @@ function SessionRow({
 					</form>
 				) : (
 					<div className="flex items-center gap-2 font-medium text-sm">
-						<span className="truncate">{session.name || device}</span>
+						<span className="min-w-0 break-words">
+							{session.name || device}
+						</span>
 						{session.current ? (
 							<Badge variant="secondary">{t("Current")}</Badge>
 						) : null}
 					</div>
 				)}
-				<p className="truncate text-muted-foreground text-xs">
-					{device}
-					{session.ip ? ` · ${session.ip}` : ""}
+				<p className="break-words text-muted-foreground text-xs">
+					{details}
 					{session.country ? (
 						<>
-							{" · "}
+							{details ? " · " : null}
 							<Flag className="mr-1" code={session.country} />
 							{session.country}
 						</>

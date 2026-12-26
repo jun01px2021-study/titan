@@ -3,7 +3,8 @@
 /**
  * The full notifications page: a category inbox (rail on desktop, chips on
  * phones) with counts, and a toolbar for unread, search, sort and year. The
- * whole view lives in the URL, so it survives reloads and can be linked.
+ * whole view lives in the URL, so it survives reloads and can be linked; the
+ * page around it remembers all but the search for the next visit.
  * Rows are grouped by day, carry a coloured icon per category, and can be
  * marked read or unread one by one.
  */
@@ -236,7 +237,7 @@ export function NotificationCenter({
 
 				{/* What is shown, and a way back. */}
 				<div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
-					<ResultCount summary={summary.data} />
+					<ResultCount summary={summary.data} unreadOnly={view.unread} />
 					<div className="flex items-center gap-1">
 						{anyFilter ? (
 							<Button onClick={clearAll} size="xs" variant="ghost">

@@ -75,7 +75,7 @@ function NameRow({
 }) {
 	const origin = originText(first, showServer);
 	return (
-		<div className="mb-0.5 flex flex-wrap items-center gap-1.5 px-1 text-xs">
+		<div className="mb-0.5 flex max-w-full flex-wrap items-center gap-1.5 px-1 text-xs">
 			{/* On a phone the name and its marks keep one line (#766): a long name is
 			    cut, and only the server's label may go below. */}
 			<span className="contents max-sm:flex max-sm:min-w-0 max-sm:max-w-full max-sm:items-center max-sm:gap-1.5">
@@ -199,7 +199,7 @@ export function MessageGroup({
 							{canModerate ? (
 								<Button
 									aria-label="Delete message"
-									className="shrink-0 rounded-full text-muted-foreground opacity-0 focus-visible:opacity-100 group-hover/msg:opacity-100"
+									className="shrink-0 rounded-full text-muted-foreground opacity-0 pointer-coarse:opacity-100 focus-visible:opacity-100 group-hover/msg:opacity-100"
 									onClick={() => onDelete(m.id)}
 									size="icon-xs"
 									variant="ghost"

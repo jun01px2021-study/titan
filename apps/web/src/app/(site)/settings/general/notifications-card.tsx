@@ -79,6 +79,7 @@ export function NotificationsCard() {
 					"Windows notifications, also while the launcher is minimized."
 				)}
 				id="setting-launcher-notifications"
+				inline
 				label={t("Launcher")}
 			>
 				{flag("launcher", t("Launcher"))}
@@ -89,6 +90,7 @@ export function NotificationsCard() {
 						"The launcher shows nothing until you close the game."
 					)}
 					id="setting-launcher-quiet"
+					inline
 					label={t("Quiet while a game runs")}
 				>
 					{flag("launcherQuietInGame", t("Quiet while a game runs"))}
@@ -97,6 +99,7 @@ export function NotificationsCard() {
 			<SettingRow
 				description={t("On every phone you signed in to the app with.")}
 				id="setting-phone-notifications"
+				inline
 				label={t("Phone app")}
 			>
 				{flag("push", t("Phone app"))}
@@ -107,6 +110,7 @@ export function NotificationsCard() {
 				return (
 					<SettingRow
 						description={t(CATEGORY_TEXT[key])}
+						inline
 						key={key}
 						label={label}
 					>
@@ -125,6 +129,7 @@ export function NotificationsCard() {
 					"A notification 30 minutes before an event you answered Going or Maybe."
 				)}
 				id="setting-event-reminders"
+				inline
 				label={t("Event reminders")}
 			>
 				{flag("eventReminders", t("Event reminders"))}
@@ -134,6 +139,7 @@ export function NotificationsCard() {
 					"A notification 10 minutes before each Overcharge Storm."
 				)}
 				id="setting-storm-reminders"
+				inline
 				label={t("Storm reminders")}
 			>
 				{flag("stormReminders", t("Storm reminders"))}
@@ -143,6 +149,7 @@ export function NotificationsCard() {
 					"In the bell when a community vote opens, or when someone you follow posts a poll in the forum."
 				)}
 				id="setting-new-votes"
+				inline
 				label={t("New votes")}
 			>
 				{flag("newVotes", t("New votes"))}
@@ -150,6 +157,7 @@ export function NotificationsCard() {
 			<SettingRow
 				description={t("In the bell when a vote or poll you voted in closes.")}
 				id="setting-vote-results"
+				inline
 				label={t("Vote results")}
 			>
 				{flag("voteResults", t("Vote results"))}
@@ -159,6 +167,7 @@ export function NotificationsCard() {
 					"Show what somebody wrote to you in notifications of the browser and the launcher. Off, they only say who wrote."
 				)}
 				id="setting-message-text"
+				inline
 				label={t("Show message text")}
 			>
 				{flag("showPrivateText", t("Show message text"))}

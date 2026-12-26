@@ -202,6 +202,7 @@ export function EmailCard() {
 						<SettingRow
 							description={t(c.description)}
 							id={`setting-email-${c.key}`}
+							inline
 							key={c.key}
 							label={t(c.label)}
 						>
@@ -233,6 +234,7 @@ export function EmailCard() {
 					{EMAIL_TOPICS.map((topic) => (
 						<SettingRow
 							description={t(EMAIL_TOPIC_LABELS[topic].description)}
+							inline
 							key={topic}
 							label={t(EMAIL_TOPIC_LABELS[topic].label)}
 						>

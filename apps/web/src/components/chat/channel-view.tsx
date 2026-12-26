@@ -19,6 +19,7 @@ import {
 } from "react";
 import { channelStub } from "@/components/chat/channel-identity";
 import { SAMPLE_ENTRIES } from "@/components/chat/chat-samples";
+import { ConfirmDialog } from "@/components/core/confirm-button";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
@@ -211,9 +212,8 @@ export function ChannelView({
 		},
 		onSuccess: (_data, id) => feed.removeEntry(id),
 	});
-	// Stable (TanStack keeps `mutate` the same), so the memoized list does not
-	// draw every message again on each render of this view.
-	const deleteMessage = removeMessage.mutate;
+	/** The message staff asked to delete, until they answer the question. */
+	const [deleting, setDeleting] = useState<string | null>(null);
 
 	// The live list (stream and polls keep it current), not the first load's.
 	const { players, viewers } = feed;
@@ -298,7 +298,7 @@ export function ChannelView({
 										canModerate={false}
 										emotes={feed.emotes}
 										entries={rows}
-										onDelete={deleteMessage}
+										onDelete={setDeleting}
 										showServer={channelId === GLOBAL_CHANNEL}
 										size={size}
 									/>
@@ -309,7 +309,7 @@ export function ChannelView({
 								canModerate={canModerate}
 								emotes={feed.emotes}
 								entries={lines}
-								onDelete={deleteMessage}
+								onDelete={setDeleting}
 								showServer={channelId === GLOBAL_CHANNEL}
 								size={size}
 							/>
@@ -328,6 +328,23 @@ export function ChannelView({
 			 * for the row above the message box.
 			 */}
 			{aboveComposer}
+			<ConfirmDialog
+				confirmLabel="Delete"
+				description="It disappears from the chat for everyone. This can't be undone."
+				destructive
+				onConfirm={() => {
+					if (deleting) {
+						removeMessage.mutate(deleting);
+					}
+				}}
+				onOpenChange={(next) => {
+					if (!next) {
+						setDeleting(null);
+					}
+				}}
+				open={deleting !== null}
+				title="Delete this message?"
+			/>
 			<Composer
 				channelId={channelId}
 				disabled={!ready}

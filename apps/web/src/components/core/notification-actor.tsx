@@ -211,7 +211,8 @@ const SIZES = {
 /**
  * The text of a row, the same for every type: who (bold, linked to their
  * profile) with the time on the right, what they did on a line of its own,
- * then the quote or other detail, muted. Who is one line; the others stop at
+ * then the quote or other detail, muted. A group has the time beside its
+ * faces, so that the names get the whole line (#2139). Who is one line; the others stop at
  * two lines with an ellipsis.
  */
 export function NotificationBody({
@@ -251,14 +252,25 @@ export function NotificationBody({
 			</span>
 		);
 	}
+	const time = (
+		<RelativeTime
+			className="shrink-0 text-muted-foreground text-xs"
+			date={entry.item.createdAt}
+			withTitle
+		/>
+	);
+	const grouped = entry.actors.length > 1;
 	return (
 		<span className="block min-w-0 flex-1">
-			{entry.actors.length > 1 ? (
-				<ActorStack
-					actors={entry.actors}
-					onFollow={onFollow}
-					ringClassName={ringClassName}
-				/>
+			{grouped ? (
+				<span className="flex items-start justify-between gap-2">
+					<ActorStack
+						actors={entry.actors}
+						onFollow={onFollow}
+						ringClassName={ringClassName}
+					/>
+					{time}
+				</span>
 			) : null}
 			<span className="flex items-baseline gap-2">
 				<span
@@ -266,11 +278,7 @@ export function NotificationBody({
 				>
 					{who}
 				</span>
-				<RelativeTime
-					className="shrink-0 text-muted-foreground text-xs"
-					date={entry.item.createdAt}
-					withTitle
-				/>
+				{!grouped && time}
 			</span>
 			{sentence.action ? (
 				<span

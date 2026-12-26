@@ -4,6 +4,7 @@ import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LockIcon } from "lucide-react";
 import { useState } from "react";
+import { ConfirmButton } from "@/components/core/confirm-button";
 import {
 	OptionSelect,
 	SettingRow,
@@ -66,6 +67,25 @@ const timeOf = (iso: string, locale: string) =>
 		minute: "2-digit",
 		month: "short",
 	});
+
+/** What removing costs: the lock stays without a birthday (#2142). */
+function addAgainText(
+	saved: SettingsResponse["birthday"],
+	t: Translate,
+	locale: string
+) {
+	if (saved.lockedUntil) {
+		return t("You can't add a birthday again until {date}.", {
+			date: longDate(saved.lockedUntil, locale),
+		});
+	}
+	if (saved.editableUntil) {
+		return t("You can add it again until {time}. After that, not for a year.", {
+			time: timeOf(saved.editableUntil, locale),
+		});
+	}
+	return t("You can add it again at any time.");
+}
 
 /**
  * Settings > General: the player's birthday (opt in). Rules live on the
@@ -200,14 +220,18 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 			</SettingRow>
 			<div className="flex justify-end gap-2 py-3">
 				{saved.month ? (
-					<Button
+					<ConfirmButton
 						busy={busy}
-						onClick={() => remove.mutate()}
-						type="button"
+						confirmLabel={t("Remove birthday")}
+						description={addAgainText(saved, t, dates)}
+						destructive
+						onConfirm={() => remove.mutate()}
+						size="default"
+						title={t("Remove your birthday?")}
 						variant="ghost"
 					>
 						{t("Remove birthday")}
-					</Button>
+					</ConfirmButton>
 				) : null}
 				<Button
 					busy={busy}

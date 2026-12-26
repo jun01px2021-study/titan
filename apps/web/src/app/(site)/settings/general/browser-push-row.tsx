@@ -73,6 +73,7 @@ export function BrowserPushRow() {
 		<SettingRow
 			description={t(DESCRIPTIONS[now])}
 			id="setting-browser-notifications"
+			inline={now === "on"}
 			label={t("This browser")}
 		>
 			{now === "off" ? (

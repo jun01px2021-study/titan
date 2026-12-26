@@ -11,6 +11,7 @@ import type {
 	NotificationSummary,
 } from "@/components/core/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { RememberedList } from "@/components/site/remembered-list";
 import { apiGet } from "@/lib/api";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
@@ -84,11 +85,17 @@ export default async function NotificationsPage({
 				description="Trades, replies, rewards and announcements."
 				title="Notifications"
 			/>
-			<NotificationCenter
-				initialPage={initialPage}
-				initialSummary={initialSummary}
-				view={view}
-			/>
+			<RememberedList
+				choices="category unread year sort"
+				linkedBy="filter q"
+				name="notifications"
+			>
+				<NotificationCenter
+					initialPage={initialPage}
+					initialSummary={initialSummary}
+					view={view}
+				/>
+			</RememberedList>
 		</PageContainer>
 	);
 }
