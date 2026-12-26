@@ -107,6 +107,7 @@ try {
 	});
 	cpSync(join(WEB, ".env.schema"), join(work, "apps/web/.env.schema"));
 	const dir = join(work, "apps/web");
+	cpSync(join(WEB, "src/node-warnings/log.ts"), join(dir, "node-warnings.ts"));
 	cpSync(join(WEB, "src/static-br/serve.ts"), join(dir, "static-br.ts"));
 	const copies = spawnSync(
 		"bun",

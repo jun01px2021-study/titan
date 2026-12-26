@@ -24,7 +24,13 @@ export function check(ok: boolean, message: string) {
 
 export async function startServer(dir: string, extra: NodeJS.ProcessEnv) {
 	// The image's own command (apps/web/Dockerfile).
-	const command = ["--import", "./static-br.ts", "server.js"];
+	const command = [
+		"--import",
+		"./node-warnings.ts",
+		"--import",
+		"./static-br.ts",
+		"server.js",
+	];
 	const child = spawn("node", command, {
 		cwd: dir,
 		env: {
