@@ -12,6 +12,9 @@
 // Off without GITHUB_ISSUES_TOKEN (a fine-grained token, Issues: write on the
 // repo only), so dev and test never post.
 //
+// While GitHub's hourly limit is used up no try counts, so the job files the
+// waiting tickets in the first minute after it (#2196).
+//
 // One issue per ticket: a try notes postedAt just before it posts, so when
 // GitHub took the post but the answer was lost (timeout, crash before saving),
 // the retry finds the ticket's hidden marker on GitHub instead of posting again.
@@ -26,7 +29,9 @@ import { SITE_URL } from "./constants";
 import { supportConflict, supportNotFound } from "./errors";
 import {
 	GithubError,
+	GithubLimitError,
 	github,
+	githubLimit,
 	type IssueDeps,
 	issueFilingEnabled,
 } from "./github-issue-api";
@@ -92,10 +97,12 @@ function claim(number: number, now: Date) {
 	);
 }
 
-const settle = (number: number, set: Record<string, unknown>) =>
+/** Let the ticket go again; `tries` takes back a try that was none. */
+const settle = (number: number, set: Record<string, unknown>, tries = 0) =>
 	BugReportModel.updateOne(
 		{ number },
 		{
+			$inc: { "github.attempts": tries },
 			$set: Object.fromEntries(
 				Object.entries(set).map(([k, v]) => [`github.${k}`, v])
 			),
@@ -335,7 +342,9 @@ export async function fileTicketIssue(
 		return await post(ticket, deps, now);
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
-		await settle(number, { error: message.slice(0, 300) });
+		// Refused for the limit, not for this ticket: the try does not count.
+		const tries = error instanceof GithubLimitError ? -1 : 0;
+		await settle(number, { error: message.slice(0, 300) }, tries);
 		logEvent("warn", { action: "support.github_issue_failed", number }, error);
 		return { error: message, state: "error" };
 	}
@@ -382,6 +391,9 @@ export async function filePendingIssues(
 	if (!issueFilingEnabled(deps)) {
 		return { off: 1 };
 	}
+	if (githubLimit(deps)) {
+		return { limited: 1 };
+	}
 	const pending = await BugReportModel.find(
 		pendingIssueFilter(deps.now ?? new Date())
 	)
@@ -396,6 +408,10 @@ export async function filePendingIssues(
 		// biome-ignore lint/performance/noAwaitInLoops: one GitHub write at a time
 		const outcome = await fileTicketIssue(number, deps);
 		counts[outcome.state] = (counts[outcome.state] ?? 0) + 1;
+		if (githubLimit(deps)) {
+			// The rest waits for the first run after the limit.
+			break;
+		}
 	}
 	return counts;
 }

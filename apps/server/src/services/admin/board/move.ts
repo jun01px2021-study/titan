@@ -17,6 +17,7 @@ import { staffOf, updateBugReport } from "../../support/bug-report-write";
 import { CASE_STORES, REAL_TICKET } from "../../support/cases";
 import {
 	GithubError,
+	GithubLimitError,
 	github,
 	type IssueDeps,
 	issueFilingEnabled,
@@ -161,6 +162,13 @@ function githubFailure(error: unknown): Error {
 	}
 	if (error.status === 404 || error.status === 410) {
 		return notFound();
+	}
+	if (error instanceof GithubLimitError) {
+		return new AdminError(
+			502,
+			"GITHUB_FAILED",
+			`GitHub takes no more changes from titan.tf until ${error.until.toISOString().slice(11, 16)} UTC. Try again then.`
+		);
 	}
 	return new AdminError(
 		502,

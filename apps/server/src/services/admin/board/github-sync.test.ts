@@ -192,6 +192,42 @@ describe("the copy of GitHub's issues", () => {
 		expect(await stored(1)).toBeNull();
 		expect(await stored(2)).not.toBeNull();
 	});
+
+	test("GitHub's hourly limit ends a run without an error, and it goes on after it", async () => {
+		const repo = fakeRepo([issue(1)]);
+		const until = new Date(NOW.getTime() + 20 * MINUTE);
+		let asked = 0;
+		const refuse = (() => {
+			asked += 1;
+			return Promise.resolve(
+				Response.json(
+					{ message: "API rate limit exceeded" },
+					{
+						headers: {
+							"x-ratelimit-remaining": "0",
+							"x-ratelimit-reset": String(until.getTime() / 1000),
+						},
+						status: 403,
+					}
+				)
+			);
+		}) as unknown as typeof fetch;
+		// The limit is remembered per token: one of its own.
+		const deps: IssueDeps = { ...repo.deps, token: "gh-limited" };
+		const result = await syncGithubIssues({ ...deps, fetch: refuse });
+		expect(result.limitedUntil).toBe(until.toISOString());
+		const row = await GithubIssueSyncModel.findById("o/r").lean();
+		expect(row?.syncedAt ?? null).toBeNull();
+		// Before that time nothing is asked, neither by the job nor by a move.
+		const early = { ...deps, now: new Date(NOW.getTime() + 5 * MINUTE) };
+		await syncGithubIssues({ ...early, fetch: refuse });
+		expect(asked).toBe(1);
+		expect(repo.calls).toEqual([]);
+		const after = { ...deps, now: new Date(until.getTime() + 1000) };
+		const next = await syncGithubIssues(after);
+		expect(next).toMatchObject({ full: true, limitedUntil: null });
+		expect(await stored(1)).not.toBeNull();
+	});
 });
 
 describe("moving an issue", () => {

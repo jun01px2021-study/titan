@@ -317,6 +317,43 @@ describe("GitHub issues of bug tickets", () => {
 		expect((await githubOf(t.number))?.postedAt).toBeUndefined();
 	});
 
+	test("tries refused for GitHub's limit do not count: filed right after it", async () => {
+		const gh = fakeGithub();
+		const start = Date.now();
+		const at = (minutes: number) => new Date(start + minutes * 60_000);
+		let asked = 0;
+		const refuse = (() => {
+			asked += 1;
+			return Promise.resolve(
+				Response.json(
+					{ message: "You have exceeded a secondary rate limit" },
+					{ headers: { "retry-after": "1800" }, status: 403 }
+				)
+			);
+		}) as unknown as typeof fetch;
+		// The limit is remembered per token: one of its own.
+		const deps: IssueDeps = { ...gh.deps, token: "gh-limited" };
+		const t = await gameBug(player());
+		const late = await gameBug(player(), "mvm_decoy");
+		for (let minute = 0; minute < MAX_ATTEMPTS + 5; minute += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: runs one after another, like the job
+			await filePendingIssues({ ...deps, fetch: refuse, now: at(minute) });
+		}
+		// A ticket made meanwhile tries at once, and asks nothing either.
+		await fileTicketIssue(late.number, {
+			...deps,
+			fetch: refuse,
+			now: at(20),
+		});
+		expect(asked).toBe(1);
+		expect(await githubOf(t.number)).toMatchObject({ attempts: 0 });
+		expect(await githubOf(late.number)).toMatchObject({ attempts: 0 });
+		expect((await githubOf(t.number))?.postedAt).toBeUndefined();
+		expect(await filePendingIssues({ ...deps, now: at(31) })).toEqual({
+			filed: 2,
+		});
+	});
+
 	test("nothing is posted without a token", async () => {
 		const gh = fakeGithub();
 		const t = await gameBug(player());

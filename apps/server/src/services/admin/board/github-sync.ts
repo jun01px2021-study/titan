@@ -7,11 +7,13 @@
 // Once a day every open issue is read as well, so one that was moved to
 // another repo or deleted (no change is ever listed for it) leaves the board.
 // How far the copy is, is written down only after the issues are, so a run
-// that is cut off is simply done again. Off without GITHUB_ISSUES_TOKEN.
+// that is cut off is simply done again, and one that meets GitHub's hourly
+// limit ends there and goes on after it (#2196). Off without GITHUB_ISSUES_TOKEN.
 import { GithubIssueModel, GithubIssueSyncModel } from "@hype/db";
 
 import {
 	GithubError,
+	GithubLimitError,
 	github,
 	type IssueDeps,
 	issueFilingEnabled,
@@ -215,24 +217,18 @@ async function readAllOpen(deps: IssueDeps, repo: string) {
 export interface GithubSyncResult {
 	/** Every open issue was read in this run. */
 	full: boolean;
+	/** GitHub takes no calls before this (its hourly limit); null = all went well. */
+	limitedUntil: string | null;
 	off: boolean;
 	removed: number;
 	stored: number;
 }
 
-/** One run of the job. */
-export async function syncGithubIssues(
-	deps: IssueDeps = {}
-): Promise<GithubSyncResult> {
-	const result: GithubSyncResult = {
-		full: false,
-		off: false,
-		removed: 0,
-		stored: 0,
-	};
-	if (!issueFilingEnabled(deps)) {
-		return { ...result, off: true };
-	}
+/** Brings the copy up to date and counts in `result` what it did. */
+async function updateCopy(
+	deps: IssueDeps,
+	result: GithubSyncResult
+): Promise<void> {
 	const now = deps.now ?? new Date();
 	const repo = issuesRepoOf(deps);
 	const before = await GithubIssueSyncModel.findById(repo).lean();
@@ -254,7 +250,7 @@ export async function syncGithubIssues(
 	}
 	if (deps.signal?.aborted) {
 		// Cut off: the next run goes on, and the copy is not up to date yet.
-		return result;
+		return;
 	}
 	const done = result.full ? { fullAt: now, syncedAt: now } : { syncedAt: now };
 	await GithubIssueSyncModel.updateOne(
@@ -262,6 +258,31 @@ export async function syncGithubIssues(
 		{ $set: done },
 		{ upsert: true }
 	);
+}
+
+/** One run of the job. */
+export async function syncGithubIssues(
+	deps: IssueDeps = {}
+): Promise<GithubSyncResult> {
+	const result: GithubSyncResult = {
+		full: false,
+		limitedUntil: null,
+		off: false,
+		removed: 0,
+		stored: 0,
+	};
+	if (!issueFilingEnabled(deps)) {
+		return { ...result, off: true };
+	}
+	try {
+		await updateCopy(deps, result);
+	} catch (error) {
+		if (!(error instanceof GithubLimitError)) {
+			throw error;
+		}
+		// What was read is kept; the copy only stays older until then.
+		result.limitedUntil = error.until.toISOString();
+	}
 	return result;
 }
 
