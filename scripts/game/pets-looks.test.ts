@@ -96,7 +96,13 @@ describe("a pet shown as a skin", () => {
 		expect(
 			body(ITEM, "void Pet_Name(int client, char[] name, int maxlength)")
 		).not.toContain(".look");
-		expect(MENUS).toContain("g_Pet[Item_Kind(client, type)].name");
+		expect(MENUS).toContain("Pet_Title(client, type, line, sizeof line);");
+		expect(
+			body(
+				ITEM,
+				"void Pet_Title(int client, int type, char[] text, int maxlength)"
+			)
+		).toContain("g_Pet[Item_Kind(client, type)].name");
 	});
 });
 
