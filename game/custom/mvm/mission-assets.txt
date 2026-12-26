@@ -2654,6 +2654,7 @@ sound/vo/mvm/mght/scout_mvm_m_laughevil02.mp3	stock
 sound/vo/mvm/mght/scout_mvm_m_revenge05.mp3	stock
 sound/vo/mvm/mght/soldier_mvm_m_autocappedcontrolpoint02.mp3	stock
 sound/vo/mvm/mght/soldier_mvm_m_autodejectedtie02.mp3	stock
+sound/vo/mvm/mght/soldier_mvm_m_battlecry05.mp3	stock
 sound/vo/mvm/mght/soldier_mvm_m_dominationengineer03.mp3	stock
 sound/vo/mvm/mght/soldier_mvm_m_dominationengineer04.mp3	stock
 sound/vo/mvm/mght/soldier_mvm_m_dominationpyro03.mp3	stock
