@@ -439,6 +439,20 @@ class GithubTest(TitanZip, unittest.TestCase):
         self.assertIn("0 changed", self.run_pull("updates on\ntitan stable\n")[1])
         self.assertEqual((self.run_pull("updates on\ntitan stable\n", "--rollback")[0], self.sm(one)), (0, b"old goals"))
 
+    def test_titan_brings_the_lists_its_plugins_read(self):
+        pets, sounds, mode = "configs/pets.cfg", "configs/titan/precache.default.txt", "configs/titan/modes/vsh.ini"
+        key, x1000 = "configs/titan/api.cfg", "configs/x1000.default.txt"
+        for name in (pets, sounds, key, x1000):
+            self.sm(name, b"old")
+        self.titan_with_zip("plugins-v3.1.0.2", {"titan-hop.smx": b"hop"},
+                            {n: b"new" for n in (pets, sounds, mode, key, x1000)})
+        self.assertEqual(self.run_pull("updates on\ntitan stable\n")[0], 0)
+        self.assertEqual([self.sm(n) for n in (pets, sounds, mode, key, x1000)], [b"new", b"new", None, b"old", b"old"],
+                         "a list is replaced, never added; the key and the staff's weapon list stay")
+        self.assertIn("0 changed", self.run_pull("updates on\ntitan stable\n")[1])
+        self.assertEqual((self.run_pull("updates on\ntitan stable\n", "--rollback")[0], self.sm(pets), self.sm(sounds)),
+                         (0, b"old", b"old"))
+
     def test_a_changed_zip_stages_nothing(self):
         self.write("titan-server.smx", b"old server")
         self.sm("gamedata/tf2.titan.txt", b"old offsets")

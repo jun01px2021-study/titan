@@ -72,6 +72,11 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
   `game/custom/mvm/challenges/` or `game/custom/mvm/guide/` (the guide files of titan-mvm, #1603, same folder) makes a
   release too. A file that left the repo stays until `setup.sh` runs. A server
   installed before this needs `plugin-pull-install.sh` once more: the service may only write to the folders it names.
+- The `titan` line also replaces the lists its plugins read (#2590): `configs/pets.cfg`,
+  `configs/titan/precache.default.txt`, `content-defaults.txt`, `bootstrap.default.json` and `configs/titan/modes/*.ini`,
+  from the same checked zip, with the same backup and rollback, and only where the server has the file. Do not edit these
+  on a server: `setup.sh` and the next release put the repo's file back. A server installed before this needs
+  `plugin-pull-install.sh` once more.
 - Load at once on an empty server, one chat warning per map (#1170, `plugin_load.py`): after every run root (`--say`)
   looks for pulls made since the current map started (SourceMod's `logs/L<date>.log` line `-------- Mapchange to <map>
   --------`). Staged files waiting and no human player (`players.py`, public query on `PLUGIN_GAME_PORT`, default 27015):

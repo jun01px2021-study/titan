@@ -34,10 +34,12 @@ NAME_RE = re.compile(r"^[A-Za-z0-9._+-]{1,96}\.smx$")
 # Where a plugin may go: plugins/<name>.smx, or the copy in plugins/disabled/ that map configs load by hand (#1144)
 DEST_RE = re.compile(r"^(disabled/(slender/)?)?[A-Za-z0-9._+-]{1,96}\.smx$")
 # next to plugins/ (github): gamedata, translations, the language folders of titan's phrase files (#2055) and the goal
-# files of the MvM challenges (#1551)
+# files of the MvM challenges (#1551), and the lists titan's plugins read (#2590)
 EXTRA_RE = re.compile(r"^((gamedata|translations)/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.txt"
                       r"|translations/[a-z]{2,3}(_[a-z])?/titan-[a-z0-9-]{1,60}\.phrases\.txt"
-                      r"|configs/mvm-challenges/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg)$")
+                      r"|configs/mvm-challenges/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.cfg"
+                      r"|configs/pets\.cfg|configs/titan/(precache\.default|content-defaults)\.txt"
+                      r"|configs/titan/bootstrap\.default\.json|configs/titan/modes/[A-Za-z0-9][A-Za-z0-9._-]{0,91}\.ini)$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 MAX_FILE = 32 * 1024 * 1024
 MAX_MANIFEST = 1024 * 1024
