@@ -11,6 +11,7 @@
 // Titanium pickers of the staff tools. Reward tables that already name the
 // item keep granting it: the editor lists them so staff can take it out.
 // A title the site hands out (a `titleKey`, #945) is never retired.
+import { ignoresSale } from "@hype/contracts/sale-price";
 import {
 	STAFF_ITEM_FIELD_BY_KEY,
 	type StaffItemFieldChange,
@@ -45,7 +46,6 @@ import {
 type ObjectId = mongoose.Types.ObjectId;
 
 const COPY_SUFFIX = " (copy)";
-const GIFT_OR_EXP = /gift(?!apult)|exppack/i;
 
 /** POST /items/:id/retire and /restore. */
 export async function setStaffItemRetired(
@@ -173,8 +173,8 @@ function salePlan(
 	if (values.price <= 0) {
 		return { skip: "not in the shop (price 0)" };
 	}
-	if (GIFT_OR_EXP.test(values.function)) {
-		return { skip: "gift cards and EXP packs ignore sales" };
+	if (ignoresSale(values.function)) {
+		return { skip: "gift cards, Titan+ passes and cheat codes ignore sales" };
 	}
 	if (staffItemSalePrice(values.price, sale) <= 0) {
 		return { skip: "the sale would make it free" };

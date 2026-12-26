@@ -206,6 +206,27 @@ describe("price, confirmations and reason", () => {
 		);
 	});
 
+	test("no sale on what is always sold at the full price (#2214)", () => {
+		const onSale = (fn: string) =>
+			codeOf(() =>
+				attempt({
+					before: { ...BASE, function: fn },
+					flags: reason,
+					set: { sale: 0.25 },
+				})
+			);
+		expect(onSale("Item_Gift5")).toBe("400 ITEM_SALE_NOT_APPLIED");
+		expect(onSale("Item_ExpPack1")).toBe("ok");
+		// An old sale never blocks another change, or its own end.
+		const before = { ...BASE, function: "Item_Gift5", sale: 0.25 };
+		expect(
+			codeOf(() => attempt({ before, flags: reason, set: { name: "Card" } }))
+		).toBe("ok");
+		expect(
+			codeOf(() => attempt({ before, flags: reason, set: { sale: 0 } }))
+		).toBe("ok");
+	});
+
 	test("a new item may start at price 0 (hidden) without a confirmation", () => {
 		expect(
 			codeOf(() =>

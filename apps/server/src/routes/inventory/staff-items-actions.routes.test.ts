@@ -157,20 +157,29 @@ describe("POST /items/bulk", () => {
 		const priced = await seedItem({ name: "Sale Priced", price: 1000 });
 		const hidden = await seedItem({ name: "Sale Hidden", price: 0 });
 		const gift = await seedItem({ function: "Item_Gift5", name: "Sale Gift" });
+		const pack = await seedItem({
+			function: "Item_ExpPack1",
+			name: "Sale Pack",
+			price: 300,
+		});
 		const cheap = await seedItem({ name: "Sale Cheap", price: 1 });
 		await giveCopies(cast.member, priced, 2);
 		const result = await bulkResult({
 			action: "sale",
-			ids: [priced, hidden, gift, cheap],
+			ids: [priced, hidden, gift, cheap, pack],
 			reason: "spring sale",
 			sale: 0.6,
 		});
-		expect(result.changed).toEqual([{ id: priced, name: "Sale Priced" }]);
+		// The shop takes a sale off an EXP pack too (#311).
+		expect(result.changed.map((c) => c.name).sort()).toEqual([
+			"Sale Pack",
+			"Sale Priced",
+		]);
 		expect(
 			Object.fromEntries(result.skipped.map((s) => [s.id, s.why]))
 		).toEqual({
 			[cheap]: "the sale would make it free",
-			[gift]: "gift cards and EXP packs ignore sales",
+			[gift]: "gift cards, Titan+ passes and cheat codes ignore sales",
 			[hidden]: "not in the shop (price 0)",
 		});
 		expect((await valuesOf(priced)).sale).toBe(0.6);

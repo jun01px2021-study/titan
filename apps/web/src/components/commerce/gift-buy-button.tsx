@@ -3,8 +3,9 @@
 import { Button } from "@hype/ui/components/button";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { Num } from "@/components/core/num";
 
-import { currencyOf, type Kind } from "./gift-purchase";
+import { currencyOf, giftPrice, type Kind } from "./gift-purchase";
 import { GetCurrencyButton } from "./swap/get-currency-button";
 import type { Recipient, ShopItem } from "./types";
 
@@ -15,6 +16,25 @@ export interface GiftChoices {
 }
 
 export const giftPlace = (item: ShopItem) => `gift:${item.id}`;
+
+/** What it costs today, after the old price while it is on sale. */
+export function GiftPrice({ item, kind }: { item: ShopItem; kind: Kind }) {
+	const price = giftPrice(item, kind);
+	return (
+		<>
+			{price < item.price ? (
+				<>
+					<s className="text-muted-foreground">
+						<span className="sr-only">Was </span>
+						<Num value={item.price} />
+					</s>
+					<span className="sr-only">, now </span>
+				</>
+			) : null}
+			<CurrencyAmount amount={price} currency={currencyOf(kind)} />
+		</>
+	);
+}
 
 /** Sends the gift, or gets the credits or gems for it first (#2057). */
 export function GiftBuyButton({
@@ -34,13 +54,13 @@ export function GiftBuyButton({
 	kind: Kind;
 	onBuy: (button: HTMLElement) => void;
 }) {
-	const currency = currencyOf(kind);
-	if (balance < item.price) {
+	const price = giftPrice(item, kind);
+	if (balance < price) {
 		return (
 			<GetCurrencyButton
-				amount={item.price - balance}
+				amount={price - balance}
 				back={`/gifts?item=${item.id}`}
-				currency={currency}
+				currency={currencyOf(kind)}
 				keep={{ choices, place: giftPlace(item) }}
 			/>
 		);
@@ -48,7 +68,7 @@ export function GiftBuyButton({
 	return (
 		<Button busy={busy} onClick={(e) => onBuy(e.currentTarget)}>
 			{kind === "exppack" ? "Buy" : "Send"} for
-			<CurrencyAmount amount={item.price} currency={currency} />
+			<GiftPrice item={item} kind={kind} />
 		</Button>
 	);
 }

@@ -29,7 +29,6 @@ import { useRef, useState } from "react";
 import { useIsMinor } from "@/components/age/use-minor";
 import { BirthdayGiftNote } from "@/components/birthday/birthday-gift-note";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
-import { CurrencyAmount } from "@/components/core/currency-amount";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
 import { brandCardOf } from "@/components/items/brand-cards/spec";
@@ -46,8 +45,19 @@ import { api } from "@/lib/api-client";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
-import { GiftBuyButton, type GiftChoices, giftPlace } from "./gift-buy-button";
-import { boughtWords, buyGift, currencyOf, type Kind } from "./gift-purchase";
+import {
+	GiftBuyButton,
+	type GiftChoices,
+	GiftPrice,
+	giftPlace,
+} from "./gift-buy-button";
+import {
+	boughtWords,
+	buyGift,
+	currencyOf,
+	giftPrice,
+	type Kind,
+} from "./gift-purchase";
 import {
 	useAttemptKeys,
 	useCommerceMeta,
@@ -218,10 +228,7 @@ function Section({
 									variant="secondary"
 								>
 									{kind === "exppack" ? null : <GiftIcon />}
-									<CurrencyAmount
-										amount={item.price}
-										currency={currencyOf(kind)}
-									/>
+									<GiftPrice item={item} kind={kind} />
 								</Button>
 							}
 							item={item}
@@ -361,6 +368,7 @@ function GiftDialog({
 		kind === "giftcard"
 			? (me?.balances.credits ?? 0)
 			: (me?.balances.gems ?? 0);
+	const price = giftPrice(item, kind);
 	const needsRecipient = kind !== "exppack";
 
 	return (
@@ -407,12 +415,12 @@ function GiftDialog({
 					{needsRecipient && toFriend ? (
 						<OffFeedSwitch checked={offFeed} onCheckedChange={setOffFeed} />
 					) : null}
-					{me && balance < item.price ? (
+					{me && balance < price ? (
 						<MissingNote
-							amount={item.price - balance}
+							amount={price - balance}
 							className="text-muted-foreground text-sm sm:text-right"
 							currency={currencyOf(kind)}
-							price={item.price}
+							price={price}
 						/>
 					) : null}
 					<DialogFooter>

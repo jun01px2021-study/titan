@@ -1,5 +1,6 @@
 "use client";
 
+import { ignoresSale } from "@hype/contracts/sale-price";
 import { staffItemSalePrice } from "@hype/contracts/staff-item-registry";
 import {
 	STAFF_ITEM_BULK_MAX,
@@ -30,9 +31,6 @@ import { toast } from "@/lib/toast";
 
 import { bulkItems } from "./items-api";
 import { percentLabel, priceLabel } from "./items-format";
-
-/** Gift cards and EXP packs are sold at their base price (commerce/shop.ts). */
-const IGNORES_SALE = /gift(?!apult)|exppack/i;
 
 interface ActionCopy {
 	button: string;
@@ -121,8 +119,10 @@ export function bulkPreview(
 			if (row.price <= 0) {
 				return { skip: "not in the shop (price 0)" };
 			}
-			if (IGNORES_SALE.test(row.function)) {
-				return { skip: "gift cards and EXP packs ignore sales" };
+			if (ignoresSale(row.function)) {
+				return {
+					skip: "gift cards, Titan+ passes and cheat codes ignore sales",
+				};
 			}
 			const next = staffItemSalePrice(row.price, sale);
 			if (next <= 0) {

@@ -10,6 +10,10 @@ export type Kind = "plus" | "giftcard" | "exppack";
 export const currencyOf = (kind: Kind) =>
 	kind === "giftcard" ? "credits" : "gems";
 
+/** What one costs today: a shop sale is taken off EXP packs only (#311). */
+export const giftPrice = (item: ShopItem, kind: Kind) =>
+	kind === "exppack" ? item.salePrice : item.price;
+
 /** The moment's label and stamp and the toast after a purchase or a gift. */
 export function boughtWords(res: PurchaseResult): {
 	label: string;

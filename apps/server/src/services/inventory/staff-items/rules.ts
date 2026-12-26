@@ -8,6 +8,7 @@ import { isValidEffectFunction } from "@hype/contracts/item-effect-functions";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { canFail, FAIL_CHANCE_MAX } from "@hype/contracts/item-fail-chance";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
+import { ignoresSale } from "@hype/contracts/sale-price";
 import { SITE_ITEM_TYPE, siteItemOfFunction } from "@hype/contracts/site-items";
 import {
 	composeItemFunction,
@@ -281,6 +282,23 @@ function assertSlotAndLevels(check: EditCheck): void {
 	}
 }
 
+/** A sale on an item the shop always sells at the full price is refused (#2214). */
+function assertSaleCounts(check: EditCheck): void {
+	const { after } = check;
+	if (
+		changed(check, "sale", "function") &&
+		after.sale > 0 &&
+		ignoresSale(after.function)
+	) {
+		throw new StaffItemError(
+			400,
+			"ITEM_SALE_NOT_APPLIED",
+			"Gift cards, Titan+ passes and cheat codes are always sold at the full price, so players would see a sale that is not taken off. Set the sale to 0.",
+			{ fields: ["sale"] }
+		);
+	}
+}
+
 /** The shop would hand the item out for nothing. */
 const isFree = (values: StaffItemValues): boolean =>
 	values.price > 0 && staffItemSalePrice(values.price, values.sale) <= 0;
@@ -392,6 +410,7 @@ export function checkEdit(check: EditCheck): EditVerdict {
 	assertFailChance(check);
 	assertSlotAndLevels(check);
 	assertPrice(check);
+	assertSaleCounts(check);
 	assertSaleWindow(check);
 	assertOwned(check);
 	return { reason: reasonOf(check) };
