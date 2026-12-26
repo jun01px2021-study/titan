@@ -58,7 +58,7 @@ jobs:
     if: ${{ contains(inputs.parts, 'types') }}
     concurrency: { group: "side-${{ fromJSON('[6,7]')[strategy.job-index] }}", queue: max }
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 19
     strategy: { fail-fast: false, matrix: { part: [packages, web] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

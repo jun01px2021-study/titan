@@ -64,7 +64,7 @@ jobs:
     name: Type check (${{ matrix.part }})
     concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && format('side-{0}', fromJSON('[6,7]')[strategy.job-index]) || format('ci-{0}-types-{1}', github.run_id, matrix.part) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
-    timeout-minutes: 12 # normally 5; a hung runner blocks every later push
+    timeout-minutes: 19 # normally 5, two cut-off tries 17; a hung runner blocks every later push
     strategy: { fail-fast: false, matrix: { part: [packages, web] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

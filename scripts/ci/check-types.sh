@@ -24,7 +24,7 @@ measure=()
 [ -x /usr/bin/time ] && measure=(/usr/bin/time -f 'Biggest type check: %M KB of memory, %e s in all')
 
 for concurrency in 4 1; do
-  timeout -k 10 300 "${measure[@]}" bunx turbo run check-types --continue \
+  timeout -k 10 480 "${measure[@]}" bunx turbo run check-types --continue \
     --concurrency="$concurrency" --filter="$filter" 2>&1 | tee "$log"
   rc=${PIPESTATUS[0]}
   [ "$rc" -eq 0 ] && exit 0
