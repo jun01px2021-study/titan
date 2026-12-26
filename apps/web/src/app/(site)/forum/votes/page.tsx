@@ -7,10 +7,11 @@ import {
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
 import { SearchIcon } from "lucide-react";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 
 import { ForumVotesPage } from "@/components/forum/forum-votes-page";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
+import { NoMatches } from "@/components/site/list-search-states";
 import { SectionVisit } from "@/components/site/section-visit";
 import type {
 	VoteBoard,
@@ -51,6 +52,28 @@ function Column({ title, votes }: { title: string; votes: VoteCardData[] }) {
 	);
 }
 
+/** Featured votes on top, then the open and the closed ones side by side. */
+function Board({ board }: { board: VoteBoard }) {
+	return (
+		<>
+			{board.featured.length > 0 ? (
+				<section className="mb-8 space-y-3">
+					<h2 className="font-medium text-sm">Featured</h2>
+					<div className="grid gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+						{board.featured.map((v) => (
+							<VoteCard key={v.id} vote={v} />
+						))}
+					</div>
+				</section>
+			) : null}
+			<div className="grid gap-8 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+				<Column title="Open" votes={board.open} />
+				<Column title="Closed" votes={board.closed} />
+			</div>
+		</>
+	);
+}
+
 export default async function VotesPage({
 	searchParams,
 }: {
@@ -62,6 +85,9 @@ export default async function VotesPage({
 		category,
 		search: search || undefined,
 	});
+	const found =
+		board.featured.length + board.open.length + board.closed.length > 0;
+	const narrowed = Boolean(category || search);
 	return (
 		<ForumVotesPage
 			description="Community questions on ideas, maps and rules. Vote, earn payouts and use voting tickets to back your choice."
@@ -90,20 +116,15 @@ export default async function VotesPage({
 			</form>
 			<VoteCategoryFilter category={category} search={search || undefined} />
 			<SectionVisit section="votes">
-				{board.featured.length > 0 ? (
-					<section className="mb-8 space-y-3">
-						<h2 className="font-medium text-sm">Featured</h2>
-						<div className="grid gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-							{board.featured.map((v) => (
-								<VoteCard key={v.id} vote={v} />
-							))}
-						</div>
-					</section>
-				) : null}
-				<div className="grid gap-8 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-					<Column title="Open" votes={board.open} />
-					<Column title="Closed" votes={board.closed} />
-				</div>
+				{narrowed && !found ? (
+					<NoMatches
+						clearHref={VOTES_PAGES.all.path as Route}
+						query={search ?? ""}
+						what="votes"
+					/>
+				) : (
+					<Board board={board} />
+				)}
 			</SectionVisit>
 		</ForumVotesPage>
 	);

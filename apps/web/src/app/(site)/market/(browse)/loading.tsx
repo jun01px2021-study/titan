@@ -1,6 +1,7 @@
 import { parseMarketView } from "@/components/market/browse/filters";
 import { MarketBrowser } from "@/components/market/market-browser";
 import { SAMPLE_BROWSE_PAGE, SAMPLE_PULSE } from "@/components/market/samples";
+import { MarketMerchantWaiting } from "@/components/merchants/merchants";
 import { SampleSkeleton } from "@/components/site/skullet";
 
 /**
@@ -22,17 +23,21 @@ const LOADING_PULSE = {
 };
 
 /**
- * The market page while it loads: the real tape, header, shelves and grid,
- * drawn from sample data as skeleton bones (the sample never shows).
+ * The market page while it loads: the Broker's picture, then the real tape,
+ * header, shelves and grid, drawn from sample data as skeleton bones (the
+ * sample never shows).
  */
 export default function MarketLoading() {
 	return (
-		<SampleSkeleton id="market" label="Loading the marketplace" wholePage>
-			<MarketBrowser
-				initialPage={LOADING_PAGE}
-				initialPulse={LOADING_PULSE}
-				initialView={parseMarketView({})}
-			/>
-		</SampleSkeleton>
+		<>
+			<MarketMerchantWaiting />
+			<SampleSkeleton id="market" label="Loading the marketplace" wholePage>
+				<MarketBrowser
+					initialPage={LOADING_PAGE}
+					initialPulse={LOADING_PULSE}
+					initialView={parseMarketView({})}
+				/>
+			</SampleSkeleton>
+		</>
 	);
 }

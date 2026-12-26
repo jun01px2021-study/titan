@@ -1,6 +1,7 @@
 import { LFG_SORT_OPTIONS } from "@hype/contracts/chat-lists";
 
 import { TablePageSkeleton } from "@/components/chat/page-skeletons";
+import { BackLink } from "@/components/site/back-link";
 import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { PageContainer } from "@/components/site/page-header";
@@ -8,6 +9,7 @@ import { PageContainer } from "@/components/site/page-header";
 export default function LfgLoading() {
 	return (
 		<PageContainer>
+			<BackLink href="/servers">Play</BackLink>
 			<TablePageSkeleton
 				columns={[
 					"",

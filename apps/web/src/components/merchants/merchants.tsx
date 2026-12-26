@@ -101,6 +101,18 @@ export function MarketMerchant() {
 	);
 }
 
+/**
+ * The Broker's band while the Marketplace loads: his picture in the same box,
+ * so the page under it stands where it stays.
+ */
+export function MarketMerchantWaiting() {
+	return (
+		<MerchantBand label="The Broker, Marketplace merchant">
+			<Standing who="broker" />
+		</MerchantBand>
+	);
+}
+
 /** Sniper, the Handler, above the tabs of Contracts (tabs-merchant.tsx). */
 export function ContractsMerchant() {
 	return (
