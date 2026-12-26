@@ -11,6 +11,7 @@ import {
 	CHAT_MENTION_MAX,
 	CHAT_MESSAGE_MAX,
 	CHAT_PREVIEW_MAX,
+	type ChatReadMarks,
 	EMOTE_DESCRIPTION_MAX,
 	EMOTE_NAME_MAX,
 	EMOTE_NAME_RE,
@@ -50,8 +51,7 @@ export {
 
 /* -------------------------------- constants ------------------------------- */
 
-// Zod-free limits and isValidChannel live in ./chat-limits (client bundles
-// import them there).
+// Zod-free limits and isValidChannel: ./chat-limits (client bundles use that).
 
 /* --------------------------------- schemas -------------------------------- */
 
@@ -190,7 +190,7 @@ export interface ChatChannelLast<D = string> {
 }
 
 /** `GET /api/chat/channels`. */
-export interface ChannelList<D = string> {
+export interface ChannelList<D = string> extends ChatReadMarks<D> {
 	channels: ChatChannel<D>[];
 	/** Emote images used in the previews (token name → URL). */
 	emotes: Record<string, string>;
@@ -363,7 +363,7 @@ export interface ChatStreamEvents<D = string> {
 export type ChatStreamEventName = keyof ChatStreamEvents;
 
 /** `GET /api/chat/channels/:channel`. */
-export interface OpenChannelResponse<D = string> {
+export interface OpenChannelResponse<D = string> extends ChatReadMarks<D> {
 	channel: { id: string; map: string; name: string };
 	cursor: ChatCursor<D>;
 	emotes: Record<string, string>;

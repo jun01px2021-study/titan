@@ -4,6 +4,7 @@ import type { ChannelList, ChatChannel } from "@hype/contracts/chat";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
+import { takeAccountReads } from "./chat-reads";
 
 /** Player counts move: the list refreshes this often while it is shown. */
 const CHANNELS_REFRESH_MS = 30_000;
@@ -18,7 +19,11 @@ export function useChatChannels(q = "", { enabled = true } = {}) {
 	return useQuery({
 		enabled,
 		placeholderData: (previous) => previous,
-		queryFn: () => api.get<ChannelList>("/api/chat/channels", { q }),
+		queryFn: async () => {
+			const list = await api.get<ChannelList>("/api/chat/channels", { q });
+			takeAccountReads(list.reads);
+			return list;
+		},
 		queryKey: ["chat", "channels", q],
 		refetchInterval: CHANNELS_REFRESH_MS,
 	});

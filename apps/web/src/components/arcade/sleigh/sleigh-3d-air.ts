@@ -48,6 +48,8 @@ void main() {
 
 export interface Air {
 	dispose: () => void;
+	/** How far one sees: beyond `far` metres is only night. */
+	reach: (far: number) => void;
 	/** The size of the picture, in pixels: a flake is as big on every screen. */
 	size: (pixelsHigh: number) => void;
 	/** Moves it all along with the camera. */
@@ -115,7 +117,8 @@ export function createAir(
 	snow.renderOrder = 8;
 
 	scene.add(sky, ground, snow);
-	scene.fog = new THREE.Fog(NIGHT.fog, 60, phone ? 175 : 230);
+	const fog = new THREE.Fog(NIGHT.fog, 60, phone ? 175 : 230);
+	scene.fog = fog;
 	const moon = new THREE.DirectionalLight(0xbf_d0_ff, 2.1);
 	moon.position.set(60, 90, 40);
 	const front = new THREE.DirectionalLight(0xff_d9_b0, 1.25);
@@ -136,6 +139,10 @@ export function createAir(
 				lamp.removeFromParent();
 				lamp.dispose();
 			}
+		},
+		reach(far) {
+			fog.far = far + 5;
+			fog.near = Math.min(60, far * 0.35);
 		},
 		size(pixelsHigh) {
 			uniforms.size.value = pixelsHigh * 0.16;

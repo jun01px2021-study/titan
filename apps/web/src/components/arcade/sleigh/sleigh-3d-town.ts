@@ -233,6 +233,8 @@ export interface Town {
 	look: (z: number) => void;
 	/** Where a sentry's rockets leave it. */
 	muzzle: number;
+	/** From the next look on nothing further than `metres` is drawn. */
+	reach: (metres: number) => void;
 }
 
 export async function createTown(
@@ -291,6 +293,7 @@ export async function createTown(
 
 	let places: Place[] = [];
 	let shown = Number.NaN;
+	let seen = far;
 
 	/** A house with its chimney's spot at `x`, `z` and its roof there at `y`. */
 	function underRoof(x: number, y: number, z: number, seed: number): Place {
@@ -421,11 +424,11 @@ export async function createTown(
 			if (there < z - 16) {
 				continue;
 			}
-			if (there > z + far) {
+			if (there > z + seen) {
 				break;
 			}
 			crowds.get(crowd)?.add(at, colour);
-			if (typeof crowd === "number" && there < z + far * 0.75) {
+			if (typeof crowd === "number" && there < z + seen * 0.75) {
 				light(at, houses[crowd] as House, Math.round(there));
 			}
 		}
@@ -453,5 +456,8 @@ export async function createTown(
 			}
 		},
 		muzzle: -STANDS + 2,
+		reach(metres) {
+			seen = Math.min(far, metres);
+		},
 	};
 }

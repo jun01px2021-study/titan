@@ -32,6 +32,11 @@ const SHARP = { desk: 1.75, phone: 1.5 } as const;
  * frame) that is too slow. */
 const MEASURED = 45;
 const SLOW_MS = 30;
+/** The least sharp picture. Still slow with it: the night closes in, and the
+ * town that is drawn gets shorter, down to this part of it. */
+const LEAST_SHARP = 0.8;
+const NEARER = 0.78;
+const NEAREST = 0.58;
 /** One long wait (something loads) counts as this much: it is not the pace. */
 const HITCH_MS = 100;
 /** Pieces and scrap bounce where the farm's floor would be: far below here. */
@@ -119,6 +124,8 @@ export async function createSleighWorld(
 	let laid = -1;
 	const eye = { x: 0, y: 0 };
 	const pace = { frames: 0, spent: 0 };
+	/** How far one sees now, and how far it shall be, metres. */
+	const sight = { now: far, to: far };
 	const colour = {
 		blue: new THREE.Color(0x6a_c0_ff),
 		gold: new THREE.Color(0xff_d0_50),
@@ -151,7 +158,7 @@ export async function createSleighWorld(
 		camera.updateProjectionMatrix();
 	}
 
-	/** Draws fewer pixels on a device that is slow. */
+	/** Draws fewer pixels on a device that is slow, then less of the town. */
 	function lighten(dt: number) {
 		pace.frames += 1;
 		pace.spent += Math.min(dt * 1000, HITCH_MS);
@@ -161,9 +168,20 @@ export async function createSleighWorld(
 		const slow = pace.spent / pace.frames > SLOW_MS;
 		pace.frames = 0;
 		pace.spent = 0;
-		if (slow && sharp > 0.8) {
-			sharp = Math.max(0.8, sharp * 0.82);
+		if (slow && sharp > LEAST_SHARP) {
+			sharp = Math.max(LEAST_SHARP, sharp * 0.82);
 			resize();
+		} else if (slow) {
+			sight.to = Math.max(far * NEAREST, sight.to * NEARER);
+		}
+	}
+
+	/** The fog moves in slowly, and what it hides is not drawn. */
+	function closeIn(dt: number) {
+		if (sight.now > sight.to) {
+			sight.now = Math.max(sight.to, sight.now - dt * 22);
+			air.reach(sight.now);
+			town.reach(sight.now);
 		}
 	}
 
@@ -300,6 +318,7 @@ export async function createSleighWorld(
 		const { dt, events, game } = shot;
 		elapsed += dt;
 		lighten(dt);
+		closeIn(dt);
 		if (laid !== game.seed) {
 			laid = game.seed;
 			town.lay(game.items);

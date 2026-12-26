@@ -36,6 +36,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/chat/lfg",
 	"POST /api/chat/lfg/invites",
 	"POST /api/chat/messages",
+	"PUT /api/chat/reads",
 	"POST /api/chat/sponsor/count",
 	"POST /api/chat/typing",
 	"POST /api/chemistry/purchases",

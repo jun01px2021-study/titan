@@ -22,6 +22,7 @@ import { withoutAuthors } from "@/components/chat/message-groups";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { takeAccountReads } from "./chat-reads";
 import { AWAY_LINES, keepNewest, READING_LINES } from "./feed-limit";
 import {
 	byTime,
@@ -138,10 +139,14 @@ export function useChannelFeed(channelId: string, atBottom: () => boolean) {
 	}, [typists]);
 
 	const open = useQuery({
-		queryFn: () =>
-			api.get<OpenChannelResponse>(
+		queryFn: async () => {
+			const opening = await api.get<OpenChannelResponse>(
 				`/api/chat/channels/${encodeURIComponent(channelId)}`
-			),
+			);
+			// Before the lines are shown: the divider goes by these marks.
+			takeAccountReads(opening.reads);
+			return opening;
+		},
 		queryKey: ["chat", "open", channelId],
 		refetchOnMount: "always",
 		staleTime: 0,

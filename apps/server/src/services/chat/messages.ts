@@ -32,6 +32,7 @@ import {
 	shownMentions,
 } from "./mention-people";
 import { lastMessages } from "./previews";
+import { readsOf } from "./reads";
 import { replacedRows } from "./replace";
 import { chatServerNames, globalLineServer } from "./server-names";
 import {
@@ -172,10 +173,13 @@ export async function listChannels(
 		slots,
 	};
 	const listed = showGlobal ? [globalChannel, ...channels] : channels;
-	const previews = await lastMessages(
-		listed.filter((c) => c.joinable).map((c) => c.id),
-		viewer
-	);
+	const [previews, reads] = await Promise.all([
+		lastMessages(
+			listed.filter((c) => c.joinable).map((c) => c.id),
+			viewer
+		),
+		readsOf(viewer?.userId),
+	]);
 	return {
 		channels: listed.map((c) => ({
 			...c,
@@ -183,6 +187,7 @@ export async function listChannels(
 		})),
 		emotes: previews.emotes,
 		global: { players, slots },
+		reads,
 	};
 }
 
@@ -253,7 +258,7 @@ export async function openChannel(
 	// Taken before the read: the stream replays whatever commits after it.
 	await ensureChatFeed();
 	const live = chatHub().cursor();
-	const [rows, info, players, viewers] = await Promise.all([
+	const [rows, info, players, viewers, reads] = await Promise.all([
 		// limit + 1: `hasMore` without an extra empty round trip.
 		ChatMessageModel.find(channelFilter(channel))
 			.sort({ _id: -1 })
@@ -262,6 +267,7 @@ export async function openChannel(
 		channelServerInfo(channel),
 		channelMembers(channel),
 		viewersFor(channel, viewer),
+		readsOf(viewer?.userId, channel),
 	]);
 	const hasMore = rows.length > CHANNEL_INITIAL_LIMIT;
 	rows.length = Math.min(rows.length, CHANNEL_INITIAL_LIMIT);
@@ -293,6 +299,7 @@ export async function openChannel(
 		items,
 		maps: lines.maps,
 		players,
+		reads,
 		...(viewers ? { viewers } : {}),
 	};
 }

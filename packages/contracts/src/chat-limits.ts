@@ -29,3 +29,12 @@ export const LFG_DESCRIPTION_MAX = 2000;
 export const CHAT_MENTION_MAX = 5;
 /** Length of the last-message preview in the chat channel list. */
 export const CHAT_PREVIEW_MAX = 120;
+/** Channels one save of read marks may move. */
+export const CHAT_READS_MAX = 50;
+
+/** Goes with the channel list and with an opened channel. */
+export interface ChatReadMarks<D = string> {
+	/** Channel id to when the account last read it, on any device (#2155).
+	 * Missing for a visitor who is signed out. */
+	reads?: Record<string, D>;
+}
