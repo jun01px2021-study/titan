@@ -1,6 +1,7 @@
 // Read endpoints of the players-chat domain (ARCHITECTURE.md §13): today hub,
-// leaderboards, upcoming events, random bot names and the network-wide online
-// count. They only read; the stats/events/servers services own the data.
+// leaderboards, upcoming events and the network-wide online count (random bot
+// names: random-names.ts). They only read; the stats/events/servers services
+// own the data.
 import type { DailyQuote } from "@hype/contracts/daily-quotes";
 import type { BattleStreak } from "@hype/contracts/progression";
 import {
@@ -21,11 +22,11 @@ import { VISIBLE } from "../../events/access";
 import { effectiveEnd, isLive } from "../../events/schedule";
 import { cached } from "../../stats/cache";
 import { countryCode, countryName } from "../../stats/countries";
-import { countryLeaderboard } from "../../stats/leaderboards";
 import {
 	type PlaytimePeriod,
 	playtimeRanking,
 } from "../../stats/playtime-leaderboard";
+import { countryStandings } from "../../stats/standings";
 import { SITE_URL } from "../../support/constants";
 import { activeNews } from "../../updates/in-game";
 import { type TimeXpToday, timeXpToday } from "../economy/playtime";
@@ -400,10 +401,14 @@ async function nearest(
 	return [...ties, ...rest];
 }
 
-/** `GET /leaderboards/nations` (row 203; the stats package's country leaderboard, cached 5 min). */
+/**
+ * `GET /leaderboards/nations` (row 203): the website's country standings, from
+ * its hourly copy. Each count reads every profile (1.3 GB), so the game does
+ * not make one of its own (#1459).
+ */
 export function leaderboardNations() {
 	return cached("game:nations", 5 * 60_000, async () => {
-		const rows = await countryLeaderboard();
+		const rows = await countryStandings();
 		return rows.slice(0, 250).map((r) => ({
 			code: r.code ?? "",
 			name: stripGameMarkup(r.name, 64),
@@ -452,30 +457,6 @@ export function leaderboardPlaytime(input: {
 }
 
 /* ---------------------------------- misc ----------------------------------- */
-
-const NAME_POOL_SIZE = 500;
-const NAME_POOL_MS = 60 * 60_000;
-
-/** Random player names for bots; a pick reads every profile, so once an hour (#1467). */
-const namePool = () =>
-	cached("game:random-names", NAME_POOL_MS, async () => {
-		const rows = await ProfileModel.aggregate<{ name: string }>([
-			{ $match: { name: { $nin: ["", null] } } },
-			{ $sample: { size: NAME_POOL_SIZE } },
-			{ $project: { _id: 0, name: 1 } },
-		]);
-		return rows
-			.map((r) => stripGameMarkup(r.name, 32))
-			.filter((n) => n.length > 0);
-	});
-
-/** `GET /players/random-names?count=` (legacy `SELECT name FROM user ORDER BY RAND()`, row 213). */
-export async function randomNames(count: number): Promise<string[]> {
-	const pool = await namePool();
-	// A random start in the already shuffled pool: other names on every call.
-	const start = Math.floor(Math.random() * pool.length);
-	return [...pool.slice(start), ...pool.slice(0, start)].slice(0, count);
-}
 
 /** Players with a live session anywhere (legacy titan.tf/api/playercount.html). */
 export function onlineStats(now = new Date()) {

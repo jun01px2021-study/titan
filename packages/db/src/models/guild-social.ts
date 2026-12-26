@@ -52,6 +52,8 @@ const guildEventSchema = new Schema(
 );
 /** The log of a guild, newest first (cursor on _id). */
 guildEventSchema.index(keys(["guildId", 1], ["_id", -1]));
+/** Whose join is in the log: asked on every first page of it (#1459). */
+guildEventSchema.index(keys(["guildId", 1], ["kind", 1], ["userId", 1]));
 
 export const GuildEventModel = defineModel("GuildEvent", guildEventSchema);
 export type GuildEventRow = InferSchemaType<typeof guildEventSchema>;

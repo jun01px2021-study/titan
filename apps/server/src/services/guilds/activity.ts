@@ -169,10 +169,10 @@ export async function guildActivity(
 	{ cursor, limit }: { cursor?: string; limit: number }
 ): Promise<GuildActivity> {
 	const guild = await loadGuildByTag(tag);
-	if (!cursor) {
-		await backfillJoins(guild);
-	}
-	const member = await isMember(guild, viewerId);
+	const [member] = await Promise.all([
+		isMember(guild, viewerId),
+		cursor ? undefined : backfillJoins(guild),
+	]);
 	const rows = await GuildEventModel.find({
 		guildId: guild._id,
 		...(cursor ? { _id: { $lt: oid(cursor) } } : {}),

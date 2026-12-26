@@ -27,11 +27,8 @@ interface ViewerProfile {
 	steamId?: string | null;
 }
 
-export async function buildHub(
-	userId: string | null,
-	now = new Date()
-): Promise<ContractsHub> {
-	const id = userId ? new mongoose.Types.ObjectId(userId) : null;
+/** The profile, and the parts that need its level, SteamID or Titan+. */
+async function profileParts(id: mongoose.Types.ObjectId | null, now: Date) {
 	const profile = id
 		? await ProfileModel.findOne(
 				{ userId: id },
@@ -47,16 +44,29 @@ export async function buildHub(
 			: null;
 	const owner =
 		id && profile?.steamId ? { steamId: profile.steamId, userId: id } : null;
-	const [board, held, quests, plusQuests, packs, groups] = await Promise.all([
+	const [board, quests, plusQuests, groups] = await Promise.all([
 		boardContracts(viewer, now),
-		id ? heldContracts(id, now) : Promise.resolve(null),
 		owner
 			? heldQuests(owner, { plusUntil: profile?.plusUntil }, now)
 			: Promise.resolve(null),
 		lockedPlusQuests(owner, profile?.plusUntil, now),
-		id ? heldChallenges(id, now) : Promise.resolve([]),
 		groupContracts(owner, now),
 	]);
+	return { board, groups, plusQuests, profile, quests };
+}
+
+export async function buildHub(
+	userId: string | null,
+	now = new Date()
+): Promise<ContractsHub> {
+	const id = userId ? new mongoose.Types.ObjectId(userId) : null;
+	// These two need only the id: they do not wait for the profile (#1459).
+	const [{ board, groups, plusQuests, profile, quests }, held, packs] =
+		await Promise.all([
+			profileParts(id, now),
+			id ? heldContracts(id, now) : null,
+			id ? heldChallenges(id, now) : [],
+		]);
 	return {
 		contracts: [
 			...(held?.cards ?? []),

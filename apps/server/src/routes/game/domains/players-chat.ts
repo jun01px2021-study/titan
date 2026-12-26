@@ -90,12 +90,12 @@ import {
 } from "../../../services/game/players-chat/couples";
 import { playerLauncher } from "../../../services/game/players-chat/launcher";
 import { openVotes } from "../../../services/game/players-chat/open-votes";
+import { randomNames } from "../../../services/game/players-chat/random-names";
 import {
 	leaderboardNations,
 	leaderboardPlayers,
 	leaderboardPlaytime,
 	onlineStats,
-	randomNames,
 	todayFeed,
 	upcomingEvents,
 } from "../../../services/game/players-chat/reads";

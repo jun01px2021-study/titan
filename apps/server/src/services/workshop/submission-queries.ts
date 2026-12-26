@@ -199,55 +199,73 @@ function submissionView(
 	};
 }
 
+/** The changelogs of a submission, with their authors and its maker. */
+async function changelogsOf(submission: { _id: ObjectId; userId: ObjectId }) {
+	const changelogs = await WorkshopChangelogModel.find({
+		workshopId: submission._id,
+	})
+		.sort("createdAt _id")
+		.lean();
+	const authors = await loadAuthors([
+		submission.userId,
+		...changelogs.map((c) => c.userId),
+	]);
+	return { authors, changelogs };
+}
+
 export async function getSubmissionDetail(
 	id: string,
 	actor: Actor | null,
 	{ countView = true } = {}
 ) {
 	const found = await findVisibleSubmission(id, actor);
-	const doc = countView
-		? ((await WorkshopSubmissionModel.findByIdAndUpdate(
-				found._id,
-				{ $inc: { views: 1 } },
-				{ returnDocument: "after" }
-			).lean()) ?? found)
-		: found;
-	const [images, stats, changelogs, myRating, commentCounts] =
-		await Promise.all([
-			WorkshopImageModel.find({ workshopId: doc._id })
-				.sort("position _id")
-				.lean(),
-			WorkshopStatModel.find({ workshopId: doc._id })
-				.sort("position _id")
-				.lean(),
-			WorkshopChangelogModel.find({ workshopId: doc._id })
-				.sort("createdAt _id")
-				.lean(),
-			actor
-				? WorkshopRatingModel.findOne({
-						userId: toObjectId(actor.id),
-						workshopId: doc._id,
-					}).lean()
-				: Promise.resolve(null),
-			pageCommentCounts("workshop", [String(doc._id)]),
-		]);
-	// The viewer's vote and favourite, and "In N collections".
-	const [marks, collections] = await Promise.all([
-		loadViewerMarks(actor, [doc._id]),
-		collectionsOfSubmission(doc._id),
-	]);
-	const authors = await loadAuthors([
-		doc.userId,
-		...changelogs.map((c) => c.userId),
-	]);
-	// What was made in the Item Designer, and what this viewer may do with its sound.
-	const design = await loadDesignView(doc, actor);
-	const mission = await loadMissionView(doc, actor);
 	const shown = asShown(actor);
 	const mod = isModerator(shown?.role);
+	const ofFound = { workshopId: found._id };
+	// All at once: the count of the view is a write, the slowest of these, and
+	// nothing here needs its answer (#1459).
+	const [
+		counted,
+		images,
+		stats,
+		{ authors, changelogs },
+		myRating,
+		commentCounts,
+		marks,
+		collections,
+		design,
+		mission,
+		review,
+	] = await Promise.all([
+		countView
+			? WorkshopSubmissionModel.findByIdAndUpdate(
+					found._id,
+					{ $inc: { views: 1 } },
+					{ returnDocument: "after" }
+				).lean()
+			: null,
+		WorkshopImageModel.find(ofFound).sort("position _id").lean(),
+		WorkshopStatModel.find(ofFound).sort("position _id").lean(),
+		changelogsOf(found),
+		actor
+			? WorkshopRatingModel.findOne({
+					userId: toObjectId(actor.id),
+					...ofFound,
+				}).lean()
+			: null,
+		pageCommentCounts("workshop", [String(found._id)]),
+		// The viewer's vote and favourite, and "In N collections".
+		loadViewerMarks(actor, [found._id]),
+		collectionsOfSubmission(found._id),
+		// What was made in the Item Designer, and what this viewer may do with
+		// its sound.
+		loadDesignView(found, actor),
+		loadMissionView(found, actor),
+		mod ? findOpenReviewOf(found._id) : null,
+	]);
+	const doc = counted ?? found;
 	const owner = Boolean(actor && String(doc.userId) === actor.id);
 	const result = (doc.result ?? "pending") as ReviewResult;
-	const review = mod ? await findOpenReviewOf(doc._id) : null;
 	return {
 		...socialOf(doc, marks),
 		changelogs: changelogs.map((c) => ({

@@ -11,11 +11,8 @@ import { contractWords } from "@hype/contracts/law-words";
 import { compareStepNames } from "@hype/contracts/step-order";
 import {
 	ACTIVE_CHALLENGES_WARNING,
-	ChallengeCategoryModel,
 	ChallengeModel,
-	ChallengeRequirementModel,
 	ChallengeSetModel,
-	EventModel,
 	MAX_ACTIVE_CHALLENGES,
 	type mongoose,
 	UserChallengeModel,
@@ -28,8 +25,6 @@ import { moduleCodes } from "../game/challenges-contracts/caps";
 import {
 	hubObjectives,
 	lawModulesOf,
-	OBJECTIVE_FIELDS,
-	type WithObjectives,
 } from "../game/challenges-contracts/challenge-objectives";
 import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
 import { rewardAllowance } from "../game/challenges-contracts/reward-limit";
@@ -49,14 +44,19 @@ import {
 	unescapeNewlines,
 	unlockTime,
 } from "./rules";
-import { shownNow } from "./season-preview";
 import { stepRules } from "./step-rules";
+import {
+	type ChallengeDoc,
+	type EventDoc,
+	type RequirementDoc,
+	type SetDoc,
+	storedPacks,
+} from "./stored-packs";
 import {
 	challengeRewards,
 	type RewardView,
 	setRewards,
 	type UserView,
-	userViews,
 } from "./views";
 
 type Id = mongoose.Types.ObjectId;
@@ -68,25 +68,6 @@ export type {
 	HubChallenge,
 	HubSet,
 } from "@hype/contracts/challenges";
-
-interface ChallengeDoc extends WithObjectives {
-	_id: Id;
-	description?: string | null;
-	/** Titan Law filter and the legacy columns it is read from (step rules). */
-	filter?: unknown;
-	lawModuleId?: Id | null;
-	map?: string | null;
-	name: string;
-	/** Counts from this many hours after the player got the pack (#2089). */
-	opensAfterHours?: number | null;
-	parameters?: string | null;
-	points: number;
-	/** Its place in the pack. */
-	position?: number | null;
-	setId: Id;
-	/** Absent or null on 189 challenges of the legacy import. */
-	unlockAt?: Date | null;
-}
 
 interface RowDoc {
 	challengeId: Id;
@@ -101,11 +82,6 @@ interface RowDoc {
 	rewardLimited?: RewardSpan | null;
 	setId: Id;
 	status: string;
-}
-
-interface RequirementDoc {
-	requiredSetId: Id;
-	setId: Id;
 }
 
 function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
@@ -218,12 +194,6 @@ function challengeView(
 	};
 }
 
-interface EventDoc {
-	_id: Id;
-	banner?: string | null;
-	title: string;
-}
-
 interface HubContext {
 	challengesBySet: Map<string, ChallengeDoc[]>;
 	/** Sets none of whose steps can be played any more. */
@@ -239,30 +209,6 @@ interface HubContext {
 	rewardMap: Map<string, RewardView[]>;
 	rowByChallenge: Map<string, RowDoc>;
 	setRewardMap: Map<string, RewardView[]>;
-}
-
-interface SetDoc {
-	_id: Id;
-	authorId?: Id | null;
-	categoryId: Id;
-	code: string;
-	description?: string | null;
-	enabled: boolean;
-	/** The event it is the campaign of (#1495). */
-	eventId?: Id | null;
-	expiresAt?: Date | null;
-	/** Unlocked with gems until then (#190). */
-	freeAt?: Date | null;
-	gemPrice?: number | null;
-	image?: string | null;
-	name: string;
-	newPlayersOnly?: boolean | null;
-	plusMonths?: number | null;
-	rewardRequirement: number;
-	/** The host who gives their own items as the rewards (#1496). */
-	rewardsFrom?: Id | null;
-	seasonKey?: string | null;
-	unlockAt?: Date | null;
 }
 
 function setView(set: SetDoc, ctx: HubContext): HubSet {
@@ -342,64 +288,30 @@ export async function buildHub(
 	userId: Id | string,
 	now = new Date()
 ): Promise<Hub> {
-	const categories = await ChallengeCategoryModel.find({ enabled: true })
-		.sort({ legacyId: 1, name: 1 })
-		.lean();
-	const enabled = await ChallengeSetModel.find({
-		categoryId: { $in: categories.map((c) => c._id) },
-		enabled: true,
-		...shownNow(now),
-	}).lean<SetDoc[]>();
+	// What the player has needs only their id: it does not wait for the packs.
+	const [packs, rows, activeCount, art, rewardLimit] = await Promise.all([
+		storedPacks(now),
+		UserChallengeModel.find(
+			{ userId },
+			{
+				challengeId: 1,
+				fixedRewards: 1,
+				objectiveProgress: 1,
+				pinned: 1,
+				progress: 1,
+				receivedAt: 1,
+				rewardLimited: 1,
+				setId: 1,
+				status: 1,
+			}
+		).lean<RowDoc[]>(),
+		countActiveChallenges(userId, now),
+		// A pack without its picture still shows, with its group's.
+		packArt().catch(() => new Map<string, string>()),
+		rewardAllowance(userId, now),
+	]);
+	const { allSteps, categories, enabled, events, hosts, requirements } = packs;
 	const setIds = enabled.map((s) => s._id);
-
-	const [allSteps, rows, requirements, activeCount, hosts, events] =
-		await Promise.all([
-			ChallengeModel.find(
-				{ setId: { $in: setIds } },
-				{
-					...OBJECTIVE_FIELDS,
-					description: 1,
-					filter: 1,
-					lawModuleId: 1,
-					map: 1,
-					name: 1,
-					opensAfterHours: 1,
-					parameters: 1,
-					points: 1,
-					position: 1,
-					setId: 1,
-					unlockAt: 1,
-				}
-			).lean<ChallengeDoc[]>(),
-			UserChallengeModel.find(
-				{ userId },
-				{
-					challengeId: 1,
-					fixedRewards: 1,
-					objectiveProgress: 1,
-					pinned: 1,
-					progress: 1,
-					receivedAt: 1,
-					rewardLimited: 1,
-					setId: 1,
-					status: 1,
-				}
-			).lean<RowDoc[]>(),
-			ChallengeRequirementModel.find(
-				{ setId: { $in: setIds } },
-				{ requiredSetId: 1, setId: 1 }
-			).lean<RequirementDoc[]>(),
-			countActiveChallenges(userId, now),
-			userViews(enabled.map((s) => s.authorId)),
-			EventModel.find(
-				{
-					_id: {
-						$in: enabled.flatMap((s) => (s.eventId ? [s.eventId] : [])),
-					},
-				},
-				{ banner: 1, title: 1 }
-			).lean<EventDoc[]>(),
-		]);
 
 	const ended = new Set<string>();
 	const stored: ChallengeDoc[] = [];
@@ -424,24 +336,20 @@ export async function buildHub(
 
 	// What this player gets: a pack unlocked with gems pays no random item.
 	const fixed = fixedSetIds(sets, rows, now);
-	const [setRewardMap, rewardMap, lockedBy, art, rewardLimit] =
-		await Promise.all([
-			setRewards(setIds, fixed),
-			challengeRewards(
+	const [setRewardMap, rewardMap, lockedBy] = await Promise.all([
+		setRewards(setIds, fixed),
+		challengeRewards(
+			challenges
+				.filter((c) => Number.isFinite(unlockTime(c.unlockAt)))
+				.map((c) => c._id),
+			new Set(
 				challenges
-					.filter((c) => Number.isFinite(unlockTime(c.unlockAt)))
-					.map((c) => c._id),
-				new Set(
-					challenges
-						.filter((c) => fixed.has(String(c.setId)))
-						.map((c) => String(c._id))
-				)
-			),
-			lockedByMap(requirements, rows),
-			// A pack without its picture still shows, with its group's.
-			packArt().catch(() => new Map<string, string>()),
-			rewardAllowance(userId, now),
-		]);
+					.filter((c) => fixed.has(String(c.setId)))
+					.map((c) => String(c._id))
+			)
+		),
+		lockedByMap(requirements, rows),
+	]);
 	// Items a host gave run out: a reward nobody can earn any more is not shown.
 	const held = new Set(
 		sets.filter((s) => s.rewardsFrom).map((s) => String(s._id))

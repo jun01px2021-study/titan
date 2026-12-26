@@ -18,11 +18,14 @@ export interface WornCandidate {
 	unusual?: number | null;
 }
 
-/** The query of the copies that look different from the item itself. */
+/**
+ * The query of the copies that look different from the item itself. Each part
+ * is written as its small index is (@hype/db models/inventory-indexes.ts).
+ */
 export const CHANGED_COPY = [
-	{ unusual: { $ne: null } },
-	{ paint: { $ne: null } },
-	{ titleSize: { $ne: null } },
+	{ unusual: { $gt: 0 } },
+	{ "paint.key": { $gt: "" } },
+	{ "titleSize.percent": { $gt: 0 } },
 	{ "styles.0": { $exists: true } },
 ];
 

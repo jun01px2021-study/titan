@@ -25,6 +25,7 @@ const {
 } = db;
 const { logGuildEvent } = await import("../services/guilds/events");
 const { recordDrops } = await import("../services/inventory/item-drops");
+const { profiledReads } = await import("../testing/plan-checks");
 
 registerGuildTestDb();
 
@@ -151,6 +152,23 @@ describe("the guild log", () => {
 			kind: "founded",
 		});
 		expect(page.items.map((i) => i.player?.userId)).toContain(member.id);
+	});
+
+	test("asks an index who has a join line, not the whole log (#1459)", async () => {
+		const { guild, member } = await crew();
+		await GuildEventModel.createIndexes();
+		await GuildEventModel.insertMany(
+			Array.from({ length: 300 }, () => ({
+				guildId: guild.id,
+				kind: "promoted",
+				userId: member.id,
+			}))
+		);
+		const ops = await profiledReads(() => log(guild.tag, null, "?limit=2"));
+		const asked = ops.filter((op) => op.command?.distinct === "guild_events");
+		expect(asked).toHaveLength(1);
+		expect(asked[0]?.planSummary).toContain("guildId: 1, kind: 1, userId: 1");
+		expect(asked[0]?.docsExamined ?? 0).toBeLessThanOrEqual(3);
 	});
 
 	test("an unknown guild is 404 and a bad cursor 400", async () => {

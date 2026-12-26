@@ -63,7 +63,13 @@ async function shownLevels(
 	userId: mongoose.Types.ObjectId
 ): Promise<Record<string, number>> {
 	const copies = await InventoryItemModel.find(
-		{ styles: LEVEL_STYLE, userId, ...NOT_WRAPPED },
+		// "styles.0" is the filter of the small index on styles.
+		{
+			styles: LEVEL_STYLE,
+			"styles.0": { $exists: true },
+			userId,
+			...NOT_WRAPPED,
+		},
 		{ itemId: 1 }
 	).lean<{ itemId: mongoose.Types.ObjectId }[]>();
 	if (copies.length === 0) {

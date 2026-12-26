@@ -12,6 +12,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
+import { indexMarkedCopies } from "./inventory-indexes";
 import { itemBountyHeadSchema } from "./item-bounty-head";
 import {
 	itemOriginSchema,
@@ -329,33 +330,7 @@ inventoryItemSchema.index({ userId: 1, _id: -1 });
 inventoryItemSchema.index({ itemId: 1, userId: 1, quantity: 1 });
 // Same for the quick sell/delete views (favourite: false) and favourite lookups.
 inventoryItemSchema.index({ userId: 1, favourite: 1, itemId: 1, _id: -1 });
-// The new items of one player: their count (every /me) and the "new" filter.
-inventoryItemSchema.index(
-	{ userId: 1, unseen: 1, itemId: 1, _id: -1 },
-	{ partialFilterExpression: { unseen: true } }
-);
-// The presents of one player (#1351): a list that must not tell what is inside
-// looks them up first (services/inventory/present-view.ts).
-inventoryItemSchema.index(
-	{ userId: 1, "wrap.by": 1, _id: 1 },
-	{ partialFilterExpression: { "wrap.by": { $type: "objectId" } } }
-);
-// The Unusual copies of one player (#1724): a grouped list gives them stacks of
-// their own (services/inventory/unusual-stacks.ts).
-inventoryItemSchema.index(
-	{ userId: 1, unusual: 1, _id: 1 },
-	{ partialFilterExpression: { unusual: { $gt: 0 } } }
-);
-// A pet wears one title (#1949), also when two are put on it at once.
-inventoryItemSchema.index(
-	{ userId: 1, onPet: 1 },
-	{ partialFilterExpression: { onPet: { $type: "objectId" } }, unique: true }
-);
-// Their Shiny copies (#313), which have stacks of their own as well.
-inventoryItemSchema.index(
-	{ userId: 1, shiny: 1, _id: 1 },
-	{ partialFilterExpression: { shiny: true } }
-);
+indexMarkedCopies(inventoryItemSchema);
 inventoryItemSchema.plugin(legacyPlugin);
 inventoryItemSchema.plugin(strangePlugin);
 export const InventoryItemModel = defineModel(

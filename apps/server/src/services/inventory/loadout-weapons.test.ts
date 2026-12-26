@@ -31,7 +31,12 @@ import {
 } from "../../testing/db";
 import type { Owner } from "./items";
 import { clearPreset, pruneLoadout } from "./loadout";
-import { gameWeapons, getWeaponLoadout, setWeapon } from "./loadout-weapons";
+import {
+	gameWeapons,
+	getWeaponLoadout,
+	repairedWeapons,
+	setWeapon,
+} from "./loadout-weapons";
 import { grantItems } from "./testing";
 
 const HEAVY = 6;
@@ -272,6 +277,35 @@ describe("loadout weapons", () => {
 		await expect(
 			setWeapon(owner, 1, HEAVY, PRIMARY, minigun)
 		).rejects.toMatchObject({ code: "ITEM_WRAPPED" });
+	});
+
+	test("the game gets the picked copy only, of all the weapons they own", async () => {
+		await keptWeapon("Giant Heavy's Minigun");
+		const picked = await keptWeapon("Giant Heavy's Minigun");
+		await keptWeapon("Giant Heavy's Fists", { slot: MELEE });
+		await setWeapon(owner, 0, HEAVY, PRIMARY, picked);
+		expect(
+			(await gameWeapons(owner.userId, 0)).map((w) => w.inventoryId)
+		).toEqual([picked]);
+	});
+
+	test("repaired weapons: picked or not, no broken and no unrepaired one", async () => {
+		const repaired = await keptWeapon("Giant Heavy's Minigun", {
+			durability: 400,
+		});
+		const broken = await keptWeapon("Giant Heavy's Fists", { slot: MELEE });
+		await keptWeapon("Giant Heavy's Minigun");
+		await InventoryItemModel.updateMany(
+			{ _id: { $in: [repaired, broken] } },
+			{ $set: { "weapon.repairs": 2 } }
+		);
+		await InventoryItemModel.updateOne(
+			{ _id: broken },
+			{ $set: { "weapon.brokenAt": new Date() } }
+		);
+		expect(await repairedWeapons(owner.userId)).toEqual([
+			{ durability: 400, inventoryId: repaired, repairs: 2 },
+		]);
 	});
 
 	test("clearing a preset takes its weapon picks and TF2 loadouts away, no other preset's", async () => {

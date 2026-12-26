@@ -82,8 +82,11 @@ export const hubRoutes = new Hono<AppEnv>()
 		}),
 		async (c) => {
 			const userId = c.get("user")?.id ?? null;
-			const view = await requestedView(userId, c.req.query());
-			return c.json(withView(await buildHub(userId), view));
+			const [view, hub] = await Promise.all([
+				requestedView(userId, c.req.query()),
+				buildHub(userId),
+			]);
+			return c.json(withView(hub, view));
 		}
 	)
 	.put(

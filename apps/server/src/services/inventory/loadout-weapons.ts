@@ -87,12 +87,22 @@ const plainAttrs = (
 
 const WEAPON_ROWS = { $gte: WEAPON_SLOT_BASE, $lte: WEAPON_SLOT_ID_MAX };
 
-/** Every custom weapon copy the user owns (broken ones and presents still wrapped left out), rarest first. */
-async function ownedWeapons(userId: Id): Promise<OwnedWeapon[]> {
+/** A custom weapon copy: the filter of the partial index that holds them. */
+const IS_WEAPON = { "weapon.classType": { $exists: true } };
+
+/**
+ * Every custom weapon copy the user owns (broken ones and presents still
+ * wrapped left out), rarest first; with `only`, just those of these copies.
+ */
+async function ownedWeapons(
+	userId: Id,
+	only?: readonly ObjectId[]
+): Promise<OwnedWeapon[]> {
 	const rows = await InventoryItemModel.find(
 		{
+			...(only ? { _id: { $in: only } } : {}),
 			userId,
-			"weapon.classType": { $exists: true },
+			...IS_WEAPON,
 			...NOT_BROKEN,
 			...NOT_WRAPPED,
 		},
@@ -366,10 +376,11 @@ export async function gameWeapons(
 		slot: WEAPON_ROWS,
 		userId,
 	}).lean();
-	if (rows.length === 0) {
+	const picked = rows.flatMap((row) => row.inventoryId ?? []);
+	if (picked.length === 0) {
 		return [];
 	}
-	const owned = await ownedWeapons(userId);
+	const owned = await ownedWeapons(userId, picked);
 	const weapons: GameWeapon[] = [];
 	for (const row of rows) {
 		const w = resolvePick(row, owned);
@@ -404,7 +415,7 @@ export async function gameWeapons(
  */
 export async function repairedWeapons(userId: Id): Promise<GameWeaponWear[]> {
 	const rows = await InventoryItemModel.find(
-		{ userId, "weapon.repairs": { $gte: 1 }, ...NOT_BROKEN },
+		{ userId, "weapon.repairs": { $gte: 1 }, ...IS_WEAPON, ...NOT_BROKEN },
 		{ weapon: 1 }
 	)
 		.sort({ updatedAt: -1 })

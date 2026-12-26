@@ -32,6 +32,8 @@ export async function setupPlayersChat(): Promise<App> {
 export async function resetPlayersChat(): Promise<void> {
 	await clearGameDb();
 	clearCache("game:");
+	// The country standings the game's nations board is made from.
+	clearCache("lb:countries");
 }
 
 /** Result of `row` in a flush (throws when missing, to keep assertions short). */

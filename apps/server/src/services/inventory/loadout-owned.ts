@@ -39,13 +39,37 @@ const isFlairLook = (def: WearableDef): boolean =>
 
 /** The copies that look different from their item, by item id, oldest first. */
 async function changedCopies(userId: string | ObjectId) {
+	// Each part has a small index of its own, so the `$or` stays the outer one.
+	const own = { userId: oid(userId), ...NOT_WRAPPED };
 	const copies = await InventoryItemModel.find(
-		{ $or: CHANGED_COPY, userId, ...NOT_WRAPPED },
+		{ $or: CHANGED_COPY.map((part) => ({ ...own, ...part })) },
 		{ itemId: 1, paint: 1, styles: 1, titleSize: 1, unusual: 1 }
 	)
 		.sort({ _id: 1 })
 		.lean<(WornCandidate & { _id: ObjectId; itemId: ObjectId })[]>();
 	return Map.groupBy(copies, (copy) => String(copy.itemId));
+}
+
+/**
+ * The oldest copy of each item the player has, presents left out. Those are
+ * looked up first, as in ./present-view.ts: the index that answers the rest
+ * holds `_id` and not `wrap`, so a filter on `wrap` would read every copy.
+ */
+async function oldestCopies(userId: string | ObjectId) {
+	const presents = await InventoryItemModel.find(
+		{ userId, "wrap.by": { $type: "objectId" as const } },
+		{ _id: 1 }
+	).lean();
+	const match = {
+		userId: oid(userId),
+		...(presents.length > 0
+			? { _id: { $nin: presents.map((row) => row._id) } }
+			: {}),
+	};
+	return await InventoryItemModel.aggregate<{ _id: ObjectId; copy: ObjectId }>([
+		{ $match: match },
+		{ $group: { _id: "$itemId", copy: { $min: "$_id" } } },
+	]);
 }
 
 /**
@@ -57,10 +81,7 @@ export async function ownedWearables(
 	userId: string | ObjectId
 ): Promise<OwnedWearable[]> {
 	const [copies, rows, changed] = await Promise.all([
-		InventoryItemModel.aggregate<{ _id: ObjectId; copy: ObjectId }>([
-			{ $match: { userId: oid(userId), ...NOT_WRAPPED } },
-			{ $group: { _id: "$itemId", copy: { $min: "$_id" } } },
-		]),
+		oldestCopies(userId),
 		LoadoutSlotModel.find({ itemId: { $ne: null }, userId })
 			.sort({ preset: 1, slot: 1 })
 			.lean(),
