@@ -81,16 +81,17 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      # turbo's cache, saved right after the check: actions/cache alone saves only on a green job.
+      # turbo's cache and what tsc knows of web (it then checks only what a change can touch, #966), saved
+      # right after the check: actions/cache alone saves only on a green job.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
-        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-${{ github.sha }}", restore-keys: "turbo-types-${{ runner.os }}-${{ matrix.part }}-" }
+        with: { path: ".turbo/cache\napps/web/tsconfig.tsbuildinfo", key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-${{ github.sha }}", restore-keys: "turbo-types-${{ runner.os }}-${{ matrix.part }}-" }
       - name: Type check
         run: bash scripts/ci/check-types.sh ${{ matrix.part }}
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ !cancelled() }}
         continue-on-error: true
-        with: { path: .turbo/cache, key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-${{ github.sha }}" }
+        with: { path: ".turbo/cache\napps/web/tsconfig.tsbuildinfo", key: "turbo-types-${{ runner.os }}-${{ matrix.part }}-${{ github.sha }}" }
 
   audit:
     name: Lint & audit
