@@ -1,5 +1,6 @@
 // Ways to cheat at a live trade table (#535), against the database: an item
-// made worse after the other player confirmed, a blocked player who goes on,
+// made worse after the other player confirmed or shown better than it is, a
+// blocked player who goes on,
 // and a seat kept by a table nobody sits at.
 // Requires the local replica set: bun test apps/server/src/services/market
 import { describe, expect, test } from "bun:test";
@@ -35,17 +36,28 @@ async function namedHat() {
 	const blu = await onlineUser("blu");
 	const hat = await makeItem();
 	const row = await giveItem(blu, hat._id);
+	// One moment for every name: a name put back is the very same.
+	const at = new Date();
 	const named = (text: string | null) =>
 		InventoryItemModel.updateOne(
 			{ _id: row._id },
 			text
-				? { $set: { customName: { at: new Date(), text } } }
+				? { $set: { customName: { at, text } } }
 				: { $unset: { customName: 1 } }
 		);
 	await named("The good one");
 	const id = await openTable(red, blu);
 	await press(blu, id, { itemId: String(row._id), type: "add_item" });
 	return { blu, hat, id, named, red, row };
+}
+
+/** The item goes to a third player, outside the table. */
+async function giveTo(itemId: unknown) {
+	const third = await onlineUser("third");
+	await InventoryItemModel.updateOne(
+		{ _id: itemId },
+		{ $set: { userId: third.userId } }
+	);
 }
 
 const block = (blocker: Actor, blocked: Actor) =>
@@ -79,6 +91,66 @@ describe("an item its owner changes on the table", () => {
 		await press(red, id, "confirm");
 		await press(blu, id, "confirm");
 		expect(await copiesOf(red, hat._id)).toBe(1);
+	});
+
+	test("shown changed and changed back: Ready under the old version is refused", async () => {
+		const { blu, id, named, red } = await namedHat();
+		const { version } = (await tableOf(id)).state;
+		await named("An even better one");
+		// RED's page loads the table while the hat has the other name.
+		const seen = await readTable(id, red.userId);
+		expect(seen?.items[0]?.item.customName).toBe("An even better one");
+		expect(seen?.trade.version).toBeGreaterThan(version);
+		await named("The good one");
+		for (const old of [version, seen?.trade.version ?? 0]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one press after the other, like a player
+			const pressed = await codeOf(
+				actAtTable(red, id, { type: "ready", version: old })
+			);
+			expect(pressed).toBe("LIVE_TRADE_REFUSED");
+		}
+		expect((await tableOf(id)).state.sides.red.ready).toBe(false);
+		// What RED sees now is what RED can agree to.
+		const now = await readTable(id, red.userId);
+		expect(now?.items[0]?.item.customName).toBe("The good one");
+		await actAtTable(red, id, {
+			type: "ready",
+			version: now?.trade.version ?? 0,
+		});
+		expect((await tableOf(id)).state.sides.red.ready).toBe(true);
+		expect((await readTable(id, blu.userId))?.trade.version).toBe(
+			now?.trade.version
+		);
+	});
+
+	test("a page that only looks again changes nothing", async () => {
+		const { blu, id, red } = await namedHat();
+		const { rev } = await tableOf(id);
+		await readTable(id, red.userId);
+		await readTable(id, blu.userId);
+		expect((await tableOf(id)).rev).toBe(rev);
+	});
+
+	test("an item somebody else has by now leaves the table before it is shown", async () => {
+		const { id, red, row } = await namedHat();
+		await giveTo(row._id);
+		const seen = await readTable(id, red.userId);
+		expect(seen?.items).toEqual([]);
+		expect(seen?.trade.sides.blu.items).toEqual([]);
+	});
+});
+
+describe("a table that is closed", () => {
+	test("shows an item only while one of its two players has it", async () => {
+		const { blu, id, red, row } = await namedHat();
+		await toReview(red, blu, id);
+		await press(red, id, "confirm");
+		await press(blu, id, "confirm");
+		const shown = async () => (await readTable(id, blu.userId))?.items.length;
+		expect((await tableOf(id)).state.phase).toBe("completed");
+		expect(await shown()).toBe(1);
+		await giveTo(row._id);
+		expect(await shown()).toBe(0);
 	});
 });
 
@@ -120,11 +192,7 @@ describe("an item taken off the table", () => {
 		await press(blu, id, { itemId, type: "remove_item" });
 		const shown = async () => (await readTable(id, red.userId))?.items.length;
 		expect(await shown()).toBe(1);
-		const third = await onlineUser("third");
-		await InventoryItemModel.updateOne(
-			{ _id: row._id },
-			{ $set: { userId: third.userId } }
-		);
+		await giveTo(row._id);
 		expect(await shown()).toBe(0);
 	});
 });

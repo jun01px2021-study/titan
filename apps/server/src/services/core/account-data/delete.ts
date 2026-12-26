@@ -20,6 +20,7 @@ import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
 import { eraseDesigns } from "../../flair/own-theme/pictures";
 import { erasePieces } from "../../flair/pieces/pictures";
 import { eraseWaitingFiles } from "../../gallery/videos-upload";
+import { eraseLiveTrades } from "../../market/live-trade-close";
 import { eraseDrafts } from "../../social/draft-pictures";
 import { leaveAllGroups } from "../../social/groups/leave";
 import { eraseAvatarPictures } from "../avatar-choice";
@@ -229,6 +230,13 @@ export async function eraseAccount(
 		await leaveAllGroups(subject.userId);
 	} catch {
 		tally.failed.push("group_chat_members");
+	}
+	try {
+		// The plans do not walk the lines written at a trade table.
+		const tables = await eraseLiveTrades(subject.userId, now);
+		bump(tally.anonymised, "live_trades", tables);
+	} catch {
+		tally.failed.push("live_trades");
 	}
 	for (const plan of active) {
 		try {

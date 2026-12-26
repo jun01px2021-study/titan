@@ -1,11 +1,11 @@
 // What a player sees of a live trade (#535): the table, their own inventory
-// for the picker, what waits for them, and whom they can invite. Reads only:
-// the page's own report (`beatAtTable`) moves a table on.
+// for the picker, what waits for them, and whom they can invite. The page's own
+// report (`beatAtTable`) moves a table on; a view only does when an item on it
+// changed (./live-trade-items.ts).
 import {
 	INVITE_TTL_MS,
 	inviteLeft,
 	isLive,
-	SEATS,
 } from "@hype/contracts/live-trade-rules";
 import {
 	type InviteCandidate,
@@ -14,38 +14,19 @@ import {
 	type LiveTradeCandidates,
 	type LiveTradeInventory,
 	type LiveTradeStatus,
-	type TradeItem,
 	type TradePlayer,
 } from "@hype/contracts/live-trades";
-import type { MarketItem } from "@hype/contracts/market";
-import {
-	InventoryItemModel,
-	LiveTradeModel,
-	ProfileModel,
-	TradeOfferModel,
-} from "@hype/db";
+import { LiveTradeModel, ProfileModel, TradeOfferModel } from "@hype/db";
 import { getBalances } from "@hype/db/lib/wallet";
 
 import { runPromise } from "../../lib/effect/runtime";
-import {
-	COPY_FIELDS,
-	copyViews,
-	type StoredCopy,
-} from "../inventory/item-copies";
 import { blockedEitherWay } from "../social/block-checks";
 import { mutualFriends } from "../social/follows";
 
-import {
-	asCopy,
-	type Id,
-	loadItemViews,
-	type ObjectId,
-	toObjectId,
-	toUserSummary,
-} from "./common";
-import { marketPrices } from "./item-prices";
+import { type Id, type ObjectId, toObjectId, toUserSummary } from "./common";
 import { SILENT_MS } from "./live-trade-checks";
 import { ONLINE_MS, partnerIdOf } from "./live-trade-invite";
+import { itemViews, matchedTable, valued } from "./live-trade-items";
 import { loadTable, seatOf, type TableRow } from "./live-trade-store";
 import { titanOfferAccess } from "./offer-rules";
 import { tradeInventoryEffect } from "./trade-partner";
@@ -113,69 +94,6 @@ const gonePlayer = (userId: ObjectId): TradePlayer => ({
 
 /* ---------------------------------- items --------------------------------- */
 
-interface PlacedItem {
-	inventoryItemId: string;
-	item: MarketItem;
-	/** The item inside, "" when the viewer sees a present. */
-	itemId: string;
-	lockReason?: string;
-}
-
-/** Adds what each item is worth. A present does not tell. */
-async function valued(items: readonly PlacedItem[]): Promise<TradeItem[]> {
-	const prices = await marketPrices(
-		items.flatMap(({ itemId }) => (itemId ? [itemId] : []))
-	);
-	return items.map(({ inventoryItemId, item, itemId, lockReason }) => {
-		const price = itemId ? prices.get(itemId) : undefined;
-		const shop = itemId && item.price > 0 ? item.price : null;
-		return {
-			inventoryItemId,
-			item,
-			...(lockReason ? { lockReason } : {}),
-			tradable: !lockReason,
-			value: price?.cents ?? shop,
-			valueSource: price?.source ?? (shop === null ? null : "shop"),
-		};
-	});
-}
-
-/**
- * Every item on the table, and what was taken off it while one of the two
- * still has it: a new owner's item is not theirs to see.
- */
-async function tableItems(row: TableRow, viewerId: Id): Promise<TradeItem[]> {
-	const { events, sides } = row.state;
-	const down = new Set(SEATS.flatMap((seat) => sides[seat].items));
-	const ids = new Set([
-		...down,
-		...events.flatMap((e) => ("itemId" in e ? [e.itemId] : [])),
-	]);
-	if (ids.size === 0) {
-		return [];
-	}
-	const found = await InventoryItemModel.find(
-		{ _id: { $in: [...ids] } },
-		COPY_FIELDS
-	).lean<(StoredCopy & { _id: ObjectId })[]>();
-	const players = new Set([String(row.redId), String(row.bluId)]);
-	const rows = found.filter(
-		(r) => down.has(String(r._id)) || players.has(String(r.userId))
-	);
-	const [views, copies] = await Promise.all([
-		loadItemViews(rows.map((r) => r.itemId)),
-		copyViews(rows, viewerId),
-	]);
-	return valued(
-		rows.flatMap((r, i) => {
-			const item = asCopy(views.get(String(r.itemId)), copies[i]);
-			return item
-				? [{ inventoryItemId: String(r._id), item, itemId: item.id }]
-				: [];
-		})
-	);
-}
-
 /** The viewer's own items, tradable or not, for the picker. */
 export async function ownInventory(userId: Id): Promise<LiveTradeInventory> {
 	const entries = await runPromise(tradeInventoryEffect(userId));
@@ -193,17 +111,22 @@ export async function ownInventory(userId: Id): Promise<LiveTradeInventory> {
 
 /* ---------------------------------- table --------------------------------- */
 
-/** One table for the player at it; null when it is not theirs. */
+/**
+ * One table for the player at it; null when it is not theirs. The items are
+ * shown as the version in the same answer knows them: Ready and Confirm name
+ * that version, so they count for what this page shows and nothing else.
+ */
 export async function tableView(
-	row: TableRow | null,
+	table: TableRow | null,
 	viewerId: Id
 ): Promise<LiveTrade | null> {
-	const you = row && seatOf(row, viewerId);
-	if (!(row && you)) {
+	const you = table && seatOf(table, viewerId);
+	if (!(table && you)) {
 		return null;
 	}
+	const { copies, row } = await matchedTable(table);
 	const [items, players, balance] = await Promise.all([
-		tableItems(row, viewerId),
+		itemViews(copies, viewerId),
 		loadPlayers([row.redId, row.bluId]),
 		getBalances(viewerId),
 	]);

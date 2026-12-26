@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	diffOffers,
+	estimateNote,
 	estimateOffer,
 	findSwaps,
 	GEM_VALUE_CENTS,
@@ -48,6 +49,10 @@ const ITEMS: Record<string, TradeItem> = Object.fromEntries(
 		item("soul", "Lost Soul", "Exotic", null),
 		item("gift", "Gift", "Common", 60),
 		item("key", "Chest Key", "Common", 250, "key.png", "Key"),
+		{
+			...item("asked", "Plain Hat", "Common", 90_000),
+			valueSource: "listing" as const,
+		},
 	].map((entry) => [entry.inventoryItemId, entry])
 );
 
@@ -60,6 +65,8 @@ const offer = (items: string[], credits = 0, gems = 0): Offer => ({
 describe("estimateOffer", () => {
 	test("adds priced items, credits at face value and gems at $0.30", () => {
 		expect(estimateOffer(offer(["crown", "gift"], 250, 10), ITEMS)).toEqual({
+			asked: 0,
+			listed: 0,
 			total: 1850 + 60 + 250 + 10 * GEM_VALUE_CENTS,
 			unpriced: 0,
 		});
@@ -67,9 +74,27 @@ describe("estimateOffer", () => {
 
 	test("items with no market price are left out and counted", () => {
 		expect(estimateOffer(offer(["soul", "gift", "missing"]), ITEMS)).toEqual({
+			asked: 0,
+			listed: 0,
 			total: 60,
 			unpriced: 2,
 		});
+	});
+
+	test("an asking price counts, and the estimate says so", () => {
+		const value = estimateOffer(offer(["asked", "gift", "soul"]), ITEMS);
+		expect(value).toEqual({
+			asked: 90_000,
+			listed: 1,
+			total: 90_060,
+			unpriced: 1,
+		});
+		expect(estimateNote(value)).toBe(
+			"estimate, 1 item not priced, 1 item at an asking price"
+		);
+		expect(estimateNote(estimateOffer(offer(["gift"]), ITEMS))).toBe(
+			"estimate"
+		);
 	});
 });
 
@@ -111,6 +136,23 @@ describe("valueGap", () => {
 	test("says so when the side you get has unpriced items", () => {
 		const gap = valueGap(offer(["crown"]), offer(["soul"]), ITEMS);
 		expect(gap).toMatchObject({ level: "uneven", unsure: true });
+	});
+
+	test("one listing does not make a trade even", () => {
+		expect(valueGap(offer(["crown"]), offer(["asked"]), ITEMS)).toMatchObject({
+			gap: 0,
+			gapWithoutAsked: 1850,
+			level: "asking_price",
+			unsure: true,
+		});
+		// Even without it: unsure, and no warning.
+		expect(
+			valueGap(offer(["crown"]), offer(["show", "asked"]), ITEMS)
+		).toMatchObject({ level: "none", unsure: true });
+		// What the viewer gives themselves is no reason to warn them.
+		expect(valueGap(offer(["asked"]), offer(["crown"]), ITEMS).unsure).toBe(
+			false
+		);
 	});
 });
 

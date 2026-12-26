@@ -18,7 +18,7 @@ import { Credits } from "@/components/core/num";
 import { countLabel, formatCredits } from "@/lib/format";
 import { fullName, Notice, SwapRow } from "./notice-parts";
 import { changedSinceReady, clearedNotice, formatClock } from "./table-view";
-import { findSwaps, type Swap, valueGap } from "./trade-safety";
+import { findSwaps, type Swap, type ValueGap, valueGap } from "./trade-safety";
 import { type LiveTradeSession, otherSeat } from "./types";
 
 /** The words for what changed on the other side since the viewer's Ready. */
@@ -171,27 +171,11 @@ export function UrgentNotices({
 	return null;
 }
 
-/**
- * Standing facts about the trade as it is: one side worth much more than
- * the other, a table about to time out. Plain numbers, no lecture.
- */
-export function CalmNotices({
-	now,
-	session,
-	trade,
-}: {
-	now: number;
-	session: LiveTradeSession;
-	trade: TradeState;
-}) {
-	const { you } = session;
-	const them = otherSeat(you);
-	const partner = session.players[them].name;
-	const gap = valueGap(trade.sides[you], trade.sides[them], session.items);
-	const idle = idleLeft(trade, now);
-	const { unpriced } = gap.get;
+/** One side is worth much more than the other, or may be. */
+function GapNotices({ gap, partner }: { gap: ValueGap; partner: string }) {
+	const { listed, unpriced } = gap.get;
 	return (
-		<div className="space-y-2 empty:hidden">
+		<>
 			{gap.level === "nothing_back" ? (
 				<Notice icon={ScaleIcon} title="You get nothing back" tone="warn">
 					<p>
@@ -210,12 +194,57 @@ export function CalmNotices({
 						Your side is worth about <Credits cents={gap.give.total} />,{" "}
 						{partner}
 						's about <Credits cents={gap.get.total} />.
-						{gap.unsure
+						{unpriced > 0
 							? ` ${countLabel(unpriced, "item")} on their side ${unpriced === 1 ? "has" : "have"} no market price and ${unpriced === 1 ? "is" : "are"} not counted.`
+							: ""}
+						{listed > 0
+							? ` ${countLabel(listed, "item")} on their side ${listed === 1 ? "counts" : "count"} at an asking price, not at what anybody paid.`
 							: ""}
 					</p>
 				</Notice>
 			) : null}
+			{gap.level === "asking_price" ? (
+				<Notice
+					icon={ScaleIcon}
+					title="What you get may be worth much less"
+					tone="warn"
+				>
+					<p>
+						{countLabel(listed, "item")} on {partner}'s side{" "}
+						{listed === 1 ? "counts" : "count"} at an asking price: what one
+						seller wants, not what anybody paid. Without{" "}
+						{listed === 1 ? "it" : "them"} you give about{" "}
+						<Credits cents={gap.gapWithoutAsked} /> more than you get.
+					</p>
+				</Notice>
+			) : null}
+		</>
+	);
+}
+
+/**
+ * Standing facts about the trade as it is: one side worth much more than
+ * the other, a table about to time out. Plain numbers, no lecture.
+ */
+export function CalmNotices({
+	now,
+	session,
+	trade,
+}: {
+	now: number;
+	session: LiveTradeSession;
+	trade: TradeState;
+}) {
+	const { you } = session;
+	const them = otherSeat(you);
+	const partner = session.players[them].name;
+	const idle = idleLeft(trade, now);
+	return (
+		<div className="space-y-2 empty:hidden">
+			<GapNotices
+				gap={valueGap(trade.sides[you], trade.sides[them], session.items)}
+				partner={partner}
+			/>
 			{idle < 60_000 && trade.sides[them].presence !== "gone" ? (
 				<Notice
 					icon={ClockIcon}

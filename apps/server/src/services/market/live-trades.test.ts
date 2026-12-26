@@ -333,6 +333,22 @@ describe("closing without a press", () => {
 		expect(await invite(red, await onlineUser("other"))).toBeString();
 	});
 
+	test("the clean-up reaches every open table, a batch at a time", async () => {
+		const ids: string[] = [];
+		for (const name of ["one", "two", "three"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: the order of the tables counts
+			ids.push(await invite(await onlineUser(name), await onlineUser("blu")));
+		}
+		const later = new Date(Date.now() + INVITE_TTL_MS);
+		const { closed } = await sweepLiveTrades(later, 1);
+		expect(closed).toBeGreaterThanOrEqual(3);
+		const open = await LiveTradeModel.countDocuments({
+			_id: { $in: ids },
+			open: true,
+		});
+		expect(open).toBe(0);
+	});
+
 	test("a ban ends the player's table", async () => {
 		const { blu, id } = await dealt();
 		const session = await mongoose.startSession();

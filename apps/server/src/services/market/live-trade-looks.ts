@@ -21,9 +21,13 @@ const FIELDS = [
 	"itemId",
 	...ITEM_COPY_FIELDS.filter((field) => !UNSEEN.has(field)),
 ];
-const PROJECTION = Object.fromEntries(FIELDS.map((field) => [field, 1]));
+/** The stored fields `lookOf` reads, as a query's projection. */
+export const LOOK_FIELDS = Object.fromEntries(
+	FIELDS.map((field) => [field, 1])
+);
 
-const lookOf = (copy: Record<string, unknown>): string =>
+/** The look of a copy read with (at least) `LOOK_FIELDS`. */
+export const lookOf = (copy: Record<string, unknown>): string =>
 	createHash("sha256")
 		.update(JSON.stringify(FIELDS.map((field) => copy[field] ?? null)))
 		.digest("base64url")
@@ -39,7 +43,7 @@ export async function loadLooks(
 	}
 	const copies = await InventoryItemModel.find(
 		{ _id: { $in: ids } },
-		PROJECTION,
+		LOOK_FIELDS,
 		{ session }
 	).lean<Record<string, unknown>[]>();
 	return Object.fromEntries(

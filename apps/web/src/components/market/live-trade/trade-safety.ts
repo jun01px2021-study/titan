@@ -3,6 +3,7 @@
 // item was swapped for one that looks like it. Pure. These are hints for the
 // player: what may be traded is decided by the server alone.
 import { plainText } from "@hype/contracts/colour-codes";
+import { countLabel } from "@/lib/format";
 
 import type { Offer, TradeItem } from "./types";
 
@@ -20,6 +21,10 @@ const DAY_MS = 86_400_000;
 type ItemLookup = Record<string, TradeItem | undefined>;
 
 export interface OfferValue {
+	/** The cents of `total` that are only an asking price. */
+	asked: number;
+	/** Items whose only price is what one seller asks for it now. */
+	listed: number;
 	/** Cents: priced items + credits + gems at the exchange rate. */
 	total: number;
 	/** Items the market has no price for. They count as 0 in `total`. */
@@ -30,62 +35,84 @@ export interface OfferValue {
  * How a side's value is estimated. An item counts at its `value`: the
  * median price of its recent market sales, else its cheapest listing, else
  * its shop price (the server fills it in that order). Items with none of
- * the three are left out and counted in `unpriced`.
+ * the three are left out and counted in `unpriced`. A listing proves no
+ * price, anybody can ask anything: those are counted in `listed`.
  */
 export function estimateOffer(offer: Offer, items: ItemLookup): OfferValue {
 	let total = offer.credits + offer.gems * GEM_VALUE_CENTS;
+	let asked = 0;
+	let listed = 0;
 	let unpriced = 0;
 	for (const id of offer.items) {
 		const value = items[id]?.value;
 		if (typeof value === "number") {
 			total += value;
+			if (items[id]?.valueSource === "listing") {
+				asked += value;
+				listed += 1;
+			}
 		} else {
 			unpriced += 1;
 		}
 	}
-	return { total, unpriced };
+	return { asked, listed, total, unpriced };
 }
 
-export type GapLevel = "none" | "uneven" | "nothing_back";
+/** The words under an estimate: how many items it is not sure about. */
+export const estimateNote = ({ listed, unpriced }: OfferValue): string =>
+	[
+		"estimate",
+		...(unpriced > 0 ? [`${countLabel(unpriced, "item")} not priced`] : []),
+		...(listed > 0 ? [`${countLabel(listed, "item")} at an asking price`] : []),
+	].join(", ");
+
+/** `asking_price`: even only by what sellers ask for what the viewer gets. */
+export type GapLevel = "none" | "asking_price" | "uneven" | "nothing_back";
 
 export interface ValueGap {
 	/** Cents the viewer gives beyond what they get (never negative). */
 	gap: number;
+	/** `gap` when what sellers ask on the side they get counts as nothing. */
+	gapWithoutAsked: number;
 	get: OfferValue;
 	give: OfferValue;
 	level: GapLevel;
-	/** Unpriced items on the side they get: the estimate may be too low. */
+	/** The side they get has items without a price, or with an asking price only. */
 	unsure: boolean;
 }
 
 const nothing = (o: Offer) =>
 	o.items.length === 0 && o.credits <= 0 && o.gems <= 0;
 
+const isUneven = (give: number, get: number) =>
+	give - get >= UNEVEN_MIN_GAP && get < give * UNEVEN_RATIO;
+
 /**
  * Compares what the viewer gives with what they get. Only the player who
  * gives more is warned: `nothing_back` when the other side is empty,
  * `uneven` when they get under 60% of what they give and the gap is $3.00
- * or more.
+ * or more, `asking_price` when only the asking prices on the other side keep
+ * it from being uneven.
  */
 export function valueGap(give: Offer, get: Offer, items: ItemLookup): ValueGap {
 	const giveValue = estimateOffer(give, items);
 	const getValue = estimateOffer(get, items);
-	const gap = Math.max(0, giveValue.total - getValue.total);
+	const sure = getValue.total - getValue.asked;
 	let level: GapLevel = "none";
 	if (!nothing(give) && nothing(get)) {
 		level = "nothing_back";
-	} else if (
-		gap >= UNEVEN_MIN_GAP &&
-		getValue.total < giveValue.total * UNEVEN_RATIO
-	) {
+	} else if (isUneven(giveValue.total, getValue.total)) {
 		level = "uneven";
+	} else if (isUneven(giveValue.total, sure)) {
+		level = "asking_price";
 	}
 	return {
-		gap,
+		gap: Math.max(0, giveValue.total - getValue.total),
+		gapWithoutAsked: Math.max(0, giveValue.total - sure),
 		get: getValue,
 		give: giveValue,
 		level,
-		unsure: getValue.unpriced > 0,
+		unsure: getValue.unpriced > 0 || getValue.listed > 0,
 	};
 }
 

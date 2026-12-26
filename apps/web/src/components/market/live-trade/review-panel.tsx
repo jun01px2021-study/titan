@@ -7,7 +7,8 @@ import {
 import { LockIcon } from "lucide-react";
 import { Credits } from "@/components/core/num";
 import { SideWords } from "@/components/market/side-words";
-import { estimateOffer } from "./trade-safety";
+import { countLabel } from "@/lib/format";
+import { estimateNote, estimateOffer } from "./trade-safety";
 import { type LiveTradeSession, otherSeat } from "./types";
 import "@/live-trade.css";
 
@@ -30,19 +31,20 @@ export function ReviewPanel({
 	const partner = session.players[them].name;
 	const give = trade.sides[you];
 	const get = trade.sides[them];
+	const { listed } = estimateOffer(get, session.items);
 	const wait = confirmOpensIn(trade, now);
 	const rows = [
 		{
 			label: "You give",
 			seat: you,
 			side: give,
-			value: estimateOffer(give, session.items).total,
+			value: estimateOffer(give, session.items),
 		},
 		{
 			label: "You get",
 			seat: them,
 			side: get,
-			value: estimateOffer(get, session.items).total,
+			value: estimateOffer(get, session.items),
 		},
 	];
 	return (
@@ -76,10 +78,10 @@ export function ReviewPanel({
 						</div>
 						<dd className="shrink-0 text-right">
 							<span className="inline-flex items-center gap-1 font-display font-extrabold text-2xl tabular-nums leading-none">
-								<Credits cents={row.value} />
+								<Credits cents={row.value.total} />
 							</span>
-							<span className="block text-muted-foreground text-xs">
-								estimate
+							<span className="block max-w-44 text-balance text-muted-foreground text-xs">
+								{estimateNote(row.value)}
 							</span>
 						</dd>
 					</div>
@@ -87,6 +89,13 @@ export function ReviewPanel({
 			</dl>
 			<ul className="list-disc space-y-1 border-t py-3 pr-4 pl-8 text-muted-foreground text-sm">
 				<li>Read the two lists above. Every item is named with its quality.</li>
+				{listed > 0 ? (
+					<li>
+						The estimate of what you get counts {countLabel(listed, "item")} at
+						an asking price: what one seller wants for it, not what anybody
+						paid.
+					</li>
+				) : null}
 				<li>
 					When you and {partner} both confirm, everything moves at once. It
 					can't be undone.

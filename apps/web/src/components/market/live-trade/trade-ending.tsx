@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { GotItems } from "@/components/inventory/got-items";
 import { SideWords } from "@/components/market/side-words";
+import { countLabel } from "@/lib/format";
 import { OfferRows } from "./table-items";
 import { TEAM_NAME } from "./trade-side";
 import { type LiveTradeSession, otherSeat, type Seat } from "./types";
@@ -52,6 +53,8 @@ function Got({
 }) {
 	const offer = afterTax(trade, seat, session);
 	const getter = otherSeat(seat);
+	// Sold or used up since: neither player sees it any more.
+	const gone = offer.items.filter((id) => !session.items[id]).length;
 	const empty =
 		offer.items.length === 0 && offer.credits <= 0 && offer.gems <= 0;
 	return (
@@ -75,6 +78,11 @@ function Got({
 				) : (
 					<OfferRows items={session.items} offer={offer} />
 				)}
+				{gone > 0 ? (
+					<p className="py-2 text-muted-foreground text-xs">
+						{countLabel(gone, "item")} moved on since the trade.
+					</p>
+				) : null}
 			</div>
 		</section>
 	);

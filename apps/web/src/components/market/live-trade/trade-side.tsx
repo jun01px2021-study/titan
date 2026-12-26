@@ -20,10 +20,9 @@ import { avatarSrc } from "@/components/market/user-chip";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
 import { PlayerBadges } from "@/components/player/row-badges";
-import { countLabel } from "@/lib/format";
 import { OfferAmounts, OfferRows, OfferTiles } from "./table-items";
 import { formatClock, joinedText, type SideMarks } from "./table-view";
-import { estimateOffer } from "./trade-safety";
+import { estimateNote, estimateOffer } from "./trade-safety";
 import type { LiveTradeSession, Seat } from "./types";
 import "@/live-trade.css";
 
@@ -205,10 +204,8 @@ export function TradeSide({
 					<p className="flex items-center justify-end gap-1 font-display font-extrabold text-2xl tabular-nums leading-none">
 						<Credits cents={value.total} />
 					</p>
-					<p className="mt-0.5 text-muted-foreground text-xs">
-						{value.unpriced > 0
-							? `estimate, ${countLabel(value.unpriced, "item")} not priced`
-							: "estimate"}
+					<p className="mt-0.5 max-w-44 text-balance text-muted-foreground text-xs">
+						{estimateNote(value)}
 					</p>
 				</div>
 			</footer>

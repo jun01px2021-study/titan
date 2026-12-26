@@ -248,6 +248,14 @@ export const USER_ID_LISTS: Record<string, string[]> = {
 	hire_jobs: ["busyIds"],
 };
 
+/**
+ * The same kind of list where other fields of the row name the same players:
+ * nothing is looked up by it, an export only hides the other ids on it.
+ */
+const REPEATED_ID_LISTS: Record<string, string[]> = {
+	live_trades: ["seatedIds"],
+};
+
 const OWNER_ID_PATHS = new Set(["authorId", "userId"]);
 const USER_ID_NAME =
 	/^(author|blocked|blocker|buyer|challenger|claimedBy|completer|creator|followee|follower|giver|host|issuer|killer|looter|member|opponent|owner|participant|partner|placer|player|recipient|referred|referrer|reporter|santa|seller|sender|source|target|user|victim|voter|winner)Id$/;
@@ -312,7 +320,7 @@ function emptyPlan(collection: string, model: Model<unknown>): CollectionPlan {
 		partyIds: [...lists],
 		partySteam: [],
 		requiredPaths: new Set(),
-		userRefs: [...lists],
+		userRefs: [...lists, ...(REPEATED_ID_LISTS[collection] ?? [])],
 	};
 }
 
