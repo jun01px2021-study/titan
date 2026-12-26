@@ -71,7 +71,7 @@ export default async function DisconnectsPage() {
 							{items.map((d) => (
 								<TableRow key={String(d.id)}>
 									{/* What has no column on a narrow screen is under the name. */}
-									<TableCell className="max-w-56 pl-4 max-md:w-full max-md:max-w-0">
+									<TableCell className="max-w-40 pl-4 max-md:w-full max-md:max-w-0 lg:max-w-56">
 										<span className="block truncate" title={d.name}>
 											{d.name}
 										</span>
@@ -85,7 +85,7 @@ export default async function DisconnectsPage() {
 									<TableCell className="hidden min-w-40 whitespace-normal text-muted-foreground text-xs md:table-cell">
 										{d.reason}
 									</TableCell>
-									<TableCell className="hidden max-w-56 md:table-cell">
+									<TableCell className="hidden max-w-40 md:table-cell lg:max-w-56">
 										<span className="block truncate">{d.hostname}</span>
 										<span className="block truncate font-mono text-muted-foreground text-xs lg:hidden">
 											{d.map}
