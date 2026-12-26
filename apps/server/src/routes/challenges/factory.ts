@@ -14,6 +14,7 @@ import {
 	MAX_FACTORY_STEPS,
 	MAX_OPENS_AFTER_HOURS,
 } from "@hype/contracts/challenge-factory";
+import { factorySetDetailSchema } from "@hype/contracts/challenge-factory-schemas";
 import { MAX_REWARD_LIMIT } from "@hype/contracts/challenge-reward-limit";
 import {
 	CHALLENGE_COMPLETIONS,
@@ -162,6 +163,9 @@ const editSetSchema = z.object({
 	version: z.string().max(40),
 });
 
+/** What the editor shows, and gets back after a save. */
+const setDetailResponse = z.object({ set: factorySetDetailSchema });
+
 function staffOf(c: AppContext): Staff {
 	const user = currentUser(c);
 	const profile = c.get("profile");
@@ -262,14 +266,23 @@ export const factoryRoutes = new Hono<AppEnv>()
 			});
 		}
 	)
-	.get("/sets/:id", validate("param", idParam), async (c) =>
-		c.json({
-			set: await challengeSetDetail(staffOf(c), c.req.valid("param").id),
-		})
+	.get(
+		"/sets/:id",
+		describe({
+			response: setDetailResponse,
+			summary: "A campaign contract with its steps, goals and rewards",
+			tags: TAGS,
+		}),
+		validate("param", idParam),
+		async (c) =>
+			c.json({
+				set: await challengeSetDetail(staffOf(c), c.req.valid("param").id),
+			})
 	)
 	.put(
 		"/sets/:id/content",
 		describe({
+			response: setDetailResponse,
 			summary: "Change the text, steps and rewards of a campaign contract",
 			tags: TAGS,
 		}),

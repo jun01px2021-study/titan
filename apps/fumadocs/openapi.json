@@ -9961,7 +9961,64 @@
 			}
 		},
 		"/api/challenges/factory/sets/{id}": {
-			"get": {"operationId":"get_api_challenges_factory_sets_id","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["challenges"],"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],"security":[{"session":[]}],"x-required-role":"mod"},
+			"get": {
+				"operationId": "get_api_challenges_factory_sets_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"set": {
+											"type": "object",
+											"properties": {
+												"description": {"type":"string"},
+												"id": {"type":"string"},
+												"isRoot": {"type":"boolean"},
+												"name": {"type":"string"},
+												"newPlayersOnly": {"type":"boolean"},
+												"rewardRequirement": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"rewards": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string"}},"required":["image","itemId","name","quality","quantity","type"],"additionalProperties":false}},
+												"steps": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"completion": {"anyOf":[{"type":"string","enum":["all","any"]},{"type":"null"}]},
+															"description": {"type":"string"},
+															"finished": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"goals": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"lawModuleId":{"type":"string"},"map":{"type":"string"},"name":{"type":"string"},"parameters":{"type":"string"},"points":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["code","lawModuleId","map","name","parameters","points"],"additionalProperties":false}},
+															"id": {"type":"string"},
+															"name": {"type":"string"},
+															"opensAfterHours": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"rewards": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string"}},"required":["image","itemId","name","quality","quantity","type"],"additionalProperties":false}}
+														},
+														"required": ["completion","description","finished","goals","id","name","opensAfterHours","rewards"],
+														"additionalProperties": false
+													}
+												},
+												"version": {"type":"string"}
+											},
+											"required": ["description","id","isRoot","name","newPlayersOnly","rewardRequirement","rewards","steps","version"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["set"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["challenges"],
+				"summary": "A campaign contract with its steps, goals and rewards",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
 			"patch": {
 				"operationId": "patch_api_challenges_factory_sets_id",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
@@ -9976,7 +10033,56 @@
 		"/api/challenges/factory/sets/{id}/content": {
 			"put": {
 				"operationId": "put_api_challenges_factory_sets_id_content",
-				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"set": {
+											"type": "object",
+											"properties": {
+												"description": {"type":"string"},
+												"id": {"type":"string"},
+												"isRoot": {"type":"boolean"},
+												"name": {"type":"string"},
+												"newPlayersOnly": {"type":"boolean"},
+												"rewardRequirement": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"rewards": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string"}},"required":["image","itemId","name","quality","quantity","type"],"additionalProperties":false}},
+												"steps": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"completion": {"anyOf":[{"type":"string","enum":["all","any"]},{"type":"null"}]},
+															"description": {"type":"string"},
+															"finished": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"goals": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string"},"lawModuleId":{"type":"string"},"map":{"type":"string"},"name":{"type":"string"},"parameters":{"type":"string"},"points":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["code","lawModuleId","map","name","parameters","points"],"additionalProperties":false}},
+															"id": {"type":"string"},
+															"name": {"type":"string"},
+															"opensAfterHours": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"rewards": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string"}},"required":["image","itemId","name","quality","quantity","type"],"additionalProperties":false}}
+														},
+														"required": ["completion","description","finished","goals","id","name","opensAfterHours","rewards"],
+														"additionalProperties": false
+													}
+												},
+												"version": {"type":"string"}
+											},
+											"required": ["description","id","isRoot","name","newPlayersOnly","rewardRequirement","rewards","steps","version"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["set"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["challenges"],
 				"summary": "Change the text, steps and rewards of a campaign contract",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
