@@ -107,6 +107,7 @@ def finish(name, out):
     if seen:
         data["players"] = min(s["red"] + s["blu"] + s["other"] for s in seen)
         data["alive"] = st.mean(s["alive"] for s in seen)
+        data["deaths"] = seen[-1].get("deaths", 0) - seen[0].get("deaths", 0)
         data["on"] = 100 * st.mean(s["on"] for s in seen)
         data["boss"] = 100 * st.mean(s["boss"] > 0 for s in seen)
     for key, some in (("warnings", part), ("warnings_all", text)):  # the game's own lines about slow map scripts
@@ -265,10 +266,10 @@ def report(out, case, window, folders):
 
     show = lambda row, key, digits=1: f"{row[key]:.{digits}f}" if key in row else "-"
     print("\n### Sessions\n\nWaits for the disk: a write of the game thread that waits until it is on the disk (fsync), so the whole game stands still.\n")
-    head = ("session", "frame ms", "p99 ms", "worst ms", "game thread %", "whole server %", "fewest players", "alive", "game on %", "boss on the map %", "waits for the disk", "their ms", "worst", "waited %", "stolen %", "slow script lines", "in the whole session", "worst")
+    head = ("session", "frame ms", "p99 ms", "worst ms", "game thread %", "whole server %", "fewest players", "alive", "deaths", "game on %", "boss on the map %", "waits for the disk", "their ms", "worst", "waited %", "stolen %", "slow script lines", "in the whole session", "worst")
     print("| " + " | ".join(head) + " |\n|" + " --- |" * len(head))
     for r in rows:
-        print(f"| {r['name']} | " + " | ".join([show(r, "frame", 2), show(r, "p99", 2), show(r, "worst", 1), show(r, "main"), show(r, "cpu"), show(r, "players", 0), show(r, "alive"), show(r, "on", 0),
+        print(f"| {r['name']} | " + " | ".join([show(r, "frame", 2), show(r, "p99", 2), show(r, "worst", 1), show(r, "main"), show(r, "cpu"), show(r, "players", 0), show(r, "alive"), show(r, "deaths", 0), show(r, "on", 0),
             show(r, "boss", 0), show(r, "syncs", 0), show(r, "sync_ms", 1), show(r, "sync_worst", 1), show(r, "wait"), show(r, "steal", 2),
             show(r, "warnings", 0), show(r, "warnings_all", 0), show(r, "warnings_all_worst", 1)]) + " |")
     for file, title in (("crashes.txt", "Crashes"), ("trials.txt", "What titan-autoplay says of its own time"), ("skipped.txt", "Not on this server (setup.sh)"), ("errors.txt", "Script errors, all sessions"), ("requests.txt", "Requests to the stand-in API")):

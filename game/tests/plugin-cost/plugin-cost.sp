@@ -5,7 +5,8 @@
 
 // For game/tests/plugin-cost.sh: says every second who plays, starts the MvM wave with only bots on RED (as
 // mvm-invalid-test.sp does), and puts a Slender Fortress boss that is in the round but not on the map near a player:
-// bots collect no pages, which is what brings a boss out.
+// bots collect no pages, which is what brings a boss out. In the MvM case the bomb goes back every 40 s: the robots go
+// for it and fight, and the wave is never lost.
 
 native bool SF2_IsRunning();
 native int SF2_GetRoundState();
@@ -19,6 +20,8 @@ native void SF2_SpawnBoss(int bossIndex, const float position[3]);
 
 bool g_bWave;
 int g_iWait;
+int g_iDeaths;
+int g_iBombTicks;
 
 public Plugin myinfo = { name = "Titan test: cost of plugins", author = "Titan", description = "Counts players, starts the game", version = "1.0.0", url = "https://titan.tf" };
 
@@ -38,6 +41,7 @@ public void OnPluginStart()
 {
 	RegServerCmd("pc_wave", Command_Wave);
 	RegServerCmd("pc_say", Command_Say);
+	HookEvent("player_death", Event_Death);
 }
 
 public void OnMapStart()
@@ -63,6 +67,31 @@ Action Command_Say(int args)
 	GetCmdArgString(text, sizeof(text));
 	PrintToServer("PC mark %s", text);
 	return Plugin_Handled;
+}
+
+void Event_Death(Event event, const char[] name, bool dontBroadcast)
+{
+	g_iDeaths++;
+}
+
+void ReturnBomb()
+{
+	char pop[PLATFORM_MAX_PATH];
+	int resource = FindEntityByClassname(-1, "tf_objective_resource");
+	if (++g_iBombTicks % 40 != 0 || resource == -1)
+	{
+		return;
+	}
+	GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", pop, sizeof(pop));
+	if (StrContains(pop, "plugincost") == -1)
+	{
+		return;
+	}
+	int flag = -1;
+	while ((flag = FindEntityByClassname(flag, "item_teamflag")) != -1)
+	{
+		AcceptEntityInput(flag, "ForceReset");
+	}
 }
 
 bool WaveRuns()
@@ -168,11 +197,15 @@ Action Tick(Handle timer)
 		{
 			StartWave();
 		}
+		else
+		{
+			ReturnBomb();
+		}
 	}
 	else
 	{
 		on = GameRules_GetRoundState() == RoundState_RoundRunning;
 	}
-	PrintToServer("PC state red=%d blu=%d other=%d alive=%d on=%d boss=%d max=%d", teams[2], teams[3], teams[0] + teams[1], alive, on, bosses, MaxClients);
+	PrintToServer("PC state red=%d blu=%d other=%d alive=%d on=%d boss=%d max=%d deaths=%d", teams[2], teams[3], teams[0] + teams[1], alive, on, bosses, MaxClients, g_iDeaths);
 	return Plugin_Continue;
 }

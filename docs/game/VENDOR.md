@@ -141,6 +141,7 @@ The same goes for `preventnsfwsprays.smx`: `game/server/plugins/preventnsfwspray
 on every server for owners only (titantf/titan#1765). The top of the file lists what is changed.
 Roll the Dice is Phil25's RTD 2.5.5 (GPL-3.0), built from upstream's commit with the patches in
 `game/server/plugins/rtd` (titantf/titan#1813): its README says how to change them.
+Attack on Teufort's `aot.smx` is built from its pinned release with the patch in `game/server/plugins/aot` (titantf/titan#2204).
 
 ## Vendored SourcePawn includes (`game/vendor/includes.json`)
 

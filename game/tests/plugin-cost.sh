@@ -35,6 +35,7 @@ collect() {
 	sort $WORK/requests.log 2>/dev/null | uniq -c | sort -rn >"$OUT/requests.txt" || true
 	cat "$OUT"/*.errors 2>/dev/null | sed -E 's/^L [^ ]+ - [^ ]+ //' | sort | uniq -c | sort -rn | cut -c1-220 | head -n 60 >"$OUT/errors.txt" || true
 	python3 "$HERE/cost.py" report "$OUT" "$CASE" "$WINDOW" "$R/src/game" "$R/src/build/game" >"$OUT/report.md" || return 1
+	python3 "$HERE/longframes.py" report "$OUT" >>"$OUT/report.md" || echo "no table of the long frames"
 }
 die() {
 	echo "FAILED: $*"; tail -n 80 "$LOG" 2>/dev/null || true; tail -n 30 $R/setup.log 2>/dev/null || true
@@ -65,6 +66,9 @@ say "the timing extension and the test plugin" # first, as TF2 takes minutes to 
 dpkg --add-architecture i386
 timeout -k 15 600 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 update -qq
 DEBIAN_FRONTEND=noninteractive timeout -k 15 600 apt-get -o DPkg::Lock::Timeout=300 -o Acquire::Retries=3 install -y -qq g++-multilib >/dev/null
+# perf samples the game thread, for what runs in the longest frames. Without it the rest is measured all the same.
+DEBIAN_FRONTEND=noninteractive timeout -k 15 300 apt-get -o DPkg::Lock::Timeout=300 install -y -qq "linux-tools-$(uname -r)" >/dev/null || true
+PERF=; if perf version; then PERF=1; else echo "no perf for $(uname -r)"; fi
 at_commit() { # repository, commit, folder
 	mkdir -p "$3"; git init -q "$3"
 	git -C "$3" fetch -q --depth 1 "https://github.com/$1.git" "$2" && git -C "$3" checkout -q FETCH_HEAD || die "no $1 at $2"
@@ -84,11 +88,6 @@ at_commit sapphonie/sourcemod-nativevotes-updated $NATIVEVOTES $WORK/nativevotes
 (cd $WORK/nativevotes/addons/sourcemod/scripting && $SPCOMP nativevotes.sp -i"${SPCOMP%/*}/include" -v0 -o$WORK/nativevotes.smx) || die "NativeVotes does not compile"
 
 tf2_server binutils bzip2 iptables
-# The live servers had SourceMod before setup.sh, which needs that: it copies into cfg/sourcemod before it makes the folder.
-for i in metamod sourcemod; do bash "$ROOT/game/scripts/vendor.sh" fetch $i $TF; done
-bash "$ROOT/game/scripts/vendor.sh" install $TF || die "no SourceMod"
-chown -R tf2:tf2 $TF/addons $TF/cfg
-[[ -d $TF/cfg/sourcemod ]] || die "SourceMod has no cfg/sourcemod"
 
 say "game/server/setup.sh"
 systemctl stop cron 2>/dev/null || true # setup writes cron jobs and units: none of them may run here
@@ -105,7 +104,7 @@ echo "gs_$(tr -dc a-f0-9 </proc/sys/kernel/random/uuid)" >$R/secrets/api-token #
 } >/etc/titan/server.env
 echo $MAP >/etc/titan/mapcycle.txt
 PATH=$WORK/bin:$PATH TITAN_SETUP_INNER=1 timeout -k 30 2400 bash $R/src/game/server/setup.sh --no-restart || die "setup.sh did not finish"
-rm -f /etc/cron.d/titan-* /etc/systemd/system/titan-*
+rm -rf /etc/cron.d/titan-* /etc/systemd/system/titan-* # one of them is a folder (.service.d)
 cp $R/setup.log "$OUT/setup.log"
 grep -E 'skipped|FAILED|WARNING' $R/setup.log | sed -E 's/^.* setup: //' | sort -u >"$OUT/skipped.txt" || true
 [[ -s $TF/maps/$MAP.bsp ]] || die "$MAP is not on the server"
@@ -124,7 +123,7 @@ fi
 { # robots without an end: Support ones come back until the last WaveSpawn is done, which never starts
 	printf 'WaveSchedule\n{\n\tStartingCurrency 400\n\tWave\n\t{\n\t\tStartWaveOutput\n\t\t{\n\t\t\tTarget wave_start_relay\n\t\t\tAction Trigger\n\t\t}\n\t\tDoneOutput\n\t\t{\n\t\t\tTarget wave_finished_relay\n\t\t\tAction Trigger\n\t\t}\n'
 	robots() { # class, how many at a time, more lines
-		printf '\t\tWaveSpawn\n\t\t{\n\t\t\tWhere spawnbot\n\t\t\tTotalCount %s\n\t\t\tMaxActive %s\n\t\t\tSpawnCount 1\n\t\t\tWaitBetweenSpawns 1\n\t\t\tTotalCurrency 0\n%b\t\t\tTFBot\n\t\t\t{\n\t\t\t\tClass %s\n\t\t\t\tSkill Normal\n\t\t\t\tAttributes IgnoreFlag\n\t\t\t}\n\t\t}\n' "$2" "$2" "$3" "$1"
+		printf '\t\tWaveSpawn\n\t\t{\n\t\t\tWhere spawnbot\n\t\t\tTotalCount %s\n\t\t\tMaxActive %s\n\t\t\tSpawnCount 1\n\t\t\tWaitBetweenSpawns 1\n\t\t\tTotalCurrency 0\n%b\t\t\tTFBot\n\t\t\t{\n\t\t\t\tClass %s\n\t\t\t\tSkill Normal\n\t\t\t}\n\t\t}\n' "$2" "$2" "$3" "$1"
 	}
 	for kind in 'Scout 6' 'Soldier 6' 'Demoman 4' 'Pyro 4' 'HeavyWeapons 2'; do robots ${kind% *} ${kind#* } '\t\t\tSupport 1\n'; done
 	robots Scout 1 '\t\t\tWaitBeforeStarting 90000\n'
@@ -211,6 +210,7 @@ session() { # number, with | without | timed | autoplay, round
 		send 'sm_cvar mp_waitingforplayers_cancel 1'; send pc_wave
 		ready='red=10 .*on=1'
 	else
+		send 'sm_cvar tf_bot_join_after_player 0' # titan-server puts 1 back after server.cfg: no bots without a player
 		send 'sm_cvar tf_bot_quota_mode normal'; send "sm_cvar tf_bot_quota $SLOTS"
 		if [[ $CASE == slender && $mode != without ]]; then ready='on=1 boss=[1-9]'; else send 'sm_cvar mp_waitingforplayers_cancel 1'; fi
 	fi
@@ -226,8 +226,15 @@ session() { # number, with | without | timed | autoplay, round
 	send 'pc_say start'
 	: >$TRACE/trace || true
 	probe 1
-	python3 "$HERE/cost.py" measure "$PID" "$window" "$OUT/$NAME.json" || { probe 0; failed "while measured"; return 1; }
+	local sampler=
+	rm -f $WORK/perf.data
+	if [[ -n $PERF && ($mode == timed || $mode == autoplay) ]]; then
+		perf record -q -e cpu-clock -k CLOCK_MONOTONIC -F 999 -g -t "$PID" -o $WORK/perf.data >$WORK/perf.log 2>&1 9>&- &
+		sampler=$!
+	fi
+	python3 "$HERE/cost.py" measure "$PID" "$window" "$OUT/$NAME.json" || { probe 0; [[ -z $sampler ]] || kill -INT $sampler || true; failed "while measured"; return 1; }
 	probe 0
+	if [[ -n $sampler ]]; then kill -INT $sampler || true; wait $sampler || true; tail -n 3 $WORK/perf.log; fi
 	[[ -z $PROBES ]] || cat $TRACE/trace >"$OUT/$NAME.trace"
 	send 'pc_say end'
 	sleep 4
@@ -237,6 +244,8 @@ session() { # number, with | without | timed | autoplay, round
 		grep -aE 'trial (stock|driven):' "$LOG" | tr -d '\r' | sed "s/^/$NAME /" >>"$OUT/trials.txt" || true
 	fi
 	alive || { failed "after it was measured"; return 1; }
+	i=-; [[ ! -s $WORK/perf.data ]] || i=$WORK/perf.data
+	[[ ! -s $OUT/$NAME.trace ]] || timeout -k 10 300 python3 "$HERE/longframes.py" finish "$OUT/$NAME.trace" "$i" "$OUT/$NAME.long.json" || echo "$NAME: the long frames cannot be read"
 	python3 "$HERE/cost.py" finish "$NAME" "$OUT" || die "the numbers of $NAME cannot be read"
 	python3 -c 'import json, sys; print({k: round(v, 2) for k, v in json.load(open(sys.argv[1])).items()})' "$OUT/$NAME.json"
 	stop_server

@@ -74,8 +74,8 @@ addons_fetch() {
 	A_STAC=$(pinned https://github.com/sapphonie/StAC-tf2/releases/download/v6.4.0/stac.zip 470752bd23d3df010eabd7bc4783ebc3c2dac02969e748ef5cbe65e1f911c7b5) || exit 1
 	# TITAN_GAMEMODES=mvm: Attack on Teufort, Mann vs. Machine on normal maps (titantf/titan#612).
 	if [[ $TITAN_GAMEMODES == mvm ]]; then
-		# Held at 1.5.6: players crashed on connect on AOT maps with 1.5.7 (AttackonTeufort/AOT#94).
-		A_AOT=$(pinned https://github.com/AttackonTeufort/AOT/releases/download/v1.5.6/aot-1.5.6.zip 5313f37d9ed8cdb774f9fcc633a841ad50808a335c9352cb5b5c99f58a2fbad8) || exit 1
+		# The release and why it is held there: plugins/aot/pin.env. aot.smx is built below, with titan's patch (#2204).
+		A_AOT=$(pinned "$(sed -n 's/^AOT_URL=//p' "$G/server/plugins/aot/pin.env")" "$(sed -n 's/^AOT_SHA256=//p' "$G/server/plugins/aot/pin.env")") || exit 1
 		# Machine Attacks weapon bans (titantf/Machine-Attacks, titantf/titan#1201). This is the first install;
 		# plugin-pull (`Machine-Attacks stable`) keeps it on the newest release after that.
 		A_MAWB=$(pinned https://github.com/titantf/Machine-Attacks/releases/download/v1.0.2/machine-attacks.zip 13ea517fd7725067adc577bfbdadf0e29d320fb8de434fc873ec86b81e7c5fbe) || exit 1
@@ -209,12 +209,16 @@ addons_install() {
 	[[ -f $SM/extensions/SteamWorks.ext.so ]] || tf2_install "$a/extensions/SteamWorks.ext.so" "$SM/extensions/"
 	tf2_install "$a"/gamedata/{connect.games,conplex.games,sourcetvmanager.games,stac}.txt "$SM/gamedata/"
 	tf2_install "$a/translations/stac.phrases.txt" "$SM/translations/"
+	as_tf2 mkdir -p "$TF/cfg/sourcemod" # a new server has none yet (#2263)
 	tf2_install "$G/server/cfg/stac.cfg" "$TF/cfg/sourcemod/"
 	# Attack on Teufort (A_AOT): always loaded, it changes a normal map while the map loads and idles on mvm_.
 	# Its settings are custom/mvm/cfg/aot.cfg (setup.sh installs them), without its Updater link.
 	if [[ -n ${A_AOT:-} ]]; then
 		a=$BUILD/aot; rm -rf "$a"; unzip -qo "$A_AOT" -d "$a"; chmod -R a+rX "$a"
 		as_tf2 mkdir -p "$SM/configs/aot/maps" "$TF/scripts/population"
+		bash "$G/scripts/compile-aot.sh" "$BUILD/sm/addons/sourcemod/scripting/spcomp64" "$a/addons/sourcemod/plugins/aot.smx" "$A_AOT" >>"$LOG" 2>&1 \
+			|| { say "Attack on Teufort compile FAILED (see $LOG)"; exit 1; }
+		chmod a+r "$a/addons/sourcemod/plugins/aot.smx"
 		tf2_install "$a/addons/sourcemod/plugins/aot.smx" "$SM/plugins/"; want+="aot.smx "
 		tf2_install "$a/addons/sourcemod/configs/aot/missions.cfg" "$SM/configs/aot/"
 		tf2_install "$a"/addons/sourcemod/configs/aot/maps/*.ini "$SM/configs/aot/maps/"
