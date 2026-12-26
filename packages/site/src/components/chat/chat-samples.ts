@@ -6,6 +6,7 @@ import type {
 	ChatChannel,
 	ChatMessage,
 	EmoteItem,
+	EmotesResponse,
 } from "@hype/contracts/chat";
 
 import type { Entry } from "./message-groups";
@@ -126,3 +127,14 @@ const emote = (n: number, mine: boolean, isFavourite: boolean): EmoteItem => ({
 export const SAMPLE_EMOTES: EmoteItem[] = Array.from({ length: 32 }, (_, n) =>
 	emote(n, n < 8, n >= 8 && n < 16)
 );
+
+/** One clear pixel: a sample loads no picture. */
+const CLEAR =
+	"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+/** The emotes page and its dialog: the viewer's own, favourites and the rest. */
+export const SAMPLE_EMOTES_PAGE: EmotesResponse = {
+	items: SAMPLE_EMOTES.slice(4, 28).map((e) => ({ ...e, image: CLEAR })),
+	quota: { limit: 10, used: 0 },
+	waiting: [],
+};

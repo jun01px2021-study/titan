@@ -24,7 +24,7 @@ const WORDS = [
 ];
 
 /**
- * The LFG, couples and emotes pages while they load: the real header,
+ * The LFG and couples pages while they load: the real header,
  * toolbar and table drawn from layout samples, every word hidden behind
  * Skullet's bars.
  */

@@ -21,20 +21,9 @@ import { useState } from "react";
 import { ListToolbar } from "@/components/site/list-controls";
 import { QueryView } from "@/components/site/query-state";
 
-import { SAMPLE_EMOTES } from "./chat-samples";
+import { SAMPLE_EMOTES_PAGE } from "./chat-samples";
 import { useEmotes } from "./emote-picker";
 import { EmotesBody } from "./emotes-body";
-
-/** One clear pixel: a sample loads no picture. */
-const CLEAR =
-	"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-
-/** Layout only, never shown. */
-const SAMPLE: EmotesResponse = {
-	items: SAMPLE_EMOTES.slice(0, 12).map((e) => ({ ...e, image: CLEAR })),
-	quota: { limit: 10, used: 0 },
-	waiting: [],
-};
 
 /** One order with the emotes page, kept for the next visit (#1623). */
 const EMOTE_LIST = defineList<{ sort: EmoteSort }>("emotes", {
@@ -122,7 +111,7 @@ export function EmotesDialog({
 						label="Loading emotes"
 						loading={emotes.isPending}
 						onRetry={() => emotes.refetch()}
-						sample={SAMPLE}
+						sample={SAMPLE_EMOTES_PAGE}
 					>
 						{(data) => <EmotesPanel data={data} />}
 					</QueryView>
