@@ -29,6 +29,7 @@
   "GET /api/admin/overview",
   "GET /api/admin/users/{id}",
   "GET /api/auth/launcher/web",
+  "GET /api/auth/oauth2/authorize",
   "GET /api/auth/steam/sign-in",
   "GET /api/casino/giveaways",
   "GET /api/casino/giveaways/ended",
