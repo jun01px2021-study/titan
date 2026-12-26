@@ -13,8 +13,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { PlayerName } from "@/components/flair/player-name";
 import { TAG_FILL_DARK, themed } from "@/components/name-tags/tag-style";
-import { PlayerLevel, PlayerMarksOf } from "@/components/player/player-level";
-import { RowBadges } from "@/components/player/row-badges";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { AuthorAvatar } from "@/components/social/author";
 import { PlayerLink } from "@/components/social/profile-hover";
 
@@ -69,10 +68,7 @@ function Player({
 			>
 				{player.name}
 			</PlayerName>
-			<RowBadges>
-				<PlayerLevel marks={false} steamId={player.steamId} />
-				<PlayerMarksOf marks={large ? true : "icon"} steamId={player.steamId} />
-			</RowBadges>
+			<PlayerBadges marks={large ? true : "icon"} steamId={player.steamId} />
 		</PlayerLink>
 	);
 }

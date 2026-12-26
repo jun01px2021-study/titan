@@ -9,8 +9,9 @@ import { useEffect, useState } from "react";
 
 import { StillBadges } from "@/components/badges/badge-trigger";
 import { OnlineDot } from "@/components/core/presence-dot";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { api } from "@/lib/api-client";
 
 export interface Recipient {
@@ -75,8 +76,10 @@ export function RecipientPicker({
 			<div className="flex items-center gap-2 rounded-lg border px-2 py-1.5">
 				<PlayerPicture className="size-6" player={value} />
 				<span className="flex min-w-0 flex-1 items-center gap-2">
-					<span className="truncate text-sm">{value.name}</span>
-					<PlayerLevel steamId={value.steamId} />
+					<ReadFlairName className="truncate text-sm" steamId={value.steamId}>
+						{value.name}
+					</ReadFlairName>
+					<PlayerBadges steamId={value.steamId} />
 				</span>
 				<Button
 					aria-label="Clear recipient"
@@ -157,9 +160,11 @@ function RecipientRow({
 			 */}
 			<span className="flex w-0 min-w-0 flex-1 flex-col">
 				<span className="flex min-w-0 items-center gap-2">
-					<span className="truncate">{r.name}</span>
+					<ReadFlairName className="truncate" steamId={r.steamId}>
+						{r.name}
+					</ReadFlairName>
 					<StillBadges>
-						<PlayerLevel steamId={r.steamId} />
+						<PlayerBadges steamId={r.steamId} />
 					</StillBadges>
 					{r.online ? <OnlineDot away={r.away} /> : null}
 				</span>

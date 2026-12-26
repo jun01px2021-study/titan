@@ -2,7 +2,8 @@ import type { MapDetail } from "@hype/contracts/maps";
 import { Num } from "@/components/core/num";
 import { UserAvatar } from "@/components/core/user-chip";
 import { ViewerDate } from "@/components/core/viewer-date";
-import { PlayerLevel } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { formatHours } from "../shared/format";
 import { recordText, winRate } from "./format";
@@ -26,8 +27,10 @@ function MapPlayer({ player }: { player: Player }) {
 					steamId: player.steamId,
 				}}
 			/>
-			<span className="truncate">{player.name || player.steamId}</span>
-			<PlayerLevel steamId={player.steamId} />
+			<ReadFlairName className="truncate" steamId={player.steamId}>
+				{player.name || player.steamId}
+			</ReadFlairName>
+			<PlayerBadges steamId={player.steamId} />
 		</PlayerLink>
 	);
 }

@@ -35,8 +35,8 @@ import {
 
 import { PlayerName } from "@/components/flair/player-name";
 import { ItemTile } from "@/components/items/item-tile";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { PlayerBadges } from "@/components/player/row-badges";
 import type { FoundItem } from "@/lib/site-results";
 
 /** For a result without a picture, by the key of its group. */
@@ -191,7 +191,7 @@ export function SearchResultBody({
 					>
 						{item.title}
 					</PlayerName>
-					<PlayerLevel steamId={steamId} />
+					<PlayerBadges steamId={steamId} />
 				</span>
 				{item.description ? (
 					<span className="block truncate font-mono text-muted-foreground text-xs">

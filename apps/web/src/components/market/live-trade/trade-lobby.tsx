@@ -7,9 +7,9 @@ import { ArrowLeftRightIcon } from "lucide-react";
 import { useState } from "react";
 
 import { avatarSrc } from "@/components/market/user-chip";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import type { InviteCandidate, TradePlayer } from "./types";
@@ -170,7 +170,7 @@ export function LiveTradeLobby({
 												>
 													{user.name}
 												</ReadFlairName>
-												<PlayerLevel steamId={user.steamId} />
+												<PlayerBadges steamId={user.steamId} />
 											</p>
 											<p className="truncate text-muted-foreground text-xs">
 												{note}

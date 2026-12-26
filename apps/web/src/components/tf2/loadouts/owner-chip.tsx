@@ -5,7 +5,8 @@ import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
 import { profileHref, UserAvatar } from "@/components/core/user-chip";
-import { PlayerLevel } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 
 import type { LoadoutSummary } from "./loadout-queries";
 
@@ -34,8 +35,13 @@ export function OwnerChip({
 					...(owner.steamId ? { steamId: owner.steamId } : {}),
 				}}
 			/>
-			<span className="truncate font-medium text-sm">{owner.name}</span>
-			{level ? <PlayerLevel steamId={owner.steamId} /> : null}
+			<ReadFlairName
+				className="truncate font-medium text-sm"
+				steamId={owner.steamId}
+			>
+				{owner.name}
+			</ReadFlairName>
+			{level ? <PlayerBadges steamId={owner.steamId} /> : null}
 		</>
 	);
 	return owner.steamId ? (

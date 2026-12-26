@@ -10,9 +10,9 @@ import type { ReactNode } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon } from "@/components/core/currency-icon";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { dollars, runLimitLabel, STATUS_LABEL } from "./format";
@@ -75,7 +75,7 @@ export function JobCard({
 								{job.author.name}
 							</ReadFlairName>
 						</span>
-						<PlayerLevel steamId={job.author.steamId} />
+						<PlayerBadges steamId={job.author.steamId} />
 					</div>
 				</div>
 				<div className="shrink-0 text-right">

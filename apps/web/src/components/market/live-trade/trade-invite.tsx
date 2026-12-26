@@ -17,6 +17,7 @@ import { avatarSrc } from "@/components/market/user-chip";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { formatClock, joinedText } from "./table-view";
 import { TEAM_BUTTON, TEAM_NAME } from "./trade-side";
 import {
@@ -90,7 +91,7 @@ function SeatCard({
 					<span className="truncate font-display font-extrabold text-2xl uppercase leading-none sm:text-3xl">
 						{name}
 					</span>
-					<PlayerLevel steamId={player.steamId} />
+					<PlayerBadges steamId={player.steamId} />
 				</p>
 				<p className="text-muted-foreground text-sm">{caption}</p>
 			</div>

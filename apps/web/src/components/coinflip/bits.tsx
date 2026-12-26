@@ -3,9 +3,9 @@
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { Avatar, AvatarFallback } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { Highlight } from "@/components/site/highlight";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { SIDE_DOT, SIDE_LABEL } from "./lib";
@@ -100,7 +100,7 @@ export function PlayerChip({
 		<span className="inline-flex min-w-0 items-center gap-2">
 			<PlayerAvatar player={player} size={size} />
 			<PlayerName player={player} words={words} />
-			<PlayerLevel steamId={player?.steamId} />
+			<PlayerBadges steamId={player?.steamId} />
 		</span>
 	);
 }

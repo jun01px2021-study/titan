@@ -2,8 +2,8 @@ import type { ContestEntry } from "@hype/contracts/art-contests-schemas";
 import { cn } from "@hype/ui/lib/utils";
 
 import { PlayerName } from "@/components/flair/player-name";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 const ROW = "flex min-w-0 max-w-full items-center gap-2 text-sm";
@@ -22,7 +22,7 @@ export function EntryAuthor({ author }: { author: ContestEntry["author"] }) {
 				{name}
 			</PlayerName>
 			{steamId ? (
-				<PlayerLevel level={level} rebirths={rebirths} steamId={steamId} />
+				<PlayerBadges level={level} rebirths={rebirths} steamId={steamId} />
 			) : null}
 		</>
 	);

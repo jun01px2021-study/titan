@@ -5,8 +5,8 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { PlayerName } from "@/components/flair/player-name";
 import { QualityDot } from "@/components/items/item-image";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { profileHref } from "@/components/site/user-chip";
 import { PlayerLink } from "@/components/social/profile-hover";
 import type { Part } from "./event-text";
@@ -48,7 +48,7 @@ export function HistoryPlayerChip({
 			>
 				{player.name}
 			</PlayerName>
-			<PlayerLevel steamId={player.steamId} />
+			<PlayerBadges steamId={player.steamId} />
 		</>
 	);
 	const chip =

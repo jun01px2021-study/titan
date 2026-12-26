@@ -6,7 +6,8 @@ import { GiftIcon } from "lucide-react";
 import Link from "next/link";
 
 import { profileHref, UserAvatar } from "@/components/core/user-chip";
-import { PlayerLevel } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { GiftContentsLine } from "./gift-contents";
@@ -92,10 +93,10 @@ export function PresentCard({
 							href={profileHref(person.steamId)}
 							prefetch={false}
 						>
-							{name}
+							<ReadFlairName steamId={person.steamId}>{name}</ReadFlairName>
 						</Link>
 					</p>
-					<PlayerLevel steamId={person.steamId} />
+					<PlayerBadges steamId={person.steamId} />
 				</div>
 				<StateLine gift={gift} side={side} />
 				{gift.contents ? <GiftContentsLine contents={gift.contents} /> : null}

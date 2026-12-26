@@ -6,8 +6,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { AwayMark } from "@/components/core/presence-dot";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { announceJoin } from "@/components/servers/announce-join";
 import type {
 	BrowserResponse,
@@ -119,14 +120,16 @@ function FriendLine({ row }: { row: FriendPlaying }) {
 							className="min-w-0 truncate font-semibold text-sm hover:underline"
 							href={href}
 						>
-							{player.name}
+							<ReadFlairName steamId={player.steamId}>
+								{player.name}
+							</ReadFlairName>
 						</Link>
 					) : (
 						<span className="min-w-0 truncate font-semibold text-sm">
 							{player.name}
 						</span>
 					)}
-					<PlayerLevel
+					<PlayerBadges
 						level={player.level}
 						marks="icon"
 						rebirths={player.rebirths}

@@ -33,9 +33,9 @@ import { MoreHorizontalIcon } from "lucide-react";
 import { useState } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
-import { PlayerLevel, PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
 import { RelativeTime } from "@/components/site/relative-time";
 import { TodoMark } from "@/components/site/section-count";
@@ -75,11 +75,11 @@ function Player({
 			>
 				{name}
 			</ReadFlairName>
-			{showLevel ? (
-				<PlayerLevel marks="contributor" steamId={steamId} />
-			) : (
-				<PlayerRole marks="contributor" steamId={steamId} />
-			)}
+			<PlayerBadges
+				marks="contributor"
+				showLevel={showLevel}
+				steamId={steamId}
+			/>
 		</PlayerLink>
 	);
 }

@@ -26,8 +26,8 @@ import { useState } from "react";
 
 import { OnlineDot } from "@/components/core/presence-dot";
 import { PlayerFace } from "@/components/guilds-hq/parts";
-import { PlayerLevel } from "@/components/player/player-level";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api, errorMessage } from "@/lib/api-client";
 
@@ -58,7 +58,7 @@ function CandidateRow({
 					>
 						{player.name}
 					</ReadFlairName>
-					<PlayerLevel steamId={player.steamId} />
+					<PlayerBadges steamId={player.steamId} />
 					{player.online ? <OnlineDot away={player.away} /> : null}
 				</span>
 				{player.reason ? (

@@ -12,8 +12,8 @@ import {
 	useMentionSearch,
 } from "@/components/core/mention-picker/use-mention-search";
 import { PlayerName } from "@/components/flair/player-name";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { QueryError, SkeletonList } from "@/components/site/query-state";
 import { useViewerSteamId } from "@/components/social/follow-queries";
 
@@ -68,7 +68,7 @@ function PickRow({
 						{player.name}
 					</PlayerName>
 				</span>
-				<PlayerLevel steamId={player.steamId} />
+				<PlayerBadges steamId={player.steamId} />
 			</label>
 		</li>
 	);

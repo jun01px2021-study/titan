@@ -1,7 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { PlayerName } from "@/components/flair/player-name";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { PlayerLink } from "@/components/social/profile-hover";
 import type { PublicProfile } from "./types";
 
@@ -32,7 +32,7 @@ export function HostName({
 			>
 				{profile.name || "Unknown"}
 			</PlayerName>
-			<PlayerLevel
+			<PlayerBadges
 				level={profile.level ?? null}
 				rebirths={profile.rebirths ?? null}
 				steamId={profile.steamId}

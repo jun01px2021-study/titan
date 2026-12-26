@@ -5,9 +5,9 @@ import { cn } from "@hype/ui/lib/utils";
 import { BugIcon, LightbulbIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { StarRow } from "@/components/core/star-row";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { PlayerLink } from "@/components/social/profile-hover";
 import type { Author, ReviewResult, VoteCategory } from "./types";
 
@@ -35,7 +35,7 @@ export function AuthorChip({
 					>
 						{author.name}
 					</ReadFlairName>
-					<PlayerLevel
+					<PlayerBadges
 						level={author.level}
 						rebirths={author.rebirths}
 						steamId={author.steamId}

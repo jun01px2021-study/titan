@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+
+import { PlayerLevel, PlayerMarksOf, PlayerRole } from "./player-level";
 
 /**
  * The badges after a name in a narrow row. The name comes first (#766, #1669):
@@ -14,5 +16,34 @@ export function RowBadges({ children }: { children: ReactNode }) {
 			<span aria-hidden className="-me-2 h-6 w-0" />
 			{children}
 		</span>
+	);
+}
+
+/**
+ * A player's badges after their name, as `RowBadges`: the role's symbol and the
+ * career level, then the Contributor mark and the guild tag. Takes what
+ * `PlayerLevel` takes; `showLevel` is false for a row that shows the level
+ * elsewhere.
+ */
+export function PlayerBadges({
+	marks = true,
+	showLevel = true,
+	steamId,
+	...level
+}: Pick<
+	ComponentProps<typeof PlayerLevel>,
+	"level" | "marks" | "rebirths" | "steamId"
+> & {
+	showLevel?: boolean;
+}) {
+	return (
+		<RowBadges>
+			{showLevel ? (
+				<PlayerLevel {...level} marks={false} steamId={steamId} />
+			) : (
+				<PlayerRole steamId={steamId} />
+			)}
+			{marks ? <PlayerMarksOf marks={marks} steamId={steamId} /> : null}
+		</RowBadges>
 	);
 }

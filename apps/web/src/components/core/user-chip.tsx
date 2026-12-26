@@ -1,9 +1,9 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import type { UserHit } from "@/components/core/types";
-import { PlayerLevel, PlayerRole } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 export const profileHref = (steamId: string) => `/u/${steamId}` as Route;
@@ -53,15 +53,12 @@ export function UserChip({
 			>
 				{user.name || user.steamId}
 			</ReadFlairName>
-			{showLevel ? (
-				<PlayerLevel
-					level={user.level}
-					rebirths={user.rebirths}
-					steamId={user.steamId}
-				/>
-			) : (
-				<PlayerRole marks steamId={user.steamId} />
-			)}
+			<PlayerBadges
+				level={user.level}
+				rebirths={user.rebirths}
+				showLevel={showLevel}
+				steamId={user.steamId}
+			/>
 		</PlayerLink>
 	);
 }

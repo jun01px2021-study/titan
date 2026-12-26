@@ -3,8 +3,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { BanIcon, MessageSquareOffIcon, MicOffIcon } from "lucide-react";
 
 import { ViewerDate } from "@/components/core/viewer-date";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { Highlight } from "@/components/site/highlight";
 import { PlayerLink } from "@/components/social/profile-hover";
 import {
@@ -55,7 +55,7 @@ export function BanPlayer({
 			<span className="truncate">
 				<Highlight text={player.name || player.steamId} words={words} />
 			</span>
-			<PlayerLevel steamId={player.steamId} />
+			<PlayerBadges steamId={player.steamId} />
 		</PlayerLink>
 	);
 }

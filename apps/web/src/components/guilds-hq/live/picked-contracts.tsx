@@ -21,8 +21,8 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { Num } from "@/components/core/num";
-import { PlayerLevel } from "@/components/player/player-level";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { NewHere } from "@/components/site/section-visit";
 import { PlayerLink } from "@/components/social/profile-hover";
 
@@ -115,7 +115,10 @@ export function ContractContributors({
 				className="flex min-w-0 flex-wrap gap-x-3 gap-y-1"
 			>
 				{contract.top.map(({ amount: added, player }) => (
-					<li className="flex items-center gap-1.5" key={player.userId}>
+					<li
+						className="flex min-w-0 max-w-full items-center gap-1.5"
+						key={player.userId}
+					>
 						<PlayerFace className="size-5" player={player} />
 						<PlayerLink
 							className="truncate font-medium hover:underline"
@@ -125,7 +128,7 @@ export function ContractContributors({
 								{player.name}
 							</ReadFlairName>
 						</PlayerLink>
-						<PlayerLevel marks="contributor" steamId={player.steamId} />
+						<PlayerBadges marks="contributor" steamId={player.steamId} />
 						<span className="text-muted-foreground tabular-nums">
 							{amount(added)}
 						</span>

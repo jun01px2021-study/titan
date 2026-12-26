@@ -2,9 +2,9 @@
 
 import { cn } from "@hype/ui/lib/utils";
 
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { PlayerLink } from "@/components/social/profile-hover";
 import type { MarketUser } from "./types";
 
@@ -40,7 +40,7 @@ export function UserChip({
 			>
 				{user.name}
 			</ReadFlairName>
-			<PlayerLevel
+			<PlayerBadges
 				marks={size === "sm" ? "icon" : true}
 				steamId={user.steamId}
 			/>

@@ -10,8 +10,9 @@ import {
 } from "@hype/ui/components/dialog";
 import { useState } from "react";
 
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { PlayerLink } from "@/components/social/profile-hover";
 
 import { countLine, unnamedLine } from "./interested-model";
@@ -69,8 +70,13 @@ export function InterestedPeople({ state }: { state: InterestedState }) {
 										steamId={player.steamId}
 									>
 										<PlayerPicture player={player} size="sm" />
-										<span className="min-w-0 truncate">{player.name}</span>
-										<PlayerLevel steamId={player.steamId} />
+										<ReadFlairName
+											className="min-w-0 truncate"
+											steamId={player.steamId}
+										>
+											{player.name}
+										</ReadFlairName>
+										<PlayerBadges steamId={player.steamId} />
 									</PlayerLink>
 								</li>
 							))}

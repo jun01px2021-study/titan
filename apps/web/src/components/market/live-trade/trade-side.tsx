@@ -17,8 +17,9 @@ import type { ReactNode } from "react";
 import { Credits } from "@/components/core/num";
 import { SideWords } from "@/components/market/side-words";
 import { avatarSrc } from "@/components/market/user-chip";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { countLabel } from "@/lib/format";
 import { OfferAmounts, OfferRows, OfferTiles } from "./table-items";
 import { formatClock, joinedText, type SideMarks } from "./table-view";
@@ -134,9 +135,18 @@ export function TradeSide({
 				<div className="min-w-0 flex-1">
 					<p className="flex items-center gap-2">
 						<span className="truncate font-semibold">
-							{mine ? "You" : player.name}
+							{mine ? (
+								"You"
+							) : (
+								<ReadFlairName
+									nameColor={player.nameColor}
+									steamId={player.steamId}
+								>
+									{player.name}
+								</ReadFlairName>
+							)}
 						</span>
-						<PlayerLevel steamId={player.steamId} />
+						<PlayerBadges steamId={player.steamId} />
 						<span className="trade-team-text rounded border border-current/50 px-1 font-bold text-[10px] leading-4 tracking-wide">
 							{TEAM_NAME[seat]}
 						</span>

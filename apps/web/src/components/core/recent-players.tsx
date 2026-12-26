@@ -13,8 +13,8 @@ import Link from "next/link";
 import type { MentionCandidate } from "@/components/core/mention-picker/use-mention-search";
 import { OnlineDot } from "@/components/core/presence-dot";
 import { PlayerName } from "@/components/flair/player-name";
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 
@@ -59,7 +59,7 @@ export function RecentPlayerBody({ player: p }: { player: MentionCandidate }) {
 					>
 						{p.name}
 					</PlayerName>
-					<PlayerLevel steamId={p.steamId} />
+					<PlayerBadges steamId={p.steamId} />
 					{p.online ? <OnlineDot away={p.away} /> : null}
 				</span>
 				{p.reason ? (

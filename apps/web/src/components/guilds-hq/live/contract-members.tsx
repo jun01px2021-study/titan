@@ -16,8 +16,8 @@ import { cn } from "@hype/ui/lib/utils";
 import { HourglassIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
-import { PlayerLevel } from "@/components/player/player-level";
 import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { useNow } from "@/hooks/use-now";
 
@@ -115,7 +115,7 @@ function MemberRows({ contract }: { contract: GuildPickedContract }) {
 									{member.player.name}
 								</ReadFlairName>
 							</PlayerLink>
-							<PlayerLevel
+							<PlayerBadges
 								marks="contributor"
 								steamId={member.player.steamId}
 							/>

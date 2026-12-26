@@ -21,7 +21,8 @@ import {
 } from "@/components/birthday/birthday";
 import { BirthdayBadge } from "@/components/birthday/birthday-badge";
 import { UserAvatar } from "@/components/core/user-chip";
-import { PlayerLevel } from "@/components/player/player-level";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 
 import { daysLeftText } from "../friend-rules";
 
@@ -39,14 +40,15 @@ export function FriendSummary({ friend }: { friend: BirthdayFriend }) {
 			<UserAvatar className="size-10" user={friend} />
 			<span className="min-w-0">
 				<span className="flex items-center gap-1 font-semibold">
-					<span
+					<ReadFlairName
 						className="truncate"
-						style={friend.nameColor ? { color: friend.nameColor } : undefined}
+						nameColor={friend.nameColor}
+						steamId={friend.steamId}
 					>
 						{friend.name || friend.steamId}
-					</span>
+					</ReadFlairName>
 					{friend.birthdayToday ? <BirthdayBadge /> : null}
-					<PlayerLevel steamId={friend.steamId} />
+					<PlayerBadges steamId={friend.steamId} />
 				</span>
 				<span className="block text-muted-foreground text-xs">
 					{birthdayLine(friend)}

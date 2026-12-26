@@ -23,7 +23,8 @@ const COMMENTS = /\/\*[\s\S]*?\*\/|(^|\s)\/\/[^\n]*/g;
 const OWN_PICTURE =
 	/<Avatar(?:Image|Fire)\b|<(?:img|Image)\b[^<]*?\bsrc=\{[^}]*avatar/i;
 const PICTURE = /<PlayerPicture\b/;
-const LEVEL = /<(?:PlayerLevels?|AuthorLevel|CareerLevelChip|LevelPill)\b/;
+const LEVEL =
+	/<(?:PlayerBadges|PlayerLevels?|AuthorLevel|CareerLevelChip|LevelPill)\b/;
 
 /** `player={{ ... }}` or `author={{ ... }}` written out on the spot. */
 const PLAYER_LITERAL =

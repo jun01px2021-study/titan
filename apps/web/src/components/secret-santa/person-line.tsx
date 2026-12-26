@@ -4,8 +4,9 @@ import type { SantaPerson } from "@hype/contracts/secret-santa";
 import type { Route } from "next";
 import Link from "next/link";
 
-import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { ReadFlairName } from "@/components/player/read-flair-name";
+import { PlayerBadges } from "@/components/player/row-badges";
 import { steamIdOfHref } from "@/lib/profile-href";
 
 /** A named player: avatar, name, and the profile link when it is public. */
@@ -23,8 +24,10 @@ export function PersonLine({
 				className="size-8"
 				player={{ avatar: person.avatar, name: person.name, steamId }}
 			/>
-			<span className="truncate font-bold">{person.name}</span>
-			<PlayerLevel steamId={steamId} />
+			<ReadFlairName className="truncate font-bold" steamId={steamId}>
+				{person.name}
+			</ReadFlairName>
+			<PlayerBadges steamId={steamId} />
 		</span>
 	);
 	return person.profileHref ? (
