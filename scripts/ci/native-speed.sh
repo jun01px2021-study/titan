@@ -4,6 +4,7 @@
 #   build     a release APK of apps/native as before.apk; with a
 #             $SPEED_DIR/change.patch also after.apk, from the changed code
 #   emulator  a headless Android phone, started and awake
+#   restart   the same phone again, after it hung or went offline
 # Needs SPEED_DIR, and a GitHub Ubuntu runner (it removes tools to make room).
 set -euo pipefail
 
@@ -53,7 +54,6 @@ build() {
 
 emulator() {
 	local image="system-images;android-35;google_apis;x86_64"
-	local log="$SPEED_DIR/emulator.log"
 	echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
 	sudo udevadm control --reload-rules
 	sudo udevadm trigger --name-match=kvm
@@ -61,13 +61,18 @@ emulator() {
 	sudo rm -rf "$ANDROID_HOME/ndk"
 	android_sdk
 	"$sdkmanager" --install emulator platform-tools "$image" > /dev/null
-	# avdmanager and the emulator look for the phone in different folders unless told.
-	export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
 	mkdir -p "$ANDROID_AVD_HOME"
 	echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name speed --package "$image" --device pixel_6
-	nohup "$ANDROID_HOME/emulator/emulator" -avd speed -no-window -no-audio -no-boot-anim \
-		-no-snapshot -gpu swiftshader_indirect -memory 3072 > "$log" 2>&1 < /dev/null &
 	echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+	boot
+}
+
+# Starts the phone and waits until it can be used.
+boot() {
+	local log="$SPEED_DIR/out/emulator.log"
+	mkdir -p "$SPEED_DIR/out"
+	nohup "$ANDROID_HOME/emulator/emulator" -avd speed -no-window -no-audio -no-boot-anim \
+		-no-snapshot -gpu swiftshader_indirect -memory 4096 >> "$log" 2>&1 < /dev/null &
 	local adb="$ANDROID_HOME/platform-tools/adb"
 	for _ in $(seq 1 120); do
 		if [ "$("$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then
@@ -87,11 +92,24 @@ emulator() {
 	return 1
 }
 
+restart() {
+	pkill -9 -f qemu-system || true
+	"$ANDROID_HOME/platform-tools/adb" kill-server || true
+	sleep 3
+	# What a killed phone leaves behind: it would count as still running.
+	rm -rf "$ANDROID_AVD_HOME"/speed.avd/*.lock
+	boot
+}
+
+# avdmanager and the emulator look for the phone in different folders unless told.
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+
 case "${1:-}" in
 	build) build ;;
 	emulator) emulator ;;
+	restart) restart ;;
 	*)
-		echo "usage: native-speed.sh build|emulator" >&2
+		echo "usage: native-speed.sh build|emulator|restart" >&2
 		exit 64
 		;;
 esac

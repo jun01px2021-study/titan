@@ -13,6 +13,9 @@
 //
 // The emulator draws in software: slow frames compare two builds, they are not
 // what a real phone shows. Processor time is the steadiest number.
+//
+// The emulator can hang or go offline in the middle of a turn. Then it starts
+// again and that turn is measured anew, once per turn.
 import { execFile } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
@@ -35,6 +38,8 @@ const P95 = /95th percentile: (\d+)ms/u;
 const STAT_NAME = /^.*\) /u;
 const MAX_BYTES = 64 * 1024 * 1024;
 const SHOW_LIMIT = 30_000;
+/** A phone that just started is busy with itself. */
+const SETTLE = 60_000;
 /** Milliseconds per tick of /proc/<pid>/stat. */
 const TICK = 10;
 /** Bytes before the pixels of a raw `screencap`. */
@@ -134,10 +139,14 @@ const numberIn = (text, pattern) => {
 
 /** What each build gave: metric name to its numbers. */
 const results = new Map();
+/** The numbers of the turn that is going on; they count when it is through. */
+let ofTurn = [];
 function record(build, metric, value) {
-	if (value === null || !Number.isFinite(value)) {
-		return;
+	if (value !== null && Number.isFinite(value)) {
+		ofTurn.push({ build, metric, value });
 	}
+}
+function keep({ build, metric, value }) {
 	const metrics = results.get(build) ?? new Map();
 	results.set(build, metrics);
 	metrics.set(metric, [...(metrics.get(metric) ?? []), value]);
@@ -258,6 +267,22 @@ async function turn(build) {
 	await holes(build);
 }
 
+/** One turn, and once more on a phone that started again when it fails. */
+async function steadyTurn(build) {
+	try {
+		await turn(build);
+	} catch (error) {
+		console.error("The turn failed, so it runs again:", error);
+		ofTurn = [];
+		await execute("bash", [join(DIR, "native-speed.sh"), "restart"], {
+			timeout: 11 * 60_000,
+		});
+		await sleep(SETTLE);
+		await turn(build);
+	}
+	ofTurn.splice(0).forEach(keep);
+}
+
 const UNITS = [
 	["slow frames", "%"],
 	["hole", "%"],
@@ -328,11 +353,10 @@ const builds = ["before", "after"].filter((build) =>
 	existsSync(join(DIR, `${build}.apk`))
 );
 try {
-	// A phone that just started is busy with itself.
-	await sleep(60_000);
+	await sleep(SETTLE);
 	for (const build of [...builds, ...builds.toReversed()]) {
 		console.log(`Turn: ${build}`);
-		await turn(build);
+		await steadyTurn(build);
 	}
 } catch (error) {
 	await shot("failed").catch(() => undefined);
@@ -343,5 +367,7 @@ try {
 	console.error(error);
 	process.exitCode = 1;
 } finally {
+	// Of a turn that broke off twice, what it had is better than nothing.
+	ofTurn.splice(0).forEach(keep);
 	report(builds);
 }
