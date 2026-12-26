@@ -307,6 +307,10 @@ declare module "@hype/site/components/tf2/hud/use-font-files" {
 	}
 }
 
+declare module "@hype/site/lib/art-src" {
+	export function mapSrc(url: string, width: 128 | 256 | 512 | 1024): string;
+}
+
 declare module "@hype/site/lib/calm-poll" {
 	export function calmer(ms: number): number;
 	export function setPollsResting(rest: boolean): void;
@@ -431,6 +435,7 @@ declare module "@hype/site/lib/platform" {
 
 	export function platform(): Platform;
 	export function setPlatform(next: Platform): void;
+	export const siteArt: (path: string) => string;
 	export const siteFetch: SiteFetch;
 }
 

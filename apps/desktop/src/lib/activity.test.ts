@@ -80,7 +80,7 @@ describe("catchUp", () => {
 				client.invalidateQueries({ queryKey, refetchType: "none" })
 			)
 		);
-		expect(account.asked.times).toBe(before[1]);
+		expect(account.asked.times).toBe(before[1] ?? 0);
 
 		await catchUp(client);
 		expect(
