@@ -17,7 +17,7 @@ void Use_Reveal(int client, JSONObject result, bool late = false)
 	item.GetString("name", name, sizeof(name));
 	item.GetString("quality", quality, sizeof(quality));
 	delete item;
-	Store_PrintItemMessageAll(client, "used", quality, name);
+	Store_PrintItemMessageAll(client, "Player used", quality, name);
 
 	JSONArray items = view_as<JSONArray>(result.Get("items"));
 	Use_RevealItems(client, items, kind);
@@ -37,24 +37,25 @@ void Use_Reveal(int client, JSONObject result, bool late = false)
 		char playerName[TITAN_CHAT_NAME_BYTES];
 		TitanChat_StyledName(client, playerName, sizeof(playerName), "\x07FF4040");
 		PrintToChat(client, "\x07FFFFFF❄ \x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF▬▬▬\x07FF4040▬▬▬\x07FFFFFF ❄");
-		Titan_PrintNamed(client, "     \x07FFFFFFMerry Christmas, %s!", playerName);
+		Titan_PrintNamed(client, "     \x07FFFFFF%t", "Reveal christmas", playerName);
 	}
 	else if (StrEqual(kind, "plusGift"))
 	{
 		Titan_PrintToChat(client, "%s", message);
 		if (StrContains(message, "Welcome") == 0)
 		{
-			char playerName[TITAN_CHAT_NAME_BYTES];
+			char playerName[TITAN_CHAT_NAME_BYTES], plainName[MAX_NAME_LENGTH];
 			TitanChat_StyledName(client, playerName, sizeof(playerName));
-			Titan_PrintPlainAll("%s is now on Titan Plus!", playerName);
-			PrintCenterTextAll("%N is now on Titan Plus!", client);
+			GetClientName(client, plainName, sizeof(plainName));
+			Titan_PrintPlainAll("%t", "Reveal plus", playerName);
+			PrintCenterTextAll("%t", "Reveal plus", plainName);
 		}
 		// legacy sm_reloadadmins: roles/plus arrive through the snapshot rev bump
 		TitanAPI_RefreshPlayer(client, "profile,plus,roles");
 	}
 	else if (StrEqual(kind, "questAlter"))
 	{
-		Titan_PrintToChat(client, "Your contract replace timer has been reset.");
+		Titan_PrintToChat(client, "%t", "Reveal contracts");
 		if (!late)
 		{
 			FakeClientCommandEx(client, "sm_quests");
@@ -91,12 +92,15 @@ static void Use_RevealCheat(int client, JSONObject result, const char[] message)
 	delete cheat;
 	TitanAPI_SanitizeRemoteText(word, sizeof(word));
 	TitanAPI_SanitizeRemoteText(name, sizeof(name));
-	char playerName[TITAN_CHAT_NAME_BYTES];
+	char playerName[TITAN_CHAT_NAME_BYTES], coloured[64];
 	TitanChat_StyledName(client, playerName, sizeof(playerName));
-	Titan_PrintPlainAll("%s used the cheat code \x07E0DA66%s", playerName, word);
+	FormatEx(coloured, sizeof(coloured), "\x07E0DA66%s", word);
+	Titan_PrintPlainAll("%t", "Reveal cheat", playerName, coloured);
 	if (StrEqual(kind, "shared"))
 	{
-		PrintCenterTextAll("%N started %s for everyone!", client, name);
+		char plainName[MAX_NAME_LENGTH];
+		GetClientName(client, plainName, sizeof(plainName));
+		PrintCenterTextAll("%t", "Reveal shared cheat", plainName, name);
 	}
 }
 
@@ -112,13 +116,13 @@ static void Use_RevealItems(int client, JSONArray items, const char[] kind)
 		granted.GetString("quality", quality, sizeof(quality));
 		granted.GetString("type", type, sizeof(type));
 		delete granted;
-		Store_PrintItemMessageAll(client, chest || fragment ? "unboxed" : "been gifted", quality, name);
+		Store_PrintItemMessageAll(client, chest || fragment ? "Player unboxed" : "Player was gifted", quality, name);
 		if ((chest || fragment) && !(GetClientButtons(client) & IN_SCORE))
 		{
 			Store_DisplayName("", name, display, sizeof(display));
 			TrimString(display);
 			SetHudTextParams(-1.0, -1.0, 5.0, 255, 255, 255, 255);
-			ShowSyncHudText(client, g_hCountdownHud, "You have unboxed: %s (%s)", display, type);
+			ShowSyncHudText(client, g_hCountdownHud, "%T", "Reveal unboxed", client, display, type);
 		}
 		if (chest)
 		{

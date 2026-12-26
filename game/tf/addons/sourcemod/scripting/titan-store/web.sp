@@ -4,9 +4,10 @@
 
 #include <titan/site>
 
-void Web_Open(int client, const char[] title, const char[] path)
+void Web_Open(int client, const char[] phrase, const char[] path)
 {
-	char url[256];
+	char url[256], title[64];
 	Store_WebUrl(path, url, sizeof(url));
+	FormatEx(title, sizeof(title), "%T", phrase, client);
 	Titan_ShowSite(client, title, url);
 }

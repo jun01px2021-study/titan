@@ -55,6 +55,7 @@ void Globals_Init()
 	AutoExecConfig(true, "titan-store");
 	g_hHud = CreateHudSynchronizer();
 	LoadTranslations("common.phrases");
+	LoadTranslations("titan-store.phrases");
 }
 
 void Globals_ResetClient(int client)
@@ -160,43 +161,56 @@ bool Store_WantsItemMessages(int client)
 }
 
 /**
- * Legacy PrintItemMessageAll("<name> has <verb>: <item>") in the item's rarity
- * colour; more than one copy adds a white "(xN)" like legacy Item_Create.
+ * Legacy PrintItemMessageAll: `phrase` ("Player purchased") with the name and the item in
+ * its rarity colour; more than one copy adds a white "(xN)" like legacy Item_Create.
  */
-void Store_PrintItemMessageAll(int actor, const char[] verb, const char[] quality, const char[] name, int quantity = 1)
+void Store_PrintItemMessageAll(int actor, const char[] phrase, const char[] quality, const char[] name, int quantity = 1)
 {
-	char color[8], display[128];
+	char color[8], display[128], item[176];
 	Store_RarityColor(quality, color, sizeof(color));
 	strcopy(display, sizeof(display), name);
 	Titan_RemoveHexColors(display, sizeof(display));
+	FormatEx(item, sizeof(item), "\x07%s%s", color, display);
+	if (quantity > 1)
+	{
+		Format(item, sizeof(item), "%s \x07FFFFFF(x%d)", item, quantity);
+	}
 	char actorName[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(actor, actorName, sizeof(actorName), "\x01");
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!Store_IsHuman(i) || !Store_WantsItemMessages(i))
+		if (Store_IsHuman(i) && Store_WantsItemMessages(i))
 		{
-			continue;
-		}
-		if (quantity > 1)
-		{
-			Titan_PrintNamed(i, "\x01%s has %s: \x07%s%s \x07FFFFFF(x%d)", actorName, verb, color, display, quantity);
-		}
-		else
-		{
-			Titan_PrintNamed(i, "\x01%s has %s: \x07%s%s", actorName, verb, color, display);
+			Titan_PrintNamed(i, "\x01%t", phrase, actorName, item);
 		}
 	}
 }
 
+/** A menu row in the language of the player the menu is for. */
+void Store_AddItem(Menu menu, int client, const char[] info, const char[] phrase, int style = ITEMDRAW_DEFAULT)
+{
+	char text[128];
+	FormatEx(text, sizeof(text), "%T", phrase, client);
+	menu.AddItem(info, text, style);
+}
+
+/** Titan_ShowLoading with a phrase. */
+void Store_ShowLoading(int client, const char[] phrase)
+{
+	char text[64];
+	FormatEx(text, sizeof(text), "%T", phrase, client);
+	Titan_ShowLoading(client, text);
+}
+
 /** Centered sync HUD line (legacy g_hSucessHUD), hidden while the scoreboard is open. */
-void Store_Hud(int client, float holdTime, const char[] text)
+void Store_Hud(int client, float holdTime, const char[] phrase)
 {
 	if (GetClientButtons(client) & IN_SCORE)
 	{
 		return;
 	}
 	SetHudTextParams(-1.0, -1.0, holdTime, 255, 255, 255, 255);
-	ShowSyncHudText(client, g_hHud, "%s", text);
+	ShowSyncHudText(client, g_hHud, "%T", phrase, client);
 }
 
 /** Full website URL for a path (cvar base + path). */
@@ -218,7 +232,7 @@ bool Store_RequireOnline(int client)
 	{
 		return true;
 	}
-	Titan_PrintToChat(client, "Service temporarily unavailable. Please try again in a moment.");
+	Titan_PrintToChat(client, "%t", "Shop offline");
 	return false;
 }
 

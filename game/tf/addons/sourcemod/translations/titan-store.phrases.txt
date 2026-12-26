@@ -1,0 +1,657 @@
+// The texts players see in titan-store, in English. The rules: docs/game/TRANSLATIONS.md (titantf/titan#2055).
+"Phrases"
+{
+	// Shared
+	"Shop offline"
+	{
+		"en"		"Service temporarily unavailable. Please try again in a moment."
+	}
+	"Item left the shop"
+	{
+		"en"		"This item is no longer sold in the shop."
+	}
+	"Not charged offline"
+	{
+		"en"		"Service temporarily unavailable. You were not charged."
+	}
+	"Not charged timeout"
+	{
+		"en"		"The server did not answer in time. Nothing was bought and you were not charged. You can try again."
+	}
+	"Not charged busy"
+	{
+		"en"		"The shop is busy right now. You were not charged. Try again in a minute."
+	}
+	"Items purchased"
+	{
+		"en"		"Items Purchased."
+	}
+
+	// To everyone: {1} is a player, {2} an item
+	"Player purchased"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"{1} has purchased: {2}"
+	}
+	"Player used"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"{1} has used: {2}"
+	}
+	"Player unboxed"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"{1} has unboxed: {2}"
+	}
+	"Player was gifted"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"{1} has been gifted: {2}"
+	}
+
+	// The shop
+	"Shop title"
+	{
+		"en"		"Item Shop"
+	}
+	"Shop wallet"
+	{
+		"#format"	"{1:s}"
+		"en"		"Wallet: {1}"
+	}
+	"Shop browse"
+	{
+		"en"		"Browse"
+	}
+	"Shop sale"
+	{
+		"en"		"On Sale"
+	}
+	"Shop hot"
+	{
+		"en"		"Hot"
+	}
+	"Shop newest"
+	{
+		"en"		"Newest"
+	}
+	"Shop search"
+	{
+		"en"		"Search"
+	}
+	"Shop cart"
+	{
+		"en"		"Cart"
+	}
+	"Shop website"
+	{
+		"en"		"Shop on titan.tf"
+	}
+	"Shop page title"
+	{
+		"en"		"Shop"
+	}
+	"Shop loading"
+	{
+		"en"		"Loading the shop"
+	}
+	"Shop search help"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"Type {1}/ss <item name>{2} to search for an item in the item shop."
+	}
+	"Shop search empty"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"Add the name of an item after the command, like {1}/ss name tag{2}."
+	}
+	"Shop search none"
+	{
+		"#format"	"{1:s}"
+		"en"		"The shop has no item called \"{1}\"."
+	}
+	"Browse title"
+	{
+		"en"		"Shop"
+	}
+	"Browse group title"
+	{
+		"#format"	"{1:s}"
+		"en"		"Shop -> {1}"
+	}
+	"List hot"
+	{
+		"en"		"Item Shop -> Hot"
+	}
+	"List sale"
+	{
+		"en"		"Item Shop -> On Sale"
+	}
+	"List newest"
+	{
+		"en"		"Item Shop -> Newest Items"
+	}
+	"List search"
+	{
+		"#format"	"{1:s}"
+		"en"		"Item Shop -> \"{1}\""
+	}
+	"List category"
+	{
+		"#format"	"{1:s}"
+		"en"		"Item Shop -> {1}"
+	}
+	"List failed"
+	{
+		"en"		"Failed to retrieve items."
+	}
+	"List no sale"
+	{
+		"en"		"No items are on sale."
+	}
+	"List empty"
+	{
+		"en"		"No items found."
+	}
+
+	// The panel of an item. A level is followed by the kind of item, from the API
+	"Panel level range"
+	{
+		"#format"	"{1:d},{2:d},{3:s}"
+		"en"		"Level {1}-{2} {3}"
+	}
+	"Panel level"
+	{
+		"#format"	"{1:d},{2:s}"
+		"en"		"Level {1} {2}"
+	}
+	"Panel buy"
+	{
+		"#format"	"{1:d},{2:s}"
+		"en"		"Buy {1}x for {2}"
+	}
+	"Panel buy bulk"
+	{
+		"#format"	"{1:d},{2:s},{3:d}"
+		"en"		"Buy {1}x for {2} (bulk -{3}%%)"
+	}
+	"Panel buy sale"
+	{
+		"#format"	"{1:d},{2:s},{3:.0f}"
+		"en"		"Buy {1}x for {2} (-{3}%%)"
+	}
+	"Panel buy sale bulk"
+	{
+		"#format"	"{1:d},{2:s},{3:.0f},{4:d}"
+		"en"		"Buy {1}x for {2} (-{3}%%, bulk -{4}%%)"
+	}
+	"Panel add to cart"
+	{
+		"en"		"Add to Cart"
+	}
+	"Panel open cart"
+	{
+		"en"		"Open cart"
+	}
+	"Panel more text"
+	{
+		"#format"	"{1:d},{2:d}"
+		"en"		"[More text {1}/{2}]"
+	}
+	"Panel back"
+	{
+		"en"		"[< Back]"
+	}
+
+	// Buying one item
+	"Buy loading"
+	{
+		"en"		"Buying..."
+	}
+	"Buy processing"
+	{
+		"en"		"Processing purchase…"
+	}
+	"Buy done"
+	{
+		"en"		"Item purchased."
+	}
+	"Buy still running"
+	{
+		"en"		"Please wait for your previous purchase to finish."
+	}
+	"Buy no credits"
+	{
+		"en"		"You do not have enough credits."
+	}
+	"Buy price changed"
+	{
+		"en"		"The price of this item changed. Please check it again."
+	}
+	"Buy sold out"
+	{
+		"en"		"This item is sold out. You were not charged."
+	}
+	"Buy needs plus"
+	{
+		"en"		"This item is for Titan+ members. You were not charged."
+	}
+	"Buy server limit"
+	{
+		"en"		"This server sold as much as it may for now. You were not charged. Try again in an hour, or buy it now on titan.tf."
+	}
+	"Buy failed"
+	{
+		"en"		"The purchase did not go through. You were not charged. Try again in a minute, or buy it on titan.tf."
+	}
+	"Buy hint one"
+	{
+		"#format"	"{1:s}"
+		"en"		"New Item: {1}"
+	}
+	"Buy hint many"
+	{
+		"#format"	"{1:s},{2:d}"
+		"en"		"New Items: {1} (x{2})"
+	}
+	"Equip ask"
+	{
+		"#format"	"{1:s}"
+		"en"		"Equip {1}?"
+	}
+	"Equip yes"
+	{
+		"en"		"Yes"
+	}
+	"Equip no"
+	{
+		"en"		"No"
+	}
+	"Equip running"
+	{
+		"en"		"Equipping your new item…"
+	}
+	"Equip by hand"
+	{
+		"en"		"Equip it from your loadout (/loadout)."
+	}
+
+	// "Add to Cart"
+	"Cart add running"
+	{
+		"en"		"Adding to Cart…"
+	}
+	"Cart add done"
+	{
+		"en"		"Added to Cart."
+	}
+	"Cart add count"
+	{
+		"#format"	"{1:d}"
+		"en"		"Added item to cart ({1} in cart). Type /cart to open it and pay."
+	}
+	"Cart add offline"
+	{
+		"en"		"Service temporarily unavailable."
+	}
+	"Cart add full"
+	{
+		"en"		"Your cart is full. Type /cart to pay for it or take items out."
+	}
+	"Cart add failed"
+	{
+		"en"		"The item was not added to your cart. Try again in a minute, or add it on titan.tf."
+	}
+
+	// The cart
+	"Cart loading"
+	{
+		"en"		"Opening your cart"
+	}
+	"Cart changing"
+	{
+		"en"		"Changing your cart"
+	}
+	"Cart page title"
+	{
+		"en"		"Shopping Cart"
+	}
+	"Cart no account"
+	{
+		"en"		"Steam has not confirmed your account yet. Try again in a moment."
+	}
+	"Cart not read"
+	{
+		"en"		"Your cart could not be read."
+	}
+	"Cart offline"
+	{
+		"en"		"Service temporarily unavailable. Your cart did not change."
+	}
+	"Cart item gone"
+	{
+		"en"		"This item is no longer in your cart."
+	}
+	"Cart full"
+	{
+		"#format"	"{1:d}"
+		"en"		"Your cart is full: it holds {1} items."
+	}
+	"Cart sale ended"
+	{
+		"en"		"The sale of this item ended."
+	}
+	"Cart not changed"
+	{
+		"en"		"Your cart did not change. Try again in a minute."
+	}
+	"Cart empty"
+	{
+		"en"		"Your cart is empty. Pick an item in the shop to add it."
+	}
+	"Cart voucher"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"Voucher {1}: -{2}"
+	}
+	"Cart voucher problem"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"Voucher {1}: {2}"
+	}
+	"Cart title"
+	{
+		"en"		"Shopping cart"
+	}
+	"Cart balance"
+	{
+		"#format"	"{1:s}"
+		"en"		"Balance: {1}"
+	}
+	"Cart sum one"
+	{
+		"#format"	"{1:d},{2:s}"
+		"en"		"{1} item, total {2}"
+	}
+	"Cart sum many"
+	{
+		"#format"	"{1:d},{2:s}"
+		"en"		"{1} items, total {2}"
+	}
+	"Cart short"
+	{
+		"#format"	"{1:s}"
+		"en"		"You need {1} more"
+	}
+	"Cart pay"
+	{
+		"#format"	"{1:s}"
+		"en"		"Pay {1}"
+	}
+	"Cart row ended"
+	{
+		"#format"	"{1:s},{2:d}"
+		"en"		"{1} x{2} [sale ended]"
+	}
+	"Cart clear"
+	{
+		"en"		"Empty cart"
+	}
+	"Cart item title"
+	{
+		"en"		"Shopping cart -> Item"
+	}
+	"Cart item ended"
+	{
+		"en"		"Its sale ended: it is not paid for"
+	}
+	"Cart item more"
+	{
+		"en"		"One more"
+	}
+	"Cart item more full"
+	{
+		"en"		"One more (cart is full)"
+	}
+	"Cart item less"
+	{
+		"en"		"One less"
+	}
+	"Cart item remove"
+	{
+		"en"		"Remove from cart"
+	}
+	"Cart item details"
+	{
+		"en"		"Item details"
+	}
+	"Cart clear title"
+	{
+		"en"		"Shopping cart -> Empty cart"
+	}
+	"Cart clear ask one"
+	{
+		"#format"	"{1:d}"
+		"en"		"Take out {1} item?"
+	}
+	"Cart clear ask many"
+	{
+		"#format"	"{1:d}"
+		"en"		"Take out {1} items?"
+	}
+	"Cart clear yes"
+	{
+		"en"		"Yes, empty my cart"
+	}
+	"Cart clear no"
+	{
+		"en"		"No, keep it"
+	}
+	"Cart pay title"
+	{
+		"en"		"Shopping cart -> Pay"
+	}
+	"Cart pay new price"
+	{
+		"en"		"The price changed. Pay the new total?"
+	}
+	"Cart pay others"
+	{
+		"#format"	"{1:d}"
+		"en"		"and {1} more"
+	}
+	"Cart pay total"
+	{
+		"#format"	"{1:s}"
+		"en"		"Total: {1}"
+	}
+	"Cart pay left"
+	{
+		"#format"	"{1:s}"
+		"en"		"Balance after: {1}"
+	}
+	"Cart pay yes"
+	{
+		"#format"	"{1:s}"
+		"en"		"Yes, pay {1}"
+	}
+	"Cart pay no"
+	{
+		"en"		"No, go back"
+	}
+
+	// Paying for the cart
+	"Pay loading"
+	{
+		"en"		"Paying"
+	}
+	"Pay still running"
+	{
+		"en"		"Your last payment is still being checked. Please wait for its result."
+	}
+	"Pay price changed"
+	{
+		"en"		"The price of your cart changed. You were not charged. Please check the new total."
+	}
+	"Pay voucher failed"
+	{
+		"en"		"Your voucher does not work any more. You were not charged. Please check the new total."
+	}
+	"Pay no credits"
+	{
+		"en"		"You do not have enough credits. You were not charged."
+	}
+	"Pay cart changed"
+	{
+		"en"		"Your cart changed in the meantime. You were not charged. Please check it again."
+	}
+	"Pay item gone"
+	{
+		"en"		"An item in your cart is no longer on sale. You were not charged. Please check your cart."
+	}
+	"Pay sold out"
+	{
+		"en"		"An item in your cart is sold out. You were not charged. Take it out to pay for the rest."
+	}
+	"Pay needs plus"
+	{
+		"en"		"An item in your cart is for Titan+ members. You were not charged."
+	}
+	"Pay server limit"
+	{
+		"en"		"This server sold as much as it may for now. You were not charged. Try again in an hour, or pay on titan.tf."
+	}
+	"Pay failed"
+	{
+		"en"		"The payment did not go through. You were not charged. Try again in a minute, or pay on titan.tf."
+	}
+	"Pay done"
+	{
+		"en"		"Your cart is paid. The items are in your inventory (/inv)."
+	}
+	"Pay done one"
+	{
+		"#format"	"{1:s},{2:d},{3:s}"
+		"en"		"You paid {1} for {2} item. Your balance is {3}. Find them in your inventory (/inv)."
+	}
+	"Pay done many"
+	{
+		"#format"	"{1:s},{2:d},{3:s}"
+		"en"		"You paid {1} for {2} items. Your balance is {3}. Find them in your inventory (/inv)."
+	}
+
+	// Using an item
+	"Use not here"
+	{
+		"en"		"This item is not meant to be used here. The item was not consumed."
+	}
+	"Use wait"
+	{
+		"#format"	"{1:.1f}"
+		"en"		"You cannot use another item for {1} seconds. For faster chest openings, go to /chests."
+	}
+	"Use still opening"
+	{
+		"en"		"Please wait for your previous item to finish opening."
+	}
+	"Use no cheats"
+	{
+		"en"		"Cheat codes cannot be used on this server. The item was not consumed."
+	}
+	"Use offline"
+	{
+		"en"		"Service temporarily unavailable. The item was not consumed."
+	}
+	"Use timeout"
+	{
+		"en"		"The server did not answer in time. Your item was not opened and nothing was used. You can try again."
+	}
+	"Use too soon"
+	{
+		"en"		"You cannot use another item yet. The item was not consumed. Try again in a few seconds."
+	}
+	"Use item gone"
+	{
+		"en"		"You do not have this item anymore."
+	}
+	"Use backpack limit"
+	{
+		"en"		"You cannot use this item as it will exceed the maximum backpack slot limit of 30,000. The item was not consumed."
+	}
+	"Use chest empty"
+	{
+		"en"		"This chest has no possible contents right now. It was not consumed."
+	}
+	"Use cheat running"
+	{
+		"en"		"A shared cheat code is already running on this server. The item was not consumed."
+	}
+	"Use cheat wait"
+	{
+		"#format"	"{1:d}"
+		"en"		"Another shared cheat code can be used on this server in {1} seconds. The item was not consumed."
+	}
+	"Use cheat not yet"
+	{
+		"en"		"Another shared cheat code cannot be used on this server yet. The item was not consumed."
+	}
+	"Use cheats off"
+	{
+		"en"		"Shared cheat codes are switched off on this server. The item was not consumed."
+	}
+	"Use cheat capped"
+	{
+		"en"		"This cheat code is already active for the longest time allowed (60 minutes). The item was not consumed."
+	}
+	"Use server limit"
+	{
+		"en"		"This server has reached its limit for items and rewards for now. The item was not consumed. Try again later, or use it on titan.tf."
+	}
+	"Use server busy"
+	{
+		"en"		"Too many items were used on this server for now. The item was not consumed. Try again later, or use it on titan.tf."
+	}
+	"Opening supply drop"
+	{
+		"en"		"Opening Supply Drop Fragment"
+	}
+	"Opening supply chest"
+	{
+		"en"		"Opening Supply Chest Fragment"
+	}
+	"Opening chest"
+	{
+		"en"		"Opening Chest"
+	}
+
+	// What an item did. {1} is a player
+	"Reveal unboxed"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"You have unboxed: {1} ({2})"
+	}
+	"Reveal christmas"
+	{
+		"#format"	"{1:s}"
+		"en"		"Merry Christmas, {1}!"
+	}
+	"Reveal plus"
+	{
+		"#format"	"{1:s}"
+		"en"		"{1} is now on Titan Plus!"
+	}
+	"Reveal contracts"
+	{
+		"en"		"Your contract replace timer has been reset."
+	}
+	"Reveal cheat"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"{1} used the cheat code {2}"
+	}
+	"Reveal shared cheat"
+	{
+		"#format"	"{1:s},{2:s}"
+		"en"		"{1} started {2} for everyone!"
+	}
+}

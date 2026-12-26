@@ -203,18 +203,18 @@ bool Use_Start(int client, const char[] inventoryId, const char[] fn, const char
 	UseKind kind = Use_KindOf(fn);
 	if (kind == Use_None && !force)
 	{
-		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use not here");
 		return false;
 	}
 	float elapsed = GetEngineTime() - g_flLastUse[client];
 	if (g_flLastUse[client] > 0.0 && elapsed < USE_COOLDOWN)
 	{
-		Titan_PrintPlain(client, "\x07FF4040You cannot use another item for %.1f seconds. For faster chest openings, go to /chests.", USE_COOLDOWN - elapsed);
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use wait", USE_COOLDOWN - elapsed);
 		return false;
 	}
 	if (g_iUseCountdown[client] > 0 || g_sUseEvent[client][0] != '\0')
 	{
-		Titan_PrintPlain(client, "\x07FF4040Please wait for your previous item to finish opening.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use still opening");
 		return false;
 	}
 	if ((kind == Use_Chest || kind == Use_Fragment) && !TitanChest_CanOpen(client, kind == Use_Fragment))
@@ -223,7 +223,7 @@ bool Use_Start(int client, const char[] inventoryId, const char[] fn, const char
 	}
 	if (kind == Use_CheatCode && !LibraryExists(USE_CHEATS_LIBRARY))
 	{
-		Titan_PrintPlain(client, "\x07FF4040Cheat codes cannot be used on this server. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use no cheats");
 		return false;
 	}
 	if (!Store_RequireOnline(client))
@@ -241,7 +241,7 @@ bool Use_Start(int client, const char[] inventoryId, const char[] fn, const char
 	delete payload;
 	if (!queued)
 	{
-		Titan_PrintToChat(client, "Service temporarily unavailable. The item was not consumed.");
+		Titan_PrintToChat(client, "%t", "Use offline");
 		return false;
 	}
 	g_flLastUse[client] = GetEngineTime();
@@ -264,7 +264,7 @@ static void Use_StartAnimation(int client, UseKind kind)
 	char text[64];
 	if (kind == Use_Fragment)
 	{
-		Format(text, sizeof(text), "Opening %s", StrContains(g_sUseFunction[client], "SupplyDrop") != -1 ? "Supply Drop Fragment" : "Supply Chest Fragment");
+		FormatEx(text, sizeof(text), "%T", StrContains(g_sUseFunction[client], "SupplyDrop") != -1 ? "Opening supply drop" : "Opening supply chest", client);
 		char sound[64];
 		strcopy(sound, sizeof(sound), GetRandomInt(1, 2) == 1 ? SOUND_UNWRAP : SOUND_WRAP);
 		EmitSoundToClient(client, sound);
@@ -272,7 +272,7 @@ static void Use_StartAnimation(int client, UseKind kind)
 	}
 	else
 	{
-		strcopy(text, sizeof(text), "Opening Chest");
+		FormatEx(text, sizeof(text), "%T", "Opening chest", client);
 		bool holiday = StrContains(g_sUseFunction[client], "Winter") != -1;
 		EmitSoundToClient(client, holiday ? SOUND_HOLIDAY : SOUND_CRATE);
 		// legacy: the "Nice" winter chests were only heard by the opener
@@ -378,31 +378,31 @@ static void Use_ShowFailure(int client, TitanEventStatus status, const char[] co
 {
 	if (status == TitanEvent_Expired)
 	{
-		Titan_PrintToChat(client, "The server did not answer in time. Your item was not opened and nothing was used. You can try again.");
+		Titan_PrintToChat(client, "%t", "Use timeout");
 	}
 	else if (status == TitanEvent_Offline || status == TitanEvent_Dropped)
 	{
-		Titan_PrintToChat(client, "Service temporarily unavailable. The item was not consumed.");
+		Titan_PrintToChat(client, "%t", "Use offline");
 	}
 	else if (StrEqual(code, "COOLDOWN"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040You cannot use another item yet. The item was not consumed. Try again in a few seconds.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use too soon");
 	}
 	else if (StrEqual(code, "NOT_OWNED") || StrEqual(code, "ITEM_NOT_FOUND") || StrEqual(code, "ITEM_GONE"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040You do not have this item anymore.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use item gone");
 	}
 	else if (StrEqual(code, "BACKPACK_LIMIT"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040You cannot use this item as it will exceed the maximum backpack slot limit of 30,000. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use backpack limit");
 	}
 	else if (StrEqual(code, "CHEST_EMPTY"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040This chest has no possible contents right now. It was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use chest empty");
 	}
 	else if (StrEqual(code, "SHARED_ACTIVE"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040A shared cheat code is already running on this server. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use cheat running");
 	}
 	else if (StrEqual(code, "SHARED_COOLDOWN"))
 	{
@@ -410,32 +410,32 @@ static void Use_ShowFailure(int client, TitanEventStatus status, const char[] co
 		int left = g_bApi && TitanAPI_GetServerInt("cheats.cooldownUntil", until) ? until - TitanAPI_Now() : 0;
 		if (left > 0)
 		{
-			Titan_PrintPlain(client, "\x07FF4040Another shared cheat code can be used on this server in %d seconds. The item was not consumed.", left);
+			Titan_PrintPlain(client, "\x07FF4040%t", "Use cheat wait", left);
 		}
 		else
 		{
-			Titan_PrintPlain(client, "\x07FF4040Another shared cheat code cannot be used on this server yet. The item was not consumed.");
+			Titan_PrintPlain(client, "\x07FF4040%t", "Use cheat not yet");
 		}
 	}
 	else if (StrEqual(code, "SHARED_DISABLED"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040Shared cheat codes are switched off on this server. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use cheats off");
 	}
 	else if (StrEqual(code, "CHEAT_CAPPED"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040This cheat code is already active for the longest time allowed (60 minutes). The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use cheat capped");
 	}
 	else if (StrEqual(code, "BUDGET_EXCEEDED"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040This server has reached its limit for items and rewards for now. The item was not consumed. Try again later, or use it on titan.tf.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use server limit");
 	}
 	else if (StrEqual(code, "RATE_LIMITED"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040Too many items were used on this server for now. The item was not consumed. Try again later, or use it on titan.tf.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use server busy");
 	}
 	else
 	{
 		LogMessage("Item use of %N refused: %s", client, code);
-		Titan_PrintPlain(client, "\x07FF4040This item is not meant to be used here. The item was not consumed.");
+		Titan_PrintPlain(client, "\x07FF4040%t", "Use not here");
 	}
 }

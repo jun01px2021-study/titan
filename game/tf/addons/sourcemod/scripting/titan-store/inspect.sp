@@ -16,6 +16,8 @@
  * "[More text n/n]", "[< Back]", "[>]" and "[X]".
  */
 #define INSPECT_KEYS_BYTES 105
+/** Of those, what "Add to Cart", "Open cart" and "[< Back]" may take; a longer language leaves less text. */
+#define INSPECT_LABELS_BYTES 46
 
 // Descriptions read before (item id → text, id → GetEngineTime of the read):
 // the panel is drawn at once from the catalog and this text (#41); an
@@ -122,7 +124,7 @@ void Inspect_Show(int client, const char[] id, bool fromCart = false)
 	CatalogItem item;
 	if (!Catalog_Find(id, item))
 	{
-		Titan_PrintToChat(client, "This item is no longer sold in the shop.");
+		Titan_PrintToChat(client, "%t", "Item left the shop");
 		Menus_Back(client);
 		return;
 	}
@@ -203,7 +205,7 @@ public void Inspect_OnDetail(int httpStatus, JSON body, const char[] error, any 
 }
 
 /** "Buy 5x for $n (bulk -5%)" into `line`; returns the total in cents. */
-static int Inspect_CostLine(const CatalogItem item, int quantity, char[] line, int maxlen)
+static int Inspect_CostLine(int client, const CatalogItem item, int quantity, char[] line, int maxlen)
 {
 	int unit = Store_UnitPrice(item);
 	int total = Store_BulkTotal(unit, quantity);
@@ -212,19 +214,19 @@ static int Inspect_CostLine(const CatalogItem item, int quantity, char[] line, i
 	int bulk = quantity == 10 ? STORE_BULK_10 : (quantity == 5 ? STORE_BULK_5 : 0);
 	if (item.sale > 0.0 && bulk > 0)
 	{
-		Format(line, maxlen, "Buy %dx for %s (-%.0f%%, bulk -%d%%)", quantity, cost, item.sale * 100.0, bulk);
+		FormatEx(line, maxlen, "%T", "Panel buy sale bulk", client, quantity, cost, item.sale * 100.0, bulk);
 	}
 	else if (item.sale > 0.0)
 	{
-		Format(line, maxlen, "Buy %dx for %s (-%.0f%%)", quantity, cost, item.sale * 100.0);
+		FormatEx(line, maxlen, "%T", "Panel buy sale", client, quantity, cost, item.sale * 100.0);
 	}
 	else if (bulk > 0)
 	{
-		Format(line, maxlen, "Buy %dx for %s (bulk -%d%%)", quantity, cost, bulk);
+		FormatEx(line, maxlen, "%T", "Panel buy bulk", client, quantity, cost, bulk);
 	}
 	else
 	{
-		Format(line, maxlen, "Buy %dx for %s", quantity, cost);
+		FormatEx(line, maxlen, "%T", "Panel buy", client, quantity, cost);
 	}
 	return total;
 }
@@ -234,7 +236,7 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 	CatalogItem item;
 	if (!Catalog_Find(id, item))
 	{
-		Titan_PrintToChat(client, "This item is no longer sold in the shop.");
+		Titan_PrintToChat(client, "%t", "Item left the shop");
 		return;
 	}
 	char display[160], kind[96], title[TITAN_PANEL_BYTES + 1], typeName[64];
@@ -243,11 +245,11 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 	// TF2 style "Level 1-100 Trail": a bought copy rolls its level on the server.
 	if (item.lmin > 0 && item.lmax > item.lmin)
 	{
-		Format(kind, sizeof(kind), "Level %d-%d %s", item.lmin, item.lmax, typeName);
+		FormatEx(kind, sizeof(kind), "%T", "Panel level range", client, item.lmin, item.lmax, typeName);
 	}
 	else if (item.lmin > 0)
 	{
-		Format(kind, sizeof(kind), "Level %d %s", item.lmin, typeName);
+		FormatEx(kind, sizeof(kind), "%T", "Panel level", client, item.lmin, typeName);
 	}
 	else
 	{
@@ -261,9 +263,18 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 	char costs[sizeof(quantities)][INSPECT_COST_LEN];
 	int totals[sizeof(quantities)];
 	int room = TITAN_PANEL_BYTES - (strlen(title) + 1) - INSPECT_KEYS_BYTES;
+	char addRow[64], openRow[64], backRow[32];
+	FormatEx(addRow, sizeof(addRow), "%T", "Panel add to cart", client);
+	FormatEx(openRow, sizeof(openRow), "%T", "Panel open cart", client);
+	FormatEx(backRow, sizeof(backRow), "%T", "Panel back", client);
+	int labels = strlen(addRow) + strlen(openRow) + strlen(backRow);
+	if (labels > INSPECT_LABELS_BYTES)
+	{
+		room -= labels - INSPECT_LABELS_BYTES;
+	}
 	for (int i = 0; i < sizeof(quantities); i++)
 	{
-		totals[i] = Inspect_CostLine(item, quantities[i], costs[i], sizeof(costs[]));
+		totals[i] = Inspect_CostLine(client, item, quantities[i], costs[i], sizeof(costs[]));
 		room -= strlen(costs[i]) + INSPECT_KEY_BYTES;
 	}
 
@@ -289,20 +300,20 @@ void Inspect_Panel(int client, const char[] id, const char[] description)
 	{
 		panel.DrawItem(costs[i], credits >= totals[i] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	}
-	panel.DrawItem("Add to Cart");
-	panel.DrawItem("Open cart");
+	panel.DrawItem(addRow);
+	panel.DrawItem(openRow);
 	panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	if (pages > 1)
 	{
-		char more[32];
-		Format(more, sizeof(more), "[More text %d/%d]", shown + 1, pages);
+		char more[64];
+		FormatEx(more, sizeof(more), "%T", "Panel more text", client, shown + 1, pages);
 		panel.DrawItem(more, ITEMDRAW_CONTROL);
 	}
 	else
 	{
 		panel.DrawItem(" ", ITEMDRAW_NOTEXT);
 	}
-	panel.DrawItem("[< Back]", ITEMDRAW_CONTROL);
+	panel.DrawItem(backRow, ITEMDRAW_CONTROL);
 	panel.DrawItem("[>]", ITEMDRAW_DISABLED);
 	panel.DrawItem("[X]", ITEMDRAW_CONTROL);
 	// Send cancels the panel on screen first (its handler clears the flag), then opens this one.

@@ -197,6 +197,9 @@ describe("a slow or failed opening", () => {
 
 	test("titan-store says that the item was not used", () => {
 		expect(fn(read("titan-store/use.sp"), "Use_ShowFailure")).toContain(
+			'"Use too soon"'
+		);
+		expect(read("../translations/titan-store.phrases.txt")).toContain(
 			"You cannot use another item yet. The item was not consumed."
 		);
 	});

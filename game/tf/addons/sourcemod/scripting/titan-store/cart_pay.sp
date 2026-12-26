@@ -20,7 +20,7 @@ void Cart_Pay(int client, const char[] total)
 {
 	if (Cart_PayInFlight(client))
 	{
-		Titan_PrintToChat(client, "Your last payment is still being checked. Please wait for its result.");
+		Titan_PrintToChat(client, "%t", "Pay still running");
 		return;
 	}
 	if (!Store_RequireOnline(client))
@@ -35,12 +35,12 @@ void Cart_Pay(int client, const char[] total)
 	if (!queued)
 	{
 		s_sPayEvent[client][0] = '\0';
-		Titan_PrintToChat(client, "Service temporarily unavailable. You were not charged.");
+		Titan_PrintToChat(client, "%t", "Not charged offline");
 		return;
 	}
 	s_iPayUser[client] = GetClientUserId(client);
 	s_fPayStarted[client] = GetEngineTime();
-	Titan_ShowLoading(client, "Paying");
+	Store_ShowLoading(client, "Pay loading");
 }
 
 void Cart_OnPaid(const char[] eventId, const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
@@ -69,11 +69,11 @@ void Cart_OnPaid(const char[] eventId, const char[] steamId64, TitanEventStatus 
 		}
 		case TitanEvent_Expired:
 		{
-			Titan_PrintToChat(client, "The server did not answer in time. Nothing was bought and you were not charged. You can try again.");
+			Titan_PrintToChat(client, "%t", "Not charged timeout");
 		}
 		case TitanEvent_Offline, TitanEvent_Dropped:
 		{
-			Titan_PrintToChat(client, "Service temporarily unavailable. You were not charged.");
+			Titan_PrintToChat(client, "%t", "Not charged offline");
 		}
 		case TitanEvent_Rejected:
 		{
@@ -91,56 +91,56 @@ static CartView Cart_SayRefused(int client, const char[] eventId, const char[] s
 {
 	if (StrEqual(code, "PRICE_CHANGED"))
 	{
-		Titan_PrintToChat(client, "The price of your cart changed. You were not charged. Please check the new total.");
+		Titan_PrintToChat(client, "%t", "Pay price changed");
 		return CartView_Changed;
 	}
 	if (StrContains(code, "VOUCHER_") == 0)
 	{
-		Titan_PrintToChat(client, "Your voucher does not work any more. You were not charged. Please check the new total.");
+		Titan_PrintToChat(client, "%t", "Pay voucher failed");
 		return CartView_Changed;
 	}
 	if (StrEqual(code, "INSUFFICIENT_FUNDS"))
 	{
-		Titan_PrintToChat(client, "You do not have enough credits. You were not charged.");
+		Titan_PrintToChat(client, "%t", "Pay no credits");
 	}
 	else if (StrEqual(code, "CART_EMPTY") || StrEqual(code, "CART_CHANGED"))
 	{
-		Titan_PrintToChat(client, "Your cart changed in the meantime. You were not charged. Please check it again.");
+		Titan_PrintToChat(client, "%t", "Pay cart changed");
 	}
 	else if (StrEqual(code, "SALE_ENDED") || StrEqual(code, "NOT_PURCHASABLE"))
 	{
-		Titan_PrintToChat(client, "An item in your cart is no longer on sale. You were not charged. Please check your cart.");
+		Titan_PrintToChat(client, "%t", "Pay item gone");
 	}
 	else if (StrEqual(code, "SOLD_OUT"))
 	{
-		Titan_PrintToChat(client, "An item in your cart is sold out. You were not charged. Take it out to pay for the rest.");
+		Titan_PrintToChat(client, "%t", "Pay sold out");
 	}
 	else if (StrEqual(code, "PLUS_REQUIRED"))
 	{
-		Titan_PrintToChat(client, "An item in your cart is for Titan+ members. You were not charged.");
+		Titan_PrintToChat(client, "%t", "Pay needs plus");
 	}
 	else if (StrEqual(code, "BUDGET_EXCEEDED"))
 	{
-		Titan_PrintToChat(client, "This server sold as much as it may for now. You were not charged. Try again in an hour, or pay on titan.tf.");
+		Titan_PrintToChat(client, "%t", "Pay server limit");
 	}
 	else if (StrEqual(code, "RATE_LIMITED"))
 	{
-		Titan_PrintToChat(client, "The shop is busy right now. You were not charged. Try again in a minute.");
+		Titan_PrintToChat(client, "%t", "Not charged busy");
 	}
 	else
 	{
 		LogMessage("Cart payment %s of %s refused: %s", eventId, steamId64, code);
-		Titan_PrintToChat(client, "The payment did not go through. You were not charged. Try again in a minute, or pay on titan.tf.");
+		Titan_PrintToChat(client, "%t", "Pay failed");
 	}
 	return CartView_List;
 }
 
 static void Cart_Paid(int client, JSONObject result)
 {
-	Store_Hud(client, 2.0, "Items Purchased.");
+	Store_Hud(client, 2.0, "Items purchased");
 	if (result == null || !result.HasKey("items"))
 	{
-		Titan_PrintToChat(client, "Your cart is paid. The items are in your inventory (/inv).");
+		Titan_PrintToChat(client, "%t", "Pay done");
 		TitanAPI_RefreshPlayer(client, "wallet");
 		return;
 	}
@@ -158,8 +158,7 @@ static void Cart_Paid(int client, JSONObject result)
 		TitanAPI_RefreshPlayer(client, "wallet"); // more than a cell holds
 	}
 	int count = result.GetInt("count");
-	Titan_PrintToChat(client, "You paid %s for %d item%s. Your balance is %s. Find them in your inventory (/inv).",
-		total, count, count == 1 ? "" : "s", balance);
+	Titan_PrintToChat(client, "%t", count == 1 ? "Pay done one" : "Pay done many", total, count, balance);
 
 	JSONArray items = view_as<JSONArray>(result.Get("items"));
 	char quality[24], name[96];
@@ -168,7 +167,7 @@ static void Cart_Paid(int client, JSONObject result)
 		JSONObject item = view_as<JSONObject>(items.Get(i));
 		item.GetString("quality", quality, sizeof(quality));
 		item.GetString("name", name, sizeof(name));
-		Store_PrintItemMessageAll(client, "purchased", quality, name, item.GetInt("n"));
+		Store_PrintItemMessageAll(client, "Player purchased", quality, name, item.GetInt("n"));
 		delete item;
 	}
 	delete items;

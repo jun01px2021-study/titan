@@ -45,7 +45,7 @@ describe("shop item panel text", () => {
 	});
 
 	test("key 7 turns the pages", () => {
-		expect(panel).toContain("[More text %d/%d]");
+		expect(panel).toContain('"Panel more text"');
 		expect(inspect).toMatch(NEXT_PAGE);
 	});
 

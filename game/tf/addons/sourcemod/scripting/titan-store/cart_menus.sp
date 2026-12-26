@@ -13,7 +13,7 @@ void Cart_Show(int client, CartView view)
 	}
 	if (g_Cart[client].rows.Length == 0)
 	{
-		Titan_PrintToChat(client, "Your cart is empty. Pick an item in the shop to add it.");
+		Titan_PrintToChat(client, "%t", "Cart empty");
 		Menus_ShowMain(client);
 		return;
 	}
@@ -46,19 +46,21 @@ static void Cart_VoucherLine(int client, char[] out, int maxlen)
 	{
 		return;
 	}
+	char name[72];
+	FormatEx(name, sizeof(name), FIT_NAME, g_Cart[client].voucher);
 	if (g_Cart[client].voucherProblem[0] != '\0')
 	{
-		Format(out, maxlen, "\nVoucher " ... FIT_NAME ... ": %s", g_Cart[client].voucher, g_Cart[client].voucherProblem);
+		FormatEx(out, maxlen, "\n%T", "Cart voucher problem", client, name, g_Cart[client].voucherProblem);
 		return;
 	}
 	char discount[40];
 	Titan_FormatBalance(g_Cart[client].discount, discount, sizeof(discount));
-	Format(out, maxlen, "\nVoucher " ... FIT_NAME ... ": -%s", g_Cart[client].voucher, discount);
+	FormatEx(out, maxlen, "\n%T", "Cart voucher", client, name, discount);
 }
 
 static void Cart_ShowList(int client)
 {
-	char balance[40], total[40], missing[40], voucher[160], line[224];
+	char balance[40], total[40], missing[40], lack[96], voucher[160], line[224];
 	Titan_FormatBalance(g_Cart[client].balance, balance, sizeof(balance));
 	Titan_FormatBalance(g_Cart[client].total, total, sizeof(total));
 	Cart_VoucherLine(client, voucher, sizeof(voucher));
@@ -66,25 +68,26 @@ static void Cart_ShowList(int client)
 	if (lacking)
 	{
 		Titan_FormatBalance(g_Cart[client].missing, missing, sizeof(missing));
-		Format(missing, sizeof(missing), "\nYou need %s more", missing);
+		FormatEx(lack, sizeof(lack), "\n%T", "Cart short", client, missing);
 	}
 	int count = g_Cart[client].count;
 	Menu menu = new Menu(Cart_ListHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Shopping cart\nBalance: %s\n%d item%s, total %s%s%s",
-		balance, count, count == 1 ? "" : "s", total, voucher, lacking ? missing : "");
+	Titan_MenuTitle(menu, "%T\n%T\n%T%s%s", "Cart title", client, "Cart balance", client, balance,
+		count == 1 ? "Cart sum one" : "Cart sum many", client, count, total, voucher, lack);
 	if (count > 0)
 	{
-		Format(line, sizeof(line), "Pay %s", total);
+		FormatEx(line, sizeof(line), "%T", "Cart pay", client, total);
 		menu.AddItem("pay", line, lacking ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	CartRow row;
-	char info[8], price[40];
+	char info[8], price[40], name[136];
 	for (int i = 0; i < g_Cart[client].rows.Length; i++)
 	{
 		g_Cart[client].rows.GetArray(i, row, sizeof(row));
 		if (row.ended)
 		{
-			Format(line, sizeof(line), FIT_NAME ... " x%d [sale ended]", row.name, row.n);
+			FormatEx(name, sizeof(name), FIT_NAME, row.name);
+			FormatEx(line, sizeof(line), "%T", "Cart row ended", client, name, row.n);
 		}
 		else
 		{
@@ -94,7 +97,7 @@ static void Cart_ShowList(int client)
 		Format(info, sizeof(info), "i%d", i);
 		menu.AddItem(info, line);
 	}
-	menu.AddItem("clear", "Empty cart");
+	Store_AddItem(menu, client, "clear", "Cart clear");
 	menu.ExitBackButton = g_Cart[client].from != CartFrom_Chat;
 	Titan_FitMenu(menu, "store cart");
 	if (g_Cart[client].page >= menu.ItemCount)
@@ -149,20 +152,20 @@ static void Cart_ShowItem(int client, const CartRow row)
 	Menu menu = new Menu(Cart_ItemHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	if (row.ended)
 	{
-		Titan_MenuTitle(menu, "Shopping cart -> Item\n" ... FIT_NAME ... " x%d\nIts sale ended: it is not paid for", row.name, row.n);
+		Titan_MenuTitle(menu, "%T\n" ... FIT_NAME ... " x%d\n%T", "Cart item title", client, row.name, row.n, "Cart item ended", client);
 	}
 	else
 	{
 		char unit[40], total[40];
 		Titan_FormatBalance(row.unit, unit, sizeof(unit));
 		Titan_FormatBalance(row.total, total, sizeof(total));
-		Titan_MenuTitle(menu, "Shopping cart -> Item\n" ... FIT_NAME ... "\n%d x %s = %s", row.name, row.n, unit, total);
+		Titan_MenuTitle(menu, "%T\n" ... FIT_NAME ... "\n%d x %s = %s", "Cart item title", client, row.name, row.n, unit, total);
 	}
 	bool full = g_Cart[client].count >= CART_MAX_UNITS;
-	menu.AddItem("more", full ? "One more (cart is full)" : "One more", row.ended || full ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
-	menu.AddItem("less", "One less", row.ended || row.n <= 1 ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
-	menu.AddItem("remove", "Remove from cart");
-	menu.AddItem("details", "Item details");
+	Store_AddItem(menu, client, "more", full ? "Cart item more full" : "Cart item more", row.ended || full ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	Store_AddItem(menu, client, "less", "Cart item less", row.ended || row.n <= 1 ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	Store_AddItem(menu, client, "remove", "Cart item remove");
+	Store_AddItem(menu, client, "details", "Cart item details");
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "store cart item");
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -216,9 +219,9 @@ static void Cart_AskClear(int client)
 		count += g_Cart[client].rows.Get(i, CartRow::n);
 	}
 	Menu menu = new Menu(Cart_ClearHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Shopping cart -> Empty cart\nTake out %d item%s?", count, count == 1 ? "" : "s");
-	menu.AddItem("yes", "Yes, empty my cart");
-	menu.AddItem("no", "No, keep it");
+	Titan_MenuTitle(menu, "%T\n%T", "Cart clear title", client, count == 1 ? "Cart clear ask one" : "Cart clear ask many", client, count);
+	Store_AddItem(menu, client, "yes", "Cart clear yes");
+	Store_AddItem(menu, client, "no", "Cart clear no");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -251,7 +254,7 @@ public int Cart_ClearHandler(Menu menu, MenuAction action, int client, int param
 
 static void Cart_ShowConfirm(int client, bool changed)
 {
-	char total[40], left[40], voucher[160], items[512];
+	char total[40], left[40], voucher[160], question[128], items[512];
 	Titan_FormatBalance(g_Cart[client].total, total, sizeof(total));
 	Titan_FormatBalance(g_Cart[client].left, left, sizeof(left));
 	Cart_VoucherLine(client, voucher, sizeof(voucher));
@@ -270,15 +273,19 @@ static void Cart_ShowConfirm(int client, bool changed)
 	}
 	if (units < g_Cart[client].count)
 	{
-		Format(items, sizeof(items), "%s\nand %d more", items, g_Cart[client].count - units);
+		Format(items, sizeof(items), "%s\n%T", items, "Cart pay others", client, g_Cart[client].count - units);
 	}
 	Menu menu = new Menu(Cart_ConfirmHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Shopping cart -> Pay%s%s\n%s\nTotal: %s\nBalance after: %s",
-		changed ? "\nThe price changed. Pay the new total?" : "", items, voucher, total, left);
-	char line[64];
-	Format(line, sizeof(line), "Yes, pay %s", total);
+	if (changed)
+	{
+		FormatEx(question, sizeof(question), "\n%T", "Cart pay new price", client);
+	}
+	Titan_MenuTitle(menu, "%T%s%s\n%s\n%T\n%T", "Cart pay title", client, question, items, voucher,
+		"Cart pay total", client, total, "Cart pay left", client, left);
+	char line[128];
+	FormatEx(line, sizeof(line), "%T", "Cart pay yes", client, total);
 	menu.AddItem(g_Cart[client].total, line); // the total on this screen is the one that is paid
-	menu.AddItem("", "No, go back");
+	Store_AddItem(menu, client, "", "Cart pay no");
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "store cart pay");
 	menu.Display(client, MENU_TIME_FOREVER);

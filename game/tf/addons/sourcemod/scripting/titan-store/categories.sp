@@ -180,3 +180,16 @@ void Categories_Read(JSONArray json)
 	delete s_Categories;
 	s_Categories = list;
 }
+
+/** Title of the Browse menu: "Shop", or "Shop -> Cosmetics" in a group. */
+void Categories_Title(int client, const char[] group, char[] out, int maxlen)
+{
+	if (group[0] == '\0')
+	{
+		FormatEx(out, maxlen, "%T", "Browse title", client);
+	}
+	else
+	{
+		FormatEx(out, maxlen, "%T", "Browse group title", client, group);
+	}
+}

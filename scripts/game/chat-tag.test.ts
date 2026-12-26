@@ -32,14 +32,11 @@ const PLAIN: [file: string, text: string][] = [
 	["titan-supply/loot.sp", "You have %s: "],
 	["titan-supply/util.sp", "has %s: "],
 	["titan-supply/oddity.sp", "has earned from collecting an oddity"],
-	["titan-store/globals.sp", "has %s: "],
-	["titan-store/reveal.sp", "is now on Titan Plus!"],
-	["titan-store/reveal.sp", "used the cheat code"],
-	["titan-store/use.sp", "You do not have this item anymore."],
-	[
-		"titan-store/use.sp",
-		"Please wait for your previous item to finish opening.",
-	],
+	["titan-store/globals.sp", '"\\x01%t", phrase, actorName'],
+	["titan-store/reveal.sp", '"Reveal plus"'],
+	["titan-store/reveal.sp", '"Reveal cheat"'],
+	["titan-store/use.sp", '"Use item gone"'],
+	["titan-store/use.sp", '"Use still opening"'],
 	["titan-consumables/globals.sp", "has %s: "],
 	["titan-consumables/slots.sp", "You cannot use this item while alive."],
 	["titan-consumables/results.sp", "shared a %s with"],
@@ -57,7 +54,7 @@ const PLAIN: [file: string, text: string][] = [
 // Command answers and errors: "[SM]" or "[Titan]" in the old plugins.
 const TAGGED: [file: string, text: string][] = [
 	["titan-economy/wallet.sp", "Wallet Balance: "],
-	["titan-store/menus.sp", "to search for an item in the item shop."],
+	["titan-store/menus.sp", '"Shop search help"'],
 	["titan-admin/plus.sp", "Your Titan Plus subscription will end on"],
 ];
 const CALL = /\b(?<name>[A-Z]\w*(?:Print|Reply)\w*|(?:Print|Reply)\w*)\(/gu;

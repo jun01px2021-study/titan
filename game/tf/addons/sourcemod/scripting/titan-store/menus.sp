@@ -79,14 +79,14 @@ void Menus_ShowMain(int client)
 	char wallet[32];
 	Store_FormatWallet(Store_GetCredits(client), wallet, sizeof(wallet));
 	Menu menu = new Menu(Menus_MainHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Item Shop\nWallet: %s", wallet);
-	menu.AddItem("Browse", "Browse");
-	menu.AddItem("Sale", "On Sale");
-	menu.AddItem("Hot", "Hot");
-	menu.AddItem("New", "Newest");
-	menu.AddItem("Search", "Search");
-	menu.AddItem("Cart", "Cart");
-	menu.AddItem("Web", "Shop on titan.tf");
+	Titan_MenuTitle(menu, "%T\n%T", "Shop title", client, "Shop wallet", client, wallet);
+	Store_AddItem(menu, client, "Browse", "Shop browse");
+	Store_AddItem(menu, client, "Sale", "Shop sale");
+	Store_AddItem(menu, client, "Hot", "Shop hot");
+	Store_AddItem(menu, client, "New", "Shop newest");
+	Store_AddItem(menu, client, "Search", "Shop search");
+	Store_AddItem(menu, client, "Cart", "Shop cart");
+	Store_AddItem(menu, client, "Web", "Shop website");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -104,7 +104,7 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 		}
 		else if (StrEqual(key, "Web"))
 		{
-			Web_Open(client, "Shop", "/shop");
+			Web_Open(client, "Shop page title", "/shop");
 		}
 		else if (StrEqual(key, "Browse"))
 		{
@@ -114,7 +114,7 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 		else if (StrEqual(key, "Search"))
 		{
 			Menus_ShowMain(client);
-			Titan_PrintToChat(client, "Type \x074BDEFF/ss <item name>\x07FFFFFF to search for an item in the item shop.");
+			Titan_PrintToChat(client, "%t", "Shop search help", "\x074BDEFF", "\x07FFFFFF");
 		}
 		else
 		{
@@ -142,10 +142,11 @@ public int Menus_MainHandler(Menu menu, MenuAction action, int client, int param
 /** The groups of the categories, or the categories of `group` (#1972). A category without a group stands between the groups. */
 void Menus_ShowBrowse(int client, const char[] group = "")
 {
-	char wallet[32];
+	char wallet[32], title[96];
 	Store_FormatWallet(Store_GetCredits(client), wallet, sizeof(wallet));
+	Categories_Title(client, group, title, sizeof(title));
 	Menu menu = new Menu(Menus_BrowseHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "Shop%s%s\nWallet: %s\n \n", group[0] != '\0' ? " -> " : "", group, wallet);
+	Titan_MenuTitle(menu, "%s\n%T\n \n", title, "Shop wallet", client, wallet);
 	ShopCategory cat;
 	char key[CATEGORY_LEN + BROWSE_GROUP_LEN], last[CATEGORY_LEN];
 	for (int i = 0; i < Categories_Count(); i++)
@@ -323,50 +324,51 @@ void Menus_ShowCategory(int client, const char[] key, ArrayList hits = null)
 	float started = GetEngineTime();
 	g_bItemFromCart[client] = false;
 	strcopy(g_sCategory[client], sizeof(g_sCategory[]), key);
+	char title[160];
 	if (!Menus_CatalogReady(client))
 	{
 		// Only before the very first sync of a plugin start with no local copy: the list opens when it lands.
 		Catalog_Sync();
-		Titan_LoadingUntil(client, Menus_CatalogReady, Menus_OpenList, 0, "Loading the shop");
+		FormatEx(title, sizeof(title), "%T", "Shop loading", client);
+		Titan_LoadingUntil(client, Menus_CatalogReady, Menus_OpenList, 0, title);
 		Titan_LoadingRetry(client, Menus_OpenList); // asks for the catalog again
 		TitanPerf_Log("shop-page", "api", started);
 		return;
 	}
 
-	char title[96];
 	int limit = 0;
 	ShopCategory cat;
 	bool category = false;
 	if (StrEqual(key, "Hot"))
 	{
-		strcopy(title, sizeof(title), "Item Shop -> Hot\n \n");
+		FormatEx(title, sizeof(title), "%T", "List hot", client);
 		s_SortMode = Sort_Sold;
 		limit = 10;
 	}
 	else if (StrEqual(key, "Sale"))
 	{
-		strcopy(title, sizeof(title), "Item Shop -> On Sale\n \n");
+		FormatEx(title, sizeof(title), "%T", "List sale", client);
 		s_SortMode = Sort_Sale;
 	}
 	else if (StrEqual(key, "New"))
 	{
-		strcopy(title, sizeof(title), "Item Shop -> Newest Items\n \n");
+		FormatEx(title, sizeof(title), "%T", "List newest", client);
 		s_SortMode = Sort_Newest;
 		limit = 100;
 	}
 	else if (StrEqual(key, "Search"))
 	{
-		Format(title, sizeof(title), "Item Shop -> \"%s\"\n \n", g_sSearch[client]);
+		FormatEx(title, sizeof(title), "%T", "List search", client, g_sSearch[client]);
 	}
 	else if (Categories_Find(key, cat))
 	{
 		category = true;
-		Format(title, sizeof(title), "Item Shop -> %s\n \n", cat.label);
+		FormatEx(title, sizeof(title), "%T", "List category", client, cat.label);
 		s_SortMode = Menus_SortOf(cat.type);
 	}
 	else
 	{
-		Titan_PrintToChat(client, "Failed to retrieve items.");
+		Titan_PrintToChat(client, "%t", "List failed");
 		return;
 	}
 
@@ -408,7 +410,7 @@ void Menus_ShowCategory(int client, const char[] key, ArrayList hits = null)
 	}
 
 	Menu menu = new Menu(Menus_ListHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "%s", title);
+	Titan_MenuTitle(menu, "%s\n \n", title);
 	char line[192], display[160], price[24];
 	int count = limit > 0 && list.Length > limit ? limit : list.Length;
 	for (int i = 0; i < count; i++)
@@ -432,7 +434,7 @@ void Menus_ShowCategory(int client, const char[] key, ArrayList hits = null)
 	}
 	if (menu.ItemCount == 0)
 	{
-		menu.AddItem("", StrEqual(key, "Sale") ? "No items are on sale." : "No items found.", ITEMDRAW_DISABLED);
+		Store_AddItem(menu, client, "", StrEqual(key, "Sale") ? "List no sale" : "List empty", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "shop list");

@@ -174,7 +174,7 @@ void Cart_Load(int client, CartView view)
 	}
 	if (!TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{
-		Titan_PrintToChat(client, "Steam has not confirmed your account yet. Try again in a moment.");
+		Titan_PrintToChat(client, "%t", "Cart no account");
 		return;
 	}
 	char path[64];
@@ -184,7 +184,7 @@ void Cart_Load(int client, CartView view)
 	pack.WriteCell(++g_Cart[client].serial);
 	pack.WriteCell(view);
 	pack.WriteFloat(GetEngineTime());
-	Titan_ShowLoading(client, "Opening your cart");
+	Store_ShowLoading(client, "Cart loading");
 	Titan_LoadingRetry(client, Cart_Retry, view);
 	TitanAPI_Get(path, null, Cart_OnLoaded, pack);
 }
@@ -204,12 +204,14 @@ public void Cart_OnLoaded(int httpStatus, JSON body, const char[] error, any dat
 	}
 	if (httpStatus == 404)
 	{
-		Web_Open(client, "Shopping Cart", "/cart"); // a titan.tf without the cart menu yet
+		Web_Open(client, "Cart page title", "/cart"); // a titan.tf without the cart menu yet
 		return;
 	}
 	if (httpStatus != 200 || body == null)
 	{
-		Titan_LoadingFailed(client, "Your cart could not be read.");
+		char reason[128];
+		FormatEx(reason, sizeof(reason), "%T", "Cart not read", client);
+		Titan_LoadingFailed(client, reason);
 		return;
 	}
 	Cart_Read(client, view_as<JSONObject>(body));
@@ -307,10 +309,10 @@ void Cart_Change(int client, const char[] type, JSONObject payload, TitanEmitFla
 	if (!TitanAPI_EmitEx(client, type, payload, flags, g_Cart[client].change, sizeof(CartState::change)))
 	{
 		g_Cart[client].change[0] = '\0';
-		Titan_PrintToChat(client, "Service temporarily unavailable. Your cart did not change.");
+		Titan_PrintToChat(client, "%t", "Cart offline");
 		return;
 	}
-	Titan_ShowLoading(client, "Changing your cart");
+	Store_ShowLoading(client, "Cart changing");
 }
 
 void Cart_OnChanged(const char[] eventId, const char[] steamId64, TitanEventStatus status, const char[] code)
@@ -326,23 +328,23 @@ void Cart_OnChanged(const char[] eventId, const char[] steamId64, TitanEventStat
 	{
 		if (StrEqual(code, "NOT_IN_CART"))
 		{
-			Titan_PrintToChat(client, "This item is no longer in your cart.");
+			Titan_PrintToChat(client, "%t", "Cart item gone");
 		}
 		else if (StrEqual(code, "CART_FULL"))
 		{
-			Titan_PrintToChat(client, "Your cart is full: it holds %d items.", CART_MAX_UNITS);
+			Titan_PrintToChat(client, "%t", "Cart full", CART_MAX_UNITS);
 		}
 		else if (StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND"))
 		{
-			Titan_PrintToChat(client, "This item is no longer sold in the shop.");
+			Titan_PrintToChat(client, "%t", "Item left the shop");
 		}
 		else if (StrEqual(code, "SALE_ENDED"))
 		{
-			Titan_PrintToChat(client, "The sale of this item ended.");
+			Titan_PrintToChat(client, "%t", "Cart sale ended");
 		}
 		else
 		{
-			Titan_PrintToChat(client, "Your cart did not change. Try again in a minute.");
+			Titan_PrintToChat(client, "%t", "Cart not changed");
 		}
 	}
 	if (wanted)

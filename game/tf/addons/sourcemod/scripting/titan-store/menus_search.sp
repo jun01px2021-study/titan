@@ -25,7 +25,7 @@ public Action Command_SearchShop(int client, int args)
 	if (!Menus_TypedText(args, typed, sizeof(typed)))
 	{
 		Menus_ShowMain(client);
-		Titan_PrintToChat(client, "Add the name of an item after the command, like \x074BDEFF/ss name tag\x07FFFFFF.");
+		Titan_PrintToChat(client, "%t", "Shop search empty", "\x074BDEFF", "\x07FFFFFF");
 		return Plugin_Handled;
 	}
 	Menus_Search(client, typed);
@@ -58,7 +58,7 @@ void Menus_Search(int client, const char[] typed)
 	}
 	else
 	{
-		Titan_PrintToChat(client, "The shop has no item called \"%s\".", typed);
+		Titan_PrintToChat(client, "%t", "Shop search none", typed);
 		Menus_ShowMain(client);
 	}
 	delete hits;

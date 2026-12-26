@@ -81,12 +81,12 @@ void Purchase_Start(int client, const char[] id, int quantity)
 	CatalogItem item;
 	if (!Catalog_Find(id, item))
 	{
-		Titan_PrintToChat(client, "This item is no longer sold in the shop.");
+		Titan_PrintToChat(client, "%t", "Item left the shop");
 		return;
 	}
 	if (Purchase_InFlight(client))
 	{
-		Titan_PrintToChat(client, "Please wait for your previous purchase to finish.");
+		Titan_PrintToChat(client, "%t", "Buy still running");
 		return;
 	}
 	// The live wallet refuses at once what the server would refuse (INSUFFICIENT_FUNDS).
@@ -97,8 +97,8 @@ void Purchase_Start(int client, const char[] id, int quantity)
 		&& Store_ReadCredits(client, credits);
 	if (live && credits < total)
 	{
-		Store_Hud(client, 2.0, "You do not have enough credits.");
-		Titan_PrintToChat(client, "You do not have enough credits.");
+		Store_Hud(client, 2.0, "Buy no credits");
+		Titan_PrintToChat(client, "%t", "Buy no credits");
 		Menus_Back(client);
 		TitanPerf_Log("buy", "cache", started);
 		return;
@@ -116,7 +116,7 @@ void Purchase_Start(int client, const char[] id, int quantity)
 	delete payload;
 	if (!queued)
 	{
-		Titan_PrintToChat(client, "Service temporarily unavailable. You were not charged.");
+		Titan_PrintToChat(client, "%t", "Not charged offline");
 		return;
 	}
 	g_PendingPurchases.SetValue(eventId, GetClientUserId(client));
@@ -131,8 +131,8 @@ void Purchase_Start(int client, const char[] id, int quantity)
 		s_iBuyDebit[client] = total;
 		Purchase_PatchWallet(client, credits - total);
 	}
-	Titan_ShowLoading(client, "Buying...");
-	Store_Hud(client, 2.0, "Processing purchase…");
+	Store_ShowLoading(client, "Buy loading");
+	Store_Hud(client, 2.0, "Buy processing");
 }
 
 void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventStatus status,
@@ -183,50 +183,50 @@ void Purchase_OnResult(const char[] eventId, const char[] steamId64, TitanEventS
 		}
 		case TitanEvent_Expired:
 		{
-			Titan_PrintToChat(client, "The server did not answer in time. Nothing was bought and you were not charged. You can try again.");
+			Titan_PrintToChat(client, "%t", "Not charged timeout");
 		}
 		case TitanEvent_Offline, TitanEvent_Dropped:
 		{
-			Titan_PrintToChat(client, "Service temporarily unavailable. You were not charged.");
+			Titan_PrintToChat(client, "%t", "Not charged offline");
 		}
 		case TitanEvent_Rejected:
 		{
 			if (StrEqual(code, "INSUFFICIENT_FUNDS"))
 			{
-				Store_Hud(client, 2.0, "You do not have enough credits.");
-				Titan_PrintToChat(client, "You do not have enough credits.");
+				Store_Hud(client, 2.0, "Buy no credits");
+				Titan_PrintToChat(client, "%t", "Buy no credits");
 				Purchase_BackToShop(client, late);
 			}
 			else if (StrEqual(code, "PRICE_CHANGED"))
 			{
-				Titan_PrintToChat(client, "The price of this item changed. Please check it again.");
+				Titan_PrintToChat(client, "%t", "Buy price changed");
 				Catalog_Sync();
 			}
 			else if (StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND"))
 			{
-				Titan_PrintToChat(client, "This item is no longer sold in the shop.");
+				Titan_PrintToChat(client, "%t", "Item left the shop");
 			}
 			else if (StrEqual(code, "SOLD_OUT"))
 			{
-				Titan_PrintToChat(client, "This item is sold out. You were not charged.");
+				Titan_PrintToChat(client, "%t", "Buy sold out");
 				Catalog_Sync();
 			}
 			else if (StrEqual(code, "PLUS_REQUIRED"))
 			{
-				Titan_PrintToChat(client, "This item is for Titan+ members. You were not charged.");
+				Titan_PrintToChat(client, "%t", "Buy needs plus");
 			}
 			else if (StrEqual(code, "BUDGET_EXCEEDED"))
 			{
-				Titan_PrintToChat(client, "This server sold as much as it may for now. You were not charged. Try again in an hour, or buy it now on titan.tf.");
+				Titan_PrintToChat(client, "%t", "Buy server limit");
 			}
 			else if (StrEqual(code, "RATE_LIMITED"))
 			{
-				Titan_PrintToChat(client, "The shop is busy right now. You were not charged. Try again in a minute.");
+				Titan_PrintToChat(client, "%t", "Not charged busy");
 			}
 			else
 			{
 				LogMessage("Purchase %s of %s refused: %s", eventId, steamId64, code);
-				Titan_PrintToChat(client, "The purchase did not go through. You were not charged. Try again in a minute, or buy it on titan.tf.");
+				Titan_PrintToChat(client, "%t", "Buy failed");
 			}
 		}
 	}
@@ -243,8 +243,8 @@ static void Purchase_BackToShop(int client, bool late)
 
 static void Purchase_Done(int client, JSONObject result, bool late)
 {
-	Store_Hud(client, 2.0, "Items Purchased.");
-	Titan_PrintToChat(client, "Item purchased.");
+	Store_Hud(client, 2.0, "Items purchased");
+	Titan_PrintToChat(client, "%t", "Buy done");
 	if (result == null || !result.HasKey("item"))
 	{
 		Purchase_BackToShop(client, late);
@@ -263,7 +263,7 @@ static void Purchase_Done(int client, JSONObject result, bool late)
 	}
 	if (late)
 	{
-		Titan_PrintToChat(client, "Equip it from your loadout (/loadout).");
+		Titan_PrintToChat(client, "%t", "Equip by hand");
 		return;
 	}
 	JSONArray ids = view_as<JSONArray>(result.Get("inventoryIds"));
@@ -280,15 +280,15 @@ static void Purchase_Done(int client, JSONObject result, bool late)
 	}
 	Store_DisplayName(quality, name, display, sizeof(display));
 	Menu menu = new Menu(Purchase_EquipHandler);
-	Titan_MenuTitle(menu, "Equip %s?", display);
-	menu.AddItem(inventoryId, "Yes");
-	menu.AddItem("", "No");
+	Titan_MenuTitle(menu, "%T", "Equip ask", client, display);
+	Store_AddItem(menu, client, inventoryId, "Equip yes");
+	Store_AddItem(menu, client, "", "Equip no");
 	menu.ExitButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
 /**
- * Legacy Item_Create(..., "purchased", ...): "<name> has purchased: <item>" to
+ * Legacy Item_Create(..., "purchased", ...): the phrase "Player purchased" to
  * everyone with item notifications on, plus the "New Item" hint to the buyer.
  */
 static void Purchase_Announce(int client, const char[] quality, const char[] name, int quantity)
@@ -297,16 +297,17 @@ static void Purchase_Announce(int client, const char[] quality, const char[] nam
 	{
 		quantity = 1;
 	}
-	Store_PrintItemMessageAll(client, "purchased", quality, name, quantity);
-	char display[160];
+	Store_PrintItemMessageAll(client, "Player purchased", quality, name, quantity);
+	char display[160], marked[168];
 	Store_DisplayName(quality, name, display, sizeof(display));
+	FormatEx(marked, sizeof(marked), FIT_NAME, display);
 	if (quantity > 1)
 	{
-		Titan_FitHint(client, "bought item", "New Items: " ... FIT_NAME ... " (x%d)", display, quantity);
+		Titan_FitHint(client, "bought item", "%t", "Buy hint many", marked, quantity);
 	}
 	else
 	{
-		Titan_FitHint(client, "bought item", "New Item: " ... FIT_NAME, display);
+		Titan_FitHint(client, "bought item", "%t", "Buy hint one", marked);
 	}
 }
 
@@ -342,11 +343,11 @@ static void Purchase_Equip(int client, const char[] inventoryId)
 	delete payload;
 	if (queued)
 	{
-		Titan_PrintToChat(client, "Equipping your new item…");
+		Titan_PrintToChat(client, "%t", "Equip running");
 	}
 	else
 	{
-		Titan_PrintToChat(client, "Equip it from your loadout (/loadout).");
+		Titan_PrintToChat(client, "%t", "Equip by hand");
 	}
 }
 
@@ -357,7 +358,7 @@ void Purchase_AddToCart(int client, const char[] id)
 	CatalogItem item;
 	if (!Catalog_Find(id, item))
 	{
-		Titan_PrintToChat(client, "This item is no longer sold in the shop.");
+		Titan_PrintToChat(client, "%t", "Item left the shop");
 		return;
 	}
 	JSONObject payload = new JSONObject();
@@ -366,10 +367,10 @@ void Purchase_AddToCart(int client, const char[] id)
 	delete payload;
 	if (!queued)
 	{
-		Titan_PrintToChat(client, "Service temporarily unavailable.");
+		Titan_PrintToChat(client, "%t", "Cart add offline");
 		return;
 	}
-	Store_Hud(client, 2.0, "Adding to Cart…");
+	Store_Hud(client, 2.0, "Cart add running");
 	Inspect_Show(client, id, g_bItemFromCart[client]);
 }
 
@@ -383,20 +384,20 @@ void Purchase_OnCartResult(const char[] steamId64, TitanEventStatus status, cons
 	}
 	if (status == TitanEvent_Applied || status == TitanEvent_Duplicate)
 	{
-		Store_Hud(client, 2.0, "Added to Cart.");
-		Titan_PrintToChat(client, "Added item to cart (%d in cart). Type /cart to open it and pay.", result != null ? result.GetInt("cartCount") : 0);
+		Store_Hud(client, 2.0, "Cart add done");
+		Titan_PrintToChat(client, "%t", "Cart add count", result != null ? result.GetInt("cartCount") : 0);
 	}
 	else if (StrEqual(code, "CART_FULL"))
 	{
-		Titan_PrintToChat(client, "Your cart is full. Type /cart to pay for it or take items out.");
+		Titan_PrintToChat(client, "%t", "Cart add full");
 	}
 	else if (StrEqual(code, "NOT_PURCHASABLE") || StrEqual(code, "ITEM_NOT_FOUND"))
 	{
-		Titan_PrintToChat(client, "This item is no longer sold in the shop.");
+		Titan_PrintToChat(client, "%t", "Item left the shop");
 	}
 	else if (status == TitanEvent_Rejected || status == TitanEvent_Expired)
 	{
 		LogMessage("Cart add of %s refused: %s", steamId64, code[0] != '\0' ? code : "expired");
-		Titan_PrintToChat(client, "The item was not added to your cart. Try again in a minute, or add it on titan.tf.");
+		Titan_PrintToChat(client, "%t", "Cart add failed");
 	}
 }
