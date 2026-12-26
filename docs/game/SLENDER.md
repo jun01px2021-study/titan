@@ -26,7 +26,10 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
   that were missing). On 21 Dec every file sf2.smx puts in the downloads table (its own and those of all 242
   boss profiles, about 4,500 that stock TF2 lacks) was on FastDL; profile entries for files that never
   existed were taken out. `scripts/game/sf2-profiles.test.ts` keeps the profile lists readable by the
-  plugin (numbered 1..n, materials without extension). Titan Launcher has two packs:
+  plugin (numbered 1..n, materials without extension). It also checks that a pack file is one boss and
+  that a boss's helpers (`companions`) are in its own pack or in `core`. Two materials that never existed
+  have a stand-in made by titan.tf (release `content-20261226-slender-materials`): Slowerno's hammer and a
+  small part of Foxy. Titan Launcher has two packs:
   `mode-sf2` holds every file the plugin and the boss profiles name, `maps-slender` the `slender_` maps.
 
 ## Credits
