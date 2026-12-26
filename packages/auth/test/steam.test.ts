@@ -206,7 +206,7 @@ describe("steam sign-in", () => {
 	);
 });
 
-// #458: the site is also served on a second hostname (hype.titan.tf). The
+// #458: the site can be reached on a second hostname (www.titan.tf). The
 // state cookie is host-only and Steam returns to BETTER_AUTH_URL's host, so a
 // sign-in started there always failed with steam_state_mismatch, silently.
 describe("sign-in started on another hostname", () => {

@@ -12,10 +12,8 @@ const TOKEN = `gs_${"a".repeat(43)}`;
 
 describe("renderApiCfg", () => {
 	test("points at the site's game API; plain http only on this machine", () => {
-		const live = renderApiCfg("https://hype.titan.tf", TOKEN);
-		expect(live).toContain(
-			'"base_url"        "https://hype.titan.tf/api/game/v1"'
-		);
+		const live = renderApiCfg("https://titan.tf", TOKEN);
+		expect(live).toContain('"base_url"        "https://titan.tf/api/game/v1"');
 		expect(live).toContain(`"token"           "${TOKEN}"`);
 		expect(live).toContain('"allow_insecure"  "0"');
 		expect(renderApiCfg("http://localhost:3001", TOKEN)).toContain(

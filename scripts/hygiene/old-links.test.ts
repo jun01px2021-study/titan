@@ -26,10 +26,6 @@ const ALLOWED: Record<string, number> = {
 	"apps/discord-bot/test/infra.test.ts": 7,
 	// Checks that a game server message does not name the old address.
 	"game/tests/titan-livetest.sp": 1,
-	// Steam sign-in started on the old address (#458).
-	"packages/auth/src/plugins/steam-canonical.ts": 1,
-	"packages/auth/test/steam.test.ts": 1,
-	"packages/game-contract/src/hosting.test.ts": 2,
 };
 
 const count = (text: string) => text.match(OLD_HOST)?.length ?? 0;

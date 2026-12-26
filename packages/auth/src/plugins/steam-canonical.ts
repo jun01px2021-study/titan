@@ -1,6 +1,6 @@
 // The Steam sign-in start must run on BETTER_AUTH_URL's hostname (#458).
 // The state cookie is host-only and Steam returns to BETTER_AUTH_URL, so a
-// sign-in started on another hostname serving the same site (hype.titan.tf
+// sign-in started on another hostname serving the same site (www.titan.tf
 // next to titan.tf) always ended in steam_state_mismatch.
 import type { GenericEndpointContext } from "@better-auth/core";
 
