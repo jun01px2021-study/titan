@@ -247,8 +247,13 @@ export function workshopDescription(
 		upvotes > 0 ? `${plural(upvotes, "upvote")}${share}` : "",
 		favouriteCount > 0 ? plural(favouriteCount, "favourite") : "",
 	].filter(Boolean);
+	const title = plainText(submission.title);
+	const kind = submissionKind(detail);
+	// Some titles name their own kind: "Name Tag: Bonk".
+	const named = title.toLowerCase().startsWith(`${kind.toLowerCase()}:`);
+	const lead = named ? title : `${title}: ${kind}`;
 	return sentences(
-		`${plainText(submission.title)}: ${submissionKind(detail)}${maker ? ` by ${maker}` : ""} in the titan.tf workshop, ${RESULT_LABEL[submission.result] ?? "waiting for review"}.`,
+		`${lead}${maker ? ` by ${maker}` : ""} in the titan.tf workshop, ${RESULT_LABEL[submission.result] ?? "waiting for review"}.`,
 		numbers.length > 0 ? `${numbers.join(", ")}.` : null,
 		missionFacts({ mission }),
 		text

@@ -16,6 +16,9 @@ import { countOf, formatCount } from "./text";
 
 export const FARM_STEAM_ID_RE = /^\d{17}$/;
 
+/** Dry soil: the light ground the green plants stand out on. */
+const SOIL = "#c9b48a";
+
 /** What grows, each crop named once. */
 function growingText(crops: FarmVisit["crops"]): string {
 	const names = [...new Set(crops.map((crop) => crop.name))];
@@ -32,7 +35,9 @@ export function farmCard(farm: FarmVisit): DetailCardModel {
 		alt: `${title} on titan.tf. ${text}`,
 		art: {
 			items: farm.crops.map(({ id, stage }) => ({
+				color: SOIL,
 				src: cropSrc(id, stage as FarmStage),
+				trim: true,
 			})),
 			kind: "items",
 		},

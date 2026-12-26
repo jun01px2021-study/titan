@@ -191,19 +191,14 @@ export { steamConnectUrl } from "@/lib/steam-connect";
 /** Hues of the cover of an event without a banner: Titan blue, teal, green, amber, red. */
 const COVER_HUES = [245, 200, 160, 75, 28] as const;
 
-/** Deterministic one-hue cover when an event has no banner. */
-export function bannerStyle(e: Pick<EventItem, "banner" | "id">) {
-	if (e.banner) {
-		return;
-	}
+/** The event's own one-hue cover, the same each time (a CSS image). */
+export function coverGradient(id: string): string {
 	let hash = 0;
-	for (const ch of e.id) {
+	for (const ch of id) {
 		hash = (hash * 31 + ch.charCodeAt(0)) % 360;
 	}
 	const hue = COVER_HUES[hash % COVER_HUES.length];
-	return {
-		backgroundImage: `linear-gradient(135deg, oklch(0.5 0.13 ${hue}) 0%, oklch(0.3 0.09 ${hue}) ${40 + (hash % 40)}%, oklch(0.17 0.04 ${hue}) 100%)`,
-	};
+	return `linear-gradient(135deg, oklch(0.5 0.13 ${hue}) 0%, oklch(0.3 0.09 ${hue}) ${40 + (hash % 40)}%, oklch(0.17 0.04 ${hue}) 100%)`;
 }
 
 /** Start of the local day. */

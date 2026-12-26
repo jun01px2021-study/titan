@@ -1,4 +1,4 @@
-/** Share card of an art contest: the winning picture cropped to 1200x630 (lib/og/cover.ts). No winner yet: the default card, public/og/titan.png. */
+/** Share card of an art contest: the winning picture cropped to 1200x630 (lib/og/cover.ts). No winner yet: its title and brief. */
 import { coverImage, coverMetadata, loadContestCover } from "@/lib/og/cover";
 
 // Drawn per request so its own Cache-Control reaches the browser and

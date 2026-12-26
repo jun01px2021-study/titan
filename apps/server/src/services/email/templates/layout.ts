@@ -150,6 +150,7 @@ export interface LayoutInput {
 const CSS = `@font-face{font-family:'Hanken Grotesk';src:url('${FONT_BASE}/HankenGrotesk-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;}
 @font-face{font-family:'Mona Sans';src:url('${FONT_BASE}/MonaSans-Variable.woff2') format('woff2');font-weight:200 900;font-stretch:75% 125%;font-style:normal;}
 .t-dark-only{display:none;}
+@media (min-width:600px){.t-stat{font-size:32px !important;line-height:36px !important;}.t-stat-l{font-size:26px !important;line-height:30px !important;}}
 @media (max-width:480px){.t-wrap{padding:28px 20px 40px !important;}.t-title{font-size:24px !important;line-height:28px !important;}.t-btnwrap{width:100% !important;}.t-btn a{display:block !important;}.t-stat{font-size:26px !important;line-height:30px !important;}.t-statcell{padding:14px 16px !important;}.t-gaprow{height:14px !important;}.t-pair,.t-pair>tbody,.t-pair>tbody>tr,.t-pair>tbody>tr>.t-statcell{display:block !important;width:100% !important;box-sizing:border-box !important;}.t-pair>tbody>tr>.t-gut{display:block !important;width:100% !important;height:14px !important;}}
 @media (prefers-color-scheme:dark){body,.t-page{background:${DARK.page} !important;}.t-ink{color:${DARK.ink} !important;}.t-body{color:${DARK.body} !important;}.t-muted{color:${DARK.muted} !important;}.t-surface{background:${DARK.surface} !important;}.t-foot a{color:${DARK.muted} !important;}.t-light-only{display:none !important;}.t-dark-only{display:inline-block !important;}${QUALITY_DARK_CSS}}
 [data-ogsc] .t-light-only{display:none !important;}
@@ -161,7 +162,7 @@ const CSS = `@font-face{font-family:'Hanken Grotesk';src:url('${FONT_BASE}/Hanke
  * the screen's DPI. So for it alone: Arial, 96 pixels to the inch, and a fixed
  * 600 px table around the column (MSO_OPEN, MSO_CLOSE). The `data-ogsc` rules
  * above are for Outlook.com and its phone app, which darken a mail themselves
- * and would leave the ink logo on a dark page.
+ * and would show the white plate of the ink logo.
  */
 const MSO_HEAD = `<!--[if mso]>
 <xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
@@ -222,9 +223,11 @@ function header(
 ): string {
 	const tone = TONES[kicker.tone];
 	const pictureHtml = picture?.html ?? "";
-	const logo = (cls: string, src: string, extra: string) =>
-		`<img class="${cls}" src="${esc(src)}" width="116" height="41" alt="titan.tf" style="${extra}width:116px;height:41px;border:0;margin:0 0 0 -5px;">`;
-	return `<a href="${esc(linkUrl("/"))}" style="text-decoration:none;">${logo("t-light-only", LOCKUP.light, "display:inline-block;")}${logo("t-dark-only", LOCKUP.dark, "display:none;mso-hide:all;")}</a>${pictureHtml}
+	// The alt text is styled too: many inboxes block pictures at first, and
+	// without this it was a default blue link in a serif font.
+	const logo = (cls: string, src: string, extra: string, ink: string) =>
+		`<img class="${cls}" src="${esc(src)}" width="116" height="41" alt="titan.tf" style="${extra}width:116px;height:41px;border:0;margin:0 0 0 -5px;font-family:${DISPLAY_FONT};font-size:20px;line-height:41px;font-weight:800;color:${ink};">`;
+	return `<a href="${esc(linkUrl("/"))}" style="text-decoration:none;">${logo("t-light-only", LOCKUP.light, "display:inline-block;", COLORS.ink)}${logo("t-dark-only", LOCKUP.dark, "display:none;mso-hide:all;", DARK.ink)}</a>${pictureHtml}
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:${pictureHtml ? 24 : 36}px 0 14px;"><tr><td bgcolor="${tone.bg}" style="background:${tone.bg};border-radius:999px;padding:5px 11px 4px;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:11px;line-height:14px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:${tone.fg};">${esc(kicker.label)}</td></tr></table>
 <h1 class="t-ink t-title" style="margin:0 0 28px;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:30px;line-height:34px;font-weight:800;letter-spacing:0.2px;text-transform:uppercase;color:${COLORS.ink};">${esc(title)}</h1>`;
 }

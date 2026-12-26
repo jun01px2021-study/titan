@@ -47,6 +47,10 @@ const STAFF_ROLES = ["mod", "admin", "root"];
 const cover = (banner: string | undefined, alt: string) =>
 	banner && SAFE_COVER_RE.test(banner) ? { alt, url: banner } : null;
 
+/** The pages of the season have no banner of their own (files of apps/web). */
+const ADVENT_COVER = "/servers/menu/xmas2020-1280.webp";
+const SANTA_COVER = "/landing/scenes/fireplace.webp";
+
 const base = {
 	author: null,
 	body: null,
@@ -159,7 +163,7 @@ async function seasonalRows(now: Date): Promise<Row[]> {
 		const title = `Advent Calendar ${c.year}`;
 		return {
 			...base,
-			cover: null,
+			cover: cover(ADVENT_COVER, title),
 			date: c.liveAt,
 			major: true,
 			ref: { id: String(c._id), kind: "advent", path: "/advent", title },
@@ -173,7 +177,7 @@ async function seasonalRows(now: Date): Promise<Row[]> {
 		const title = `Secret Santa ${r.year}`;
 		return {
 			...base,
-			cover: null,
+			cover: cover(SANTA_COVER, title),
 			date: r.signupOpensAt,
 			major: true,
 			ref: {

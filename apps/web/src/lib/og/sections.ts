@@ -12,20 +12,9 @@
  * .github/workflows/section-shots.yml.
  */
 
-export interface SectionCard {
-	/** Alt text of the card. */
-	alt: string;
-	/** The card type in the Titan-blue tag ("Shop", "Arcade"). */
-	kind: string;
-	/** One line about the section, from the page's own description. */
-	line: string;
-	/** A picture under apps/web/public, cut to fill the panel. */
-	picture: string;
-	/** The picture is a 1200 x 630 stage behind the words, not a panel. */
-	stage?: true;
-	/** The section's name, as its page title says it. */
-	title: string;
-}
+import { PAGE_CARDS, type SectionCard } from "./sections-pages";
+
+export type { SectionCard } from "./sections-pages";
 
 const SCENES = "/landing/scenes";
 const STAGES = "/og/sections";
@@ -38,6 +27,7 @@ const SHOTS_VERSION = 2;
 
 /** Keys are paths without the leading slash. */
 export const SECTION_CARDS = {
+	...PAGE_CARDS,
 	about: {
 		alt: "About Titan: TF2 community servers since 2015",
 		kind: "Titan",

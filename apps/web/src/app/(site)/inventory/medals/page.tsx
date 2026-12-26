@@ -15,14 +15,17 @@ import { MedalPins } from "@/components/inventory/medals/medal-pins";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGetOrNull, apiGetPublicOrNull } from "@/lib/api";
-import { NOINDEX } from "@/lib/seo";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
 import { isFullProfile, type ProfileRead } from "@/lib/seo-schema-social";
 import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = {
+	...pageMetadata({
+		description: "Every badge and medal, earned and still to earn, in 3D.",
+		path: "/inventory/medals",
+		title: "Medals",
+	}),
 	...NOINDEX,
-	description: "Every badge and medal, earned and still to earn, in 3D.",
-	title: "Medals",
 };
 
 /** A read that failed for any reason leaves its medals as not earned. */

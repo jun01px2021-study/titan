@@ -4,13 +4,17 @@ import type { ReactNode } from "react";
 import { EarlyPicture } from "@/components/site/early-picture";
 import { bannerSrc } from "@/lib/art-src";
 
-import { bannerStyle } from "./utils";
+import { coverGradient } from "./utils";
 
 /** The width of a banner across a page, and of one on a card (CSS pixels). */
 const PAGE_PX = 960;
 const CARD_PX = 380;
 
-/** Banner image (https only, validated server-side) or a monochrome gradient. */
+/**
+ * Banner image (https only, validated server-side) over the event's own
+ * gradient: with no banner, or one whose host has dropped it, the gradient is
+ * the cover instead of an empty box.
+ */
 export function EventBanner({
 	event,
 	className,
@@ -30,18 +34,17 @@ export function EventBanner({
 	px?: number;
 }) {
 	const banner = event.banner ? bannerSrc(event.banner, px * 2) : "";
-	const style = banner
-		? {
-				backgroundImage: `url("${encodeURI(banner).replaceAll('"', "%22")}")`,
-			}
-		: bannerStyle(event);
+	const gradient = coverGradient(event.id);
+	const backgroundImage = banner
+		? `url("${encodeURI(banner).replaceAll('"', "%22")}"), ${gradient}`
+		: gradient;
 	return (
 		<div
 			className={cn(
 				"relative overflow-hidden bg-center bg-cover bg-muted",
 				className
 			)}
-			style={style}
+			style={{ backgroundImage }}
 		>
 			{priority && banner ? <EarlyPicture src={banner} /> : null}
 			{children}

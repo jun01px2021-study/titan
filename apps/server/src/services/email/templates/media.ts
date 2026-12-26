@@ -23,6 +23,13 @@ import {
 const EMPTY: Block = { html: "", text: "" };
 const TABLE = `role="presentation" cellpadding="0" cellspacing="0" border="0"`;
 
+/**
+ * How a picture's alt text looks while the inbox blocks pictures. It goes on
+ * the img tag: the cell around it may have no text size at all.
+ */
+const altStyle = (size: number, line: number) =>
+	`font-family:${TEXT_FONT};font-size:${size}px;line-height:${line}px;color:${COLORS.muted};`;
+
 /* Hero ---------------------------------------------------------------------- */
 
 export interface HeroInput {
@@ -49,7 +56,7 @@ export function hero(input: HeroInput): Block {
 	}
 	const height = Math.max(1, Math.min(300, Math.round(input.height)));
 	const img = (width: number, tall: number, size: string) =>
-		`<img src="${esc(src)}" width="${width}" height="${tall}" alt="${esc(alt)}" style="display:block;${size}border:0;outline:none;text-decoration:none;">`;
+		`<img src="${esc(src)}" width="${width}" height="${tall}" alt="${esc(alt)}" class="t-muted" style="display:block;${size}border:0;outline:none;text-decoration:none;${altStyle(16, 24)}">`;
 	const outlook = img(COLUMN, Math.round((height * COLUMN) / 600), "");
 	const picture = img(600, height, "width:100%;max-width:600px;height:auto;");
 	return {
@@ -208,7 +215,7 @@ export function birthdayGift(input: GiftInput): Block {
 	const picture = mailImageUrl(input.pictureUrl);
 	const { height, width } = HAT_AVATAR_SIZE;
 	const left = picture
-		? `<td width="${width}" valign="middle" style="width:${width}px;padding:0 18px 0 0;font-size:0;line-height:0;"><img src="${esc(picture)}" width="${width}" height="${height}" alt="${esc(input.hatAlt)}" style="display:block;width:${width}px;height:${height}px;border:0;"></td>`
+		? `<td width="${width}" valign="middle" style="width:${width}px;padding:0 18px 0 0;font-size:0;line-height:0;"><img src="${esc(picture)}" width="${width}" height="${height}" alt="${esc(input.hatAlt)}" class="t-muted" style="display:block;width:${width}px;height:${height}px;border:0;${altStyle(13, 18)}"></td>`
 		: "";
 	const lead = input.lead ?? "A hat for your birthday";
 	const line = input.line ?? "is yours to keep. There's a new one every year.";

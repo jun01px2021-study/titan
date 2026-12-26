@@ -20,6 +20,8 @@ import { COLORS, OG_SIZE } from "./theme";
 export interface DetailItem {
 	color?: string | null;
 	src: string | null;
+	/** The picture has a wide empty edge (a small plant): cut it off. */
+	trim?: boolean;
 }
 
 /** One player of a two-player card. */
@@ -138,14 +140,12 @@ function Caption({ text }: { text: string }) {
 	);
 }
 
-async function itemPanel(
-	src: string | null,
-	color: string | null
-): Promise<Panel> {
+async function itemPanel({ color, src, trim }: DetailItem): Promise<Panel> {
 	const art = await picture(src, {
 		fit: "contain",
 		format: "png",
 		height: 420,
+		trim,
 		width: 420,
 	});
 	if (!art) {
@@ -215,6 +215,7 @@ const tilePictures = (items: readonly DetailItem[], size: number) => {
 				fit: "contain",
 				format: "png",
 				height: inner,
+				trim: item.trim,
 				width: inner,
 			}),
 		}))
@@ -231,7 +232,7 @@ async function itemsPanel(
 		return markPanel();
 	}
 	if (shown.length === 1 && !caption) {
-		return itemPanel(only.src, only.color ?? null);
+		return itemPanel(only);
 	}
 	const { columns, tile } = itemGrid(shown.length);
 	const tiles = await tilePictures(shown, tile);
@@ -422,7 +423,7 @@ export function panelOf(art: DetailArt, text: Drawable): Promise<Panel> {
 				panel: <QualityFill color={art.flag.color} />,
 			});
 		case "item":
-			return itemPanel(art.src, art.color ?? null);
+			return itemPanel(art);
 		case "items":
 			return itemsPanel(art.items, text(art.caption ?? ""));
 		case "versus":

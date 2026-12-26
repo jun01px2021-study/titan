@@ -8,6 +8,8 @@ import {
 import { ImageResponse } from "next/og";
 
 import { apiGetPublicOrNull } from "@/lib/api";
+import { oneLine } from "@/lib/og/card-parts";
+import { textWidth } from "@/lib/og/detail-layout";
 import { signFonts } from "@/lib/og/fonts";
 import { drawableName, drawableText, fontCoverage } from "@/lib/og/glyphs";
 import { CARD_CACHE, cardCacheControl } from "@/lib/og/theme";
@@ -74,6 +76,12 @@ const METAL: Record<
 const CARD = 820;
 const cq = (n: number) => Math.round((CARD * n) / 100);
 
+/** A name as the large line: as wide as the card allows, never tiny. */
+const nameSize = (name: string) =>
+	Math.round(
+		Math.max(cq(6), Math.min(cq(12), (cq(80) * 100) / textWidth(name, 100)))
+	);
+
 export default async function Image({
 	params,
 }: {
@@ -93,12 +101,14 @@ export default async function Image({
 	const letters = fontCoverage(display);
 	const finish = card?.finish ?? "steel";
 	const look = METAL[finish];
-	const number = card?.number ? `#${padMemberNumber(card.number)}` : "titan.tf";
+	const number = card?.number ? `#${padMemberNumber(card.number)}` : null;
 	const caption = card?.number
 		? `Titan 3 player · No. ${count.format(card.number)} of ${count.format(card.total)}`
 		: "Titan 3 player";
 	const engraved = { color: look.ink, textShadow: `0 2px 0 ${look.lift}` };
 	const draw = async (shown: string) => {
+		// Without a number the name is the large line, not the site's address.
+		const large = shown || "titan.tf";
 		const image = new ImageResponse(
 			<div
 				style={{
@@ -152,19 +162,33 @@ export default async function Image({
 						<span>titan.tf</span>
 						<span>Titan 3</span>
 					</div>
-					<div
-						style={{
-							backgroundClip: "text",
-							backgroundImage: look.num,
-							color: "transparent",
-							display: "flex",
-							fontSize: Math.min(cq(19), cq(76 / Math.max(number.length, 4))),
-							lineHeight: 1,
-							textShadow: `-3px -4px 0 ${look.lift}, 5px 6px 4px ${look.sink}`,
-						}}
-					>
-						{number}
-					</div>
+					{number ? (
+						<div
+							style={{
+								backgroundClip: "text",
+								backgroundImage: look.num,
+								color: "transparent",
+								display: "flex",
+								fontSize: Math.min(cq(19), cq(76 / Math.max(number.length, 4))),
+								lineHeight: 1,
+								textShadow: `-3px -4px 0 ${look.lift}, 5px 6px 4px ${look.sink}`,
+							}}
+						>
+							{number}
+						</div>
+					) : (
+						<div
+							style={{
+								...engraved,
+								...oneLine,
+								fontSize: nameSize(large),
+								lineHeight: 1.2,
+								maxWidth: cq(86),
+							}}
+						>
+							{large}
+						</div>
+					)}
 					<div
 						style={{
 							...engraved,
@@ -182,7 +206,7 @@ export default async function Image({
 								whiteSpace: "nowrap",
 							}}
 						>
-							{shown}
+							{number ? shown : ""}
 						</span>
 						<span
 							style={{

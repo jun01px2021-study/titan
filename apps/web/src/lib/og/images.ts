@@ -63,6 +63,8 @@ export interface PictureBox {
 	height: number;
 	/** Null when the picture would be enlarged more than this many times. */
 	maxUpscale?: number;
+	/** Cut the empty edge off first, so a small drawing fills its box. */
+	trim?: boolean;
 	width: number;
 }
 
@@ -223,7 +225,8 @@ async function shrink(bytes: Buffer, box: PictureBox): Promise<string | null> {
 			const out = await backdrop(bytes, box);
 			return `data:image/jpeg;base64,${out.toString("base64")}`;
 		}
-		const resized = sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS })
+		const whole = sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS });
+		const resized = (box.trim ? whole.trim() : whole)
 			.resize({
 				background: { alpha: 0, b: 0, g: 0, r: 0 },
 				fit: box.fit,

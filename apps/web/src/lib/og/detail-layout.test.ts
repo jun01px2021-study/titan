@@ -2,7 +2,14 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { detailTitleStep, itemGrid, textLines } from "./detail-layout";
+import {
+	detailTitleStep,
+	fitFacts,
+	itemGrid,
+	tagFits,
+	textLines,
+	wrappedLines,
+} from "./detail-layout";
 
 describe("detail card layout", () => {
 	test("a longer title is set smaller", () => {
@@ -18,6 +25,39 @@ describe("detail card layout", () => {
 		expect(crowded).toBeGreaterThanOrEqual(1);
 		expect(roomy).toBeGreaterThan(crowded);
 		expect(textLines({ facts: true, person: true, title: "" })).toBe(4);
+	});
+
+	test("a word too wide for the column is set smaller", () => {
+		expect(detailTitleStep("WWWWWWWWWW").size).toBe(44);
+		expect(detailTitleStep("Dust").size).toBe(72);
+	});
+
+	test("a title is counted in the lines it takes, not in characters", () => {
+		expect(wrappedLines("Coinflip", 72)).toBe(1);
+		expect(wrappedLines("Latest from [TITAN] The Titan Guild", 56)).toBe(3);
+		// One word that goes on over the edge of the column.
+		expect(wrappedLines("x".repeat(30), 44)).toBe(2);
+	});
+
+	test("a tag has to end before the picture", () => {
+		expect(tagFits("Workshop: Item")).toBe(true);
+		expect(tagFits("Workshop: Melee weapon")).toBe(true);
+		expect(tagFits("Workshop: Gravestone Message")).toBe(false);
+	});
+
+	test("the figures share one row, and the last goes when they do not", () => {
+		const waves = { label: "Waves", value: "7" };
+		const runs = { label: "Ranked runs", value: "1,204" };
+		const time = { label: "Best time", value: "12:04.345" };
+		expect(fitFacts([time, runs, waves])).toEqual({
+			facts: [time, runs, waves],
+			size: 38,
+		});
+		const wide = { label: "Best time", value: "1:12:04 (x1000, extended)" };
+		const fitted = fitFacts([wide, runs, waves]);
+		expect(fitted.size).toBe(32);
+		expect(fitted.facts).toEqual([wide]);
+		expect(fitFacts([]).facts).toEqual([]);
 	});
 
 	test("the grid stays inside the panel", () => {

@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { clampText, countOf, formatCount, hexColor } from "./text";
+import { clampText, countOf, dayOf, formatCount, hexColor } from "./text";
 import { withAlpha } from "./theme";
 
 describe("formatCount and countOf", () => {
@@ -19,6 +19,18 @@ describe("formatCount and countOf", () => {
 	});
 });
 
+describe("dayOf", () => {
+	test("names the weekday this year and the year in any other", () => {
+		const now = new Date("2026-12-26T12:00:00Z");
+		expect(dayOf(new Date("2026-12-21T20:00:00Z"), now)).toBe(
+			"Monday 21 December"
+		);
+		expect(dayOf(new Date("2024-12-21T20:00:00Z"), now)).toBe(
+			"21 December 2024"
+		);
+	});
+});
+
 describe("clampText", () => {
 	test("leaves short text alone but flattens whitespace", () => {
 		expect(clampText("  a\n b  ", 10)).toBe("a b");
@@ -32,6 +44,10 @@ describe("clampText", () => {
 
 	test("cuts a long word mid-word", () => {
 		expect(clampText("abcdefghijklmnopqrstuvwxyz", 10)).toBe("abcdefghi…");
+	});
+
+	test("never leaves half an emoji", () => {
+		expect(clampText("abcdefgh😀😀😀", 10)).toBe("abcdefgh…");
 	});
 });
 

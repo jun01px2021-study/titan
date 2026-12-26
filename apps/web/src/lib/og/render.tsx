@@ -13,8 +13,8 @@ import sharp from "sharp";
 import { DEFAULT_OG_IMAGE } from "@/lib/seo";
 
 import { ItemCard, ServerCard, ThreadCard } from "./cards";
-import { cardFonts } from "./fonts";
-import { drawableText } from "./glyphs";
+import { type CardFont, cardFonts, signFonts } from "./fonts";
+import { drawableName, drawableText } from "./glyphs";
 import { picture, pictures } from "./images";
 import type { ItemCardModel, ServerCardModel, ThreadCardModel } from "./models";
 import {
@@ -60,41 +60,52 @@ export async function defaultCard(cacheControl: string): Promise<Response> {
 	return send(await readFile(DEFAULT_CARD), cacheControl);
 }
 
-/** The PNG of a card element: palette-encoded when the full-colour file is too big to share. */
-export async function drawPng(element: ReactElement): Promise<Buffer> {
-	const { fonts } = await cardFonts();
-	const image = new ImageResponse(element, { ...OG_SIZE, fonts });
-	const bytes = Buffer.from(await image.arrayBuffer());
-	if (bytes.byteLength <= MAX_BYTES) {
-		return bytes;
-	}
-	return sharp(bytes)
-		.png({ colours: 256, compressionLevel: 9, effort: 10, palette: true })
-		.toBuffer();
-}
-
-/** The card as a JPEG: smaller and smoother than 256 colours when a picture fills it. */
-async function drawJpeg(element: ReactElement): Promise<Buffer> {
-	const { fonts } = await cardFonts();
-	const image = new ImageResponse(element, { ...OG_SIZE, fonts });
-	return sharp(Buffer.from(await image.arrayBuffer()))
-		.jpeg({ chromaSubsampling: "4:4:4", mozjpeg: true, quality: 88 })
-		.toBuffer();
-}
-
 type Drawer<M> = (
 	model: M,
 	text: (value: string) => string
 ) => Promise<ReactElement>;
 
-/** `model` drawn as its card element, its text kept to what the fonts draw. */
-export async function cardElement<M>(
-	model: M,
-	drawer: Drawer<M>
-): Promise<ReactElement> {
-	const { covered } = await cardFonts();
-	return drawer(model, (value) => drawableText(value, covered));
+const bytesOf = async (element: ReactElement, fonts: CardFont[]) =>
+	Buffer.from(
+		await new ImageResponse(element, { ...OG_SIZE, fonts }).arrayBuffer()
+	);
+
+/**
+ * `model` drawn as a full-colour PNG. A name keeps its letters in every
+ * alphabet and its signs, as on the profile card. next/og fetches the font
+ * for those, so when that fails the card is drawn again in Latin alone.
+ */
+async function drawCard<M>(model: M, drawer: Drawer<M>): Promise<Buffer> {
+	const { covered, fonts } = await cardFonts();
+	try {
+		const signs = await signFonts();
+		const all = [covered, signs.covered];
+		return await bytesOf(
+			await drawer(model, (value) => drawableName(value, all)),
+			[...fonts, ...signs.fonts]
+		);
+	} catch (error) {
+		console.error("[og] card drawn again in Latin letters:", error);
+		return bytesOf(
+			await drawer(model, (value) => drawableText(value, covered)),
+			fonts
+		);
+	}
 }
+
+/** The bytes to send as a PNG: palette-encoded when full colour is too big to share. */
+const asPng = async (bytes: Buffer): Promise<Buffer> =>
+	bytes.byteLength <= MAX_BYTES
+		? bytes
+		: sharp(bytes)
+				.png({ colours: 256, compressionLevel: 9, effort: 10, palette: true })
+				.toBuffer();
+
+/** The bytes as a JPEG: smaller and smoother than 256 colours when a picture fills the card. */
+const asJpeg = (bytes: Buffer): Promise<Buffer> =>
+	sharp(bytes)
+		.jpeg({ chromaSubsampling: "4:4:4", mozjpeg: true, quality: 88 })
+		.toBuffer();
 
 /**
  * The card for `model`, or the default card when there is none, with a
@@ -113,10 +124,10 @@ export async function cardImage<M>(
 		if (!found) {
 			return await defaultCard(cacheControl);
 		}
-		const element = await cardElement(found, drawer);
+		const bytes = await drawCard(found, drawer);
 		return asPhoto?.(found)
-			? send(await drawJpeg(element), cacheControl, "image/jpeg")
-			: send(await drawPng(element), cacheControl);
+			? send(await asJpeg(bytes), cacheControl, "image/jpeg")
+			: send(await asPng(bytes), cacheControl);
 	} catch (error) {
 		console.error("[og] card failed, sending the default card:", error);
 		return await defaultCard(FAILED_CARD_CACHE);

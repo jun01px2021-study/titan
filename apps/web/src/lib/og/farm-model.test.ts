@@ -52,10 +52,10 @@ describe("farmCard", () => {
 			alt: "Scout's farm on titan.tf. Growing now: Med Cabbage, Sentry Squash.",
 			art: {
 				items: [
-					{ src: "/arcade/farm/tf2/crops/cabbage-1.webp" },
-					{ src: "/arcade/farm/tf2/crops/squash-3.webp" },
-					{ src: "/arcade/farm/tf2/crops/cabbage-0.webp" },
-				],
+					"/arcade/farm/tf2/crops/cabbage-1.webp",
+					"/arcade/farm/tf2/crops/squash-3.webp",
+					"/arcade/farm/tf2/crops/cabbage-0.webp",
+				].map((src) => ({ color: "#c9b48a", src, trim: true })),
 				kind: "items",
 			},
 			facts: [

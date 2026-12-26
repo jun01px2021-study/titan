@@ -9,11 +9,19 @@ import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { apiGet } from "@/lib/api";
 import { CHAT_SPONSOR_COOKIE, openSponsorLine } from "@/lib/chat-sponsor";
-import { NOINDEX } from "@/lib/seo";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
 /** Signed out, the page is only a sign-in prompt: kept out of search. */
-export const metadata: Metadata = { ...NOINDEX, title: "Chat" };
+export const metadata: Metadata = {
+	...pageMetadata({
+		description:
+			"Chat with players on every Titan server, from the site or in the game.",
+		path: "/chat",
+		title: "Chat",
+	}),
+	...NOINDEX,
+};
 
 interface Props {
 	/** `?channel=global` or `?channel=<host:port>` opens that channel. */

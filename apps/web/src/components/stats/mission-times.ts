@@ -70,19 +70,27 @@ export const missionTime = (seconds: number, exact = false): string =>
 export const teamLabel = (size: number): string =>
 	size === 1 ? "Solo" : countLabel(size, "player");
 
-/** A mission's fastest time; it says so when that is not a normal one. */
-export function bestTime(
-	mission: MissionBestTimes & Pick<MissionTimeMission, "exact">
-): string | null {
+type Timed = MissionBestTimes & Pick<MissionTimeMission, "exact">;
+
+/** A mission's fastest time, and the upgrades it was made with unless normal. */
+export function bestTimeOf(
+	mission: Timed
+): { mode: string | null; time: string } | null {
 	const group = openingGroup(mission);
 	const seconds = mission[group.best];
 	if (seconds === null) {
 		return null;
 	}
-	const time = missionTime(seconds, mission.exact.includes(group.best));
-	return group === MISSION_TIME_GROUPS[0]
-		? time
-		: `${time} (${group.label.toLowerCase()})`;
+	return {
+		mode: group === MISSION_TIME_GROUPS[0] ? null : group.label.toLowerCase(),
+		time: missionTime(seconds, mission.exact.includes(group.best)),
+	};
+}
+
+/** The same in one line: "5:12 (x1000)". */
+export function bestTime(mission: Timed): string | null {
+	const best = bestTimeOf(mission);
+	return best?.mode ? `${best.time} (${best.mode})` : (best?.time ?? null);
 }
 
 /**

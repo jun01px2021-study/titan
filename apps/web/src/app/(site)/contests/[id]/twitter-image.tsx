@@ -1,4 +1,4 @@
-/** X (Twitter) card, the same picture as opengraph-image.tsx, of an art contest: the winning picture cropped to 1200x630. No winner yet: the default card. */
+/** X (Twitter) card, the same picture as opengraph-image.tsx, of an art contest: the winning picture cropped to 1200x630. No winner yet: its title and brief. */
 import { coverImage, coverMetadata, loadContestCover } from "@/lib/og/cover";
 
 // Drawn per request so its own Cache-Control reaches the browser and

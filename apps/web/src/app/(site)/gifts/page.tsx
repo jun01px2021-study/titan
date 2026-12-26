@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 
 import { GiftShopView } from "@/components/commerce/gift-shop-view";
 import type { GiftShop } from "@/components/commerce/types";
-import { BRAND_CARD_STILLS } from "@/components/items/brand-cards/spec";
 import { itemParam } from "@/components/items/share/shared-item";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGetOrNull } from "@/lib/api";
@@ -11,12 +10,6 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
 	description:
 		"Buy a Titan+ gift pass with gems or a gift card with credits and send it to another Titan player, or pick up an EXP pack for bonus XP on the TF2 servers.",
-	image: {
-		alt: "Titan gift card",
-		height: 403,
-		url: BRAND_CARD_STILLS.gift,
-		width: 640,
-	},
 	path: "/gifts",
 	title: "Gift Shop",
 });

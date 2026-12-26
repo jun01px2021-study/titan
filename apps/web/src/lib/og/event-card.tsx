@@ -19,7 +19,7 @@ import {
 import { Frame, PAD, PanelMark } from "./frame";
 import { picture } from "./images";
 import type { TextStep } from "./layout";
-import { clampText } from "./text";
+import { clampText, dayOf } from "./text";
 import { COLORS, FONT, OG_REVALIDATE, OG_SIZE } from "./theme";
 
 const EVENT_PANEL = 600;
@@ -33,7 +33,7 @@ export interface EventCardModel {
 	alt: string;
 	/** The host's banner, null when there is none. */
 	banner: string | null;
-	/** "Saturday 21 December". */
+	/** "Saturday 21 December", or "21 December 2024" in another year. */
 	date: string;
 	day: string;
 	/** Players going, null when the event takes no registrations. */
@@ -47,7 +47,6 @@ export interface EventCardModel {
 
 const utc = (options: Intl.DateTimeFormatOptions) =>
 	new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
-const DATE = utc({ day: "numeric", month: "long", weekday: "long" });
 const MONTH = utc({ month: "short" });
 const DAY = utc({ day: "numeric" });
 const TIME = utc({ hour: "2-digit", hourCycle: "h23", minute: "2-digit" });
@@ -66,11 +65,14 @@ function hoursOf(start: Date, end: Date): string {
 }
 
 /** The card model of an event as its page shows it. */
-export function eventCard({ event }: EventDetail): EventCardModel {
+export function eventCard(
+	{ event }: EventDetail,
+	now = new Date()
+): EventCardModel {
 	const start = new Date(event.startAt);
 	const end = new Date(event.endsAt);
 	const hours = event.allDay ? "All day" : hoursOf(start, end);
-	const date = DATE.format(start);
+	const date = dayOf(start, now);
 	const host = event.host?.name ?? null;
 	return {
 		alt: `${clampText(event.title, ALT_TITLE)}, an event on titan.tf: ${date}, ${hours}${host ? `, hosted by ${host}` : ""}`,
@@ -191,7 +193,7 @@ export function EventCard({
 					<CalendarPage day={model.day} month={model.month} />
 					<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
 						<div
-							style={{ ...oneLine, fontSize: 32, fontWeight: 700, width: 380 }}
+							style={{ ...oneLine, fontSize: 30, fontWeight: 700, width: 384 }}
 						>
 							{model.date}
 						</div>

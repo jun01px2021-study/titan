@@ -1,9 +1,9 @@
 /**
  * Which characters the card fonts can draw. The fonts are Latin subsets
- * (fonts/README.md); next/og would fetch a Google font or an emoji picture at
- * render time for anything else, so card text keeps only the characters the
- * fonts map to a glyph. Read from each font's own `cmap` table (formats 4
- * and 12, the Unicode subtables).
+ * (fonts/README.md); next/og fetches a Google font or an emoji picture at
+ * render time for the rest (drawableName), and a card whose fetch failed keeps
+ * only the characters the fonts map to a glyph (drawableText). Read from each
+ * font's own `cmap` table (formats 4 and 12, the Unicode subtables).
  */
 
 const TAG_CMAP = 0x63_6d_61_70; // "cmap"
@@ -166,7 +166,7 @@ function fallback(char: string, drawn: (char: string) => boolean): string {
 }
 
 /**
- * A player's name without the characters that would be an empty box in the
+ * A player's name, or any text of a card, without the characters that would be an empty box in the
  * picture, spaces collapsed and trimmed. next/og loads a font for a list of
  * other scripts and a picture for an emoji. It has nothing for the signs that
  * no font in `covered` draws, the scripts outside its list, private

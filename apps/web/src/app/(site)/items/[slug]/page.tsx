@@ -11,7 +11,9 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer } from "@/components/site/page-header";
 import { describe, pageMetadata } from "@/lib/seo";
 import { productNode } from "@/lib/seo-schema";
-import { article } from "@/lib/seo-schema-workshop";
+
+/** What the catalog stores for an item nobody wrote about. */
+const NO_DESCRIPTION = /^no description\.?$/i;
 
 interface Props {
 	params: Promise<{ slug: string }>;
@@ -32,8 +34,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { detail } = await detailOf(params);
 	const { item, circulation } = detail;
 	const name = qualifiedName(item.quality, plainText(item.name));
+	const type = itemTypeName(item.type);
+	const about = plainText(item.description);
 	const facts = [
-		`${name}, ${article(itemTypeName(item.type) || "item")} on titan.tf.`,
+		`${name}${type ? ` (${type})` : ""} in the titan.tf item catalog.`,
 		detail.ways.length > 0
 			? `Get it from: ${detail.ways
 					.slice(0, 3)
@@ -41,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 					.join(", ")}.`
 			: null,
 		`${circulation.copies.toLocaleString("en-US")} in circulation.`,
-		plainText(item.description),
+		NO_DESCRIPTION.test(about) ? null : about,
 	];
 	return pageMetadata({
 		description: describe(facts.filter(Boolean).join(" ")),

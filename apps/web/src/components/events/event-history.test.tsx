@@ -81,6 +81,25 @@ describe("EventHistory", () => {
 		expect(html).not.toContain("Load older events");
 	});
 
+	test("the event's own colours lie under its picture, for a dead one", () => {
+		const html = render(
+			page([
+				card("slender", "2021-02-27T00:00:00Z", {
+					cover: { alt: "Slender", url: "https://gone.example/a.jpg" },
+				}),
+			])
+		);
+		const picture = html.indexOf("gone.example");
+		expect(picture).toBeGreaterThan(-1);
+		// The first layer is on top, so the picture comes before the gradient.
+		expect(html.indexOf("linear-gradient(135deg")).toBeGreaterThan(picture);
+	});
+
+	test("no picture: the event's own colours alone", () => {
+		const html = render(page([card("chat", "2026-12-23T00:00:00Z")]));
+		expect(html).toContain("background-image:linear-gradient(135deg");
+	});
+
 	test("more pages: a button to load older events", () => {
 		const html = render(
 			page([card("a", "2021-01-01T00:00:00Z")], { pages: 2, total: 30 })

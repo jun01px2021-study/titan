@@ -10,6 +10,7 @@ import { compactCents } from "@hype/contracts/number-format";
 import { itemArt, itemsWorth, knownName } from "./arcade-parts";
 import type { DetailArt, DetailCardModel } from "./detail-card";
 import { GRID_MAX } from "./detail-layout";
+import { countFact } from "./social-text";
 import { clampText, countOf, formatCount } from "./text";
 
 /** A giveaway's id or its number, as in `/arcade/giveaways/<id>`. */
@@ -80,11 +81,14 @@ export function giveawayCard(
 	const by = host ? ` by ${host}` : "";
 	const facts = [
 		...(entriesKnown(g)
-			? [{ label: "Entries", value: formatCount(g.entryCount) }]
+			? [
+					{
+						label: g.entryCount === 1 ? "Entry" : "Entries",
+						value: formatCount(g.entryCount),
+					},
+				]
 			: []),
-		...(g.items.length > 0
-			? [{ label: "Items", value: formatCount(g.items.length) }]
-			: []),
+		...countFact(g.items.length, "Item"),
 		...(g.pot > 0 ? [{ label: "Worth", value: compactCents(g.pot) }] : []),
 	];
 	return {

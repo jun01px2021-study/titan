@@ -22,7 +22,7 @@ interface PageText {
 	title: string;
 }
 
-/** describe() drops brackets, so the tag goes in parentheses. */
+/** The guild and its tag in a sentence: "Titan (TTN)". */
 const named = ({ name, tag }: GuildSummary) => `${name} (${tag})`;
 
 const seatsTaken = ({ memberCap, memberCount }: GuildSummary) =>

@@ -123,6 +123,18 @@ describe("workshop", () => {
 		expect(schema.workshopDescription(submission, "")).toBe(
 			"Bonk hat: Item by Scout in the titan.tf workshop, accepted. 12 upvotes, 2 favourites."
 		);
+		// A title that names its own kind does not say it twice.
+		const tag = {
+			...submission,
+			submission: {
+				...submission.submission,
+				title: "Name Tag: Bonk",
+				type: "Name Tag",
+			},
+		} as WorkshopDetail;
+		expect(schema.workshopDescription(tag, "")).toStartWith(
+			"Name Tag: Bonk by Scout in the titan.tf workshop"
+		);
 		const node = schema.submissionNode(submission, "A hat.");
 		expect(node.url).toBe("https://titan.tf/workshop/65a1b2c3d4e5f60718293a4b");
 		expect(node.image).toEqual([

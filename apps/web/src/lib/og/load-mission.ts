@@ -6,7 +6,7 @@ import type { MissionTimesBoard } from "@hype/contracts/mission-times";
 
 import { modeCover } from "@/components/servers/modes";
 import { prettyMap } from "@/components/servers/rotation-model";
-import { bestTime } from "@/components/stats/mission-times";
+import { bestTimeOf } from "@/components/stats/mission-times";
 
 import type { DetailCardModel } from "./detail-card";
 import { cardRead } from "./read";
@@ -34,10 +34,10 @@ export async function loadMission(
 	const info = await cardRead<{ thumbnailUrl?: string | null }>(
 		`/api/servers/maps/info/${encodeURIComponent(map)}`
 	);
-	const best = bestTime(board.mission);
+	const best = bestTimeOf(board.mission);
 	const facts: { label: string; value: string }[] = [];
 	if (best) {
-		facts.push({ label: "Best time", value: best });
+		facts.push({ label: "Best time", value: best.time });
 	}
 	if (runs > 0) {
 		facts.push({
@@ -56,7 +56,9 @@ export async function loadMission(
 		art: { kind: "cover", src: info?.thumbnailUrl || modeCover("mvm") },
 		facts,
 		kind: "MvM records",
-		text: prettyMap(map),
+		text: best?.mode
+			? `${prettyMap(map)}. Best time with ${best.mode}.`
+			: prettyMap(map),
 		title: name,
 	};
 }

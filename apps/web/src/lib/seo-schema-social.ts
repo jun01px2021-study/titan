@@ -77,9 +77,8 @@ export interface ProfileSeo {
 }
 
 /**
- * Title, description and robots of a profile (no "#" or brackets: describe()
- * strips them as Markdown). `bio` is the bio as plain
- * text (spoilers masked). Private and thin profiles stay out of search.
+ * Title, description and robots of a profile. `bio` is the bio as plain text
+ * (spoilers masked). Private and thin profiles stay out of search.
  */
 export function profileSeo(data: ProfileRead, bio: string): ProfileSeo {
 	const { name } = data.user;
@@ -190,7 +189,6 @@ export function guildSeo({ guild }: GuildDetail): {
 	if (founded) {
 		facts.push(`founded ${founded}`);
 	}
-	// describe() drops brackets and "#", so the tag goes in parentheses.
 	const lead = `${guild.name} (${guild.tag}), a titan.tf guild: ${facts.join(", ")}.`;
 	const about = guild.description.trim();
 	return {

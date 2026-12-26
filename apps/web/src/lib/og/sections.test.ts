@@ -43,6 +43,13 @@ describe("section share cards", () => {
 		expect(sectionOf("/studio/missions?m=abc")).toBe("studio/missions");
 	});
 
+	test("pages that shared the default picture have a card of their own", () => {
+		expect(sectionOf("/support/topics/abc")).toBe("support");
+		expect(sectionOf("/apply/card-designer")).toBe("apply");
+		expect(sectionOf("/blog?page=2")).toBe("blog");
+		expect(sectionOf("/plus/perks")).toBe("plus");
+	});
+
 	test("the home page, unknown pages and look-alike paths get no section", () => {
 		expect(sectionOf("/")).toBeNull();
 		expect(sectionOf("/u/76561197960287930")).toBeNull();

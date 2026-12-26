@@ -1,4 +1,4 @@
-/** Share card of a blog post: its banner cropped to 1200x630 (lib/og/cover.ts). No banner or a draft: the default card, public/og/titan.png. */
+/** Share card of a blog post: its banner cropped to 1200x630 (lib/og/cover.ts). No banner: its title and first words; a draft: the default card. */
 import { coverImage, coverMetadata, loadBlogCover } from "@/lib/og/cover";
 
 // Drawn per request so its own Cache-Control reaches the browser and

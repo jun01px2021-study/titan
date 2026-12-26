@@ -22,8 +22,9 @@ import {
 } from "@/lib/seo-schema-workshop";
 
 import type { DetailArt, DetailCardModel } from "./detail-card";
-import { GRID_MAX } from "./detail-layout";
-import { clampText, countOf, formatCount } from "./text";
+import { GRID_MAX, tagFits } from "./detail-layout";
+import { countFact } from "./social-text";
+import { clampText, countOf } from "./text";
 
 const TITLE_MAX = 90;
 const TEXT_MAX = 200;
@@ -48,22 +49,21 @@ export function submissionCard(detail: WorkshopDetail): DetailCardModel | null {
 	}
 	const title = clampText(plainText(submission.title), TITLE_MAX);
 	const kind = submissionKind(detail);
+	const tag = `Workshop: ${kind}`;
 	const maker = makerName(submission.author);
 	const facts = [
-		...(upvotes > 0 ? [{ label: "Upvotes", value: formatCount(upvotes) }] : []),
+		...countFact(upvotes, "Upvote"),
 		...(rating.enough
 			? [{ label: "Voted up", value: `${rating.percentage}%` }]
 			: []),
-		...(favouriteCount > 0
-			? [{ label: "Favourites", value: formatCount(favouriteCount) }]
-			: []),
+		...countFact(favouriteCount, "Favourite"),
 	];
 	const votes = upvotes > 0 ? ` with ${countOf(upvotes, "upvote")}` : "";
 	return {
 		alt: `${title}, ${article(kind)}${maker ? ` by ${maker}` : ""} in the workshop${votes} on titan.tf.`,
 		art: submissionArt(detail),
 		facts,
-		kind: `Workshop: ${kind}`,
+		kind: tagFits(tag) ? tag : "Workshop",
 		person: maker
 			? { avatar: submission.author.avatar || null, name: maker }
 			: null,
@@ -106,15 +106,8 @@ export function collectionCard(
 				? { items: pictures.slice(0, GRID_MAX), kind: "items" }
 				: { kind: "cover", src: null },
 		facts: [
-			{ label: "Submissions", value: formatCount(accepted.length) },
-			...(collection.favouriteCount > 0
-				? [
-						{
-							label: "Favourites",
-							value: formatCount(collection.favouriteCount),
-						},
-					]
-				: []),
+			...countFact(accepted.length, "Submission"),
+			...countFact(collection.favouriteCount, "Favourite"),
 		],
 		kind: "Workshop collection",
 		person: maker

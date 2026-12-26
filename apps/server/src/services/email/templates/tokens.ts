@@ -37,9 +37,15 @@ export const DISPLAY_FONT =
 
 /** Stable font URLs (apps/web/public/fonts/email), not hashed build names. */
 export const FONT_BASE = absoluteSiteUrl("/fonts/email");
+/**
+ * `light` is the kit's ink lockup on a white plate with round corners. Gmail
+ * and Outlook on Windows darken the page themselves, ignore our dark rules
+ * and leave pictures alone, so ink on a see-through PNG was gone there. On
+ * the white page the plate does not show.
+ */
 export const LOCKUP = {
 	dark: absoluteSiteUrl("/brand/kit/lockup/titan-lockup-white.png"),
-	light: absoluteSiteUrl("/brand/kit/lockup/titan-lockup-ink.png"),
+	light: absoluteSiteUrl("/email/titan-lockup-plate.png"),
 } as const;
 
 const NOT_WORD = /[^a-z0-9]+/g;

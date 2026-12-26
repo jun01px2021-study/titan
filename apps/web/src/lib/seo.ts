@@ -41,20 +41,31 @@ export function absoluteUrl(path: string): string {
 }
 
 const WHITESPACE = /\s+/g;
-const MARKUP = /[#*_`>[\]]+/g;
+/** Markdown that a reader would see as stray signs; a name keeps its own. */
+const LINE_MARKS = /^[ \t]*(?:#{1,6}|>|\*)[ \t]+/gm;
+const LINK = /\[([^[\]]+)\]\((?:https?:\/)?\/[^()\s]*\)/g;
+const EMPHASIS = /\*\*|`+/g;
+/** The first half of an emoji whose second half was cut off. */
+const HALF_SIGN = /[\uD800-\uDBFF]$/;
 const TRAILING_PUNCTUATION = /[\s,;:.-]+$/;
 const ABSOLUTE = /^https?:\/\//;
 
 /**
- * A meta description from free text (a forum post, a bio): markup and line
- * breaks out, cut on a word boundary to at most `max` characters.
+ * A meta description from free text (a forum post, a bio): Markdown and line
+ * breaks out, cut on a word boundary to at most `max` characters. Names keep
+ * their brackets, underscores and "#" ("[TITAN] some_player #1").
  */
 export function describe(text: string, max = 160): string {
-	const flat = text.replace(MARKUP, " ").replace(WHITESPACE, " ").trim();
+	const flat = text
+		.replace(LINE_MARKS, "")
+		.replace(LINK, "$1")
+		.replace(EMPHASIS, "")
+		.replace(WHITESPACE, " ")
+		.trim();
 	if (flat.length <= max) {
 		return flat;
 	}
-	const cut = flat.slice(0, max - 1);
+	const cut = flat.slice(0, max - 1).replace(HALF_SIGN, "");
 	const space = cut.lastIndexOf(" ");
 	return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(TRAILING_PUNCTUATION, "")}…`;
 }

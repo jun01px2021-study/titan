@@ -17,7 +17,11 @@ import { type DetailArt, panelOf } from "./detail-art";
 import {
 	DETAIL_PANEL,
 	DETAIL_TEXT,
+	type DetailFact,
 	detailTitleStep,
+	FACT_LABEL,
+	FACTS_GAP,
+	fitFacts,
 	LINE,
 	PERSON_ROOM,
 	QUOTE,
@@ -37,7 +41,7 @@ export interface DetailCardModel {
 	alt: string;
 	art: DetailArt;
 	/** Up to three figures along the bottom ("48 keys", "Price now"). */
-	facts?: { label: string; value: string }[];
+	facts?: DetailFact[];
 	/** The card type in the Titan-blue tag ("Coinflip", "Guild"). */
 	kind: string;
 	/** Who made it, above the title. */
@@ -47,7 +51,6 @@ export interface DetailCardModel {
 	title?: string | null;
 }
 
-const FACTS_MAX = 3;
 const TEXT_MAX = 320;
 const PERSON_AVATAR = 60;
 
@@ -79,19 +82,13 @@ function Byline({ avatar, name }: { avatar: string | null; name: string }) {
 	);
 }
 
-function Facts({
-	facts,
-	text,
-}: {
-	facts: { label: string; value: string }[];
-	text: Drawable;
-}) {
+function Facts({ facts, size }: { facts: DetailFact[]; size: number }) {
 	return (
 		<div
 			style={{
 				bottom: 54,
 				display: "flex",
-				gap: 40,
+				gap: FACTS_GAP,
 				left: PAD,
 				position: "absolute",
 				width: DETAIL_TEXT,
@@ -102,10 +99,18 @@ function Facts({
 					key={label}
 					style={{ display: "flex", flexDirection: "column", gap: 6 }}
 				>
-					<div style={{ ...display(38, 1), display: "flex" }}>
-						{text(value)}
+					<div
+						style={{
+							...display(size, 1),
+							display: "flex",
+							whiteSpace: "nowrap",
+						}}
+					>
+						{value}
 					</div>
-					<div style={muted(22)}>{text(label)}</div>
+					<div style={{ ...muted(FACT_LABEL), whiteSpace: "nowrap" }}>
+						{label}
+					</div>
 				</div>
 			))}
 		</div>
@@ -115,7 +120,12 @@ function Facts({
 export async function drawDetail(model: DetailCardModel, text: Drawable) {
 	const title = text(model.title ?? "");
 	const line = clampText(text(model.text ?? ""), TEXT_MAX);
-	const facts = (model.facts ?? []).slice(0, FACTS_MAX);
+	const { facts, size } = fitFacts(
+		(model.facts ?? []).map(({ label, value }) => ({
+			label: text(label),
+			value: text(value),
+		}))
+	);
 	const name = text(model.person?.name ?? "");
 	const [{ content, panel }, avatar] = await Promise.all([
 		panelOf(model.art, text),
@@ -168,7 +178,7 @@ export async function drawDetail(model: DetailCardModel, text: Drawable) {
 					</div>
 				) : null}
 			</div>
-			{facts.length > 0 ? <Facts facts={facts} text={text} /> : null}
+			{facts.length > 0 ? <Facts facts={facts} size={size} /> : null}
 		</Frame>
 	);
 }

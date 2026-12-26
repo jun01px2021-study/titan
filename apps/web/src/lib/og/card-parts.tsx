@@ -51,6 +51,7 @@ export function Heading({
 				lineClamp: step.lines,
 				overflow: "hidden",
 				width,
+				wordBreak: "break-word",
 			}}
 		>
 			{clampText(text, MAX_TEXT)}

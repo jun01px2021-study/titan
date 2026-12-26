@@ -2,10 +2,20 @@ import type { Metadata } from "next";
 
 import { SearchView } from "@/components/core/search-view";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { NOINDEX } from "@/lib/seo";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
+
+const ABOUT =
+	"Pages, players, items, maps, guilds, help and everything else on the site.";
 
 /** Search results stay out of search engines. */
-export const metadata: Metadata = { ...NOINDEX, title: "Search" };
+export const metadata: Metadata = {
+	...pageMetadata({
+		description: ABOUT,
+		path: "/search",
+		title: "Search",
+	}),
+	...NOINDEX,
+};
 
 export default async function SearchPage({
 	searchParams,
@@ -15,10 +25,7 @@ export default async function SearchPage({
 	const { q } = await searchParams;
 	return (
 		<PageContainer>
-			<PageHeader
-				description="Pages, players, items, maps, guilds, help and everything else on the site."
-				title="Search"
-			/>
+			<PageHeader description={ABOUT} title="Search" />
 			<SearchView initialQuery={(q ?? "").slice(0, 64)} />
 		</PageContainer>
 	);

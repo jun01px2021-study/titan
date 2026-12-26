@@ -9,6 +9,8 @@ import {
 	expect,
 	test,
 } from "bun:test";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 import {
 	clearTestDatabase,
@@ -29,6 +31,7 @@ const {
 } = await import("@hype/db");
 const { LEGENDS_PAGE, syncHypeRecords } = await import("./hype-sync");
 
+const WEB_PUBLIC = join(import.meta.dir, "../../../../web/public");
 const NOW = new Date("2026-12-08T02:00:00Z");
 const day = (iso: string) => new Date(`${iso}T12:00:00Z`);
 
@@ -203,6 +206,13 @@ describe("syncHypeRecords", () => {
 		expect(pages[2]?.summary).toBe(
 			"25 doors, one a day from 1 December: open each for a reward."
 		);
+		// Each has a picture of its own, and the web app has the file.
+		const covers = [pages[0]?.cover?.url ?? "", pages[2]?.cover?.url ?? ""];
+		expect(new Set(covers).size).toBe(2);
+		for (const url of covers) {
+			expect(url).toStartWith("/");
+			expect(existsSync(join(WEB_PUBLIC, url))).toBe(true);
+		}
 	});
 
 	test("a re-run changes nothing; an edit updates the row; a hidden record loses it", async () => {

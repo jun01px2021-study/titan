@@ -7,13 +7,15 @@ import { TradingCards } from "@/components/inventory/trading-cards";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { type PageSearchParams, searchQueryOf } from "@/lib/search-query";
+import { pageMetadata } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
 	description:
 		"Collect full sets of trading cards and craft them into supply crates.",
+	path: "/inventory/cards",
 	title: "Trading Cards",
-};
+});
 
 export default async function TradingCardsPage({
 	searchParams,

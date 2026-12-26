@@ -80,7 +80,17 @@ export interface StatRow {
 
 const hintText = (row: StatRow) => (row.hint ? ` (${row.hint})` : "");
 
-/** Label / value rows on a soft panel (receipts, recaps). Labels never wrap. */
+/** Up to these lengths a label or a value in a row stays on one line. */
+const LABEL_ONE_LINE = 24;
+const VALUE_ONE_LINE = 14;
+const oneLine = (text: string, max: number) =>
+	text.length <= max ? "white-space:nowrap;" : "";
+
+/**
+ * Label / value rows on a soft panel (receipts, recaps). Short labels and
+ * short values never wrap. A long label does (a country name of 44 letters
+ * pushed the mail wider than a phone and broke "#412" into one digit a line).
+ */
 export function statTable(rows: readonly StatRow[]): Block {
 	if (rows.length === 0) {
 		return { html: "", text: "" };
@@ -88,7 +98,7 @@ export function statTable(rows: readonly StatRow[]): Block {
 	const cells = rows
 		.map(
 			(row) =>
-				`<tr><td class="t-muted" valign="top" style="padding:12px 12px 12px 0;white-space:nowrap;font-family:${TEXT_FONT};font-size:14px;line-height:21px;color:${COLORS.muted};">${esc(row.label)}</td><td class="t-ink" valign="top" align="right" style="padding:12px 0;font-family:${TEXT_FONT};font-size:15px;line-height:20px;font-weight:700;color:${COLORS.ink};text-align:right;">${esc(row.value)}${row.hint ? `<br><span class="t-muted" style="font-size:13px;font-weight:500;color:${COLORS.muted};">${esc(row.hint)}</span>` : ""}</td></tr>`
+				`<tr><td class="t-muted" valign="top" style="padding:12px 12px 12px 0;${oneLine(row.label, LABEL_ONE_LINE)}font-family:${TEXT_FONT};font-size:14px;line-height:21px;color:${COLORS.muted};">${esc(row.label)}</td><td class="t-ink" valign="top" align="right" style="padding:12px 0;${oneLine(row.value, VALUE_ONE_LINE)}font-family:${TEXT_FONT};font-size:15px;line-height:20px;font-weight:700;color:${COLORS.ink};text-align:right;">${esc(row.value)}${row.hint ? `<br><span class="t-muted" style="font-size:13px;font-weight:500;color:${COLORS.muted};">${esc(row.hint)}</span>` : ""}</td></tr>`
 		)
 		.join("");
 	return {
@@ -116,18 +126,30 @@ export function list(items: readonly string[]): Block {
 	};
 }
 
+/** The longest number a tile holds at 32 px beside its icon, in letters. */
+const STAT_LONG = 9;
+
 /**
- * The big number of a stat cell. With an icon, a two-cell table keeps the
- * icon and the number on one line in every client (no flex in email). On
- * phones `t-stat` makes every stat number a little smaller so an icon and
- * its number fit a half width cell.
+ * One number size for a whole grid, from its longest value: small enough
+ * that the number fits half of a 390 px phone. It is the inline size, for
+ * clients that drop our CSS (Gmail does for some accounts) and so keep two
+ * tiles side by side on a phone. The layout CSS sets 26 px on phones, where
+ * tiles stack, and 32 px from 600 px up (26 px for a long value, `t-stat-l`).
  */
-function statValue(cell: StatRow): string {
-	const style = `font-family:${DISPLAY_FONT};font-stretch:125%;font-size:32px;line-height:36px;font-weight:800;color:${COLORS.ink};`;
-	if (!cell.icon) {
-		return `<p class="t-ink t-num t-stat" style="margin:0;${style}">${esc(cell.value)}</p>`;
-	}
-	return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr><td valign="middle" style="padding:0 8px 0 0;line-height:0;font-size:0;"><img src="${esc(cell.icon)}" width="24" height="24" alt="" style="display:block;width:24px;height:24px;border:0;"></td><td valign="middle" class="t-ink t-num t-stat" style="white-space:nowrap;${style}">${esc(cell.value)}</td></tr></table>`;
+export function statSize(cells: readonly StatRow[]): number {
+	const longest = Math.max(1, ...cells.map((cell) => cell.value.length));
+	return Math.min(32, Math.max(18, Math.floor(170 / longest)));
+}
+
+/**
+ * The big number of a stat cell. The icon is part of the line, so in a tile
+ * too narrow for both the number goes under it instead of out of the tile.
+ */
+function statValue(cell: StatRow, size: number, long: boolean): string {
+	const icon = cell.icon
+		? `<img src="${esc(cell.icon)}" width="24" height="24" alt="" style="display:inline-block;width:24px;height:24px;border:0;vertical-align:-3px;"> `
+		: "";
+	return `<p class="t-ink t-num t-stat${long ? " t-stat-l" : ""}" style="margin:0;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:${size}px;line-height:${size + 4}px;font-weight:800;color:${COLORS.ink};">${icon}${esc(cell.value)}</p>`;
 }
 
 /*
@@ -169,17 +191,20 @@ const ROW_TABLE = `role="presentation" width="100%" cellpadding="0" cellspacing=
 const GUTTER_CELL = `<td class="t-gut" width="${STAT_GRID.gutter}" style="width:${STAT_GRID.gutter};font-size:0;line-height:0;">&nbsp;</td>`;
 const GAP_ROW = `<tr><td class="t-gaprow" height="${STAT_GRID.row}" style="height:${STAT_GRID.row}px;font-size:0;line-height:0;">&nbsp;</td></tr>`;
 
-function statCell(cell: StatRow, width: string): string {
-	return `<td class="t-surface t-statcell" width="${width}" valign="top" bgcolor="${COLORS.surface}" style="width:${width};background:${COLORS.surface};border-radius:${PANEL_RADIUS}px;padding:16px 18px;"><p class="t-muted" style="margin:0 0 6px;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:11px;line-height:14px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:${COLORS.muted};">${esc(cell.label)}</p>${statValue(cell)}${cell.hint ? `<p class="t-muted" style="margin:4px 0 0;font-family:${TEXT_FONT};font-size:13px;line-height:18px;color:${COLORS.muted};">${esc(cell.hint)}</p>` : ""}</td>`;
+function statCell(cell: StatRow, width: string, number: string): string {
+	return `<td class="t-surface t-statcell" width="${width}" valign="top" bgcolor="${COLORS.surface}" style="width:${width};background:${COLORS.surface};border-radius:${PANEL_RADIUS}px;padding:16px 18px;"><p class="t-muted" style="margin:0 0 6px;font-family:${DISPLAY_FONT};font-stretch:125%;font-size:11px;line-height:14px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:${COLORS.muted};">${esc(cell.label)}</p>${number}${cell.hint ? `<p class="t-muted" style="margin:4px 0 0;font-family:${TEXT_FONT};font-size:13px;line-height:18px;color:${COLORS.muted};">${esc(cell.hint)}</p>` : ""}</td>`;
 }
 
-function statRow(row: readonly StatRow[]): string {
+function statRow(
+	row: readonly StatRow[],
+	number: (cell: StatRow) => string
+): string {
 	const [first, second] = row;
 	let tiles = "";
 	if (first && second) {
-		tiles = `${statCell(first, STAT_GRID.tile)}${GUTTER_CELL}${statCell(second, STAT_GRID.tile)}`;
+		tiles = `${statCell(first, STAT_GRID.tile, number(first))}${GUTTER_CELL}${statCell(second, STAT_GRID.tile, number(second))}`;
 	} else if (first) {
-		tiles = statCell(first, STAT_GRID.wide);
+		tiles = statCell(first, STAT_GRID.wide, number(first));
 	}
 	const pair = second ? ` class="t-pair"` : "";
 	return `<tr><td class="t-gridrow" style="padding:0;"><table ${ROW_TABLE}${pair}><tr>${tiles}</tr></table></td></tr>`;
@@ -190,7 +215,11 @@ export function stats(cells: readonly StatRow[]): Block {
 	if (cells.length === 0) {
 		return { html: "", text: "" };
 	}
-	const rows = statRows(cells).map(statRow);
+	const size = statSize(cells);
+	const long = cells.some((cell) => cell.value.length > STAT_LONG);
+	const rows = statRows(cells).map((row) =>
+		statRow(row, (cell) => statValue(cell, size, long))
+	);
 	return {
 		html: `<table role="presentation" class="t-grid" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 ${BLOCK_GAP}px;border-collapse:collapse;">${rows.join(GAP_ROW)}</table>`,
 		text: cells

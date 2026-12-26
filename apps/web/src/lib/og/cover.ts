@@ -1,10 +1,10 @@
 /**
- * Cover cards: a blog post, event or update with a banner shares
+ * Cover cards: a blog post, art contest or update with a banner shares
  * that banner, cropped to 1200x630 so the share tags carry its size and alt
  * text. No banner, a host the cards may not fetch, a picture too small to
- * fill the card or a failed read: the default card (public/og/titan.png).
- * Records are read like load.ts reads them: without a session, so a draft
- * or a hidden event shares as the site.
+ * fill the card or a failed read: a detail card with its title and first
+ * words. Records are read like load.ts reads them: without a session, so a
+ * draft shares as the site.
  */
 import type { Contest } from "@hype/contracts/art-contests-schemas";
 import type { UpdateEntry } from "@hype/contracts/updates";
@@ -15,9 +15,13 @@ import {
 
 import { apiGetPublic } from "@/lib/api";
 import { DEFAULT_OG_IMAGE } from "@/lib/seo";
+import { htmlText } from "@/lib/seo-schema";
+import { firstText } from "@/lib/seo-schema-content";
 
+import { type DetailCardModel, drawDetail } from "./detail-card";
 import { picture } from "./images";
-import { defaultCard } from "./render";
+import { cardImage, defaultCard } from "./render";
+import { clampText } from "./text";
 import {
 	CARD_CACHE,
 	cardCacheControl,
@@ -27,28 +31,50 @@ import {
 	OG_SIZE,
 } from "./theme";
 
-/** A banner and the words that describe it. */
+/** A banner, and the card to draw when there is none that fills the picture. */
 export interface CoverModel {
 	alt: string;
-	src: string;
+	card: DetailCardModel;
+	src: string | null;
 }
 
 const COVER_CONTENT_TYPE = "image/jpeg";
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/i;
 /** Blog ids as the page takes them (an ObjectId, or an old numeric id). */
 const BLOG_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
-/** A banner smaller than this share of the card looks blurred: default card. */
+/** A banner enlarged more than this many times looks blurred: it goes in the panel. */
 const MAX_UPSCALE = 2.5;
+const TITLE_MAX = 90;
+const TEXT_MAX = 200;
 const DATA_URI = /^data:image\/jpeg;base64,/;
 
 const read = <T>(path: string): Promise<T | null> =>
 	apiGetPublic<T>(path, {}, { revalidate: OG_REVALIDATE }).catch(() => null);
 
 const cover = (
-	src: string | null | undefined,
-	alt: string | null | undefined
-): CoverModel | null =>
-	src ? { alt: alt?.trim() || DEFAULT_OG_IMAGE.alt, src } : null;
+	kind: string,
+	record: {
+		alt?: string | null;
+		src: string | null | undefined;
+		text?: string | null;
+		title: string;
+	}
+): CoverModel => {
+	const title = clampText(record.title, TITLE_MAX);
+	const alt = record.alt?.trim() || title || DEFAULT_OG_IMAGE.alt;
+	const src = record.src || null;
+	return {
+		alt,
+		card: {
+			alt,
+			art: { kind: "cover", src },
+			kind,
+			text: clampText(record.text ?? "", TEXT_MAX) || null,
+			title,
+		},
+		src,
+	};
+};
 
 /** A published blog post (`/blog/<id>`). */
 export async function loadBlogCover(
@@ -57,26 +83,25 @@ export async function loadBlogCover(
 	if (!(id && BLOG_ID_RE.test(id))) {
 		return null;
 	}
-	const data = await read<{ blog?: { banner?: string | null; title: string } }>(
-		`/api/social/blog/${id}`
-	);
-	return cover(data?.blog?.banner, data?.blog?.title);
-}
-
-/** A public event (`/events/<id>`). */
-export async function loadEventCover(
-	id: string | undefined
-): Promise<CoverModel | null> {
-	if (!(id && OBJECT_ID_RE.test(id))) {
-		return null;
-	}
 	const data = await read<{
-		event?: { banner?: string | null; title: string };
-	}>(`/api/events/${id}`);
-	return cover(data?.event?.banner, data?.event?.title);
+		blog?: {
+			banner?: string | null;
+			description?: string | null;
+			html?: string | null;
+			title: string;
+		};
+	}>(`/api/social/blog/${id}`);
+	const blog = data?.blog;
+	return blog
+		? cover("Blog", {
+				src: blog.banner,
+				text: firstText(blog.description, htmlText(blog.html ?? "")),
+				title: blog.title,
+			})
+		: null;
 }
 
-/** An art contest (`/contests/<id>`): the picture that won it. */
+/** An art contest (`/contests/<id>`): the picture that won it, else its brief. */
 export async function loadContestCover(
 	id: string | undefined
 ): Promise<CoverModel | null> {
@@ -85,7 +110,14 @@ export async function loadContestCover(
 	}
 	const contest = await read<Contest>(`/api/contests/${id}`);
 	const entry = contest?.winner?.entry;
-	return cover(entry?.picture.url, entry?.title);
+	return contest
+		? cover("Art contest", {
+				alt: entry?.title,
+				src: entry?.picture.url,
+				text: contest.description,
+				title: contest.title,
+			})
+		: null;
 }
 
 /** An update read on the hub (`/updates/<slug>`). */
@@ -96,44 +128,54 @@ export async function loadUpdateCover(
 		return null;
 	}
 	const entry = await read<UpdateEntry>(`/api/updates/${slug}`);
-	return entry?.cover
-		? cover(entry.cover.url, entry.cover.alt || entry.title)
+	return entry
+		? cover("Update", {
+				alt: entry.cover?.alt,
+				src: entry.cover?.url,
+				text: entry.summary,
+				title: entry.title,
+			})
 		: null;
 }
 
 /**
  * The one image of a cover card route (generateImageMetadata): a JPEG when
- * there is a banner, else the default card's PNG.
+ * there is a banner, else the PNG of a card.
  */
 export async function coverMetadata(model: Promise<CoverModel | null>) {
 	const found = await model.catch(() => null);
 	return [
 		{
 			alt: found?.alt ?? DEFAULT_OG_IMAGE.alt,
-			contentType: found ? COVER_CONTENT_TYPE : OG_CONTENT_TYPE,
+			contentType: found?.src ? COVER_CONTENT_TYPE : OG_CONTENT_TYPE,
 			id: "card",
 			size: OG_SIZE,
 		},
 	];
 }
 
-/** The banner cropped to the card, or the default card. */
+/** The banner cropped to the card, else a card with its title and text. */
 export async function coverImage(
 	model: Promise<CoverModel | null>
 ): Promise<Response> {
 	const cacheControl = cardCacheControl(CARD_CACHE.cover);
 	try {
 		const found = await model;
-		const uri = found
-			? await picture(found.src, {
-					fit: "cover",
-					format: "jpeg",
-					maxUpscale: MAX_UPSCALE,
-					...OG_SIZE,
-				})
-			: null;
-		if (!uri) {
+		if (!found) {
 			return await defaultCard(cacheControl);
+		}
+		const uri = await picture(found.src, {
+			fit: "cover",
+			format: "jpeg",
+			maxUpscale: MAX_UPSCALE,
+			...OG_SIZE,
+		});
+		if (!uri) {
+			return await cardImage(
+				Promise.resolve(found.card),
+				drawDetail,
+				CARD_CACHE.cover
+			);
 		}
 		const bytes = Buffer.from(uri.replace(DATA_URI, ""), "base64");
 		return new Response(new Uint8Array(bytes), {

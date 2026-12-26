@@ -3,9 +3,9 @@
  * public/fonts/og (satori reads neither WOFF2 nor variable fonts): Hanken
  * Grotesk 500/700 for text (the same files as apps/discord-bot/assets/fonts),
  * Mona Sans ExtraBold Wide for titles (the profile card's file). Latin only,
- * like the site's subsets; glyphs.ts leaves out what they do not draw, so a
- * card never fetches a font at render time. Both families are under the SIL
- * Open Font License 1.1. Loaded once per process.
+ * like the site's subsets: next/og fetches a font for a name in another
+ * alphabet, and glyphs.ts leaves out what no font draws. Both families are
+ * under the SIL Open Font License 1.1. Loaded once per process.
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -42,7 +42,7 @@ export interface CardFont {
 }
 
 export interface CardFonts {
-	/** Code points every card font draws: text outside it is left out. */
+	/** Code points every card font draws. */
 	covered: ReadonlySet<number>;
 	fonts: CardFont[];
 }
