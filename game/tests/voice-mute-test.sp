@@ -32,7 +32,8 @@ public void OnPluginStart()
 		g_pVoiceServer = SDKCall(create, "VoiceServer002", 0);
 		delete create;
 	}
-	// IVoiceServer::GetClientListening(receiver, sender), after the two entries of the destructor on Linux.
+	// IVoiceServer::GetClientListening, after the two entries of the destructor on Linux. Its header says (receiver,
+	// sender), but TF2 answers whether the second one hears the first: the same bit SV_BroadcastVoiceData looks at.
 	StartPrepSDKCall(SDKCall_Raw);
 	PrepSDKCall_SetVirtual(2);
 	PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_Plain);
@@ -80,7 +81,7 @@ public Action Command_Report(int args)
 		return Plugin_Handled;
 	}
 	LogMessage("VOICE report: Bob hears Alice %d, Alice hears Bob %d, Alice muted %d, flag %d",
-		SDKCall(g_hHears, g_pVoiceServer, bob, alice), SDKCall(g_hHears, g_pVoiceServer, alice, bob),
+		SDKCall(g_hHears, g_pVoiceServer, alice, bob), SDKCall(g_hHears, g_pVoiceServer, bob, alice),
 		BaseComm_IsClientMuted(alice), (GetClientListeningFlags(alice) & VOICE_MUTED) != 0);
 	return Plugin_Handled;
 }
