@@ -22,10 +22,10 @@ interface ListProps {
 	words: readonly string[];
 }
 
-/** Computers: the SourceBans style table. */
+/** Wide lists: the SourceBans style table. */
 function BanTable({ bans, now, words }: ListProps) {
 	return (
-		<div className="hidden overflow-x-auto rounded-lg bg-tint md:block">
+		<div className="@5xl:block hidden overflow-x-auto rounded-lg bg-tint">
 			<Table>
 				<TableHeader>
 					<TableRow>
@@ -72,7 +72,7 @@ function BanTable({ bans, now, words }: ListProps) {
 	);
 }
 
-/** One label and value of a phone card. */
+/** One label and value of a card. */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
 	return (
 		<div className="min-w-0">
@@ -82,10 +82,10 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
-/** Phones: one card per ban. */
+/** Phones and tablets: one card per ban. */
 function BanCards({ bans, now, words }: ListProps) {
 	return (
-		<ul className="space-y-2 md:hidden">
+		<ul className="@5xl:hidden space-y-2">
 			{bans.map((ban) => (
 				<li className="space-y-2 rounded-lg bg-tint p-3" key={ban.id}>
 					<div className="flex items-center justify-between gap-2">
@@ -97,7 +97,7 @@ function BanCards({ bans, now, words }: ListProps) {
 							<span className="text-muted-foreground">No reason given</span>
 						)}
 					</p>
-					<dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+					<dl className="grid @3xl:grid-cols-4 grid-cols-2 gap-x-3 gap-y-2">
 						<Fact label="Issued">
 							<BanIssued ban={ban} />
 						</Fact>
@@ -115,12 +115,12 @@ function BanCards({ bans, now, words }: ListProps) {
 	);
 }
 
-/** The board's bans: a table on a computer, cards on a phone. */
+/** The board's bans: a table where all of it fits, cards where it does not. */
 export function BanList(props: ListProps) {
 	return (
-		<>
+		<div className="@container">
 			<BanTable {...props} />
 			<BanCards {...props} />
-		</>
+		</div>
 	);
 }
