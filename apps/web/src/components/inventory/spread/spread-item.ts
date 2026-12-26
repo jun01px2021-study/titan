@@ -2,7 +2,7 @@
 // where it goes on each, what it replaces, and the change to save with the one
 // that puts everything back. No React here.
 
-import { presetLetter } from "@hype/contracts/loadout-presets";
+import { presetLetter } from "@hype/contracts/preset-ids";
 import { titanTauntOf } from "@hype/contracts/taunts";
 import { killstreakFor } from "@hype/contracts/tf2-creations/loadout-item";
 import type { PresetChange } from "@hype/contracts/tf2-creations/preset-changes";

@@ -4,8 +4,8 @@ import {
 	KILL_RAGDOLL_SLOT_ID,
 } from "@hype/contracts/death-ragdolls";
 import type { WornSlot } from "@hype/contracts/inventory";
-import { presetLetter } from "@hype/contracts/loadout-presets";
 import { isMiniHatSlot } from "@hype/contracts/mini-hat-type";
+import { presetLetter } from "@hype/contracts/preset-ids";
 import type { LoadoutSlotDef, LoadoutSlotView } from "./types";
 
 /** A preset as the lists know it (#2024). */

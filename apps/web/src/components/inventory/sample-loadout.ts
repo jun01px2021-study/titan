@@ -1,9 +1,6 @@
 // A loadout to draw without a server: for the preview boards and the tests.
-import {
-	LOADOUT_PRESETS,
-	type LoadoutPresetView,
-	presetLetter,
-} from "@hype/contracts/loadout-presets";
+import type { LoadoutPresetView } from "@hype/contracts/loadout-presets";
+import { LOADOUT_PRESETS, presetLetter } from "@hype/contracts/preset-ids";
 
 import type {
 	LoadoutPresetsResponse,

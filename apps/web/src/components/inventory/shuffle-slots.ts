@@ -1,13 +1,13 @@
 // What a shuffle of the loadout (#2024) can change, and what the page
 // remembers of it. Pure.
-import {
-	type PresetMoment,
-	SHUFFLE_POOLS,
-	type ShufflePool,
+import type {
+	PresetMoment,
+	ShufflePool,
 } from "@hype/contracts/loadout-presets";
 import { MINI_HAT_SLOT_IDS } from "@hype/contracts/mini-hat-type";
 import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
+import { SHUFFLE_POOLS } from "@hype/contracts/preset-ids";
 import {
 	WEAPON_CLASSES,
 	type WeaponClassId,

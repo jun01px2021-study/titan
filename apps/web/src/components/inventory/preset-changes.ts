@@ -1,14 +1,16 @@
 // What a change of the preset list (#2024) looks like before the server has
 // answered. Pure; use-presets.ts saves.
+import type {
+	ChangePresetBody,
+	LoadoutPresetView,
+} from "@hype/contracts/loadout-presets";
 import {
-	type ChangePresetBody,
 	classOfLayer,
-	type LoadoutPresetView,
 	layersOf,
 	loadoutLayer,
 	presetLetter,
 	presetOfLayer,
-} from "@hype/contracts/loadout-presets";
+} from "@hype/contracts/preset-ids";
 
 import type { LoadoutPresetsResponse } from "./types";
 

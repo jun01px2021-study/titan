@@ -13,6 +13,7 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import { type ReactNode, useMemo } from "react";
 import { RevealEnd, useReveal } from "@/components/site/reveal-end";
 import { useKeptText } from "@/components/site/use-kept-text";
@@ -21,8 +22,13 @@ import { formatNumber } from "@/lib/format";
 
 import { type FitColumn, fitColumns } from "./data-table-fit";
 import { LinkedRow } from "./linked-row";
-import { TableSortMenu } from "./table-sort-menu";
 import { type SortState, useTableSort } from "./use-table-sort";
+
+// A list picker of its own chunk: only tables with a column that has no room
+// show it (web bundle budget, #966).
+const TableSortMenu = dynamic(() =>
+	import("./table-sort-menu").then((m) => m.TableSortMenu)
+);
 
 export interface Column<T> extends FitColumn {
 	align?: "left" | "right" | "center";

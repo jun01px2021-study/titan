@@ -2,11 +2,8 @@
 
 // "Copy to" of a loadout preset (#2024): one class to other classes, or the
 // whole preset over other presets.
-import {
-	type LoadoutPresetView,
-	loadoutLayer,
-	PRESET_CLASS_MAX,
-} from "@hype/contracts/loadout-presets";
+import type { LoadoutPresetView } from "@hype/contracts/loadout-presets";
+import { loadoutLayer, PRESET_CLASS_MAX } from "@hype/contracts/preset-ids";
 import {
 	WEAPON_CLASSES,
 	type WeaponClassId,

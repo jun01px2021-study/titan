@@ -1,11 +1,11 @@
 /// <reference types="bun" />
 // What the loadout shows on the tap, before the server has answered (#1533).
 import { describe, expect, test } from "bun:test";
-import { loadoutLayer } from "@hype/contracts/loadout-presets";
 import {
 	BUILDING_HAT_SLOT_IDS,
 	PET_HAT_SLOT_IDS,
 } from "@hype/contracts/mini-hats";
+import { loadoutLayer } from "@hype/contracts/preset-ids";
 
 import {
 	showAnswers,

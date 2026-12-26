@@ -2,12 +2,12 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { classOfLayer, presetOfLayer } from "@hype/contracts/loadout-presets";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import { MENTION_SOUND_SLOT_ID } from "@hype/contracts/mention-sounds";
 import { isMiniHatType } from "@hype/contracts/mini-hat-type";
 import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { petLines } from "@hype/contracts/pets/words";
+import { classOfLayer, presetOfLayer } from "@hype/contracts/preset-ids";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { weaponClassOf } from "@hype/contracts/weapon-loadout";
 import { Button } from "@hype/ui/components/button";

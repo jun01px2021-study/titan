@@ -9,7 +9,7 @@ import type {
 	PresetUndo,
 	ShufflePool,
 } from "@hype/contracts/loadout-presets";
-import { classOfLayer } from "@hype/contracts/loadout-presets";
+import { classOfLayer } from "@hype/contracts/preset-ids";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";

@@ -1,9 +1,7 @@
 "use client";
 
-import {
-	type LoadoutPresetView,
-	loadoutLayer,
-} from "@hype/contracts/loadout-presets";
+import type { LoadoutPresetView } from "@hype/contracts/loadout-presets";
+import { loadoutLayer } from "@hype/contracts/preset-ids";
 import { WEAPON_CLASSES } from "@hype/contracts/weapon-loadout";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";

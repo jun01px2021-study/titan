@@ -2,11 +2,8 @@
 
 // The name of a loadout preset, and the classes that use it by themselves
 // (#2024).
-import {
-	type LoadoutPresetView,
-	PRESET_NAME_MAX,
-	presetLetter,
-} from "@hype/contracts/loadout-presets";
+import type { LoadoutPresetView } from "@hype/contracts/loadout-presets";
+import { PRESET_NAME_MAX, presetLetter } from "@hype/contracts/preset-ids";
 import {
 	WEAPON_CLASSES,
 	type WeaponClassId,

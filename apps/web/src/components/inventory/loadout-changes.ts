@@ -7,13 +7,12 @@ import type {
 	LoadoutSlotView,
 	OwnedWearablesResponse,
 } from "@hype/contracts/inventory";
-import {
-	classOfLayer,
-	type LoadoutPresetsResponse,
-	presetOfLayer,
-	type SetServerPresetResponse,
+import type {
+	LoadoutPresetsResponse,
+	SetServerPresetResponse,
 } from "@hype/contracts/loadout-presets";
 import { isMiniHatSlot } from "@hype/contracts/mini-hat-type";
+import { classOfLayer, presetOfLayer } from "@hype/contracts/preset-ids";
 
 /** One slot to change: what is sent, and what is shown meanwhile. */
 export interface SlotChange {

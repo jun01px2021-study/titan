@@ -8,6 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { LOTTERY_BATCH_MAX } from "@hype/contracts/casino";
 import { COIN_STAKE_MAX } from "@hype/contracts/coinflip";
 import { MAX_STORE_FAVOURITES } from "@hype/contracts/commerce";
 import {
@@ -126,7 +127,10 @@ describe("casino docs quote the server's limits", () => {
 	test("lottery: per-purchase cap and the Sunday 00:00 UTC draw", () => {
 		const page = doc("casino/lottery.mdx");
 		expect(page).toContain(
-			`**${LOTTERY_RULES.maxBatch.toLocaleString("en-US")} tickets** per purchase`
+			`**${LOTTERY_BATCH_MAX.toLocaleString("en-US")} tickets** with random numbers`
+		);
+		expect(page).toContain(
+			`**${LOTTERY_RULES.maxBatch.toLocaleString("en-US")} tickets** in a row`
 		);
 		// Titan runs on UTC: the draw is Sunday 00:00 UTC (the old site drew at
 		// Sunday 00:00 in Singapore, which was Saturday 16:00 UTC).

@@ -2,7 +2,7 @@
 
 // Which class the picks of a preset are for (#2024). A chunk of its own: most
 // presets are the same for every class.
-import { loadoutLayer, presetOfLayer } from "@hype/contracts/loadout-presets";
+import { loadoutLayer, presetOfLayer } from "@hype/contracts/preset-ids";
 import {
 	WEAPON_CLASSES,
 	type WeaponClassId,

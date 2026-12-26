@@ -1,10 +1,8 @@
 "use client";
 
 import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
-import {
-	presetOfLayer,
-	type SetServerPresetResponse,
-} from "@hype/contracts/loadout-presets";
+import type { SetServerPresetResponse } from "@hype/contracts/loadout-presets";
+import { presetOfLayer } from "@hype/contracts/preset-ids";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LOADOUTS_KEY } from "@/components/tf2/loadouts/loadout-keys";
 import { useHydrated } from "@/hooks/use-hydrated";

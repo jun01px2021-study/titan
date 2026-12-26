@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 // What the preset list shows on the tap, before the server answered (#2024).
 import { describe, expect, test } from "bun:test";
-import { loadoutLayer } from "@hype/contracts/loadout-presets";
+import { loadoutLayer } from "@hype/contracts/preset-ids";
 
 import {
 	cleared,
