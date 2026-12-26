@@ -121,6 +121,8 @@ export interface Things {
 	many: (times: string) => string;
 	/** Tiles do not say it all: the names always stand under the headline. */
 	named?: true;
+	/** What to call one, when its stored name does not say it. */
+	nameOf?: (thing: NamedThing) => string;
 	one: string;
 	/** The headline of one event with one name, with that name in it. */
 	oneOf?: (name: string) => string;
@@ -128,10 +130,12 @@ export interface Things {
 
 /** "Ana posted 3 trades" with the names under it, unless tiles show them. */
 export const things =
-	({ href, icon, list, many, named, one, oneOf }: Things): Describe =>
+	({ href, icon, list, many, named, nameOf, one, oneOf }: Things): Describe =>
 	(r, ctx) => {
 		const rows = rowsOf<NamedThing>(r, "things");
-		const all = rows.flatMap(({ name }) => plainText(name) || []);
+		const all = rows.flatMap(
+			(thing) => plainText(nameOf ? nameOf(thing) : thing.name) || []
+		);
 		const total = Math.max(r.n("total"), all.length);
 		const times = r.n("count");
 		const only = oneOf && times <= 1 && total === 1 ? all[0] : undefined;

@@ -361,6 +361,14 @@ describe("headlines", () => {
 			"",
 			"/leaderboards/missions/mvm_decoy_expert1",
 		]);
+		const own = { id: "mvm_hellburg_nor", map: "mvm_hellburg_b2" };
+		expect(
+			read("mission_done", {
+				count: 1,
+				things: [{ ...own, name: "Default" }],
+				total: 1,
+			})[0]
+		).toBe("Ana finished Hellburg for the first time");
 		expect(read("bounty_head", thing("a1", "Bo"))[0]).toBe(
 			"Ana collected the bounty on Bo"
 		);
