@@ -312,7 +312,7 @@ export function ThreadsView({
 			) : null}
 			{data && items.length > 0 ? (
 				<Panel
-					className="transition-opacity data-[stale=true]:opacity-60"
+					className="@container transition-opacity data-[stale=true]:opacity-60"
 					data-stale={isFetching}
 					flush
 				>
@@ -323,11 +323,11 @@ export function ThreadsView({
 									<SelectPageCheckbox selection={selection} />
 								</TableHead>
 								<TableHead className="pl-3">Thread</TableHead>
-								<TableHead className="hidden md:table-cell">Author</TableHead>
-								<TableHead className="hidden text-right lg:table-cell">
+								<TableHead className="hidden @4xl:table-cell">Author</TableHead>
+								<TableHead className="hidden text-right @5xl:table-cell">
 									Replies and views
 								</TableHead>
-								<TableHead className="hidden md:table-cell">
+								<TableHead className="hidden @4xl:table-cell">
 									Last activity
 								</TableHead>
 								<TableHead>

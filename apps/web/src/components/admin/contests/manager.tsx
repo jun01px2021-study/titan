@@ -24,8 +24,13 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 
+import { pageNumber } from "@/components/admin/kit/filter-memory";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { EmptyState } from "@/components/admin/kit/surface";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { QueryState } from "@/components/site/query-state";
 import { api, errorMessage } from "@/lib/api-client";
@@ -45,6 +50,12 @@ const ContestForm = dynamic(() => import("./form").then((m) => m.ContestForm), {
 	ssr: false,
 });
 
+/**
+ * Kept in the address: the page of the list, the contest whose entries are
+ * open and the page of those.
+ */
+const DEFAULTS = { contest: "", "contests-page": "1", "entries-page": "1" };
+
 const PHASES: Record<ContestPhase, { label: string; tone: Tone }> = {
 	finished: { label: "Finished", tone: "neutral" },
 	submissions: { label: "Pictures open", tone: "good" },
@@ -63,16 +74,23 @@ function ContestRow({
 	busy,
 	canConfirm,
 	contest,
+	entriesPage,
 	onDelete,
 	onEdit,
+	onEntriesPage,
+	onShowEntries,
+	showEntries,
 }: {
 	busy: boolean;
 	canConfirm: boolean;
 	contest: Contest;
+	entriesPage: number;
 	onDelete: () => void;
 	onEdit: () => void;
+	onEntriesPage: (page: number) => void;
+	onShowEntries: (show: boolean) => void;
+	showEntries: boolean;
 }) {
-	const [showEntries, setShowEntries] = useState(false);
 	const { entries, id, phase, title, type } = contest;
 	const { label, tone } = statusOf(contest);
 	const finished = phase === "finished";
@@ -110,7 +128,7 @@ function ContestRow({
 					<Button
 						aria-expanded={showEntries}
 						className="h-10 px-4"
-						onClick={() => setShowEntries(!showEntries)}
+						onClick={() => onShowEntries(!showEntries)}
 						variant="secondary"
 					>
 						{showEntries ? "Hide entries" : "Show entries"}
@@ -141,7 +159,13 @@ function ContestRow({
 					</ConfirmButton>
 				) : null}
 			</div>
-			{showEntries && entries > 0 ? <ContestEntries contest={contest} /> : null}
+			{showEntries && entries > 0 ? (
+				<ContestEntries
+					contest={contest}
+					onPage={onEntriesPage}
+					page={entriesPage}
+				/>
+			) : null}
 		</li>
 	);
 }
@@ -149,7 +173,8 @@ function ContestRow({
 /** Every art contest, newest first, with everything staff can do (#404). */
 export function ContestsManager({ canConfirm }: { canConfirm: boolean }) {
 	const queryClient = useQueryClient();
-	const [page, setPage] = useState(1);
+	const [address, setAddress] = useUrlFilters(DEFAULTS, IN_PLACE);
+	const page = pageNumber(address["contests-page"]);
 	/** The contest in the form, "new" for an empty one, null while it is shut. */
 	const [open, setOpen] = useState<Contest | "new" | null>(null);
 	const query = useQuery({
@@ -224,14 +249,35 @@ export function ContestsManager({ canConfirm }: { canConfirm: boolean }) {
 							busy={remove.isPending}
 							canConfirm={canConfirm}
 							contest={contest}
+							entriesPage={pageNumber(address["entries-page"])}
 							key={contest.id}
 							onDelete={() => remove.mutate(contest.id)}
 							onEdit={() => setOpen(contest)}
+							onEntriesPage={(next) =>
+								setAddress({ "entries-page": String(next) })
+							}
+							onShowEntries={(show) =>
+								setAddress({
+									contest: show ? contest.id : "",
+									"entries-page": "1",
+								})
+							}
+							showEntries={address.contest === contest.id}
 						/>
 					))}
 				</ul>
 			</QueryState>
-			<Pager onPage={setPage} page={page} pages={query.data?.pages ?? 1} />
+			<Pager
+				onPage={(next) =>
+					setAddress({
+						contest: "",
+						"contests-page": String(next),
+						"entries-page": "1",
+					})
+				}
+				page={page}
+				pages={query.data?.pages ?? 1}
+			/>
 			{open ? (
 				<ContestForm
 					busy={save.isPending}

@@ -140,6 +140,21 @@ describe("POST /users/:id/balance (spend path)", () => {
 		);
 	});
 
+	test("an admin cannot change their own tickets, root can (#2184)", async () => {
+		const own = (user: TestUser) =>
+			call("POST", `/api/admin/users/${user.id}/balance`, {
+				body: { amount: 5, currency: "tickets", note: "test grant" },
+				key: randomUUID(),
+				user,
+			});
+		const refused = await own(admin);
+		expect(refused.status).toBe(403);
+		expect(((await refused.json()) as ErrorBody).error.code).toBe(
+			"SELF_GRANT_FORBIDDEN"
+		);
+		expect((await own(root)).status).toBe(200);
+	});
+
 	test("a dashless key is refused with a readable message (#1060)", async () => {
 		const res = await call("POST", path(), {
 			body: { amount: 5, currency: "gems", note: "test grant" },

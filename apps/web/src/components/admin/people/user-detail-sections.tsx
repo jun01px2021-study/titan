@@ -126,9 +126,11 @@ export function LedgerPanel({
 			<Table aria-label="Ledger">
 				<TableHeader>
 					<TableRow>
-						<TableHead className="pl-4 md:pl-5">When</TableHead>
-						<TableHead>Reason</TableHead>
-						<TableHead className="text-right">Change</TableHead>
+						<TableHead className="hidden pl-4 sm:table-cell md:pl-5">
+							When
+						</TableHead>
+						<TableHead className="pl-4 sm:pl-2">Reason</TableHead>
+						<TableHead className="pr-4 text-right sm:pr-2">Change</TableHead>
 						<TableHead className="hidden pr-4 text-right sm:table-cell md:pr-5">
 							Balance after
 						</TableHead>
@@ -137,10 +139,10 @@ export function LedgerPanel({
 				<TableBody>
 					{data.ledger.map((e) => (
 						<TableRow key={e.id}>
-							<TableCell className="pl-4 md:pl-5">
+							<TableCell className="hidden pl-4 sm:table-cell md:pl-5">
 								<StaffTime date={e.createdAt} />
 							</TableCell>
-							<TableCell className="max-w-72 whitespace-normal">
+							<TableCell className="max-w-72 whitespace-normal pl-4 sm:pl-2">
 								{fullLedger ? (
 									<Link
 										className="block break-words hover:underline"
@@ -156,10 +158,13 @@ export function LedgerPanel({
 										{e.meta.note}
 									</span>
 								) : null}
+								<span className="block text-muted-foreground text-xs sm:hidden">
+									<StaffTime date={e.createdAt} />
+								</span>
 							</TableCell>
 							<TableCell
 								className={cn(
-									"text-right font-medium tabular-nums",
+									"pr-4 text-right font-medium tabular-nums sm:pr-2",
 									e.delta < 0 ? "text-destructive" : "text-success"
 								)}
 							>

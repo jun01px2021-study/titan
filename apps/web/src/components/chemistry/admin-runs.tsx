@@ -3,9 +3,7 @@
 import type { ChemistryAdminRow } from "@hype/contracts/chemistry";
 import { CHEMISTRY_RUN_SORTS } from "@hype/contracts/staff-list-options";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -19,6 +17,7 @@ import {
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import {
@@ -98,7 +97,7 @@ export function AdminRuns() {
 			{query.error && !query.data ? (
 				<QueryError error={query.error} onRetry={() => query.refetch()} />
 			) : (
-				<Table>
+				<StackTable stack="3xl">
 					<TableHeader>
 						<TableRow>
 							<TableHead>Player</TableHead>
@@ -112,28 +111,28 @@ export function AdminRuns() {
 					<TableBody>
 						{rows.map((row) => (
 							<TableRow key={row.id}>
-								<TableCell>
+								<StackCell lead>
 									{row.player.name}
 									<span className="block text-muted-foreground text-xs">
 										{row.player.steamId}
 									</span>
-								</TableCell>
-								<TableCell>
+								</StackCell>
+								<StackCell label="Set">
 									<span style={{ color: qualityTextColor(row.rarity) }}>
 										{row.rarity}
 									</span>{" "}
 									<ColouredText text={row.target.name} />
-								</TableCell>
-								<TableCell className="tabular-nums">
+								</StackCell>
+								<StackCell className="tabular-nums" label="Progress">
 									{row.added} of {row.needed}
-								</TableCell>
-								<TableCell>{row.status}</TableCell>
-								<TableCell>{day(row.startedAt)}</TableCell>
-								<TableCell>{day(row.endedAt)}</TableCell>
+								</StackCell>
+								<StackCell label="Status">{row.status}</StackCell>
+								<StackCell label="Started">{day(row.startedAt)}</StackCell>
+								<StackCell label="Ended">{day(row.endedAt)}</StackCell>
 							</TableRow>
 						))}
 					</TableBody>
-				</Table>
+				</StackTable>
 			)}
 			{query.data && rows.length === 0 ? (
 				<p className="text-muted-foreground text-sm">

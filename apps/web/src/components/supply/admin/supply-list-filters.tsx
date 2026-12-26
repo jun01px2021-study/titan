@@ -26,6 +26,8 @@ import {
 // shared or reloaded. Module constants: useUrlFilters wants a stable object.
 const OFFER_DEFAULTS = { q: "", sort: "newest", state: "all" };
 const ORDER_DEFAULTS = {
+	/** Only the orders of this offer (its id): the offer's buyers. */
+	offer: "",
 	orderSort: "newest",
 	player: "",
 	status: "queued",
@@ -46,6 +48,7 @@ export function useOffersView() {
 export function useSupplyOrdersView() {
 	const [raw, set] = useUrlFilters(ORDER_DEFAULTS, IN_PLACE);
 	const view = {
+		offerId: raw.offer || undefined,
 		player: raw.player,
 		sort: pick(ORDER_SORTS, raw.orderSort),
 		status: pick(ORDER_STATUSES, raw.status),

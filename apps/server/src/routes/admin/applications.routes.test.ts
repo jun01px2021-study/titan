@@ -114,6 +114,23 @@ describe("permissions", () => {
 		expect(logs.length).toBe(3);
 	});
 
+	test("staff leave their own application to somebody else (#2184)", async () => {
+		const applicant = await makeUser("mod", "Own Applicant");
+		const refused = await add(applicant, "admin", applicant);
+		expect(refused.status).toBe(403);
+		expect(await codeOf(refused)).toBe("OWN_APPLICATION");
+		const row = await json<ApplicationDetail>(await add(applicant, "admin"));
+		const accept = (user: SessionUser) =>
+			call("PATCH", `/api/admin/applications/${row.id}`, {
+				body: { status: "accepted" },
+				user,
+			});
+		const own = await accept(applicant);
+		expect(own.status).toBe(403);
+		expect(await codeOf(own)).toBe("OWN_APPLICATION");
+		expect((await accept(staff.admin)).status).toBe(200);
+	});
+
 	test("an unknown SteamID is 404; a card designer cannot be listed", async () => {
 		const unknown = await call("POST", "/api/admin/applications", {
 			body: { message: "Hi", position: "hero", steamId: "76561190000000000" },

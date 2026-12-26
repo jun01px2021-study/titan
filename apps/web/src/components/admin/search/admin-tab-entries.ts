@@ -6,6 +6,7 @@ import {
 	type LucideIcon,
 	MapIcon,
 	MessagesSquareIcon,
+	SparklesIcon,
 	SwordsIcon,
 	TruckIcon,
 	VoteIcon,
@@ -15,6 +16,7 @@ import {
 	BOUNTY_QUEUE_PAGES,
 	FORUM_ADMIN_PAGES,
 	MAP_ADMIN_PAGES,
+	PASS_ADMIN_PAGES,
 	SPONSORED_QUEST_PAGES,
 	SUPPLY_ADMIN_PAGES,
 	TRADE_BOT_PAGES,
@@ -46,6 +48,12 @@ export const ADMIN_TAB_ENTRIES = [
 	...tabEntries(SwordsIcon, "mod", "contracts review", BOUNTY_QUEUE_PAGES),
 	...tabEntries(SwordsIcon, "mod", "contracts review", SPONSORED_QUEST_PAGES),
 	...tabEntries(VoteIcon, "mod", "polls review", WORKSHOP_REVIEW_PAGES),
+	...tabEntries(
+		SparklesIcon,
+		"admin",
+		"battle pass boss goal rewards",
+		PASS_ADMIN_PAGES
+	),
 	...tabEntries(TruckIcon, "admin", "store delivery", SUPPLY_ADMIN_PAGES),
 	...tabEntries(
 		BotIcon,

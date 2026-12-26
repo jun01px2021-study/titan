@@ -25,9 +25,15 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
+import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, TerminalIcon, XIcon } from "lucide-react";
 import { useState } from "react";
+
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { ApiError, api } from "@/lib/api-client";
@@ -60,6 +66,13 @@ interface RconData {
 	}[];
 }
 
+/**
+ * The chosen server is in the address, so a reload and Back keep it. As `host`
+ * it is not remembered (filter-memory.ts): a new visit starts with no server,
+ * so no command goes to the one of last week.
+ */
+const FILTERS = { host: "" };
+
 /** Legacy /admin/rcon: queue a console command for a live server. */
 export function RconPanel() {
 	const queryClient = useQueryClient();
@@ -68,7 +81,10 @@ export function RconPanel() {
 		queryKey: ADMIN_RCON_KEY,
 		refetchInterval: livePoll(10_000),
 	});
-	const [serverId, setServerId] = useState("");
+	const [filters, setFilters] = useUrlFilters(FILTERS, IN_PLACE);
+	// A server that went offline is not in the menu: none is chosen then.
+	const serverId =
+		data?.online.find((server) => server.id === filters.host)?.id ?? "";
 	const [command, setCommand] = useState("");
 	const run = useMutation({
 		mutationFn: (line: string) =>
@@ -122,7 +138,7 @@ export function RconPanel() {
 						<Field>
 							<FieldLabel>Server</FieldLabel>
 							<Select
-								onValueChange={(v) => setServerId(String(v ?? ""))}
+								onValueChange={(v) => setFilters({ host: String(v ?? "") })}
 								value={serverId}
 							>
 								<SelectTrigger aria-label="Server" className="w-full">
@@ -166,61 +182,101 @@ export function RconPanel() {
 				</CardContent>
 			</Card>
 			<PanelCard contentClassName="px-0" title="Recent RCONs">
-				<Table>
-					<TableHeader>
-						<TableRow>
-							<TableHead className="pl-4">ID</TableHead>
-							<TableHead>Date</TableHead>
-							<TableHead>Server</TableHead>
-							<TableHead>Issued by</TableHead>
-							<TableHead>Command</TableHead>
-							<TableHead>Response</TableHead>
-							<TableHead className="pr-4">Executed</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{(data?.recent ?? []).map((r) => (
-							<TableRow key={String(r.id)}>
-								<TableCell className="pl-4 font-mono text-xs">{r.id}</TableCell>
-								<TableCell
-									className="whitespace-nowrap text-muted-foreground text-xs"
-									title={formatDateTime(r.createdAt)}
-								>
-									<RelativeTime date={r.createdAt} />
-								</TableCell>
-								<TableCell className="font-mono text-xs">
-									{r.server?.address ?? "-"}
-								</TableCell>
-								<TableCell className="text-xs">
-									{r.issuer.name || "-"}
-									<div className="font-mono text-muted-foreground">
-										{r.issuer.steamId}
-									</div>
-								</TableCell>
-								<TableCell className="max-w-64 truncate font-mono text-xs">
-									{r.command}
-								</TableCell>
-								<TableCell className="max-w-72">
-									<pre className="whitespace-pre-wrap font-mono text-[11px] text-muted-foreground">
-										{r.response ?? "No response."}
-									</pre>
-								</TableCell>
-								<TableCell className="pr-4">
-									{r.issued ? (
-										<Badge variant="secondary">
-											<CheckIcon /> Yes
-										</Badge>
-									) : (
-										<Badge variant="outline">
-											<XIcon /> Queued
-										</Badge>
-									)}
-								</TableCell>
-							</TableRow>
-						))}
-					</TableBody>
-				</Table>
+				<RecentTable recent={data?.recent ?? []} />
 			</PanelCard>
+		</div>
+	);
+}
+
+const ALL_WIDE = "hidden @min-[66rem]:table-cell";
+const SOME_WIDE = "hidden @3xl:table-cell";
+
+/**
+ * The command takes the room the other columns leave. What has no column at
+ * this width stands under it: nothing is cut off.
+ */
+function RecentTable({ recent }: { recent: RconData["recent"] }) {
+	return (
+		<div className="@container">
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead className="pl-4">Command</TableHead>
+						<TableHead className={ALL_WIDE}>Response</TableHead>
+						<TableHead className={SOME_WIDE}>Server</TableHead>
+						<TableHead className={SOME_WIDE}>Issued by</TableHead>
+						<TableHead className={SOME_WIDE}>Date</TableHead>
+						<TableHead className={ALL_WIDE}>ID</TableHead>
+						<TableHead className="pr-4">Executed</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{recent.map((r) => (
+						<TableRow key={String(r.id)}>
+							<TableCell className="wrap-anywhere w-full min-w-0 max-w-0 whitespace-normal pl-4 text-xs">
+								<span className="font-mono">{r.command}</span>
+								<pre className="wrap-anywhere mt-1 whitespace-pre-wrap font-mono text-[11px] text-muted-foreground @min-[66rem]:hidden">
+									{r.response ?? "No response."}
+								</pre>
+								<span className="mt-1 flex flex-wrap gap-x-3 text-muted-foreground @min-[66rem]:hidden">
+									<span className="font-mono @3xl:hidden">
+										{r.server?.address ?? "No server"}
+									</span>
+									<span className="@3xl:hidden">
+										{r.issuer.name ? `${r.issuer.name} ` : ""}
+										<span className="font-mono">{r.issuer.steamId}</span>
+									</span>
+									<RelativeTime
+										className="@3xl:hidden"
+										date={r.createdAt}
+										withTitle
+									/>
+									<span className="font-mono">ID {r.id}</span>
+								</span>
+							</TableCell>
+							<TableCell className={ALL_WIDE}>
+								<pre className="wrap-anywhere w-72 whitespace-pre-wrap font-mono text-[11px] text-muted-foreground">
+									{r.response ?? "No response."}
+								</pre>
+							</TableCell>
+							<TableCell className={cn(SOME_WIDE, "font-mono text-xs")}>
+								{r.server?.address ?? "-"}
+							</TableCell>
+							<TableCell className={cn(SOME_WIDE, "text-xs")}>
+								<div
+									className="max-w-40 truncate"
+									title={r.issuer.name || undefined}
+								>
+									{r.issuer.name || "-"}
+								</div>
+								<div className="font-mono text-muted-foreground">
+									{r.issuer.steamId}
+								</div>
+							</TableCell>
+							<TableCell
+								className={cn(SOME_WIDE, "text-muted-foreground text-xs")}
+								title={formatDateTime(r.createdAt)}
+							>
+								<RelativeTime date={r.createdAt} />
+							</TableCell>
+							<TableCell className={cn(ALL_WIDE, "font-mono text-xs")}>
+								{r.id}
+							</TableCell>
+							<TableCell className="pr-4">
+								{r.issued ? (
+									<Badge variant="secondary">
+										<CheckIcon /> Yes
+									</Badge>
+								) : (
+									<Badge variant="outline">
+										<XIcon /> Queued
+									</Badge>
+								)}
+							</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
 		</div>
 	);
 }

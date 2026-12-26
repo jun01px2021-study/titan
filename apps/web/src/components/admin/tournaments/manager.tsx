@@ -17,7 +17,12 @@ import { PlusIcon, TrophyIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
+import { pageNumber } from "@/components/admin/kit/filter-memory";
 import { EmptyState } from "@/components/admin/kit/surface";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { QueryState } from "@/components/site/query-state";
 import { api, errorMessage } from "@/lib/api-client";
 import { changeLists } from "@/lib/instant-save";
@@ -35,6 +40,9 @@ import { TournamentRow } from "./tournament-row";
 
 const STAFF_PATH = `${TOURNAMENTS_PATH}/admin`;
 const STAFF_KEY = ["tournaments", "staff"] as const;
+
+/** Kept in the address. */
+const DEFAULTS = { page: "1" };
 
 /** The most of one reward item for staff who are not root (the server's cap). */
 const STAFF_MAX_QUANTITY = 5;
@@ -79,7 +87,8 @@ const send = (change: Change): Promise<unknown> => {
 /** Every tournament, newest first, with everything staff can do (#108). */
 export function TournamentsManager({ isRoot }: { isRoot: boolean }) {
 	const queryClient = useQueryClient();
-	const [page, setPage] = useState(1);
+	const [address, setAddress] = useUrlFilters(DEFAULTS, IN_PLACE);
+	const page = pageNumber(address.page);
 	const [open, setOpen] = useState<OpenForm | null>(null);
 	const query = useQuery({
 		placeholderData: keepPreviousData,
@@ -191,7 +200,11 @@ export function TournamentsManager({ isRoot }: { isRoot: boolean }) {
 					})}
 				</ul>
 			</QueryState>
-			<Pager onPage={setPage} page={page} pages={query.data?.pages ?? 1} />
+			<Pager
+				onPage={(next) => setAddress({ page: String(next) })}
+				page={page}
+				pages={query.data?.pages ?? 1}
+			/>
 			{open ? (
 				<TournamentForm
 					busy={save.isPending}

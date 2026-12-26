@@ -56,7 +56,7 @@ function Today({ today }: { today: TeamMember["today"] }) {
 	);
 }
 
-/** Tablets and wider: one row per staff member. */
+/** Where every column fits: one row per staff member. */
 function Rows({
 	canManage,
 	hrefOf,
@@ -73,9 +73,7 @@ function Rows({
 					<TableHead>Role</TableHead>
 					<TableHead className="w-52">Rank and level</TableHead>
 					<TableHead className="text-right">XP</TableHead>
-					<TableHead className="hidden text-right lg:table-cell">
-						XP today
-					</TableHead>
+					<TableHead className="text-right">XP today</TableHead>
 					{canManage ? (
 						<>
 							<TableHead className="hidden xl:table-cell">
@@ -96,7 +94,7 @@ function Rows({
 						<TableCell className="pl-4">
 							<Person
 								avatar={m.image}
-								className="max-w-52 lg:max-w-60"
+								className="max-w-60"
 								id={m.id}
 								name={m.name}
 								steamId={m.steamId}
@@ -112,7 +110,7 @@ function Rows({
 						<TableCell className="text-right font-medium tabular-nums">
 							<Num value={m.xp} />
 						</TableCell>
-						<TableCell className="hidden text-right tabular-nums lg:table-cell">
+						<TableCell className="text-right tabular-nums">
 							<Today today={m.today} />
 						</TableCell>
 						{canManage ? (
@@ -166,7 +164,7 @@ function Rows({
 	);
 }
 
-/** One named fact of a phone card. */
+/** One named fact of a card. */
 function Fact({ children, label }: { children: ReactNode; label: string }) {
 	return (
 		<div className="min-w-0">
@@ -176,7 +174,7 @@ function Fact({ children, label }: { children: ReactNode; label: string }) {
 	);
 }
 
-/** Phones: the same rows as compact cards. */
+/** Where the columns do not fit: the same rows as compact cards. */
 function Cards({
 	canManage,
 	hrefOf,
@@ -186,7 +184,10 @@ function Cards({
 	viewerId,
 }: RowsProps) {
 	return (
-		<ul aria-label="Team" className="space-y-2 p-2">
+		<ul
+			aria-label="Team"
+			className="grid gap-2 p-2 @xl:grid-cols-2 @4xl:grid-cols-3"
+		>
 			{members.map((m) => (
 				<li className="space-y-3 rounded-lg bg-tint p-3" key={m.id}>
 					<div className="flex items-start justify-between gap-2">
@@ -282,11 +283,13 @@ export function TeamTable(props: TeamTableProps) {
 					</span>
 				) : null}
 			</p>
-			<div className="hidden md:block">
-				<Rows {...props} twoStep={twoStep} />
-			</div>
-			<div className="md:hidden">
-				<Cards {...props} twoStep={twoStep} />
+			<div className="@container">
+				<div className="hidden @5xl:block">
+					<Rows {...props} twoStep={twoStep} />
+				</div>
+				<div className="@5xl:hidden">
+					<Cards {...props} twoStep={twoStep} />
+				</div>
 			</div>
 		</Panel>
 	);

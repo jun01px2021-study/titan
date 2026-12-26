@@ -31,6 +31,7 @@ import { describe } from "../../lib/route-meta";
 import {
 	createApplication,
 	deleteApplication,
+	OWN_APPLICATION,
 	updateApplication,
 } from "../../services/support/submissions/application-admin";
 import {
@@ -73,7 +74,7 @@ export const applicationAdminRoutes = new Hono<AppEnv>()
 	.post(
 		"/applications",
 		describe({
-			errors: [NOT_FOUND],
+			errors: [NOT_FOUND, OWN_APPLICATION],
 			response: applicationDetailSchema,
 			status: 201,
 			summary:
@@ -111,7 +112,11 @@ export const applicationAdminRoutes = new Hono<AppEnv>()
 	.patch(
 		"/applications/:id",
 		describe({
-			errors: [NOT_FOUND, { code: "NOT_A_CANDIDACY", status: 400 }],
+			errors: [
+				NOT_FOUND,
+				OWN_APPLICATION,
+				{ code: "NOT_A_CANDIDACY", status: 400 },
+			],
 			response: applicationDetailSchema,
 			summary: "Edit a staff application (logged)",
 		}),
@@ -131,7 +136,7 @@ export const applicationAdminRoutes = new Hono<AppEnv>()
 	.delete(
 		"/applications/:id",
 		describe({
-			errors: [NOT_FOUND],
+			errors: [NOT_FOUND, OWN_APPLICATION],
 			response: z.object({ ok: z.literal(true) }),
 			summary:
 				"Delete a staff application; its conversation stays, closed (logged)",

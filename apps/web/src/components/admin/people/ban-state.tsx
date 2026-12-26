@@ -1,17 +1,22 @@
 // The state of a ban in words, for the ban history of a player and the bans
 // given from a report.
 import type { BanHistoryRow } from "@hype/contracts/admin";
+import type { ReactNode } from "react";
 
 import type { Tone } from "@/components/admin/kit/status-pill";
-import { formatViewerDate } from "@/lib/utc";
+import { ViewerDate } from "@/components/core/viewer-date";
 
 /** How one ban stands now: lifted, for good, until a day, or over. */
 export function banState(
 	b: Pick<BanHistoryRow, "expiresAt" | "permanent" | "revokedAt">
-): { label: string; tone: Tone } {
+): { label: ReactNode; tone: Tone } {
 	if (b.revokedAt) {
 		return {
-			label: `Lifted ${formatViewerDate(b.revokedAt)}`,
+			label: (
+				<span>
+					Lifted <ViewerDate at={b.revokedAt} />
+				</span>
+			),
 			tone: "neutral",
 		};
 	}
@@ -19,6 +24,13 @@ export function banState(
 		return { label: "For good", tone: "bad" };
 	}
 	return b.expiresAt && new Date(b.expiresAt).getTime() > Date.now()
-		? { label: `Until ${formatViewerDate(b.expiresAt)}`, tone: "bad" }
+		? {
+				label: (
+					<span>
+						Until <ViewerDate at={b.expiresAt} />
+					</span>
+				),
+				tone: "bad",
+			}
 		: { label: "Expired", tone: "neutral" };
 }

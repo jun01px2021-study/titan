@@ -302,22 +302,25 @@ function BuildText({ server }: { server: ServerBuild }) {
 
 function BuildsTable({ servers }: { servers: ServerBuild[] }) {
 	return (
-		<div className="hidden md:block">
+		<div className="@container hidden md:block">
 			<Table>
 				<TableHeader>
 					<TableRow>
 						<TableHead>Server</TableHead>
 						<TableHead>Titan build</TableHead>
 						<TableHead>Status</TableHead>
-						<TableHead>SourceMod</TableHead>
+						<TableHead className="hidden @3xl:table-cell">SourceMod</TableHead>
 						<TableHead>Last seen</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
 					{servers.map((s) => (
 						<TableRow key={s.id}>
-							<TableCell className="max-w-72">
+							<TableCell className="w-full min-w-0 max-w-0 @3xl:w-auto @3xl:max-w-72">
 								<ServerName server={s} />
+								<span className="block truncate text-muted-foreground text-xs @3xl:hidden">
+									SourceMod {s.smVersion ?? "-"}
+								</span>
 							</TableCell>
 							<TableCell className="text-sm">
 								<BuildText server={s} />
@@ -325,7 +328,7 @@ function BuildsTable({ servers }: { servers: ServerBuild[] }) {
 							<TableCell>
 								<StatusBadge server={s} />
 							</TableCell>
-							<TableCell className="font-mono text-xs">
+							<TableCell className="hidden font-mono text-xs @3xl:table-cell">
 								{s.smVersion ?? "-"}
 							</TableCell>
 							<TableCell className="text-sm">

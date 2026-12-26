@@ -186,6 +186,17 @@ export function CountriesPanel({
 }) {
 	const [all, setAll] = useState(false);
 	const shown = all ? countries : countries.slice(0, COUNTRIES_SHOWN);
+	if (countries.length === 0) {
+		return (
+			<Panel className="space-y-3">
+				<PanelTitle icon={GlobeIcon} title="By country" />
+				<p className="text-muted-foreground text-sm">
+					No country has any {CURRENCY_LABELS[currency].toLowerCase()} to show
+					yet.
+				</p>
+			</Panel>
+		);
+	}
 	return (
 		<Panel flush>
 			<PanelTitle

@@ -11,6 +11,8 @@ import {
 } from "@hype/ui/components/tabs";
 import { type FormEvent, useState } from "react";
 import { PictureField } from "@/components/core/picture-field";
+import { PASS_ADMIN_PAGES, type PassAdminTab } from "@/config/admin-tab-pages";
+import { usePageTab } from "@/hooks/use-page-tab";
 import { api } from "@/lib/api-client";
 
 import {
@@ -24,6 +26,8 @@ import { SeasonEndAdmin } from "./season-end-admin";
 import { SeasonPlansAdmin } from "./season-plans-admin";
 import { SeasonRewardsAdmin } from "./season-rewards-admin";
 import { Section, SectionEmpty } from "./section";
+
+const TABS = Object.keys(PASS_ADMIN_PAGES) as PassAdminTab[];
 
 /** Start and end of a battle pass; nothing for one imported without dates. */
 function CampaignDates({ end, start }: { end: string; start: string }) {
@@ -95,6 +99,7 @@ function NewCampaignForm() {
 
 /** Battle passes, and the settings, ends and rewards of the seasons. */
 export function ProgressionAdmin({ data }: { data: AdminOverview }) {
+	const [tab, select] = usePageTab(PASS_ADMIN_PAGES, "campaigns", "Admin");
 	const toggleCampaign = useAdminMutation(
 		({ id, enabled }: { id: string; enabled: boolean }) =>
 			api.patch(`${BASE}/campaigns/${id}`, { enabled }),
@@ -102,10 +107,13 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 	);
 
 	return (
-		<Tabs defaultValue="campaigns">
+		<Tabs onValueChange={(value) => select(value as PassAdminTab)} value={tab}>
 			<TabsList variant="line">
-				<TabsTrigger value="campaigns">Battle passes</TabsTrigger>
-				<TabsTrigger value="seasons">Seasons</TabsTrigger>
+				{TABS.map((key) => (
+					<TabsTrigger key={key} value={key}>
+						{PASS_ADMIN_PAGES[key].label}
+					</TabsTrigger>
+				))}
 			</TabsList>
 			<TabsContent className="space-y-3 pt-4" value="campaigns">
 				<Section title="New battle pass">

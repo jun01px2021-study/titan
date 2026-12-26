@@ -130,18 +130,15 @@ export interface OrdersOfferFilter {
 
 /**
  * Staff queue of supply orders: search by player, deliver now, fail, refund.
- * With `offer`, only that offer's orders. Filters live in the address bar.
+ * The filters live in the address bar, also the one offer whose buyers it
+ * shows. `opened` is the offer "Buyers" was pressed on: it gives the title
+ * until an order of it does.
  */
-export function OrdersQueue({
-	offer = null,
-	onClearOffer,
-}: {
-	offer?: OrdersOfferFilter | null;
-	onClearOffer?: () => void;
-}) {
+export function OrdersQueue({ opened }: { opened: OrdersOfferFilter | null }) {
 	const queryClient = useQueryClient();
 	const { set, view } = useSupplyOrdersView();
-	const query = supplyOrdersQuery({ ...view, offerId: offer?.id }, 1);
+	const { offerId } = view;
+	const query = supplyOrdersQuery(view, 1);
 	const orders = useInfiniteQuery({
 		getNextPageParam: (last: PageResult<SupplyAdminOrder>) =>
 			nextPageParam(last),
@@ -183,25 +180,25 @@ export function OrdersQueue({
 	});
 	const { data } = orders;
 	const rows = uniqueItems(data?.pages, (row) => row.id);
+	const offerTitle =
+		(opened?.id === offerId ? opened?.title : rows[0]?.title) ?? "one offer";
 	return (
 		<div className="space-y-4">
 			<SupplyOrderFilters onChange={set} view={view} />
-			{offer ? (
+			{offerId ? (
 				<div className="flex flex-wrap items-center gap-2 text-sm">
 					<span className="text-muted-foreground">Showing the buyers of</span>
 					<span className="inline-flex max-w-full items-center gap-1 rounded-full bg-brand/15 py-0.5 pr-0.5 pl-3 font-medium text-brand-text">
-						<span className="truncate">{offer.title}</span>
-						{onClearOffer ? (
-							<Button
-								aria-label={`Show the orders of every offer, not only ${offer.title}`}
-								className="rounded-full"
-								onClick={onClearOffer}
-								size="icon-xs"
-								variant="ghost"
-							>
-								<XIcon />
-							</Button>
-						) : null}
+						<span className="truncate">{offerTitle}</span>
+						<Button
+							aria-label={`Show the orders of every offer, not only ${offerTitle}`}
+							className="rounded-full"
+							onClick={() => set({ offer: "" })}
+							size="icon-xs"
+							variant="ghost"
+						>
+							<XIcon />
+						</Button>
 					</span>
 				</div>
 			) : null}
@@ -217,7 +214,7 @@ export function OrdersQueue({
 			) : null}
 			{data && rows.length === 0 ? (
 				<p className="rounded-xl bg-card p-4 text-muted-foreground text-sm">
-					{emptyText(Boolean(query.player), offer !== null)}
+					{emptyText(Boolean(query.player), Boolean(offerId))}
 				</p>
 			) : null}
 			{rows.length > 0 ? (

@@ -204,15 +204,19 @@ export function ThreadRow({
 				>
 					<span className="line-clamp-2 break-words">{row.title}</span>
 				</button>
-				{/* Phone: the author and the last activity have no column of their own. */}
-				<span className="block truncate text-muted-foreground text-xs tabular-nums md:hidden">
+				{/* No room for their columns: the author, the last activity, the counts. */}
+				<span className="block truncate text-muted-foreground text-xs tabular-nums @4xl:hidden">
 					{row.author.name}, active {formatViewerDateTime(row.lastActivityAt)}
+				</span>
+				<span className="block truncate text-muted-foreground text-xs tabular-nums @5xl:hidden">
+					{countLabel(row.commentCount, "reply", "replies")},{" "}
+					{countLabel(row.viewCount, "view")}
 				</span>
 				<span className="mt-1 block empty:hidden">
 					<CategoryChips categories={row.categories} />
 				</span>
 			</TableCell>
-			<TableCell className="hidden md:table-cell">
+			<TableCell className="hidden @4xl:table-cell">
 				<Person
 					avatar={row.author.avatar}
 					id={row.author.id}
@@ -221,7 +225,7 @@ export function ThreadRow({
 					sub={row.author.steamId}
 				/>
 			</TableCell>
-			<TableCell className="hidden text-right tabular-nums lg:table-cell">
+			<TableCell className="hidden text-right tabular-nums @5xl:table-cell">
 				<span className="block">
 					{countLabel(row.commentCount, "reply", "replies")}
 				</span>
@@ -229,7 +233,7 @@ export function ThreadRow({
 					{countLabel(row.viewCount, "view")}
 				</span>
 			</TableCell>
-			<TableCell className="hidden md:table-cell">
+			<TableCell className="hidden @4xl:table-cell">
 				<StaffTime date={row.lastActivityAt} />
 			</TableCell>
 			<TableCell>

@@ -3,7 +3,9 @@
 // edit it (status, position, public pitch, listing), delete it. Every write
 // is in the staff log. Accepting a card designer stays the review action
 // (./card-designer-review.ts): it gives the title. A status here records the
-// decision; staff roles still change on the player's page.
+// decision; staff roles still change on the player's page. Nobody but root
+// writes on their own application.
+import { hasRole, type Role } from "@hype/auth/role-rank";
 import {
 	type ApplicationCreateInput,
 	type ApplicationDetail,
@@ -54,9 +56,31 @@ const typeOf = (position: StaffPosition, at: Date) =>
 export const addedMessage = (staff: string, text: string) =>
 	`#### Added by staff\n\n**Added by**: ${staff}, on the applicant's behalf\n\n**Application**\n\n${text}`;
 
+/** Who writes on an application, with the role they have. */
+type ApplicationActor = StaffActor & { role: Role };
+
+export const OWN_APPLICATION = {
+	code: "OWN_APPLICATION",
+	status: 403,
+} as const;
+
+/** Another staff member decides on a staff member's own application (#2184). */
+function assertNotOwn(actor: ApplicationActor, applicantId: unknown): void {
+	if (
+		String(applicantId) === String(actor.id) &&
+		!hasRole(actor.role, "root")
+	) {
+		throw new SupportError(
+			OWN_APPLICATION.status,
+			OWN_APPLICATION.code,
+			"This is your own application. Another staff member has to change it."
+		);
+	}
+}
+
 /** POST /api/admin/applications: an application on the applicant's behalf. */
 export async function createApplication(
-	actor: StaffActor,
+	actor: ApplicationActor,
 	input: ApplicationCreateInput
 ): Promise<ApplicationDetail> {
 	const steamId = tryToSteamId64(input.steamId);
@@ -68,6 +92,7 @@ export async function createApplication(
 	if (!(applicant && steamId)) {
 		throw supportNotFound("No player with this SteamID.");
 	}
+	assertNotOwn(actor, applicant._id);
 	const name = applicant.name ?? "Unknown";
 	const title = STAFF_POSITION_TITLES[input.position];
 	const now = new Date();
@@ -166,10 +191,11 @@ export function applicationChanges(
 /** PATCH /api/admin/applications/:id. */
 export async function updateApplication(
 	id: string,
-	actor: StaffActor,
+	actor: ApplicationActor,
 	input: ApplicationUpdateInput
 ): Promise<ApplicationDetail> {
 	const current = await loadApplicationDoc(id);
+	assertNotOwn(actor, current.userId);
 	const { changed, set } = applicationChanges(current, input);
 	if (changed.length > 0) {
 		const moved =
@@ -228,10 +254,11 @@ export async function updateApplication(
  */
 export async function deleteApplication(
 	id: string,
-	actor: StaffActor,
+	actor: ApplicationActor,
 	reason: string
 ): Promise<{ ok: true }> {
 	const current = await loadApplicationDoc(id);
+	assertNotOwn(actor, current.userId);
 	const title = STAFF_POSITION_TITLES[positionOf(current)];
 	await withTransaction(async (session) => {
 		await StaffApplicationModel.deleteOne({ _id: current._id }, { session });

@@ -15,9 +15,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -37,7 +35,9 @@ import { api } from "@/lib/api-client";
 import { ADMIN_ACTIVITY_KEY, adminActivityKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
+import { StackCell, StackTable } from "./kit/stack-table";
 import { EmptyState, Panel } from "./kit/surface";
+import { IN_PLACE, useUrlFilters } from "./kit/use-url-filters";
 import {
 	errorMessage,
 	LogStatusBadge,
@@ -56,6 +56,9 @@ const FOLLOWUP_MAX = 2000;
 export const LOG_ROWS_STEP = 25;
 
 type View = "team" | "mine";
+
+/** Kept in the address; empty is the team for root, else the only view. */
+const DEFAULTS = { activity: "" };
 
 const REVIEWED: Record<ReviewAction, string> = {
 	accept: "Follow up accepted",
@@ -92,7 +95,7 @@ export function LogTable({
 	};
 	return (
 		<Panel flush>
-			<Table aria-label="Staff actions">
+			<StackTable aria-label="Staff actions" stack="3xl">
 				<TableHeader>
 					<TableRow>
 						<TableHead className="w-28 pl-4">Follow up</TableHead>
@@ -105,32 +108,38 @@ export function LogTable({
 				<TableBody ref={body}>
 					{rows.slice(0, limit).map((row) => (
 						<TableRow key={row.id}>
-							<TableCell className="pl-4 align-top">
+							<StackCell className="pl-4 align-top" label="Follow up">
 								<LogStatusBadge status={row.status} />
-							</TableCell>
-							<TableCell className="align-top">
+							</StackCell>
+							<StackCell className="align-top" label="When">
 								<When date={row.createdAt} />
-							</TableCell>
-							<TableCell className="hidden max-w-32 truncate align-top text-muted-foreground text-xs lg:table-cell">
+							</StackCell>
+							<StackCell
+								className="hidden max-w-32 truncate align-top text-muted-foreground text-xs lg:table-cell"
+								label="Where"
+							>
 								{row.hostname}
-							</TableCell>
-							<TableCell className="min-w-64 whitespace-normal break-words align-top text-sm">
+							</StackCell>
+							<StackCell
+								className="min-w-64 whitespace-normal break-words align-top text-sm"
+								lead
+							>
 								{row.message}
 								{showExplanation && row.explanation ? (
 									<p className="mt-1 rounded-md bg-tint px-2 py-1 text-muted-foreground text-xs">
 										Follow up: {row.explanation}
 									</p>
 								) : null}
-							</TableCell>
+							</StackCell>
 							{actions ? (
-								<TableCell className="pr-4 text-right align-top">
+								<StackCell className="pr-4 text-right align-top">
 									{actions(row)}
-								</TableCell>
+								</StackCell>
 							) : null}
 						</TableRow>
 					))}
 				</TableBody>
-			</Table>
+			</StackTable>
 			{left > 0 ? (
 				<div className="p-3 text-center">
 					<Button onClick={showMore} size="sm" variant="outline">
@@ -222,7 +231,8 @@ function FollowupDialog({
 /** Moderation activity: root reviews the team, staff answer follow-ups. */
 export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 	const queryClient = useQueryClient();
-	const [view, setView] = useState<View>(isRoot ? "team" : "mine");
+	const [address, setAddress] = useUrlFilters(DEFAULTS, IN_PLACE);
+	const view: View = isRoot && address.activity !== "mine" ? "team" : "mine";
 	const [followup, setFollowup] = useState<ServerLogRow | null>(null);
 	const { data, isPending, isError, error } = useQuery({
 		queryFn: () => api.get<ActivityResponse>("/api/admin/activity", { view }),
@@ -318,7 +328,10 @@ export function ActivityPanel({ isRoot }: { isRoot: boolean }) {
 	return (
 		<div className="space-y-6">
 			{isRoot ? (
-				<Tabs onValueChange={(v) => setView(v as View)} value={view}>
+				<Tabs
+					onValueChange={(v) => setAddress({ activity: v === "mine" ? v : "" })}
+					value={view}
+				>
 					<TabsList>
 						<TabsTrigger value="team">Team activity</TabsTrigger>
 						<TabsTrigger value="mine">My activity</TabsTrigger>

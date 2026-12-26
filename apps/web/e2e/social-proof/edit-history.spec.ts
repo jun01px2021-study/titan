@@ -257,7 +257,6 @@ test("edits of a post, a comment, a thread and a reply show their history (#908)
 			).toBeVisible(SLOW);
 			const line = page.getByText(`edited forum comment ${reply.id}`).first();
 			await expect(line).toBeVisible();
-			// The table is wider than a phone.
 			await line.scrollIntoViewIfNeeded();
 			await screen.shoot("history-staff-log");
 			await page.context().close();

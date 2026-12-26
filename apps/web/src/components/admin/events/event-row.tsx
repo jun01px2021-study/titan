@@ -1,19 +1,16 @@
 "use client";
 
 import type { StaffEventRow } from "@hype/contracts/staff-events-news";
-import { TableCell, TableRow } from "@hype/ui/components/table";
+import { TableRow } from "@hype/ui/components/table";
 import { CalendarIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
-import {
-	formatUtcDate,
-	formatViewerDate,
-	formatViewerDateTime,
-} from "@/lib/utc";
+import { formatViewerDate } from "@/lib/utc";
 
 import { Person } from "../kit/person";
+import { StackCell } from "../kit/stack-table";
 import { StaffTime } from "../kit/staff-time";
 import { StatusPill } from "../kit/status-pill";
 import { EventActions } from "./event-actions";
@@ -57,9 +54,8 @@ function StateNote({ row }: { row: StaffEventRow }) {
 		return null;
 	}
 	const reason = row.remarks || "No reason given";
-	// From a tablet up; a phone reads the reason under the title instead.
 	return (
-		<span className="hidden max-w-56 text-muted-foreground text-xs md:block">
+		<span className="block max-w-56 text-muted-foreground text-xs">
 			<span className="block truncate" title={reason}>
 				{reason}
 			</span>
@@ -77,11 +73,9 @@ function StateNote({ row }: { row: StaffEventRow }) {
 export function EventRow({ row }: { row: StaffEventRow }) {
 	const when = shownDate(row);
 	const pill = STATE_PILL[row.state];
-	const hostName = row.host?.name ?? "Titan";
-	const startText = when.allDay ? formatUtcDate : formatViewerDateTime;
 	return (
 		<TableRow>
-			<TableCell className="whitespace-normal py-2.5 pl-3">
+			<StackCell className="whitespace-normal py-2.5 pl-3" lead>
 				<div className="flex min-w-0 items-center gap-3">
 					<Thumb banner={row.banner} />
 					<div className="min-w-0">
@@ -96,19 +90,10 @@ export function EventRow({ row }: { row: StaffEventRow }) {
 								{seriesNote(row.series)}
 							</p>
 						) : null}
-						{/* Phone: the host and the date have no column of their own. */}
-						<p className="text-muted-foreground text-xs tabular-nums md:hidden">
-							{hostName}, {startText(when.startAt)}
-						</p>
-						{row.state === "removed" ? (
-							<p className="line-clamp-2 break-words text-muted-foreground text-xs md:hidden">
-								Reason: {row.remarks || "none given"}
-							</p>
-						) : null}
 					</div>
 				</div>
-			</TableCell>
-			<TableCell className="hidden md:table-cell">
+			</StackCell>
+			<StackCell label="Host">
 				{row.host ? (
 					<Person
 						avatar={row.host.avatar}
@@ -120,31 +105,31 @@ export function EventRow({ row }: { row: StaffEventRow }) {
 				) : (
 					<span className="text-muted-foreground">Titan (no host)</span>
 				)}
-			</TableCell>
-			<TableCell className="hidden md:table-cell">
+			</StackCell>
+			<StackCell label="When">
 				<StaffTime date={when.startAt} relative={false} utcDay={when.allDay} />
 				<span className="block text-muted-foreground text-xs tabular-nums">
 					{when.next ? "Next date, " : ""}
 					{lengthNote(when)}
 				</span>
-			</TableCell>
-			<TableCell className="hidden text-right tabular-nums md:table-cell">
+			</StackCell>
+			<StackCell className="text-right tabular-nums" label="RSVPs">
 				<span className="block">
 					<Num value={row.counts.yes} /> going
 				</span>
 				<span className="block text-muted-foreground text-xs">
 					<Num value={row.counts.maybe} /> interested
 				</span>
-			</TableCell>
-			<TableCell>
+			</StackCell>
+			<StackCell label="State">
 				<StatusPill dot={row.state === "live"} tone={pill.tone}>
 					{pill.label}
 				</StatusPill>
 				<StateNote row={row} />
-			</TableCell>
-			<TableCell className="pr-3">
+			</StackCell>
+			<StackCell className="pr-3">
 				<EventActions row={row} />
-			</TableCell>
+			</StackCell>
 		</TableRow>
 	);
 }

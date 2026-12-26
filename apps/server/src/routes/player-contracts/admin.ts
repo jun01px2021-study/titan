@@ -16,7 +16,7 @@ import { Hono } from "hono";
 
 import { type AppEnv, rateLimit, requireRole, validate } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
-import { describe } from "../../lib/route-meta";
+import { describe, type RouteError } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import { PLAYER_CONTRACT_ERRORS as E } from "../../services/player-contracts/errors";
 import { playerContractQueue } from "../../services/player-contracts/queue";
@@ -34,9 +34,9 @@ const actionLimit = rateLimit({
 	windowMs: 60 * 1000,
 });
 
-const action = (summary: string) =>
+const action = (summary: string, errors: RouteError[] = []) =>
 	describe({
-		errors: [E.notFound, E.wrongState],
+		errors: [E.notFound, ...errors, E.wrongState],
 		response: playerContractActionResultSchema,
 		summary,
 		tags: TAGS,
@@ -57,7 +57,9 @@ export const playerContractAdminRoutes = new Hono<AppEnv>()
 	)
 	.post(
 		"/:id/approve",
-		action("Approve a pending workshop contract (it goes live)"),
+		action("Approve a pending workshop contract (it goes live)", [
+			E.ownContract,
+		]),
 		actionLimit,
 		idempotent(),
 		validate("param", playerContractIdParamSchema),

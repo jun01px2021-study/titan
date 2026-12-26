@@ -1,6 +1,13 @@
 // The staff Items list on six known items: search, every filter, every sort,
 // the counts for the chips and tiles, pages, and the facts of one item.
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import {
+	afterAll,
+	beforeAll,
+	describe,
+	expect,
+	setSystemTime,
+	test,
+} from "bun:test";
 
 import {
 	ITEM_KIND_GROUPS,
@@ -9,6 +16,10 @@ import {
 import type { StaffItemPage } from "@hype/contracts/staff-items";
 
 import { clearStaffItemFactCaches } from "../../services/inventory/staff-items/facts";
+import {
+	OWNED_MAX_AGE_MS,
+	ownedByItem,
+} from "../../services/inventory/staff-items/owned-counts";
 import {
 	type Cast,
 	call,
@@ -285,6 +296,23 @@ describe("GET /api/inventory/admin/items", () => {
 			"Bravo",
 			"Alpha",
 		]);
+	});
+
+	test("the list keeps its counts for a while (#2182)", async () => {
+		const echo = new db.mongoose.Types.ObjectId(id.echo);
+		const owned = async () => (await ownedByItem([echo])).get(id.echo);
+		expect(await owned()).toBe(0);
+		await giveCopies(cast.member, id.echo, 2);
+		expect(await owned()).toBe(0);
+		// Long past its age the list waits for a new count.
+		setSystemTime(new Date(Date.now() + OWNED_MAX_AGE_MS));
+		try {
+			expect(await owned()).toBe(2);
+		} finally {
+			setSystemTime();
+			clearStaffItemFactCaches();
+			await db.InventoryItemModel.deleteMany({ itemId: echo });
+		}
 	});
 
 	test("bad filter values are refused", async () => {

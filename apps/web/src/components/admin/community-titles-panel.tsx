@@ -16,7 +16,7 @@ import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { CommunityTitleDialog } from "./community-title-dialog";
-import { Panel, PanelTitle } from "./kit/surface";
+import { EmptyState, Panel, PanelTitle } from "./kit/surface";
 import { formatDate } from "./shared";
 
 /** Layout only, never shown. */
@@ -150,20 +150,24 @@ export function CommunityTitlesPanel({
 				onRetry={() => refetch()}
 				sample={SAMPLE}
 			>
-				{({ titles }) => (
-					<ul className="divide-y divide-border">
-						{titles.map((row) => (
-							<TitleRow
-								canEdit={canEdit}
-								key={row.title}
-								onSaved={onSaved}
-								row={row}
-								userId={userId}
-								userName={userName}
-							/>
-						))}
-					</ul>
-				)}
+				{({ titles }) =>
+					titles.length === 0 ? (
+						<EmptyState className="py-8" title="No community titles yet" />
+					) : (
+						<ul className="divide-y divide-border">
+							{titles.map((row) => (
+								<TitleRow
+									canEdit={canEdit}
+									key={row.title}
+									onSaved={onSaved}
+									row={row}
+									userId={userId}
+									userName={userName}
+								/>
+							))}
+						</ul>
+					)
+				}
 			</QueryView>
 			{adding ? (
 				<CommunityTitleDialog

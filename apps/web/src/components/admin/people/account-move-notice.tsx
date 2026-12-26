@@ -8,9 +8,9 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { toastError } from "@/components/commerce/use-api-error";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { formatViewerDateTime } from "@/lib/utc";
 
 const STATUS_TEXT = {
 	done: "Finished.",
@@ -52,7 +52,7 @@ export function AccountMoveNotice({
 					: `Moved here from Steam account ${move.fromSteamId}`}
 			</p>
 			<p className="break-words text-muted-foreground">
-				{formatViewerDateTime(move.createdAt)}. Reason: {move.reason}{" "}
+				<ViewerDate at={move.createdAt} format="time" />. Reason: {move.reason}{" "}
 				{STATUS_TEXT[move.status]}
 			</p>
 			{rest.length > 0 ? (

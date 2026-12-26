@@ -41,6 +41,7 @@ export const PLAYER_CONTRACT_ERRORS = {
 	notAuthor: { code: "PLAYER_CONTRACT_NOT_AUTHOR", status: 403 },
 	notEligible: { code: "PLAYER_CONTRACT_NOT_ELIGIBLE", status: 403 },
 	notFound: { code: "PLAYER_CONTRACT_NOT_FOUND", status: 404 },
+	ownContract: { code: "PLAYER_CONTRACT_OWN", status: 403 },
 	openLimit: { code: "PLAYER_CONTRACT_OPEN_LIMIT", status: 409 },
 	runsActive: { code: "PLAYER_CONTRACT_RUNS_ACTIVE", status: 409 },
 	wrongState: { code: "PLAYER_CONTRACT_WRONG_STATE", status: 409 },

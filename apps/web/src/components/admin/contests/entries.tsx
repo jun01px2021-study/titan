@@ -14,7 +14,6 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { useState } from "react";
 
 import { Person } from "@/components/admin/kit/person";
 import { contestPath } from "@/components/contests/contest-queries";
@@ -98,10 +97,17 @@ function EntryRow({
 }
 
 /** The pictures in one contest, with remove. */
-export function ContestEntries({ contest }: { contest: Contest }) {
+export function ContestEntries({
+	contest,
+	onPage,
+	page,
+}: {
+	contest: Contest;
+	onPage: (page: number) => void;
+	page: number;
+}) {
 	const { id, phase, type } = contest;
 	const queryClient = useQueryClient();
-	const [page, setPage] = useState(1);
 	const query = useQuery({
 		placeholderData: keepPreviousData,
 		queryFn: () =>
@@ -162,7 +168,7 @@ export function ContestEntries({ contest }: { contest: Contest }) {
 					))}
 				</ul>
 			</QueryState>
-			<Pager onPage={setPage} page={page} pages={query.data?.pages ?? 1} />
+			<Pager onPage={onPage} page={page} pages={query.data?.pages ?? 1} />
 		</div>
 	);
 }

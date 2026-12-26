@@ -304,7 +304,7 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 						selection={selection}
 					/>
 					<Panel
-						className="transition-opacity data-[stale=true]:opacity-60"
+						className="@container transition-opacity data-[stale=true]:opacity-60"
 						data-stale={isFetching}
 						flush
 					>
@@ -314,11 +314,11 @@ export function RepliesView({ viewerId }: { viewerId: string }) {
 									<TableHead className="w-10 pl-3">
 										<SelectPageCheckbox selection={selection} />
 									</TableHead>
-									<TableHead className="hidden pl-3 md:table-cell">
+									<TableHead className="hidden pl-3 @4xl:table-cell">
 										Author
 									</TableHead>
-									<TableHead className="pl-3 md:pl-2">Reply</TableHead>
-									<TableHead className="hidden md:table-cell">
+									<TableHead className="pl-3 @4xl:pl-2">Reply</TableHead>
+									<TableHead className="hidden @4xl:table-cell">
 										Written
 									</TableHead>
 									<TableHead>

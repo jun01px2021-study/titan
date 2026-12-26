@@ -8,6 +8,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { requireAdminRole } from "@/components/admin/require-role";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { PersonChip } from "@/components/support/person-chip";
 import { load } from "@/components/support/server-api";
@@ -23,7 +24,9 @@ export default async function EditServerPage({
 }: {
 	params: Promise<{ number: string }>;
 }) {
-	const n = Number.parseInt((await params).number, 10);
+	const { number } = await params;
+	await requireAdminRole("root", `/admin/support/servers/${number}`);
+	const n = Number.parseInt(number, 10);
 	if (!(n > 0)) {
 		notFound();
 	}

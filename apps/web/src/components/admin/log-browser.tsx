@@ -15,9 +15,7 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
@@ -35,6 +33,7 @@ import {
 	SortSelect,
 } from "@/components/admin/kit/controls";
 import { OnePlayerParam } from "@/components/admin/kit/one-player-filter";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { api } from "@/lib/api-client";
@@ -177,8 +176,8 @@ export function LogBrowser({ actor }: { actor?: string }) {
 				</Empty>
 			) : null}
 			{rows.length > 0 ? (
-				<div className="overflow-x-auto rounded-xl bg-card">
-					<Table>
+				<div className="overflow-hidden rounded-xl bg-card">
+					<StackTable stack="5xl">
 						<TableHeader>
 							<TableRow>
 								<TableHead className="w-16">ID</TableHead>
@@ -194,34 +193,49 @@ export function LogBrowser({ actor }: { actor?: string }) {
 						<TableBody>
 							{rows.map((r) => (
 								<TableRow key={r.id}>
-									<TableCell className="font-mono text-muted-foreground text-xs">
+									<StackCell
+										className="font-mono text-muted-foreground text-xs"
+										label="ID"
+									>
 										{r.legacyId ?? r.id.slice(-6)}
-									</TableCell>
-									<TableCell>
+									</StackCell>
+									<StackCell label="Date">
 										<When date={r.createdAt} />
-									</TableCell>
-									<TableCell className="max-w-40 truncate text-xs">
+									</StackCell>
+									<StackCell
+										className="max-w-40 truncate text-xs"
+										label="Staff"
+									>
 										<Actor row={r} />
-									</TableCell>
-									<TableCell className="max-w-32 truncate font-mono text-xs">
+									</StackCell>
+									<StackCell
+										className="max-w-32 truncate font-mono text-xs"
+										label="Server"
+									>
 										{r.hostname}
-									</TableCell>
-									<TableCell className="min-w-64 whitespace-normal break-words text-xs">
+									</StackCell>
+									<StackCell
+										className="min-w-64 whitespace-normal break-words text-xs"
+										lead
+									>
 										{r.message}
-									</TableCell>
-									<TableCell className="min-w-40 whitespace-normal break-words text-muted-foreground text-xs">
+									</StackCell>
+									<StackCell
+										className="min-w-40 whitespace-normal break-words text-muted-foreground text-xs"
+										label="Explanation"
+									>
 										{r.explanation || "None"}
-									</TableCell>
-									<TableCell>
+									</StackCell>
+									<StackCell label="Status">
 										<LogStatusBadge status={r.status} />
-									</TableCell>
-									<TableCell>
+									</StackCell>
+									<StackCell>
 										<LogUndo row={r} />
-									</TableCell>
+									</StackCell>
 								</TableRow>
 							))}
 						</TableBody>
-					</Table>
+					</StackTable>
 				</div>
 			) : null}
 			{logs.hasNextPage ? (

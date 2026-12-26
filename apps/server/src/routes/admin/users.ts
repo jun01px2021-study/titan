@@ -285,6 +285,14 @@ export const usersRoutes = new Hono<AppEnv>()
 					"Only a root admin can change this balance"
 				);
 			}
+			// Their own balance too: another admin has to do it (#2184).
+			if (id === currentUser(c).id && !isRoot(c)) {
+				throw new AdminError(
+					403,
+					"SELF_GRANT_FORBIDDEN",
+					"You cannot change your own balance. Another admin has to do it."
+				);
+			}
 			const balances = await adjustBalance(actorOf(c), {
 				...body,
 				// idempotent() rejects requests without a valid key.

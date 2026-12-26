@@ -3,14 +3,13 @@
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
 import { useState } from "react";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { api } from "@/lib/api-client";
 
@@ -82,7 +81,7 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 				{data.contracts.length === 0 ? (
 					<SectionEmpty>No contracts.</SectionEmpty>
 				) : (
-					<Table>
+					<StackTable stack="5xl">
 						<TableHeader>
 							<TableRow>
 								<TableHead>Contract</TableHead>
@@ -96,17 +95,17 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 						<TableBody>
 							{data.contracts.map((c) => (
 								<TableRow key={c.id}>
-									<TableCell>{nameOf(c)}</TableCell>
-									<TableCell className="text-right font-mono">
+									<StackCell lead>{nameOf(c)}</StackCell>
+									<StackCell className="text-right font-mono" label="Max">
 										{c.maxQuantity}
-									</TableCell>
-									<TableCell className="text-right font-mono">
+									</StackCell>
+									<StackCell className="text-right font-mono" label="Chance">
 										{c.chance}%
-									</TableCell>
-									<TableCell className="text-right font-mono">
+									</StackCell>
+									<StackCell className="text-right font-mono" label="Expires">
 										{Math.round(c.expireSeconds / 3600)}h
-									</TableCell>
-									<TableCell>
+									</StackCell>
+									<StackCell label="Tasks">
 										<div className="flex items-center gap-2">
 											{(c.taskCount ?? 0) === 0 ? (
 												<Badge variant="destructive">No tasks</Badge>
@@ -136,19 +135,19 @@ export function ContractMarketAdmin({ data }: { data: AdminOverview }) {
 												Game settings
 											</Button>
 										</div>
-									</TableCell>
-									<TableCell>
+									</StackCell>
+									<StackCell label="Enabled">
 										<EnabledSwitch
 											enabled={c.enabled}
 											onSwitch={(enabled) =>
 												toggleContract.mutateAsync({ enabled, id: c.id })
 											}
 										/>
-									</TableCell>
+									</StackCell>
 								</TableRow>
 							))}
 						</TableBody>
-					</Table>
+					</StackTable>
 				)}
 			</Section>
 			<p className="text-muted-foreground text-xs">

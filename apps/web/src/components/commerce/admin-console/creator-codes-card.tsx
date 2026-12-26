@@ -24,9 +24,15 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useSearchText } from "@/components/admin/content/use-search-text";
+import { pageNumber } from "@/components/admin/kit/filter-memory";
 import { Person } from "@/components/admin/kit/person";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { CopyButton } from "@/components/core/copy-button";
 import { Credits, Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
@@ -43,6 +49,9 @@ import {
 } from "./creator-code-form";
 
 const PAGE_SIZE = 25;
+
+/** In the address, with names of its own: the page has more lists. */
+const DEFAULTS = { "creator-page": "1", "creator-q": "" };
 
 /** Layout only, never shown: a usual list. */
 const SAMPLE_PAGE: PageResult<AdminCreatorCode> = {
@@ -171,17 +180,15 @@ function CodeRow({
  * off and on (admin), add and edit (root).
  */
 export function CreatorCodesCard({ isRoot }: { isRoot: boolean }) {
-	const [search, setSearch] = useState("");
-	const [q, setQ] = useState("");
-	const [page, setPage] = useState(1);
+	const [address, setAddress] = useUrlFilters(DEFAULTS, IN_PLACE);
+	const q = address["creator-q"];
+	const page = pageNumber(address["creator-page"]);
+	const setPage = (next: number) =>
+		setAddress({ "creator-page": String(next) });
+	const [search, setSearch] = useSearchText(q, (next) =>
+		setAddress({ "creator-page": "", "creator-q": next })
+	);
 	const [editing, setEditing] = useState<AdminCreatorCode | null>(null);
-	useEffect(() => {
-		const timer = setTimeout(() => {
-			setQ(search.trim());
-			setPage(1);
-		}, 300);
-		return () => clearTimeout(timer);
-	}, [search]);
 
 	const codes = useQuery({
 		placeholderData: keepPreviousData,
@@ -259,7 +266,7 @@ export function CreatorCodesCard({ isRoot }: { isRoot: boolean }) {
 								<div className="flex items-center justify-center gap-2">
 									<Button
 										disabled={page <= 1}
-										onClick={() => setPage((p) => p - 1)}
+										onClick={() => setPage(page - 1)}
 										size="sm"
 										variant="outline"
 									>
@@ -270,7 +277,7 @@ export function CreatorCodesCard({ isRoot }: { isRoot: boolean }) {
 									</span>
 									<Button
 										disabled={page >= shown.pages}
-										onClick={() => setPage((p) => p + 1)}
+										onClick={() => setPage(page + 1)}
 										size="sm"
 										variant="outline"
 									>

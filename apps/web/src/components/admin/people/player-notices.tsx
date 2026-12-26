@@ -1,13 +1,20 @@
 "use client";
 
 import type { AdminUserDetail } from "@hype/contracts/admin";
+import type { ReactNode } from "react";
 
-import { formatViewerDateTime } from "@/lib/utc";
+import { ViewerDate } from "@/components/core/viewer-date";
 
 import { scopeText } from "./server-scope";
 import { useServerChoices } from "./use-server-choices";
 
-function BanBox({ reason, title }: { reason?: string | null; title: string }) {
+function BanBox({
+	reason,
+	title,
+}: {
+	reason?: string | null;
+	title: ReactNode;
+}) {
 	return (
 		<div className="rounded-xl bg-destructive/12 p-4 text-sm" role="status">
 			<p className="font-semibold text-destructive">{title}</p>
@@ -31,9 +38,13 @@ export function BanNotice({ data }: { data: AdminUserDetail }) {
 			<BanBox
 				reason={user.banReason}
 				title={
-					user.banExpires
-						? `Banned until ${formatViewerDateTime(user.banExpires)}`
-						: "Banned for good"
+					user.banExpires ? (
+						<>
+							Banned until <ViewerDate at={user.banExpires} format="time" />
+						</>
+					) : (
+						"Banned for good"
+					)
 				}
 			/>
 		);
@@ -46,9 +57,14 @@ export function BanNotice({ data }: { data: AdminUserDetail }) {
 		<BanBox
 			reason={serverBan.reason}
 			title={
-				serverBan.expiresAt
-					? `Banned on ${where} until ${formatViewerDateTime(serverBan.expiresAt)}`
-					: `Banned on ${where} for good`
+				serverBan.expiresAt ? (
+					<>
+						Banned on {where} until{" "}
+						<ViewerDate at={serverBan.expiresAt} format="time" />
+					</>
+				) : (
+					`Banned on ${where} for good`
+				)
 			}
 		/>
 	);

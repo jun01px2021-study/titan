@@ -11,10 +11,13 @@ import {
 	ChartTooltip,
 } from "@hype/ui/components/chart";
 import { cn } from "@hype/ui/lib/utils";
-import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 
 import { DayTooltip } from "./chart-bits";
 import { GRID, rangeText, shortDay } from "./format";
@@ -23,6 +26,9 @@ type Kind = Exclude<keyof OverviewActionsDay, "day">;
 
 /** Stack order, bottom up; colours from the spec (one meaning each). */
 const KINDS: Kind[] = ["ban", "mute", "kick", "appeal", "ticket"];
+
+/** The hidden kinds, kept in the address as "ban,kick". */
+const DEFAULTS = { hide: "" };
 
 const CONFIG = {
 	appeal: { color: "var(--chart-4)", label: "Appeals decided" },
@@ -55,21 +61,17 @@ export function ActionsChart({
 	days: OverviewActionsDay[];
 	range: AdminOverviewRange;
 }) {
-	const [hidden, setHidden] = useState<ReadonlySet<Kind>>(new Set());
+	const [address, setAddress] = useUrlFilters(DEFAULTS, IN_PLACE);
+	const asked = address.hide.split(",");
+	const hidden = new Set(KINDS.filter((k) => asked.includes(k)));
 	const totals = Object.fromEntries(
 		KINDS.map((k) => [k, days.reduce((sum, d) => sum + d[k], 0)])
 	) as Record<Kind, number>;
 	const empty = KINDS.every((k) => totals[k] === 0);
 	const shown = KINDS.filter((k) => !hidden.has(k));
 	const toggle = (k: Kind) =>
-		setHidden((prev) => {
-			const next = new Set(prev);
-			if (next.has(k)) {
-				next.delete(k);
-			} else {
-				next.add(k);
-			}
-			return next;
+		setAddress({
+			hide: KINDS.filter((kind) => hidden.has(kind) !== (kind === k)).join(","),
 		});
 	return (
 		<Panel>

@@ -67,7 +67,7 @@ export function ReplyRow({
 					/>
 				</TableCell>
 			) : null}
-			<TableCell className="hidden pl-3 md:table-cell">
+			<TableCell className="hidden pl-3 @4xl:table-cell">
 				<Person
 					avatar={row.author.avatar}
 					id={row.author.id}
@@ -76,9 +76,9 @@ export function ReplyRow({
 					sub={row.author.steamId}
 				/>
 			</TableCell>
-			<TableCell className="w-full max-w-0 whitespace-normal py-2.5 pl-3 md:pl-2">
-				{/* Phone: the author and the time have no column of their own. */}
-				<span className="block truncate text-muted-foreground text-xs tabular-nums md:hidden">
+			<TableCell className="w-full max-w-0 whitespace-normal py-2.5 pl-3 @4xl:pl-2">
+				{/* No room for their columns: the author and the time. */}
+				<span className="block truncate text-muted-foreground text-xs tabular-nums @4xl:hidden">
 					{row.author.name}, {formatViewerDateTime(row.createdAt)}
 				</span>
 				<button
@@ -95,7 +95,7 @@ export function ReplyRow({
 					In “{row.thread.title}”
 				</span>
 			</TableCell>
-			<TableCell className="hidden md:table-cell">
+			<TableCell className="hidden @4xl:table-cell">
 				<StaffTime date={row.createdAt} />
 			</TableCell>
 			<TableCell>

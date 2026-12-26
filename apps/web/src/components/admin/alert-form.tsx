@@ -10,7 +10,8 @@ import { useState } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { errorMessage, formatDate, Section } from "./shared";
+import { StaffTime } from "./kit/staff-time";
+import { errorMessage, Section } from "./shared";
 import { SimpleSelect } from "./simple-select";
 import { SiteAlertCard } from "./site-alert-deck";
 
@@ -94,7 +95,12 @@ export function AlertForm({
 		<Section
 			actions={
 				<span className="text-muted-foreground text-xs">
-					Last updated {formatDate(form.version)}
+					Last updated{" "}
+					<StaffTime
+						className="inline-block"
+						date={form.version}
+						relative={false}
+					/>
 				</span>
 			}
 			description={description}

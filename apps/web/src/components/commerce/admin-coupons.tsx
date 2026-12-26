@@ -28,9 +28,14 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useSearchText } from "@/components/admin/content/use-search-text";
 import { SortSelect } from "@/components/admin/kit/controls";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { CopyButton } from "@/components/core/copy-button";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
@@ -80,6 +85,9 @@ const SORT_OPTIONS: { label: string; value: CouponSort }[] = [
 	{ label: "Oldest first", value: "oldest" },
 	{ label: "Code A to Z", value: "code" },
 ];
+
+/** The search is in the address: a reload and a shared link keep it. */
+const SEARCH_DEFAULTS = { "code-q": "" };
 
 /** What the list keeps for the next visit (#1623). */
 const COUPON_LIST = defineList<{
@@ -176,17 +184,16 @@ function ToggleButton({ coupon }: { coupon: AdminCoupon }) {
  * Add promo code card above (root).
  */
 export function AdminCoupons({ isRoot }: { isRoot: boolean }) {
-	const [search, setSearch] = useState("");
-	const [q, setQ] = useState("");
+	const [{ "code-q": q }, setAddress] = useUrlFilters(
+		SEARCH_DEFAULTS,
+		IN_PLACE
+	);
+	const [search, setSearch] = useSearchText(q, (next) =>
+		setAddress({ "code-q": next })
+	);
 	const { changed, pending, reset, set, values } = useListMemory(COUPON_LIST);
 	const { kind, sort, state } = values;
 	const [editing, setEditing] = useState<AdminCoupon | null>(null);
-	useEffect(() => {
-		const timer = setTimeout(() => {
-			setQ(search.trim());
-		}, 300);
-		return () => clearTimeout(timer);
-	}, [search]);
 
 	const coupons = useInfiniteQuery({
 		getNextPageParam: (last: PageResult<AdminCoupon>) => nextPageParam(last),

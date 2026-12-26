@@ -17,6 +17,7 @@ import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Switch } from "@hype/ui/components/switch";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCwIcon } from "lucide-react";
 import { useId, useState } from "react";
@@ -228,7 +229,14 @@ export function ReloadPage() {
 					<ReloadResults sent={reload.data} sentAt={reload.submittedAt} />
 				</Panel>
 			) : null}
-			<div className="sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 pb-3 md:bottom-0">
+			{/* Over the page only once it can be pressed: before that it would
+			    cover the servers that still have to be picked. */}
+			<div
+				className={cn(
+					(ready || reload.isPending) &&
+						"sticky bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 pb-3 md:bottom-0"
+				)}
+			>
 				<div className="flex flex-col gap-3 rounded-xl bg-popover/95 p-3 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-between">
 					<p
 						aria-live="polite"

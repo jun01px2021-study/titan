@@ -6,6 +6,7 @@ import {
 	SPONSORED_SERVER_STATUS_OPTIONS,
 } from "@hype/contracts/staff-list-options";
 import type { Metadata } from "next";
+import { requireAdminRole } from "@/components/admin/require-role";
 import {
 	ClearListFilters,
 	ListFilter,
@@ -38,6 +39,7 @@ export default async function AdminServersPage({
 		status?: string;
 	}>;
 }) {
+	await requireAdminRole("root", PATH);
 	const sp = await searchParams;
 	const page = pageParam(sp.page);
 	const q = sp.q?.trim() ?? "";

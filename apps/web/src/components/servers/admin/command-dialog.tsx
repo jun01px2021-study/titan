@@ -25,6 +25,7 @@ import { toast } from "@/lib/toast";
 
 import type { CommandItem } from "../types";
 import { COMMANDS_KEY, findCommand } from "./commands-model";
+import { NamePicker } from "./name-picker";
 
 /**
  * Add one chat command, or edit one (`command` set). The category is picked
@@ -158,22 +159,22 @@ export function CommandDialog({
 					</Field>
 					<Field>
 						<FieldLabel htmlFor="command-category">Category</FieldLabel>
-						<Input
-							autoComplete="off"
+						<NamePicker
 							id="command-category"
-							list="command-categories"
+							label="Category"
 							maxLength={COMMAND_LIMITS.category}
-							onChange={(e) => setCategory(e.target.value)}
+							names={
+								categories.includes(DEFAULT_COMMAND_CATEGORY)
+									? categories
+									: [...categories, DEFAULT_COMMAND_CATEGORY]
+							}
+							onPick={setCategory}
 							placeholder={DEFAULT_COMMAND_CATEGORY}
+							search="Search or type a new one"
 							value={category}
 						/>
-						<datalist id="command-categories">
-							{categories.map((c) => (
-								<option key={c} value={c} />
-							))}
-						</datalist>
 						<FieldDescription>
-							Pick one in use or type a new one. Empty means{" "}
+							Pick one in use or type a new one. Without one it is{" "}
 							{DEFAULT_COMMAND_CATEGORY}.
 						</FieldDescription>
 					</Field>

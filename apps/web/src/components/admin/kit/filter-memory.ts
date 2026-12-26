@@ -11,10 +11,12 @@ const PLACES = new Set(["cursor", "page", "tab"]);
 const LOOKUPS = new Set([
 	"applicant",
 	"author",
+	"contest",
 	"from",
 	"host",
 	"issue",
 	"mq",
+	"offer",
 	"player",
 	"pq",
 	"q",
@@ -30,7 +32,15 @@ const LOOKUPS = new Set([
 const ID = /^(?:\d{5,}|[a-f0-9]{24}|[a-f0-9-]{36})$/i;
 const NOT_NAME = /[^a-z0-9]+/g;
 
-const isLookup = (key: string) => LOOKUPS.has(key) || key.endsWith("-q");
+/** `voucher-q` and `voucher-page`: one of several lists on a page. */
+const isLookup = (key: string) =>
+	LOOKUPS.has(key) || key.endsWith("-q") || key.endsWith("-page");
+
+/** The page number an address asks for; 1 when it is not one. */
+export function pageNumber(text: string): number {
+	const page = Number(text);
+	return Number.isSafeInteger(page) && page > 0 ? page : 1;
+}
 
 /** One name for every record's page, so one saved view serves them all. */
 const pageName = (pathname: string) =>

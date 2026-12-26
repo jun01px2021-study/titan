@@ -16,7 +16,7 @@ import { pageResult } from "@hype/db/lib/pagination";
 
 import { itemRefFilter } from "../commerce/items";
 import { loadHistoryPlayers } from "../inventory/history-players";
-import { copies } from "../inventory/staff-items/facts";
+import { copies } from "../inventory/staff-items/owned-counts";
 import { BRIEF_STALE_MS, cached } from "../stats/cache";
 import { isCatalogItem } from "./list";
 import { CATALOG_FIELDS, type CatalogDoc } from "./view";

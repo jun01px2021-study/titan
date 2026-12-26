@@ -9,9 +9,7 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-
-const hrefOf = (range: AdminOverviewRange) => `/admin?range=${range}` as Route;
+import { useRouter, useSearchParams } from "next/navigation";
 
 const OPTIONS = ADMIN_OVERVIEW_RANGES.map((range) => ({
 	label: `Last ${ADMIN_OVERVIEW_RANGE_DAYS[range]} days`,
@@ -25,6 +23,13 @@ const OPTIONS = ADMIN_OVERVIEW_RANGES.map((range) => ({
  */
 export function RangeSwitch({ range }: { range: AdminOverviewRange }) {
 	const router = useRouter();
+	const address = useSearchParams();
+	// The other choices of the page stay in the address.
+	const hrefOf = (next: AdminOverviewRange) => {
+		const params = new URLSearchParams(address.toString());
+		params.set("range", next);
+		return `/admin?${params}` as Route;
+	};
 	return (
 		<>
 			<div className="md:hidden">

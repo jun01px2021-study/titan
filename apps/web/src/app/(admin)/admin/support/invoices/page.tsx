@@ -10,6 +10,7 @@ import { buttonVariants } from "@hype/ui/components/button";
 import { PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { requireAdminRole } from "@/components/admin/require-role";
 import {
 	ClearListFilters,
 	ListFilter,
@@ -39,6 +40,7 @@ export default async function AdminInvoicesPage({
 		status?: string;
 	}>;
 }) {
+	await requireAdminRole("root", PATH);
 	const sp = await searchParams;
 	const page = pageParam(sp.page);
 	const q = sp.q?.trim() ?? "";

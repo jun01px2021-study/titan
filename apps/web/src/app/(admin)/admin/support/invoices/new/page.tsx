@@ -1,6 +1,7 @@
 import type { SponsoredServer } from "@hype/contracts/support";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { requireAdminRole } from "@/components/admin/require-role";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { InvoiceForm } from "@/components/support/invoice-form";
 import { load } from "@/components/support/server-api";
@@ -9,6 +10,7 @@ import { StaffDenied } from "@/components/support/staff-denied";
 export const metadata: Metadata = { title: "New invoice" };
 
 export default async function NewInvoicePage() {
+	await requireAdminRole("root", "/admin/support/invoices/new");
 	const res = await load<{ items: SponsoredServer[] }>(
 		"/api/support/admin/startups/orders",
 		{ limit: 100, status: "active" }

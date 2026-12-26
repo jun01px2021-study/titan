@@ -8,8 +8,14 @@ import {
 	type SupplyDropPoolEntry,
 } from "@hype/contracts/supply-drop";
 import { Button } from "@hype/ui/components/button";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { useState } from "react";
 
+import { useSearchText } from "@/components/admin/content/use-search-text";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { ListBar } from "@/components/items/picker/list-bar";
 import { formatNumber } from "@/lib/format";
 
@@ -20,6 +26,13 @@ import { PoolRow } from "./pool-row";
 type Show = "" | "ready" | "blocked";
 
 const SHOWS = [{ value: "ready" }, { value: "blocked" }];
+
+/** Kept in the address, so a reload, Back and a shared link keep them. */
+const FILTERS = { q: "", show: "" };
+
+/** The address can say anything; what is not a filter shows every item. */
+const showOf = (value: string): Show =>
+	value === "ready" || value === "blocked" ? value : "";
 
 const showName = (show: string) =>
 	show === "ready" ? "Can be picked" : "Blocked";
@@ -36,8 +49,9 @@ const searchText = (entry: SupplyDropPoolEntry) =>
 
 /** The items the daily drop picks from: filter, weights, add and remove. */
 export function PoolEditor({ view }: { view: SupplyDropAdmin }) {
-	const [query, setQuery] = useState("");
-	const [show, setShow] = useState<Show>("");
+	const [filters, setFilters, memory] = useUrlFilters(FILTERS, IN_PLACE);
+	const [query, setQuery] = useSearchText(filters.q, (q) => setFilters({ q }));
+	const show = showOf(filters.show);
 	const [limit, setLimit] = useState(PAGE);
 	const [adding, setAdding] = useState(false);
 	const found = itemSearchMatcher(query);
@@ -63,6 +77,15 @@ export function PoolEditor({ view }: { view: SupplyDropAdmin }) {
 				<Button onClick={() => setAdding(true)}>Add items</Button>
 			</div>
 			<ListBar
+				action={
+					<ListReset
+						changed={memory.changed}
+						onReset={() => {
+							memory.reset();
+							setLimit(PAGE);
+						}}
+					/>
+				}
 				filters={[
 					{
 						anyLabel: "All items",
@@ -70,14 +93,14 @@ export function PoolEditor({ view }: { view: SupplyDropAdmin }) {
 						facets: SHOWS,
 						label: "Show",
 						onChange: (next) => {
-							setShow(next as Show);
+							setFilters({ show: next });
 							setLimit(PAGE);
 						},
 						value: show,
 					},
 				]}
 				onClear={() => {
-					setShow("");
+					setFilters({ show: "" });
 					setLimit(PAGE);
 				}}
 				search={{

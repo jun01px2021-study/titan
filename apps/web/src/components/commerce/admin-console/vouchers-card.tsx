@@ -28,14 +28,18 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { useSearchText } from "@/components/admin/content/use-search-text";
 import { FilterChips } from "@/components/admin/kit/controls";
+import { pageNumber } from "@/components/admin/kit/filter-memory";
 import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { CopyButton } from "@/components/core/copy-button";
 import { Credits, Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryView } from "@/components/site/query-state";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { api } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
 import { toast } from "@/lib/toast";
@@ -56,6 +60,13 @@ const SHOW: readonly { label: string; value: Show }[] = [
 	{ label: "Live", value: "live" },
 	{ label: "Over", value: "over" },
 ];
+
+/** In the address, with names of its own: the page has more lists. */
+const DEFAULTS = {
+	"voucher-page": "1",
+	"voucher-q": "",
+	"voucher-show": "all",
+};
 
 const STATE: Record<
 	VoucherState,
@@ -171,10 +182,16 @@ function VoucherRow({ row }: { row: AdminVoucher }) {
  * make one (root).
  */
 export function VouchersCard({ isRoot }: { isRoot: boolean }) {
-	const [search, setSearch] = useState("");
-	const [show, setShow] = useState<Show>("all");
-	const [page, setPage] = useState(1);
-	const q = useDebouncedValue(search.trim(), 300);
+	const [address, setAddress] = useUrlFilters(DEFAULTS, IN_PLACE);
+	const q = address["voucher-q"];
+	const page = pageNumber(address["voucher-page"]);
+	const show =
+		SHOW.find(({ value }) => value === address["voucher-show"])?.value ?? "all";
+	const setPage = (next: number) =>
+		setAddress({ "voucher-page": String(next) });
+	const [search, setSearch] = useSearchText(q, (next) =>
+		setAddress({ "voucher-page": "", "voucher-q": next })
+	);
 
 	const vouchers = useQuery({
 		placeholderData: keepPreviousData,
@@ -201,19 +218,15 @@ export function VouchersCard({ isRoot }: { isRoot: boolean }) {
 				{isRoot ? <VoucherForm /> : null}
 				<Input
 					aria-label="Search vouchers"
-					onChange={(e) => {
-						setSearch(e.target.value);
-						setPage(1);
-					}}
+					onChange={(e) => setSearch(e.target.value)}
 					placeholder="Search by name or the start of a code"
 					value={search}
 				/>
 				<FilterChips
 					label="Which vouchers"
-					onChange={(next: Show) => {
-						setShow(next);
-						setPage(1);
-					}}
+					onChange={(next: Show) =>
+						setAddress({ "voucher-page": "", "voucher-show": next })
+					}
 					options={SHOW}
 					value={show}
 				/>
@@ -260,7 +273,7 @@ export function VouchersCard({ isRoot }: { isRoot: boolean }) {
 								<div className="flex items-center justify-center gap-2">
 									<Button
 										disabled={page <= 1}
-										onClick={() => setPage((p) => p - 1)}
+										onClick={() => setPage(page - 1)}
 										size="sm"
 										variant="secondary"
 									>
@@ -271,7 +284,7 @@ export function VouchersCard({ isRoot }: { isRoot: boolean }) {
 									</span>
 									<Button
 										disabled={page >= shown.pages}
-										onClick={() => setPage((p) => p + 1)}
+										onClick={() => setPage(page + 1)}
 										size="sm"
 										variant="secondary"
 									>

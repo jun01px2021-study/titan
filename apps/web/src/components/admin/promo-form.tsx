@@ -6,8 +6,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
+import { StaffTime } from "./kit/staff-time";
 import { RenownPromoCard } from "./renown-promo-card";
-import { errorMessage, formatDate, Section } from "./shared";
+import { errorMessage, Section } from "./shared";
 
 /**
  * The Renown cross-promotion switch on /admin/alerts: off by default; on shows
@@ -34,7 +35,12 @@ export function RenownPromoForm({ initial }: { initial: SitePromo }) {
 			actions={
 				promo.updatedAt ? (
 					<span className="text-muted-foreground text-xs">
-						Last changed {formatDate(promo.updatedAt)}
+						Last changed{" "}
+						<StaffTime
+							className="inline-block"
+							date={promo.updatedAt}
+							relative={false}
+						/>
 					</span>
 				) : null
 			}

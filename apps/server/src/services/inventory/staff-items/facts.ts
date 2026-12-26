@@ -1,11 +1,9 @@
 // Facts staff need before touching an item: who holds copies, what is listed
 // on the market, and every place that gives the item out.
 //
-// Copies: `InventoryItem` rows of the definition (sum of `quantity`, which is
-// 1 for every row the site writes), counted live from the
-// { itemId, userId, quantity } index. The "Most owned" order of the list
-// cannot sort on a live count, so it reads a copy of the per-item totals kept
-// in this process for OWNED_TOTALS_TTL_MS.
+// Copies: `InventoryItem` rows of the definition, counted live from the
+// { itemId, userId, quantity } index. The list reads kept counts instead
+// (./owned-counts.ts).
 import { artOfItem } from "@hype/contracts/art-pieces";
 import { blueprintOfItem } from "@hype/contracts/blueprint-items";
 import { NEVER_DROPPED_QUALITIES } from "@hype/contracts/items";
@@ -41,32 +39,13 @@ import {
 	SUPPLY_EXCLUSIVE_RANGE,
 } from "../catalog";
 import type { StaffItemDoc } from "./dto";
+import { clearOwnedCounts, copies } from "./owned-counts";
 
 type ObjectId = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
 
-export const OWNED_TOTALS_TTL_MS = 5 * 60_000;
 const REWARDS_TTL_MS = 60_000;
 const REWARD_ROWS_MAX = 50;
-
-/** Copies of a `$group` over inventory rows. */
-export const copies = { $sum: { $ifNull: ["$quantity", 1] } };
-
-/** Copies in backpacks per item id, for the items of one page. */
-export async function ownedByItem(
-	itemIds: readonly ObjectId[]
-): Promise<Map<string, number>> {
-	if (itemIds.length === 0) {
-		return new Map();
-	}
-	const rows = await InventoryItemModel.aggregate<{ _id: ObjectId; n: number }>(
-		[
-			{ $match: { itemId: { $in: [...itemIds] } } },
-			{ $group: { _id: "$itemId", n: copies } },
-		]
-	);
-	return new Map(rows.map((row) => [String(row._id), row.n]));
-}
 
 /** Copies and distinct owners of one item (also inside a transaction). */
 export async function ownedOf(
@@ -86,31 +65,6 @@ export async function ownedOf(
 	}
 	const [row] = await aggregate;
 	return { copies: row?.copies ?? 0, players: row?.players ?? 0 };
-}
-
-let ownedTotals: { at: number; totals: Map<string, number> } | null = null;
-let ownedTotalsLoad: Promise<Map<string, number>> | null = null;
-
-/** Copies per item over the whole inventory, at most OWNED_TOTALS_TTL_MS old. */
-export function ownedTotalsCached(): Promise<Map<string, number>> {
-	if (ownedTotals && Date.now() - ownedTotals.at < OWNED_TOTALS_TTL_MS) {
-		return Promise.resolve(ownedTotals.totals);
-	}
-	if (!ownedTotalsLoad) {
-		ownedTotalsLoad = InventoryItemModel.aggregate<{
-			_id: ObjectId;
-			n: number;
-		}>([{ $group: { _id: "$itemId", n: copies } }])
-			.then((rows) => {
-				const totals = new Map(rows.map((row) => [String(row._id), row.n]));
-				ownedTotals = { at: Date.now(), totals };
-				return totals;
-			})
-			.finally(() => {
-				ownedTotalsLoad = null;
-			});
-	}
-	return ownedTotalsLoad;
 }
 
 /** Active market listings per item id: how many and the lowest price. */
@@ -157,9 +111,9 @@ export async function rewardItemIds(): Promise<Set<string>> {
 	return ids;
 }
 
-/** Forget the cached totals (tests). */
+/** Forget the kept counts and reward ids (tests). */
 export function clearStaffItemFactCaches(): void {
-	ownedTotals = null;
+	clearOwnedCounts();
 	rewardIds = null;
 }
 

@@ -21,7 +21,7 @@ import { Person } from "@/components/admin/kit/person";
 import { Fold } from "@/components/core/fold";
 
 import { BanVote } from "./ban-vote";
-import { banLength } from "./review-bits";
+import { BanLength } from "./review-bits";
 
 export function ReviewBody({
 	review,
@@ -70,7 +70,9 @@ function TheBan({ review: { ban, player } }: { review: BanReviewDetail }) {
 				)}
 			</div>
 			<Words>{ban.reason || "No reason given"}</Words>
-			<p className="text-muted-foreground text-sm">{banLength(ban)}</p>
+			<p className="text-muted-foreground text-sm">
+				<BanLength ban={ban} />
+			</p>
 		</CaseSection>
 	);
 }

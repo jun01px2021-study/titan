@@ -84,7 +84,7 @@ function Actions({
 }: {
 	feed: AdminFeed;
 	actions: FeedRowActions;
-	/** Phone cards have room for a Test button next to Pause. */
+	/** Cards have room for a Test button next to Pause. */
 	withTest?: boolean;
 }) {
 	const busy = actions.busyId === feed.id;
@@ -142,8 +142,8 @@ function Actions({
 }
 
 /**
- * The list of feeds with their health. A table from `md`; below it one card
- * per feed, with the same facts under each other.
+ * The list of feeds with their health. A table where all its columns fit;
+ * else one card per feed, with the same facts under each other.
  */
 export function FeedsTable({
 	feeds,
@@ -155,8 +155,8 @@ export function FeedsTable({
 	actions: FeedRowActions;
 }) {
 	return (
-		<>
-			<div className="hidden overflow-x-auto rounded-2xl bg-card md:block">
+		<div className="@container">
+			<div className="hidden overflow-x-auto rounded-2xl bg-card @5xl:block">
 				<Table>
 					<TableHeader>
 						<TableRow className="text-muted-foreground text-xs hover:bg-transparent">
@@ -200,7 +200,7 @@ export function FeedsTable({
 					</TableBody>
 				</Table>
 			</div>
-			<ul className="space-y-3 md:hidden">
+			<ul className="grid gap-3 @xl:grid-cols-2 @5xl:hidden">
 				{feeds.map((feed) => (
 					<li className="space-y-3 rounded-2xl bg-card p-4" key={feed.id}>
 						<Identity feed={feed} />
@@ -233,6 +233,6 @@ export function FeedsTable({
 					</li>
 				))}
 			</ul>
-		</>
+		</div>
 	);
 }

@@ -41,18 +41,13 @@ import {
 	toStaffItemRecord,
 	toStaffItemRow,
 } from "./dto";
-import {
-	factsOf,
-	listedByItem,
-	ownedByItem,
-	ownedTotalsCached,
-	rewardItemIds,
-} from "./facts";
+import { factsOf, listedByItem, rewardItemIds } from "./facts";
 import {
 	CHEST_FUNCTIONS,
 	kindGroupFilter,
 	SPECIAL_FUNCTIONS,
 } from "./function-patterns";
+import { ownedByItem, ownedTotalsCached } from "./owned-counts";
 import { STAFF_ITEM_TYPES, staffItemNotFound } from "./rules";
 
 type ObjectId = mongoose.Types.ObjectId;

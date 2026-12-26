@@ -10,7 +10,6 @@ import {
 } from "@hype/contracts/staff-events-news";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import {
-	Table,
 	TableBody,
 	TableHead,
 	TableHeader,
@@ -39,6 +38,7 @@ import {
 	SearchField,
 	SortSelect,
 } from "../kit/controls";
+import { StackTable } from "../kit/stack-table";
 import { StatusPill } from "../kit/status-pill";
 import { EmptyState, Panel, StaffPage } from "../kit/surface";
 import { useUrlFilters } from "../kit/use-url-filters";
@@ -161,15 +161,13 @@ function NoMatchingEvents({ onClear, q }: { onClear: () => void; q: string }) {
 function EventsTable({ items }: { items: StaffEventList["items"] }) {
 	return (
 		<Panel flush>
-			<Table aria-label="Events">
+			<StackTable aria-label="Events" stack="5xl">
 				<TableHeader>
 					<TableRow>
 						<TableHead className="pl-3">Event</TableHead>
-						<TableHead className="hidden md:table-cell">Host</TableHead>
-						<TableHead className="hidden md:table-cell">When</TableHead>
-						<TableHead className="hidden text-right md:table-cell">
-							RSVPs
-						</TableHead>
+						<TableHead>Host</TableHead>
+						<TableHead>When</TableHead>
+						<TableHead className="text-right">RSVPs</TableHead>
 						<TableHead>State</TableHead>
 						<TableHead className="pr-3">
 							<span className="sr-only">Actions</span>
@@ -181,7 +179,7 @@ function EventsTable({ items }: { items: StaffEventList["items"] }) {
 						<EventRow key={row.id} row={row} />
 					))}
 				</TableBody>
-			</Table>
+			</StackTable>
 		</Panel>
 	);
 }

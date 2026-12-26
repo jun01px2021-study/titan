@@ -1,13 +1,12 @@
 import { Badge } from "@hype/ui/components/badge";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
 
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import type { SyncInstall } from "./types";
@@ -18,7 +17,7 @@ export function InstallsTable({ installs }: { installs: SyncInstall[] }) {
 		return <p className="text-muted-foreground text-sm">No installs yet.</p>;
 	}
 	return (
-		<Table>
+		<StackTable stack="3xl">
 			<TableHeader>
 				<TableRow>
 					<TableHead>Install</TableHead>
@@ -32,31 +31,39 @@ export function InstallsTable({ installs }: { installs: SyncInstall[] }) {
 			<TableBody>
 				{installs.map((i) => (
 					<TableRow key={i.installId}>
-						<TableCell className="font-mono text-xs">
+						<StackCell
+							className="wrap-anywhere whitespace-normal font-mono text-xs"
+							lead
+						>
 							{i.installId}
 							{i.supersededAt ? (
 								<Badge className="ml-2" variant="outline">
 									superseded
 								</Badge>
 							) : null}
-						</TableCell>
-						<TableCell className="text-xs">{i.pluginVersion}</TableCell>
-						<TableCell className="font-mono text-xs">
+						</StackCell>
+						<StackCell className="text-xs" label="Plugin">
+							{i.pluginVersion}
+						</StackCell>
+						<StackCell className="font-mono text-xs" label="Last seq">
 							{i.lastSeq ?? "-"}
-						</TableCell>
-						<TableCell className="text-xs">
+						</StackCell>
+						<StackCell className="text-xs" label="Lag">
 							{i.lagSeconds === null ? "-" : `${i.lagSeconds}s`}
-						</TableCell>
-						<TableCell className="text-xs">
+						</StackCell>
+						<StackCell className="text-xs" label="Outbox">
 							<OutboxCell outbox={i.outbox ?? null} />
-						</TableCell>
-						<TableCell className="text-muted-foreground text-xs">
+						</StackCell>
+						<StackCell
+							className="text-muted-foreground text-xs"
+							label="Last batch"
+						>
 							{i.lastBatchAt ? <RelativeTime date={i.lastBatchAt} /> : "-"}
-						</TableCell>
+						</StackCell>
 					</TableRow>
 				))}
 			</TableBody>
-		</Table>
+		</StackTable>
 	);
 }
 

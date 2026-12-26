@@ -119,6 +119,23 @@ export const MAP_ADMIN_PAGES = {
 
 export type MapAdminTab = keyof typeof MAP_ADMIN_PAGES;
 
+export const PASS_ADMIN_PAGES = {
+	campaigns: {
+		description: "Battle passes",
+		label: "Battle passes",
+		path: "/admin/progression",
+		title: "Passes and seasons",
+	},
+	seasons: {
+		description: "Season names, bosses, goals, ends and rewards",
+		label: "Seasons",
+		path: "/admin/progression/seasons",
+		title: "Seasons · Passes and seasons",
+	},
+} as const satisfies Record<string, AdminTabPage>;
+
+export type PassAdminTab = keyof typeof PASS_ADMIN_PAGES;
+
 export const BOUNTY_QUEUE_PAGES = {
 	pending: {
 		description: "Bounties waiting for review",

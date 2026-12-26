@@ -8,7 +8,6 @@ import {
 } from "@hype/contracts/staff-map-week";
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
-import { Input } from "@hype/ui/components/input";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarHeartIcon } from "lucide-react";
 import { useState } from "react";
@@ -19,12 +18,12 @@ import { SimpleSelect } from "@/components/admin/simple-select";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import { poolCatalogQuery } from "../map-pools/pool-queries";
+import { NamePicker } from "../name-picker";
 import { useMapWeekChange } from "./map-week-queries";
 import { weekLabel } from "./week-label";
 
 const MAP_FIELD = "map-week-map";
 const WEEK_FIELD = "map-week-week";
-const NAMES = "map-week-names";
 
 /** "This week, 21 Dec to 27 Dec" */
 const weekName = (week: string, current: string) =>
@@ -93,7 +92,7 @@ function PickForm({ current }: { current: string }) {
 						done: `${name} is the map of the week of ${weekLabel(week)}`,
 						path: `weeks/${week}`,
 					}),
-				() => ({ [MAP_FIELD]: name ? null : "Type the map's name." })
+				() => ({ [MAP_FIELD]: name ? null : "Pick a map." })
 			)}
 		>
 			<Field>
@@ -110,24 +109,19 @@ function PickForm({ current }: { current: string }) {
 			</Field>
 			<Field>
 				<FieldLabel htmlFor={MAP_FIELD}>Map</FieldLabel>
-				<Input
-					autoComplete="off"
+				<NamePicker
 					id={MAP_FIELD}
-					list={NAMES}
-					onChange={(event) => {
-						setMap(event.target.value);
+					label="Map"
+					names={library}
+					onPick={(picked) => {
+						setMap(picked);
 						form.clear(MAP_FIELD);
 					}}
-					placeholder="koth_harvest_final"
-					spellCheck={false}
+					placeholder="Pick a map"
+					search="Search or type a map name"
 					value={map}
 					{...form.invalid(MAP_FIELD)}
 				/>
-				<datalist id={NAMES}>
-					{library.map((value) => (
-						<option key={value} value={value} />
-					))}
-				</datalist>
 				{form.error(MAP_FIELD)}
 				<FieldDescription>A map from the map library.</FieldDescription>
 			</Field>

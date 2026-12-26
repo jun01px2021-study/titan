@@ -13,8 +13,13 @@ import {
 import { FileTextIcon, FileUpIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import { useSearchText } from "@/components/admin/content/use-search-text";
 import { SearchField } from "@/components/admin/kit/controls";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import {
+	IN_PLACE,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { useRowDrag } from "@/hooks/use-row-drag";
 import { countLabel } from "@/lib/format";
 
@@ -41,6 +46,8 @@ import type { PoolDraftState } from "./use-pool-draft";
 
 /** A short pool needs no search box. */
 const SEARCH_FROM = 8;
+/** Kept in the address, so a reload and Back keep the search. */
+const FILTERS = { q: "" };
 /** The section of the maps without a category; no category has this name. */
 const LOOSE = "";
 const LOOSE_NAME = "Not in a category";
@@ -172,7 +179,10 @@ export function MultimodPanel({
 }) {
 	const { categories, maps } = edit.draft;
 	const list = useRef<HTMLUListElement>(null);
-	const [search, setSearch] = useState("");
+	const [filters, setFilters] = useUrlFilters(FILTERS, IN_PLACE);
+	const [search, setSearch] = useSearchText(filters.q, (q) =>
+		setFilters({ q })
+	);
 	/** Read out after a change: the list moves in silence otherwise. */
 	const [said, setSaid] = useState("");
 	const ask = useDialogTarget<Ask>();

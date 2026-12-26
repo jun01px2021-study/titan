@@ -23,14 +23,14 @@ const TABS = Object.keys(SUPPLY_ADMIN_PAGES) as SupplyAdminTab[];
 /**
  * /admin/supply and its tabs: the offers Titan sells, the orders players
  * placed and the daily rotation. "Buyers" on an offer opens the order queue
- * on that offer, every status.
+ * on that offer, every status, with the offer in the address.
  */
 export function SupplyAdmin({ isRoot }: { isRoot: boolean }) {
 	const [tab, select] = usePageTab(SUPPLY_ADMIN_PAGES, "offers", "Admin");
 	const [buyersOf, setBuyersOf] = useState<OrdersOfferFilter | null>(null);
 	const showBuyers = (offer: OrdersOfferFilter) => {
 		setBuyersOf({ id: offer.id, title: offer.title });
-		select("orders", { status: "all" });
+		select("orders", { offer: offer.id, status: "all" });
 	};
 	return (
 		<Tabs
@@ -48,11 +48,7 @@ export function SupplyAdmin({ isRoot }: { isRoot: boolean }) {
 				<OffersTable isRoot={isRoot} onBuyers={showBuyers} />
 			</TabsContent>
 			<TabsContent className="pt-4" value="orders">
-				<OrdersQueue
-					key={buyersOf?.id ?? "all"}
-					offer={buyersOf}
-					onClearOffer={() => setBuyersOf(null)}
-				/>
+				<OrdersQueue opened={buyersOf} />
 			</TabsContent>
 			<TabsContent className="pt-4" value="rotation">
 				<RotationTab onBuyers={showBuyers} />

@@ -3,7 +3,7 @@
 // refund it causes (settleContract, exactly once: credits and the author's
 // held reward items), the staff log entry
 // (logStaffAction) and the author's notification.
-//   approve   pending -> live
+//   approve   pending -> live, never by its own author (#2184)
 //   reject    pending -> rejected, full refund (pool and fee)
 //   takedown  live or ended (not settled) -> taken_down: open runs closed
 //             without the abandon fee, unpaid escrow refunded, fee kept
@@ -18,6 +18,7 @@ import { type PlayerContractDoc, toSummaries } from "./dto";
 import {
 	contractNotFound,
 	contractWrongState,
+	PLAYER_CONTRACT_ERRORS as E,
 	PlayerContractError,
 } from "./errors";
 import { type Settled, settleContract } from "./money";
@@ -69,6 +70,13 @@ export async function approveContract(
 	now = new Date()
 ): Promise<PlayerContractActionResult> {
 	const pc = await requireContract(id);
+	if (String(pc.authorId) === String(actor.id)) {
+		throw new PlayerContractError(
+			E.ownContract.status,
+			E.ownContract.code,
+			"This is your own contract. Another staff member has to approve it."
+		);
+	}
 	await withTransaction(async (session) => {
 		if (!(await goLive(pc._id, now, session))) {
 			throw contractWrongState(

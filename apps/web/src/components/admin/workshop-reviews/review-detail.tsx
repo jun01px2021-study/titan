@@ -5,8 +5,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Person } from "@/components/admin/kit/person";
 import { Panel } from "@/components/admin/kit/surface";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { PageHeader } from "@/components/site/page-header";
-import { formatDate } from "@/lib/format";
 
 import { ReviewPills } from "./review-bits";
 import { ReviewBody } from "./review-body";
@@ -29,9 +29,17 @@ export function WorkshopReviewDetailView({
 			<PageHeader
 				badge={<ReviewPills review={review} />}
 				description={
-					review.status === "open"
-						? `Opened ${formatDate(review.createdAt)}. Goes to root if still open after ${formatDate(review.dueAt)}; nothing goes live meanwhile.`
-						: `Decided ${formatDate(review.decidedAt ?? review.createdAt)}.`
+					review.status === "open" ? (
+						<>
+							Opened <ViewerDate at={review.createdAt} />. Goes to root if still
+							open after <ViewerDate at={review.dueAt} />; nothing goes live
+							meanwhile.
+						</>
+					) : (
+						<>
+							Decided <ViewerDate at={review.decidedAt ?? review.createdAt} />.
+						</>
+					)
 				}
 				title={review.title}
 			/>

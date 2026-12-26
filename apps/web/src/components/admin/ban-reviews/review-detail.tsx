@@ -5,8 +5,8 @@ import type { BanReviewDetail } from "@hype/contracts/ban-reviews";
 import { useQuery } from "@tanstack/react-query";
 
 import { Panel } from "@/components/admin/kit/surface";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { PageHeader } from "@/components/site/page-header";
-import { formatDate } from "@/lib/format";
 
 import { ReviewPills } from "./review-bits";
 import { ReviewBody } from "./review-body";
@@ -30,9 +30,17 @@ export function BanReviewDetailView({
 			<PageHeader
 				badge={<ReviewPills review={review} />}
 				description={
-					review.status === "open"
-						? `Opened ${formatDate(review.createdAt)}. Goes to root if still open after ${formatDate(review.dueAt)}; the ban stays meanwhile.`
-						: `Decided ${formatDate(review.decidedAt ?? review.createdAt)}.`
+					review.status === "open" ? (
+						<>
+							Opened <ViewerDate at={review.createdAt} />. Goes to root if still
+							open after <ViewerDate at={review.dueAt} />; the ban stays
+							meanwhile.
+						</>
+					) : (
+						<>
+							Decided <ViewerDate at={review.decidedAt ?? review.createdAt} />.
+						</>
+					)
 				}
 				title={`Ban review: ${review.player.name}`}
 			/>

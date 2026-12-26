@@ -13,7 +13,7 @@ import dynamic from "next/dynamic";
 import { CaseColumns } from "@/components/admin/kit/case-card";
 import { CastVotes, ClosingNote } from "@/components/admin/kit/cast-votes";
 import { Person } from "@/components/admin/kit/person";
-import { formatDateTime } from "@/lib/format";
+import { ViewerDate } from "@/components/core/viewer-date";
 
 import { VoteProgress } from "./review-bits";
 import { DecideForm, VoteForm } from "./review-forms";
@@ -60,7 +60,8 @@ export function ReviewChanged({
 }) {
 	return changedAt ? (
 		<p className="break-words rounded-lg bg-tint px-3 py-2 text-sm">
-			Changed {formatDateTime(changedAt)}, which cleared the earlier votes.
+			Changed <ViewerDate at={changedAt} format="time" />, which cleared the
+			earlier votes.
 			{changeNote ? ` ${changeNote}` : ""}
 		</p>
 	) : null;

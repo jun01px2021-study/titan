@@ -119,6 +119,17 @@ describe("player contract lifecycle", () => {
 		expect(await ContractOfferModel.countDocuments()).toBe(0);
 	});
 
+	test("staff cannot approve a contract of their own (#2184)", async () => {
+		const job = await pending();
+		const author = { ...STAFF, id: job.author.userId };
+		await expect(
+			approveContract(job.id, author, "Looks fine")
+		).rejects.toMatchObject({ code: "PLAYER_CONTRACT_OWN", status: 403 });
+		expect((await expectBalanced(job.oid)).status).toBe("pending");
+		await approveContract(job.id, STAFF, "Looks fine");
+		expect((await expectBalanced(job.oid)).status).toBe("live");
+	});
+
 	test("a player with a trade ban cannot post one", async () => {
 		const author = await makeProfile({ credits: START });
 		await giveTestTradeBan(author.userId, author.steamId);

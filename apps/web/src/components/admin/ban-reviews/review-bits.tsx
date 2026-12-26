@@ -7,7 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 
 import { VoteSide } from "@/components/admin/kit/staff-vote";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
-import { formatDate } from "@/lib/format";
+import { ViewerDate } from "@/components/core/viewer-date";
 
 /** Query keys of the ban review pages (vote and decide refresh all of them). */
 export const BAN_REVIEWS_KEY = ["admin", "ban-reviews"] as const;
@@ -73,11 +73,17 @@ export function ReviewPills({ review }: { review: BanReviewSummary }) {
 }
 
 /** How long the ban under review runs. */
-export function banLength(ban: BanReviewSummary["ban"]): string {
+export function BanLength({ ban }: { ban: BanReviewSummary["ban"] }) {
 	if (ban.permanent) {
 		return "Permanent";
 	}
-	return ban.expiresAt ? `Until ${formatDate(ban.expiresAt)}` : "Ended";
+	return ban.expiresAt ? (
+		<>
+			Until <ViewerDate at={ban.expiresAt} />
+		</>
+	) : (
+		"Ended"
+	);
 }
 
 /**

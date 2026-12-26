@@ -16,15 +16,14 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import {
-	Table,
 	TableBody,
-	TableCell,
 	TableHead,
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { StackCell, StackTable } from "@/components/admin/kit/stack-table";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -89,7 +88,7 @@ export function ContractRanksAdmin() {
 			description="Class contracts climb one ladder. A player takes a rank once they reach its level and have finished enough contracts of the rank below (S Class counts bounties). A contract without its own time limit gets its rank's."
 			title="Contract ranks"
 		>
-			<Table>
+			<StackTable stack="xl">
 				<TableHeader>
 					<TableRow>
 						<TableHead>Rank</TableHead>
@@ -103,14 +102,14 @@ export function ContractRanksAdmin() {
 				<TableBody>
 					{CLASS_TIERS.map((tier) => (
 						<TableRow key={tier}>
-							<TableCell>
+							<StackCell lead>
 								<div className="font-medium">{RANK_NAMES[tier].name}</div>
 								<div className="text-muted-foreground text-xs">
 									after {priorContract(rankPrior(tier))}s
 								</div>
-							</TableCell>
+							</StackCell>
 							{FIELDS.map(({ key, label, unit }) => (
-								<TableCell key={key}>
+								<StackCell className="w-36" key={key} label={label}>
 									<Input
 										aria-invalid={!inRange(key, draft[tier][key])}
 										aria-label={`${RANK_NAMES[tier].name} ${label.toLowerCase()} (${unit})`}
@@ -121,12 +120,12 @@ export function ContractRanksAdmin() {
 										type="number"
 										value={draft[tier][key]}
 									/>
-								</TableCell>
+								</StackCell>
 							))}
 						</TableRow>
 					))}
 				</TableBody>
-			</Table>
+			</StackTable>
 			<div className="flex justify-end gap-2 px-3 py-2.5">
 				<Button
 					busy={save.isPending}

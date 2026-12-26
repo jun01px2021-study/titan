@@ -31,6 +31,13 @@ export function InvoiceTable({
 	/** Searched words, marked in the number, description and sponsor. */
 	words?: readonly string[];
 }) {
+	if (items.length === 0) {
+		return (
+			<p className="rounded-lg bg-tint p-6 text-center text-muted-foreground text-sm">
+				There are no invoices yet.
+			</p>
+		);
+	}
 	return (
 		<div className="overflow-hidden rounded-lg bg-tint">
 			<Table>
