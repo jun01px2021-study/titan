@@ -1,12 +1,13 @@
 // A page of the live site that the server gates, for the Web shots workflow.
-// The server sends a visitor the "Sign in required" card instead of the part a
-// player sees. That part is in the page's own scripts all the same, so the
-// test browser can show it: with test data only, nobody is signed in.
+// The server sends a visitor the "Sign in required" card, or on /loadout the
+// Builder, instead of the part a player sees. That part is in the page's own
+// scripts all the same, so the test browser can show it: with test data only,
+// nobody is signed in.
 
 const SITE = "https://titan.tf";
 const SCRIPT = /\/_next\/static\/chunks\/[\w.~-]+\.js/g;
-/** The page's line that names the sign-in card: its module and its scripts. */
-const CARD = /I\[\d+,(\[[^\]]*\]),\\"SignInRequired\\"\]/;
+/** The page's line that names what a visitor gets: its module and its scripts. */
+const CARD = /I\[\d+,(\[[^\]]*\]),\\"(?:SignInRequired|Tf2BuilderTab)\\"\]/;
 /** Where a module starts in a script: `559385,a=>{`, not `setTimeout(0,a=>{`. */
 const MODULE = /(\d{3,}),\(?\w+(?:,\w+)*\)?=>\{/g;
 
@@ -30,9 +31,14 @@ export async function moduleOf(html, component) {
 	}
 }
 
-/** Shows `component` where the page at `path` asks a visitor to sign in. */
+/** Is this the page at `path`, as a visitor gets it? */
+const isFor = (html, path) =>
+	html.includes(`\\"callbackURL\\":\\"${path}\\"`) ||
+	(path === "/loadout" && html.includes('\\"Tf2BuilderTab\\"'));
+
+/** Shows `component` where the page at `path` has the visitor's part. */
 export const signedInPage = (path, component) => async (html) => {
-	if (!html.includes(`\\"callbackURL\\":\\"${path}\\"`)) {
+	if (!isFor(html, path)) {
 		return html;
 	}
 	const id = await moduleOf(html, component);
