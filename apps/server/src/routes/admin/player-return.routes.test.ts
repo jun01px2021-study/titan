@@ -44,21 +44,27 @@ test("a saved day reaches the page", async () => {
 });
 
 test("two servers of one name can be told apart in the filter", async () => {
-	const [first, second] = [new ObjectId(), new ObjectId()].map(String);
+	const first = String(new ObjectId());
+	const second = String(new ObjectId());
 	const today = utcDay(new Date());
-	const day = (back: number, serverIds: (string | undefined)[]) => ({
+	const day = (back: number, serverIds: string[], connected = 1) => ({
 		countedAt: new Date(),
 		day: dayAfter(today, -back),
 		rows: serverIds.map((serverId) => ({
-			connected: 1,
-			gotIn: 1,
+			connected,
+			gotIn: connected,
 			map: "mvm_decoy",
 			segment: "new",
 			serverId,
 			serverName: "titan.tf US | Machine Attacks",
 		})),
 	});
-	await PlayerReturnDayModel.create([day(2, [first, second]), day(3, [first])]);
+	await PlayerReturnDayModel.create([
+		day(2, [first, second]),
+		day(3, [first]),
+		// Players only moved there from another server: not a day of the label.
+		day(4, [first, second], 0),
+	]);
 	const res = await call("GET", `${PATH}?days=30`, { user: staff.admin });
 	const { options } = (await res.json()) as PlayerReturn;
 	const names = [first, second].map(

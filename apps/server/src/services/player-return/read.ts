@@ -91,11 +91,20 @@ const readGroups = (
 
 interface Place {
 	_id: { map: string; serverId: string };
-	first: string;
-	last: string;
+	/** Null when no player was counted there. */
+	first: string | null;
+	last: string | null;
 	modes: string[][];
 	name: string;
 }
+
+/**
+ * The day, when the row counts a player. Who only moved to the server later in
+ * the day counts on their first one (count.ts), so such a day is null.
+ */
+const PLAYER_DAY = {
+	$cond: [{ $gt: ["$rows.connected", 0] }, "$day", null],
+};
 
 /** Every server, map and mode of the days, whatever is filtered. */
 async function readOptions(
@@ -108,8 +117,8 @@ async function readOptions(
 		{
 			$group: {
 				_id: { map: "$rows.map", serverId: "$rows.serverId" },
-				first: { $min: "$day" },
-				last: { $max: "$day" },
+				first: { $min: PLAYER_DAY },
+				last: { $max: PLAYER_DAY },
 				modes: { $addToSet: "$rows.modes" },
 				name: { $last: "$rows.serverName" },
 			},
@@ -121,10 +130,13 @@ async function readOptions(
 		const id = _id.serverId;
 		if (id) {
 			const other = saved.get(id);
+			const counted = [other?.first, other?.last, first, last]
+				.filter((day) => typeof day === "string")
+				.sort();
 			saved.set(id, {
-				first: other && other.first < first ? other.first : first,
+				first: counted[0] ?? null,
 				id,
-				last: other && other.last > last ? other.last : last,
+				last: counted.at(-1) ?? null,
 				name: name || other?.name || "",
 			});
 		}

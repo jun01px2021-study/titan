@@ -2,7 +2,12 @@ import { expect, test } from "bun:test";
 
 import { serverChoices } from "./server-names";
 
-const seen = (id: string, name: string, first: string, last: string) => ({
+const seen = (
+	id: string,
+	name: string,
+	first: string | null,
+	last: string | null
+) => ({
 	first,
 	id,
 	last,
@@ -30,6 +35,18 @@ test("two servers of one name say on which days they had players", () => {
 	).toEqual([
 		{ id: "1", name: "US | MvM (19 Dec to 23 Dec)" },
 		{ id: "2", name: "US | MvM (21 Dec)" },
+	]);
+});
+
+test("a server without a counted player says so", () => {
+	expect(
+		serverChoices([
+			seen("1", "US | MvM", "2026-12-19", "2026-12-23"),
+			seen("2", "US | MvM", null, null),
+		])
+	).toEqual([
+		{ id: "1", name: "US | MvM (19 Dec to 23 Dec)" },
+		{ id: "2", name: "US | MvM (no players counted)" },
 	]);
 });
 

@@ -4,10 +4,10 @@
 import type { PlayerReturn } from "@hype/contracts/player-return";
 
 export interface SeenServer {
-	/** The first and the last day it had a player, "YYYY-MM-DD". */
-	first: string;
+	/** The first and the last day with a player, "YYYY-MM-DD"; null: none. */
+	first: string | null;
 	id: string;
-	last: string;
+	last: string | null;
 	name: string;
 }
 
@@ -19,8 +19,14 @@ const dayText = (day: string) =>
 	});
 
 /** "19 Dec to 23 Dec", or "19 Dec" for one day. */
-const daysText = ({ first, last }: SeenServer) =>
-	first === last ? dayText(first) : `${dayText(first)} to ${dayText(last)}`;
+function daysText({ first, last }: SeenServer): string {
+	if (!(first && last)) {
+		return "no players counted";
+	}
+	return first === last
+		? dayText(first)
+		: `${dayText(first)} to ${dayText(last)}`;
+}
 
 /** Adds `extra` to every name that more than one server has. */
 function tellApart(
@@ -44,7 +50,8 @@ export function serverChoices(
 	servers: readonly SeenServer[]
 ): PlayerReturn["options"]["servers"] {
 	const oldestFirst = [...servers].sort(
-		(a, b) => a.first.localeCompare(b.first) || a.id.localeCompare(b.id)
+		(a, b) =>
+			(a.first ?? "").localeCompare(b.first ?? "") || a.id.localeCompare(b.id)
 	);
 	// Two of one name with the same days are numbered.
 	return tellApart(tellApart(oldestFirst, daysText), (_, place) =>
