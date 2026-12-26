@@ -8,25 +8,43 @@ import {
 } from "@hype/contracts/languages";
 
 import { BIRTHDAY_MESSAGES } from "./english-birthday";
+import { HOME_MESSAGES } from "./english-home";
+import { INVENTORY_MESSAGES } from "./english-inventory";
+import { MARKET_MESSAGES } from "./english-market";
 import { NAV_MESSAGES } from "./english-nav";
 import { SETTINGS_MESSAGES } from "./english-settings";
 import deBirthday from "./messages/de/birthday.json";
+import deHome from "./messages/de/home.json";
+import deInventory from "./messages/de/inventory.json";
+import deMarket from "./messages/de/market.json";
 import deNav from "./messages/de/nav.json";
 import deSettings from "./messages/de/settings.json";
 import plBirthday from "./messages/pl/birthday.json";
+import plHome from "./messages/pl/home.json";
+import plInventory from "./messages/pl/inventory.json";
+import plMarket from "./messages/pl/market.json";
 import plNav from "./messages/pl/nav.json";
 import plSettings from "./messages/pl/settings.json";
 import type { Messages } from "./translate";
 
 /**
- * A part of the site with its own file: the birthday banner, the menus, the
- * settings pages.
+ * A part of the site with its own file: the birthday banner, the home page, the
+ * inventory, the market, the menus, the settings pages.
  */
-export type Area = "birthday" | "nav" | "settings";
+export type Area =
+	| "birthday"
+	| "home"
+	| "inventory"
+	| "market"
+	| "nav"
+	| "settings";
 
 /** Every English text, by area. */
 export const ENGLISH: Readonly<Record<Area, readonly string[]>> = {
 	birthday: BIRTHDAY_MESSAGES,
+	home: HOME_MESSAGES,
+	inventory: INVENTORY_MESSAGES,
+	market: MARKET_MESSAGES,
 	nav: NAV_MESSAGES,
 	settings: SETTINGS_MESSAGES,
 };
@@ -40,8 +58,22 @@ export type Catalogue = Readonly<Record<Area, Messages>>;
 export const CATALOGUES: Readonly<
 	Record<Exclude<SiteLanguage, "en">, Catalogue>
 > = {
-	de: { birthday: deBirthday, nav: deNav, settings: deSettings },
-	pl: { birthday: plBirthday, nav: plNav, settings: plSettings },
+	de: {
+		birthday: deBirthday,
+		home: deHome,
+		inventory: deInventory,
+		market: deMarket,
+		nav: deNav,
+		settings: deSettings,
+	},
+	pl: {
+		birthday: plBirthday,
+		home: plHome,
+		inventory: plInventory,
+		market: plMarket,
+		nav: plNav,
+		settings: plSettings,
+	},
 };
 
 const NONE: Messages = {};
