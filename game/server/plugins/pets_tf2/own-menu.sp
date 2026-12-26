@@ -80,7 +80,8 @@ public void Own_OnList(int httpStatus, JSON body, const char[] error, any data)
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
-/** "Rex, Rare Crow, level 3"; a pet without a name is "Rare Crow, level 3". The worn one can't be picked again. */
+/** "Rex, Rare Crow, female, level 3"; one without a name is "Rare Crow, male baby, level 1".
+ * An Unusual one is a "Rare Unusual Crow". The worn one can't be picked again. */
 static void AddOwn(Menu menu, JSONObject pet)
 {
 	char copy[COPY_LEN], name[NAME_LEN], rarity[RARITY_LEN], line[OWN_LINE], text[OWN_LINE];
@@ -94,9 +95,16 @@ static void AddOwn(Menu menu, JSONObject pet)
 	}
 	if (pet.HasKey("rarity") && pet.GetString("rarity", rarity, sizeof rarity))
 		TitanAPI_SanitizeRemoteText(rarity, sizeof rarity);
+	char gender[16], kind[24];
+	if (pet.HasKey("gender"))
+		pet.GetString("gender", gender, sizeof gender);
+	Age_Kind(Age_Gender(gender), pet.HasKey("baby") && pet.GetBool("baby"), kind, sizeof kind);
+	if (kind[0] != '\0')
+		StrCat(kind, sizeof kind, ", ");
 	int species = pet.HasKey("species") ? pet.GetInt("species") : 0;
 	bool worn = pet.HasKey("equipped") && pet.GetBool("equipped");
-	FormatEx(line, sizeof line, "%s%s %s, level %d%s", name, rarity, species > 0 && species <= g_PetCount ? g_Pet[species].name : "pet",
+	bool unusual = pet.HasKey("unusual") && pet.GetBool("unusual");
+	FormatEx(line, sizeof line, "%s%s %s%s, %slevel %d%s", name, rarity, unusual ? "Unusual " : "", species > 0 && species <= g_PetCount ? g_Pet[species].name : "pet", kind,
 		pet.HasKey("level") ? pet.GetInt("level") : 1, worn ? " (on)" : "");
 	TitanMenu_Fit(text, sizeof text, line);
 	menu.AddItem(copy, text, worn ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);

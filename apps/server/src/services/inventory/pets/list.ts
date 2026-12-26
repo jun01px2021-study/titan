@@ -17,6 +17,7 @@ import {
 import { petGender } from "@hype/contracts/pets/gender";
 import { petRarity } from "@hype/contracts/pets/genes";
 import { petLevel } from "@hype/contracts/pets/perks";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
 import {
 	PET_TITLES_MAX,
@@ -127,7 +128,7 @@ export async function gamePets(
 	const now = new Date();
 	return {
 		foods: foods.map(({ count, key, name }) => ({ count, key, name })),
-		pets: rows.slice(0, PETS_LIST_MAX).map(({ _id, pet }) => ({
+		pets: rows.slice(0, PETS_LIST_MAX).map(({ _id, pet, unusual }) => ({
 			age: petAgeText(new Date(pet.born), now),
 			baby: isBabyPet(pet.grownAt, now),
 			copy: String(_id),
@@ -143,6 +144,7 @@ export async function gamePets(
 			rarity: petRarity(pet.genes),
 			species: pet.species,
 			title: wornEarnedTitle(pet)?.key ?? "",
+			unusual: unusualView(unusual) !== null,
 		})),
 		titles: titles.map(({ id, onPet, text }) => ({
 			copy: id,

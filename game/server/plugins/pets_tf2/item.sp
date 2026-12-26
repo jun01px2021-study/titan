@@ -3,7 +3,7 @@
 // account loads and when its loadout changes, and kept here: getters are too slow for every tick.
 // A field that is missing does no harm: the pet looks and behaves as its species does.
 // One log line at every equip and hunger change: "[pets] pet item: ..., Crow (Rare) level 3, fed, perks xp +4.5%",
-// with its title and its Unusual effect when it has them (#1949, title.sp).
+// with its gender, age and size (#2017, age.sp), and its title and Unusual effect when it has them (#1949, title.sp).
 
 #define ITEM_SLOT "loadout.slots.pet"
 #define ITEM_PET  "loadout.slots.pet.pet."
@@ -11,6 +11,7 @@
 #define RARITY_LEN 16
 #define PERKS_LEN  128
 #define TITLE_LEN  64
+#define AGE_LEN    48 // "female baby, hatched today" (age.sp)
 
 enum { HUNGER_FED, HUNGER_HUNGRY, HUNGER_STARVING };
 char g_HungerWord[][] = { "fed", "hungry", "starving" };
@@ -39,6 +40,11 @@ enum struct PetItem
 	int unusual;    // UNUSUAL_*: the kind of its Unusual effect, which is there instead of `effect`
 	char system[UNUSUAL_SYSTEM_LEN];
 	bool onTitle;   // that effect is the one of its title, so it plays around the letters
+	int gender;     // GENDER_*
+	int born;       // Unix seconds, 0 = the website did not say
+	int grownAt;    // when it is no baby any more, 0 = it is grown up
+	bool baby;      // `size` is that of a baby
+	bool birthday;  // today
 }
 
 PetItem g_Item[MAXPLAYERS + 1];
@@ -153,6 +159,9 @@ static void ReadSlot(int client, PetItem item)
 	if (!TitanAPI_GetInt(client, ITEM_PET ... "size", value))
 		value = 100;
 	item.size = Item_Size(value, known ? g_Pet[shown].sizeMin : SIZE_MIN, known ? g_Pet[shown].sizeMax : SIZE_MAX);
+	Age_Read(client, item);
+	if (item.baby)
+		item.size = Item_Baby(item.size, known ? g_Pet[shown].sizeMin : SIZE_MIN);
 
 	if (TitanAPI_GetString(client, ITEM_PET ... "effect", text, sizeof text) && IsEffectName(text))
 		strcopy(item.effect, NAME_LEN, text);
@@ -255,9 +264,14 @@ static void LogItem(int client)
 		strcopy(perks, sizeof perks, "no perks");
 	else
 		FormatEx(perks, sizeof perks, "perks %s", g_Item[client].perks);
-	char extras[TITLE_LEN + UNUSUAL_SYSTEM_LEN + 32];
+	char extras[TITLE_LEN + UNUSUAL_SYSTEM_LEN + AGE_LEN + 64];
+	if (g_Item[client].born > 0)
+	{
+		Age_Line(g_Item[client], extras, sizeof extras);
+		Format(extras, sizeof extras, ", %s, size %.2f%s", extras, g_Item[client].size, g_Item[client].birthday ? ", birthday" : "");
+	}
 	if (g_Item[client].title[0] != '\0')
-		FormatEx(extras, sizeof extras, ", title \"%s\"", g_Item[client].title);
+		Format(extras, sizeof extras, "%s, title \"%s\"", extras, g_Item[client].title);
 	if (g_Item[client].unusual != UNUSUAL_NONE)
 		Format(extras, sizeof extras, "%s, Unusual%s %s", extras, g_Item[client].onTitle ? " title" : "", g_Item[client].system);
 	LogMessage("[pets] pet item: %N, %s (%s) level %d, %s, %s%s%s", client, type <= g_PetCount ? g_Pet[type].name : "unknown",
@@ -367,4 +381,14 @@ void Pet_Eat(int client)
 		Npc_Eat(client, pet, type);
 	else if (!Anim_Eat(client))
 		g_HopFrom[client] = GetGameTime();
+}
+
+/** "Rex the Crow", and "Crow" for a pet without a name. One with an Unusual effect is an "Unusual Crow", as on the website. */
+void Pet_Title(int client, int type, char[] text, int maxlength)
+{
+	char name[NAME_LEN];
+	Pet_Name(client, name, sizeof name);
+	bool unusual = Item_Filled(client) && g_Item[client].unusual != UNUSUAL_NONE && !g_Item[client].onTitle;
+	bool named = !Item_Filled(client) || g_Item[client].name[0] != '\0';
+	FormatEx(text, maxlength, "%s%s%s%s", named ? name : "", named ? " the " : "", unusual ? "Unusual " : "", g_Pet[Item_Kind(client, type)].name);
 }

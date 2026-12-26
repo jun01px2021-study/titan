@@ -307,6 +307,7 @@ describe("GET players/:id/pets", () => {
 			rarity: "Rare",
 			species: 1,
 			title: "",
+			unusual: false,
 		});
 		expect(titles).toEqual([
 			{ copy: title, onPet: worn.id, text: "Bites Spies" },
@@ -327,6 +328,14 @@ describe("GET players/:id/pets", () => {
 		expect((await list(A)).pets).toMatchObject([
 			{ age: "Hatched today", baby: true, gender: "male" },
 		]);
+	});
+
+	test("says which pet is Unusual (#2124)", async () => {
+		const unusual = await wearPet(A, {}, 13);
+		await givePet(await playerOf(A));
+		const { pets } = await list(A);
+		expect(pets.map((pet) => pet.copy === unusual.id)).toEqual([true, false]);
+		expect(pets.map((pet) => pet.unusual)).toEqual([true, false]);
 	});
 
 	test("is empty for a player without pets", async () => {

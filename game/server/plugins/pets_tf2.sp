@@ -48,6 +48,8 @@
 //     walk: 161 of 161 pets move as they go, 72 by the walk of their model and 89 by code".
 //   - #366: a pet that is an item can be shown as a player skin its owner may use (pets_tf2/looks.sp).
 //   - #935: another plugin can lend a player a pet until the map ends (pets_tf2/loan.sp).
+//   - #2017: a pet has a gender and an age. A baby is smaller for its first days, and on its birthday confetti falls
+//     over it (pets_tf2/age.sp). Both are in the line "[pets] pet item: ...", with the size.
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -428,6 +430,7 @@ public Action Timer_Missing(Handle timer)
 		if (!IsClientInGame(i) || (g_Type[i] == 0 && Copy_Type(i) == 0 && !Item_Filled(i) && Loan_Type(i) == 0))
 			continue;
 		Access_Check(i);
+		Age_Grow(i);
 		if (IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
 			SpawnPet(i);
 		else
@@ -460,6 +463,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/item-pure.sp"
 #include "pets_tf2/access.sp"
 #include "pets_tf2/item.sp"
+#include "pets_tf2/age.sp"
 #include "pets_tf2/loan.sp"
 #include "pets_tf2/config.sp"
 #include "pets_tf2/room.sp"

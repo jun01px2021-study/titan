@@ -76,7 +76,9 @@ void ShowMain(int client)
 	char name[NAME_LEN];
 	Pet_Name(client, name, sizeof name);
 	Menu menu = new Menu(Main_Handler);
-	menu.SetTitle("Animal Shelter\n%s, level %d\n \n", name, g_Item[client].level);
+	char age[AGE_LEN];
+	Age_Title(client, age, sizeof age);
+	menu.SetTitle("Animal Shelter\n%s, level %d%s%s\n \n", name, g_Item[client].level, age[0] == '\0' ? "" : "\n", age);
 	menu.AddItem("0", "Check Health");
 	menu.AddItem("1", "Change Pet");
 	if (g_FoodLive)
@@ -135,10 +137,9 @@ public Action Command_Status(int client, int args)
 	if (strlen(g_Name[client]) < 2)
 		strcopy(g_Name[client], sizeof g_Name[], UNNAMED);
 
-	char line[2 * NAME_LEN + PERKS_LEN], name[NAME_LEN];
-	Pet_Name(client, name, sizeof name);
+	char line[2 * NAME_LEN + PERKS_LEN];
 	Panel panel = new Panel();
-	FormatEx(line, sizeof line, "%s the %s", name, g_Pet[Item_Kind(client, type)].name);
+	Pet_Title(client, type, line, sizeof line);
 	panel.SetTitle(line);
 	if (Item_Filled(client))
 	{
@@ -149,6 +150,10 @@ public Action Command_Status(int client, int args)
 		}
 		FormatEx(line, sizeof line, "%s, level %d", g_Item[client].rarity[0] == '\0' ? "Pet" : g_Item[client].rarity, g_Item[client].level);
 		panel.DrawText(line);
+		if (Age_Title(client, line, sizeof line))
+			panel.DrawText(line);
+		if (g_Item[client].birthday)
+			panel.DrawText("Today is its birthday!");
 		if (g_Item[client].title[0] != '\0')
 		{
 			FormatEx(line, sizeof line, "Title: %s", g_Item[client].title);

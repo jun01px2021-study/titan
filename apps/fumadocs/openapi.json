@@ -26701,8 +26701,8 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"age":{"type":"string"},"baby":{"type":"boolean"},"copy":{"type":"string","pattern":"^[a-f0-9]{24}$"},"earned":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["level-10","hours-100","first-mythic"]},"text":{"type":"string"}},"required":["key","text"],"additionalProperties":false}},"equipped":{"type":"boolean"},"gender":{"type":"string","enum":["female","male"]},"hunger":{"type":"string","enum":["fed","hungry","starving"]},"level":{"type":"integer","minimum":1,"maximum":10},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"species":{"type":"integer","minimum":1,"maximum":9007199254740991},"title":{"type":"string"}},
-												"required": ["age","baby","copy","earned","equipped","gender","hunger","level","name","rarity","species","title"],
+												"properties": {"age":{"type":"string"},"baby":{"type":"boolean"},"copy":{"type":"string","pattern":"^[a-f0-9]{24}$"},"earned":{"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["level-10","hours-100","first-mythic"]},"text":{"type":"string"}},"required":["key","text"],"additionalProperties":false}},"equipped":{"type":"boolean"},"gender":{"type":"string","enum":["female","male"]},"hunger":{"type":"string","enum":["fed","hungry","starving"]},"level":{"type":"integer","minimum":1,"maximum":10},"name":{"type":"string"},"rarity":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},"species":{"type":"integer","minimum":1,"maximum":9007199254740991},"title":{"type":"string"},"unusual":{"type":"boolean"}},
+												"required": ["age","baby","copy","earned","equipped","gender","hunger","level","name","rarity","species","title","unusual"],
 												"additionalProperties": false
 											}
 										},

@@ -5,6 +5,7 @@
 
 #define SIZE_MIN 80  // percent, for a species without "size_min" and "size_max"
 #define SIZE_MAX 125
+#define BABY_SIZE 0.8 // times the size it will have
 
 #define MOOD_CALM 0
 #define MOOD_PLAYFUL 1
@@ -34,6 +35,50 @@ stock float Item_Size(int percent, int least, int most)
 	if (size > most)
 		size = most;
 	return float(size) / 100.0;
+}
+
+/** The size of a baby (#2017): a fifth smaller than it will be, but never under the `least` percent of its species. */
+stock float Item_Baby(float size, int least)
+{
+	float small = size * BABY_SIZE, floor = float(least) / 100.0;
+	return small > floor ? small : floor;
+}
+
+/** Days in a year, by the calendar. */
+stock int Age_YearDays(int year)
+{
+	return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 ? 366 : 365;
+}
+
+/** Days in month 1 to 12. */
+stock int Age_MonthDays(int month, int year)
+{
+	if (month == 2)
+		return Age_YearDays(year) - 337;
+	return month == 4 || month == 6 || month == 9 || month == 11 ? 30 : 31;
+}
+
+/** The date `days` days after 1 January 1970, as the number YYYYMMDD. */
+stock int Age_Date(int days)
+{
+	int year = 1970, month = 1, left = days;
+	while (left >= Age_YearDays(year))
+	{
+		left -= Age_YearDays(year);
+		year++;
+	}
+	while (left >= Age_MonthDays(month, year))
+	{
+		left -= Age_MonthDays(month, year);
+		month++;
+	}
+	return year * 10000 + month * 100 + left + 1;
+}
+
+/** Whole years from one day to another, both counted from 1970: a year is full on the birthday. */
+stock int Age_Years(int born, int today)
+{
+	return RoundToFloor(float(Age_Date(today) - Age_Date(born)) / 10000.0);
 }
 
 /** Times the pause between two idle moments. */

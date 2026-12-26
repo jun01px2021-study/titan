@@ -12,6 +12,7 @@ const pets = (file: string) => read(`game/server/plugins/pets_tf2/${file}.sp`);
 
 const PLUGIN = read("game/server/plugins/pets_tf2.sp");
 const PURE = `${pets("space-pure")}\n${pets("item-pure")}`;
+const AGE = pets("age");
 const ACCESS = pets("access");
 const ANIM = pets("anim");
 const CASH = pets("cash");
@@ -20,12 +21,16 @@ const FOOD = pets("food");
 const ITEM = pets("item");
 const MENUS = pets("menus");
 const MOVE = pets("move");
+const OWN_MENU = pets("own-menu");
 const PET = pets("pet");
 const TITLE = pets("title");
 const TITLE_MENU = pets("title-menu");
 
 interface Pure {
+	Age_Date: (days: number) => number;
+	Age_Years: (born: number, today: number) => number;
 	Effect_High: (height: number, ground: number) => number;
+	Item_Baby: (size: number, least: number) => number;
 	Item_Hop: (seconds: number) => number;
 	Item_Size: (percent: number, least: number, most: number) => number;
 	Mood_Back: (mood: number, grow: number) => number;
@@ -107,6 +112,53 @@ describe("the size of a pet item", () => {
 	test("is the normal one when the value is missing", () => {
 		expect(pure.Item_Size(0, 80, 125)).toBe(1);
 		expect(pure.Item_Size(-5, 80, 125)).toBe(1);
+	});
+});
+
+describe("gender, age and birthday (#2017)", () => {
+	const day = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000;
+
+	test("a baby is a fifth smaller, but not under the limit of its species", () => {
+		expect(pure.Item_Baby(1.25, 80)).toBeCloseTo(1);
+		expect(pure.Item_Baby(1, 80)).toBeCloseTo(0.8);
+		expect(pure.Item_Baby(0.85, 80)).toBeCloseTo(0.8);
+		expect(pure.Item_Baby(1, 100)).toBe(1);
+	});
+
+	test("the dates are those of the calendar", () => {
+		for (let days = 0; days < 40_000; days += 1) {
+			const date = new Date(days * 86_400_000).toISOString().slice(0, 10);
+			if (pure.Age_Date(days) !== Number(date.replaceAll("-", ""))) {
+				throw new Error(`${date} is ${pure.Age_Date(days)}`);
+			}
+		}
+	});
+
+	test("a year is full on the birthday, not a day before", () => {
+		const born = day("2026-12-26");
+		expect(pure.Age_Years(born, born)).toBe(0);
+		expect(pure.Age_Years(born, day("2027-12-25"))).toBe(0);
+		expect(pure.Age_Years(born, day("2027-12-26"))).toBe(1);
+		expect(pure.Age_Years(born, day("2029-01-01"))).toBe(2);
+	});
+
+	test("the plugin shows what the website decides and rolls nothing itself", () => {
+		for (const field of ["gender", "born", "grownAt", "birthday"]) {
+			expect(AGE).toContain(`ITEM_PET ... "${field}"`);
+		}
+		expect(AGE).not.toContain("Random");
+	});
+
+	test("a baby grows up while its owner plays", () => {
+		expect(body(PLUGIN, "public Action Timer_Missing(Handle timer)")).toContain(
+			"Age_Grow(i);"
+		);
+	});
+
+	test("confetti is not for players who hide effects", () => {
+		const party = body(AGE, "void Age_Party(int client, const float pos[3])");
+		expect(party).toContain("!LowPerf_Is(i)");
+		expect(party).toContain("!LowPerf_NoEffects(i)");
 	});
 });
 
@@ -354,6 +406,25 @@ describe("a title and an Unusual effect (#1949)", () => {
 		expect(seen).toContain(
 			"Unusual_Nearest(glow, seesGlow, count, EFFECTS_NEAR);"
 		);
+	});
+});
+
+describe("the name of a pet in the menus", () => {
+	const title = body(
+		ITEM,
+		"void Pet_Title(int client, int type, char[] text, int maxlength)"
+	);
+
+	test("an Unusual pet is called so in the list and the panel, as on the website (#2124)", () => {
+		expect(OWN_MENU).toContain('pet.GetBool("unusual")');
+		expect(title).toContain('unusual ? "Unusual " : ""');
+		// An Unusual title on a common pet does not make the pet Unusual.
+		expect(title).toContain("!g_Item[client].onTitle");
+		expect(MENUS).toContain("Pet_Title(client, type, line, sizeof line)");
+	});
+
+	test("a pet without a name is a Crow, not Crow the Crow (#2125)", () => {
+		expect(title).toContain('named ? " the " : ""');
 	});
 });
 

@@ -258,6 +258,8 @@ export const PlayerPetsResponse = z.object({
 				species: PetSpeciesNumber,
 				/** Key of the earned title it wears; empty: none. */
 				title: z.string(),
+				/** An Unusual pet: the website calls it "Unusual Crow" (#2124). */
+				unusual: z.boolean(),
 			})
 		)
 		.max(PETS_LIST_MAX),

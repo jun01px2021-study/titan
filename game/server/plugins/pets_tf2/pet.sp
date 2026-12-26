@@ -65,6 +65,7 @@ void SpawnPet(int client, bool quiet = false)
 		ParticleAt("ExplosionCore_sapperdestroyed", pos);
 		IdleSound(client, pet, pos);
 		EmitAmbientSound(SOUND_SPAWN, pos);
+		Age_Party(client, pos);
 	}
 
 	if (strlen(g_Name[client]) < 2)
@@ -92,7 +93,7 @@ static void ItemMood(int client, bool quiet)
 	{
 		case HUNGER_STARVING: FormatEx(says, sizeof says, "%N, I'm starving! Type !pets to feed me.", client);
 		case HUNGER_HUNGRY: FormatEx(says, sizeof says, "Hi, %N. I'm hungry...", client);
-		default: FormatEx(says, sizeof says, "Hi, %N!", client);
+		default: FormatEx(says, sizeof says, Age_Birthday(client) ? "Hi, %N! It's my birthday today!" : "Hi, %N!", client);
 	}
 	PrintToChat(client, "\x01" ... COLOR_NPC ... "%s" ... COLOR_WHITE ... ": %s", name, says);
 }
@@ -350,7 +351,10 @@ public Action Timer_Sound(Handle timer, int userid)
 	float pos[3];
 	GetEntPropVector(pet, Prop_Data, "m_vecOrigin", pos);
 	if (!g_PetHidden[client])
+	{
 		IdleSound(client, pet, pos);
+		Age_Party(client, pos);
+	}
 	g_SoundTimer[client] = CreateTimer(GetRandomFloat(20.0, 60.0), Timer_Sound, userid);
 	return Plugin_Stop;
 }
@@ -420,6 +424,23 @@ void DropEffect(int client)
 /** A one-off particle effect at `pos` for everyone who sees the pet of `client` (0 = for everyone). */
 void ParticleAt(const char[] effect, const float pos[3], int client = 0)
 {
+	int viewers[MAXPLAYERS + 1], count = 0;
+	if (client != 0 && Copy_Type(client) != 0)
+		count = Copy_Viewers(client, viewers);
+	else
+	{
+		for (int i = 1; i <= MaxClients; i++)
+		{
+			if (IsClientInGame(i))
+				viewers[count++] = i;
+		}
+	}
+	ParticleTo(effect, pos, viewers, count);
+}
+
+/** A one-off particle effect at `pos` for these players; nothing when the game does not know it. */
+void ParticleTo(const char[] effect, const float pos[3], const int[] viewers, int count)
+{
 	int table = FindStringTable("ParticleEffectNames");
 	int index = table == INVALID_STRING_TABLE ? INVALID_STRING_INDEX : FindStringIndex(table, effect);
 	if (index == INVALID_STRING_INDEX)
@@ -429,13 +450,7 @@ void ParticleAt(const char[] effect, const float pos[3], int client = 0)
 	TE_WriteFloat("m_vecOrigin[1]", pos[1]);
 	TE_WriteFloat("m_vecOrigin[2]", pos[2]);
 	TE_WriteNum("m_iParticleSystemIndex", index);
-	if (client == 0 || Copy_Type(client) == 0)
-	{
-		TE_SendToAll();
-		return;
-	}
-	int viewers[MAXPLAYERS + 1];
-	TE_Send(viewers, Copy_Viewers(client, viewers));
+	TE_Send(viewers, count);
 }
 
 /** Removes the player's pet and particle when they still exist; never touches an entity by an old index.
