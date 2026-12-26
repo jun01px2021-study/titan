@@ -242,7 +242,7 @@ export function MapCard({
 				<div className="min-w-0">
 					<div className="flex items-center gap-1.5">
 						{rank ? <ShelfRank rank={rank} /> : null}
-						<h3 className="min-w-0 truncate font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
+						<h3 className="line-clamp-3 min-w-0 break-words font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
 							<Link
 								className="outline-none after:absolute after:inset-0 focus-visible:underline"
 								href={mapHref(map.name)}

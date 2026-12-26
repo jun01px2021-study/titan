@@ -20,6 +20,7 @@ describe("map names", () => {
 			["mvm_coaltown", "Coal Town"],
 			["mvm_coastrock_rc1_1", "Coastrock"],
 			["mvm_ma_ep12b1_3_v3", "Machine Attacks Episode 12B1"],
+			["mvm_ma_ep1_3_1", "Machine Attacks Episode 1"],
 			["mvm_ma_ep6_3_v4", "Machine Attacks Episode 6"],
 			["mvm_potassium_release3", "Potassium"],
 			["mvm_snowpine_rc4_fix1", "Snowpine"],

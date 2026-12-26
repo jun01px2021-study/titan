@@ -100,7 +100,8 @@ export function TopContributors({
 									player={{ avatar: r.avatarUrl, name: r.name, steamId }}
 								/>
 								<span className="min-w-0 flex-1">
-									<span className="flex items-center gap-1.5">
+									{/* On a phone the marks go under a name that has no room beside them. */}
+									<span className="flex flex-wrap items-center gap-x-1.5">
 										<span className="truncate font-semibold text-sm">
 											{name}
 										</span>

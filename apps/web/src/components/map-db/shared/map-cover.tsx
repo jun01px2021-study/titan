@@ -91,7 +91,7 @@ export function MapCover({
 			) : null}
 			{!picture && fallbackTitle ? (
 				<div className="absolute inset-0 flex items-center justify-center p-4">
-					<span className="line-clamp-2 text-balance text-center font-display font-extrabold text-foreground/55 text-xl uppercase leading-none sm:text-2xl">
+					<span className="line-clamp-3 text-balance text-center font-display font-extrabold text-foreground/55 text-xl uppercase leading-none">
 						{title}
 					</span>
 				</div>

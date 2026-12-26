@@ -61,7 +61,7 @@ export function Receipt({ lines }: { lines: ReceiptLine[] }) {
 	);
 }
 
-/** Phone: the total and balance after, kept in view at the bottom. */
+/** Phone and tablet: the total and balance after, kept in view at the bottom. */
 export function ReceiptBar({ lines }: { lines: ReceiptLine[] }) {
 	const total = lines.find((l) => l.label === "Total");
 	const after = lines.find((l) => l.label === "Balance after");
@@ -69,7 +69,7 @@ export function ReceiptBar({ lines }: { lines: ReceiptLine[] }) {
 	return (
 		<div
 			className={cn(
-				"sticky bottom-20 z-10 rounded-xl px-4 py-2.5 text-sm shadow-lg lg:hidden",
+				"sticky bottom-20 z-10 rounded-xl px-4 py-2.5 text-sm shadow-lg md:bottom-4 lg:hidden",
 				problem ? "bg-warning/90 text-background" : "bg-card"
 			)}
 			data-bottom-bar=""

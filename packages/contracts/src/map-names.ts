@@ -82,8 +82,12 @@ function inWords(name: string): string {
 					i === 0 ||
 					!(
 						VERSION.test(part) ||
-						// The 3 of "ma_ep6_3_v4" belongs to its version.
-						(NUMBER.test(part) && EPISODE.test(parts[i - 1] ?? ""))
+						// The 3 of "ma_ep6_3_v4" and the 3_1 of "ma_ep1_3_1"
+						// belong to the version.
+						(NUMBER.test(part) &&
+							EPISODE.test(
+								parts.slice(0, i).findLast((word) => !NUMBER.test(word)) ?? ""
+							))
 					)
 			)
 			.map((part, i) => namePart(part, i === 0))
