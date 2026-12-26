@@ -5,7 +5,13 @@
 //
 // Asked of the commit, never of the shared folder: the files the generator
 // reads go into a copy of their own in tmp. Takes about 7 seconds.
-import { cpSync, mkdirSync, rmSync } from "node:fs";
+import {
+	cpSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { text as readAll } from "node:stream/consumers";
 import { spawn } from "bun";
@@ -17,6 +23,7 @@ const SOURCES = [
 	"apps/fumadocs/content/docs/",
 	"apps/server/src/services/servers/commands.generated.json",
 	"apps/server/src/services/servers/rcon/titan-console.generated.json",
+	"bun.lock",
 	"docs/game/",
 	"docs/ops/",
 	"game/",
@@ -28,7 +35,9 @@ const SOURCES = [
 /** Mission files: most of game/ by size, and in none of the lists. */
 const MISSIONS = ".pop";
 const STALE = /^(\S+) is out of date/;
-// The copy has no node_modules: Bun takes the packages from its own cache.
+// The copy has no node_modules: Bun takes the packages from its own cache, or
+// fetches one that is not there. It then goes by package.json and never by
+// bun.lock, so pinPackages() puts the locked versions in package.json.
 const GENERATOR = [
 	process.execPath,
 	"--install=fallback",
@@ -57,6 +66,29 @@ export function staleIn(output: string): string[] {
 		.split("\n")
 		.map((line) => STALE.exec(line)?.[1] ?? "")
 		.filter((path) => path !== "");
+}
+
+/** A package.json that asks for each package of the catalog as bun.lock has it. */
+export function pinned(packageJson: string, lock: string): string {
+	const parsed = JSON.parse(packageJson);
+	const names = Object.keys(parsed.workspaces?.catalog ?? {});
+	const dependencies: Record<string, string> = {};
+	for (const name of names) {
+		const start = `"${name}": ["${name}@`;
+		const at = lock.indexOf(start);
+		if (at !== -1) {
+			const from = at + start.length;
+			dependencies[name] = lock.slice(from, lock.indexOf('"', from));
+		}
+	}
+	return JSON.stringify({ ...parsed, dependencies });
+}
+
+function pinPackages(copy: string) {
+	const path = join(copy, "package.json");
+	const lock = readFileSync(join(copy, "bun.lock"), "utf8");
+	writeFileSync(path, pinned(readFileSync(path, "utf8"), lock));
+	rmSync(join(copy, "bun.lock"));
 }
 
 async function run(cmd: string[], cwd: string, env = process.env) {
@@ -102,6 +134,7 @@ export async function staleLists(
 			console.error(taken.errors);
 			return null;
 		}
+		pinPackages(copy);
 		const check = await run([...GENERATOR, "--check"], copy);
 		const stale = staleIn(check.errors);
 		if (check.code !== 0 && stale.length === 0) {
