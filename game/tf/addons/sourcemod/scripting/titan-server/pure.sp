@@ -376,7 +376,8 @@ JoinDrop JoinHelp_Why(const char[] reason, const char[] allow, const char[] filt
 	{
 		return StrEqual(allow, "0") || StrEqual(filter, "none", false) ? JoinDrop_DownloadOff : JoinDrop_MapMissing;
 	}
-	if (StrContains(reason, "map differs", false) != -1)
+	// "Bad map": the file is there, but their game cannot read it (#2286).
+	if (StrContains(reason, "map differs", false) != -1 || StrContains(reason, "Bad map", false) != -1)
 	{
 		return JoinDrop_MapDiffers;
 	}

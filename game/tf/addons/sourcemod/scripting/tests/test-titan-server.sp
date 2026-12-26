@@ -235,6 +235,7 @@ void Test_JoinHelpWhy()
 	AssertDrop("no map, settings not known", JoinHelp_Why("Map is missing", "?", "?", 6), "map_missing");
 	AssertDrop("no map, downloads on", JoinHelp_Why("Map is missing", "1", "all", 40), "map_missing");
 	AssertDrop("another file", JoinHelp_Why("Client's map differs from the server's", "1", "all", 7), "map_differs");
+	AssertDrop("a broken file (#2286)", JoinHelp_Why("Bad map", "?", "?", 5), "map_differs");
 	AssertDrop("silent", JoinHelp_Why("timed out", "1", "all", 341), "timed_out");
 	AssertDrop("left after a minute", JoinHelp_Why("Disconnect by user.", "1", "all", 60), "long_wait");
 	AssertDrop("left sooner", JoinHelp_Why("Disconnect by user.", "0", "all", 59), "left");

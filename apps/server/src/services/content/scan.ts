@@ -2,7 +2,7 @@
 // content root (the game's `tf/` folder) and hashes every file.
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { readdir, stat } from "node:fs/promises";
+import { readdir, readFile, stat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 
 import {
@@ -23,6 +23,27 @@ export async function sha256File(path: string): Promise<string> {
 		hash.update(chunk as Buffer);
 	}
 	return hash.digest("hex");
+}
+
+const LFS_POINTER = "version https://git-lfs.github.com/spec/";
+/** A pointer is always smaller than this (the Git LFS specification). */
+const LFS_POINTER_BYTES = 1024;
+
+/**
+ * Throws for a Git LFS pointer: the small text that stands for a large file
+ * nobody fetched. One went out as a map, and TF2 dropped every player who had
+ * the pack from that map (titantf/titan#2286).
+ */
+async function assertFetched(full: string, path: string, size: number) {
+	if (size >= LFS_POINTER_BYTES) {
+		return;
+	}
+	const text = await readFile(full, "latin1");
+	if (text.startsWith(LFS_POINTER)) {
+		throw new Error(
+			`${path} is a Git LFS pointer, not the file itself: run git lfs pull first`
+		);
+	}
 }
 
 export const isIgnored = (name: string) =>
@@ -181,6 +202,7 @@ async function hashPaths(
 			const full = join(options.root, ...source.split("/"));
 			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
 			const [info, sha256] = await Promise.all([stat(full), sha256File(full)]);
+			await assertFetched(full, path, info.size);
 			files.push({
 				path,
 				sha256,
