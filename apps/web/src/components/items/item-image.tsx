@@ -28,6 +28,7 @@ import { shineRef } from "@/lib/item-shine";
 import { itemImageUrl, normalizeQuality, qualityColor } from "@/lib/items";
 
 import { isPaintCanType } from "../paint/paint-look";
+import { artTone } from "./art-tone";
 import { brandCardOf } from "./brand-cards/spec";
 import {
 	type EffectItem,
@@ -375,6 +376,7 @@ function itemPhoto({
 		<img
 			alt={alt}
 			className={cn("size-full object-contain", !coin && className)}
+			data-tone={artTone(src)}
 			decoding="async"
 			fetchPriority={priority ? "high" : undefined}
 			height={size}

@@ -58,6 +58,18 @@
 	.item-frame:hover :is(img, [data-coin] canvas) {
 		transform: scale(1.2);
 	}
+	/* A black or white picture (art-tone.ts) glows where the tile has its tone. */
+	img[data-tone="light"] {
+		filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.7))
+			drop-shadow(0 1px 5px rgb(0 0 0 / 0.45));
+	}
+	.dark img[data-tone="light"] {
+		filter: none;
+	}
+	.dark img[data-tone="dark"] {
+		filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.7))
+			drop-shadow(0 0 6px rgb(255 255 255 / 0.35));
+	}
 	.item-frame[data-quality="mythic"] {
 		animation: item-frame-mythic 6s infinite;
 	}
