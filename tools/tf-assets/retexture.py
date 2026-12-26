@@ -22,7 +22,10 @@ the GLB are left as they are. Re-running it is safe.
 Where a material's paint takes the place of the colour under it
 (`$blendtintcoloroverbase`: the Wet Works' cloth is black in its texture), the
 texture is written whiter there (mdl_material.py), for the site multiplies the
-two and black times any paint stays black.
+two and black times any paint stays black. A material without paint that shares
+the texture (the glass of the Towering Pillar of Summer Shades) keeps the game's own picture.
+A BLU texture is one file for both, so look at an item's BLU look where paint
+and glass share it: the Blast Bowl's visor would turn white.
 
 --loose names a folder of game files (materials/..., as in the VPKs) read
 before the VPKs: a server's textures VPK has no archives, so the textures a
@@ -119,7 +122,9 @@ def model_textures(game, key):
             base = params.get("$basetexture")
             if base:
                 texture = vmt.texture_key(base)
-                found.setdefault(texture_stem(texture), (texture, mdl_material.over_base(params)))
+                stem, over = texture_stem(texture), mdl_material.over_base(params)
+                first, most = found.get(stem, (texture, over))
+                found[stem] = (first, max(most, over) if first == texture else most)
         out.append(found)
     return out
 
@@ -227,6 +232,41 @@ def has_alpha(data):
         return False, None
 
 
+def _image_of(texture):
+    """The part of a glTF texture that names its image, or None."""
+    for holder in (texture.get("extensions", {}).get("EXT_texture_webp", {}), texture):
+        if "source" in holder:
+            return holder
+    return None
+
+
+def painted_images(doc):
+    """{image: whether a painted material uses it}. An image that painted and
+    other materials share is split in two first, the new one for the others."""
+    users = {}
+    for material in doc.get("materials", []):
+        slot = material.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+        holder = _image_of(doc["textures"][slot["index"]]) if slot else None
+        if holder:
+            painted = bool(material.get("extras", {}).get("rn_mask"))
+            users.setdefault(holder["source"], {True: [], False: []})[painted].append(slot)
+    out = {}
+    for image, by_paint in users.items():
+        out[image] = bool(by_paint[True])
+        if not (by_paint[True] and by_paint[False]):
+            continue
+        view = dict(doc["bufferViews"][doc["images"][image]["bufferView"]])
+        doc["bufferViews"].append(view)
+        doc["images"].append({**doc["images"][image], "bufferView": len(doc["bufferViews"]) - 1})
+        out[len(doc["images"]) - 1] = False
+        texture = json.loads(json.dumps(doc["textures"][by_paint[False][0]["index"]]))
+        _image_of(texture)["source"] = len(doc["images"]) - 1
+        doc["textures"].append(texture)
+        for slot in by_paint[False]:
+            slot["index"] = len(doc["textures"]) - 1
+    return out
+
+
 def retexture_glb(path, textures, game, quality):
     """Rewrites the GLB's alpha textures from the game. Answers (rewritten, missing)."""
     with open(path, "rb") as handle:
@@ -234,8 +274,10 @@ def retexture_glb(path, textures, game, quality):
     if glb_bin_buffer(doc) is None:
         return 0, []
     views = doc.get("bufferViews", [])
+    # Only a texture that is written whiter has to be split.
+    paint = painted_images(doc) if any(over for _, over in textures.values()) else {}
     new_data, missing = {}, []
-    for image in doc.get("images", []):
+    for number, image in enumerate(doc.get("images", [])):
         index = image.get("bufferView")
         if index is None or image.get("mimeType") != "image/webp":
             continue
@@ -244,9 +286,12 @@ def retexture_glb(path, textures, game, quality):
             continue
         offset = view.get("byteOffset", 0)
         alpha, size = has_alpha(binary[offset : offset + view["byteLength"]])
-        if not alpha:
-            continue
         texture, over = textures.get(str(image.get("name", "")).lower(), (None, 0.0))
+        if not paint.get(number, True):
+            over = 0.0
+        # Written whiter, a texture can have lost its alpha: painted all over.
+        if size is None or not (alpha or over):
+            continue
         data = from_game(game, texture, size, quality, over) if texture else None
         if data is None:
             missing.append(image.get("name", "?"))
@@ -262,10 +307,10 @@ def retexture_glb(path, textures, game, quality):
 
 
 def retexture_skin(path, texture, game, quality, over=0.0):
-    """Rewrites one BLU texture file from the game, if it has alpha."""
+    """Rewrites one BLU texture file from the game, if it has alpha or is painted over."""
     with open(path, "rb") as handle:
         alpha, size = has_alpha(handle.read())
-    if not alpha:
+    if size is None or not (alpha or over):
         return False
     data = from_game(game, texture, size, quality, over)
     if data is None:

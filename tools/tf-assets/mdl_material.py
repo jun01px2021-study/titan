@@ -39,18 +39,35 @@ def over_base(kv):
     return min(1.0, max(0.0, float(kv.get("$blendtintcoloroverbase") or 0)))
 
 
+def _to_light(value):
+    """An sRGB value (0 to 1) as the light it stands for."""
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def _from_light(light):
+    return light * 12.92 if light <= 0.0031308 else 1.055 * light ** (1 / 2.4) - 0.055
+
+
+_LIGHT = [_to_light(byte / 255) for byte in range(256)]
+_STEPS = 8191
+_BYTES = bytes(round(255 * _from_light(step / _STEPS)) for step in range(_STEPS + 1))
+
+
 def as_multiplied(image, much):
     """A picture whose paint takes the place of its colour, for a viewer that
-    multiplies: whiter where the paint goes, and its mask to match. Exact on a
-    grey, and on a colour as near as its brightest part."""
+    multiplies: whiter where the paint goes, and its mask to match. Mixed as
+    light, as the game and the viewer both do: mixed as bytes, a half painted
+    spot came out less than half as bright. Exact on a grey, and on a colour as
+    near as its brightest part."""
     out = bytearray()
     for red, green, blue, mask in zip(*[iter(image.convert("RGBA").tobytes())] * 4):
         added = mask * much / 255
-        colours = [colour + (255 - colour) * added for colour in (red, green, blue)]
-        most = max(colours)
-        under = max(red, green, blue) * (255 - mask) / 255
-        out += bytes(round(colour) for colour in colours)
-        out.append(round(255 * (1 - under / most)) if most else mask)
+        red, green, blue = _LIGHT[red], _LIGHT[green], _LIGHT[blue]
+        brightest = max(red, green, blue)
+        most = brightest + (1 - brightest) * added
+        for light in (red, green, blue):
+            out.append(_BYTES[round((light + (1 - light) * added) * _STEPS)])
+        out.append(round(255 * (1 - brightest * (255 - mask) / 255 / most)) if most else mask)
     from PIL import Image
 
     return Image.frombytes("RGBA", image.size, bytes(out))

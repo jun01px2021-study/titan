@@ -142,6 +142,44 @@ class GlbTest(unittest.TestCase):
         self.assertTrue(close(band[:3], RED, 40), band)
         self.assertEqual(band[3], 0)
 
+    def test_glass_that_shares_a_painted_texture_keeps_its_own_colour(self):
+        # The Towering Pillar of Summer Shades: painted rims and black glass, both from one texture.
+        shared = webp(Image.new("RGBA", (4, 4), (0, 0, 0, 200)), quality=90)
+        slot = {"baseColorTexture": {"index": 0}}
+        doc = {
+            "buffers": [{"byteLength": len(shared)}],
+            "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(shared)}],
+            "images": [{"bufferView": 0, "mimeType": "image/webp", "name": "glasses"}],
+            "textures": [{"extensions": {"EXT_texture_webp": {"source": 0}}, "sampler": 0}],
+            "materials": [
+                {"extras": {"rn_mask": 1}, "pbrMetallicRoughness": slot},
+                {"extras": {"rn_alpha": "blend"}, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}},
+            ],
+        }
+        game = FakeGame({"materials/glasses.vtf": make_vtf(4, 4, [bgra((0, 0, 0), 200, 16)])})
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "item.glb")
+            with open(path, "wb") as handle:
+                handle.write(retexture.write_glb(doc, shared))
+            # Twice: the second run finds them split already.
+            for expected in (2, 2):
+                self.assertEqual(
+                    retexture.retexture_glb(path, {"glasses": ("glasses", 1.0)}, game, 90), (expected, [])
+                )
+            with open(path, "rb") as handle:
+                new_doc, binary = retexture.read_glb(handle.read())
+        self.assertEqual(len(new_doc["images"]), 2)
+        pixels = []
+        for material in new_doc["materials"]:
+            texture = new_doc["textures"][material["pbrMetallicRoughness"]["baseColorTexture"]["index"]]
+            image = new_doc["images"][texture["extensions"]["EXT_texture_webp"]["source"]]
+            view = new_doc["bufferViews"][image["bufferView"]]
+            data = binary[view["byteOffset"] : view["byteOffset"] + view["byteLength"]]
+            pixels.append(Image.open(io.BytesIO(data)).convert("RGBA").getpixel((1, 1)))
+        self.assertGreater(min(pixels[0][:3]), 200)
+        self.assertEqual(pixels[0][3], 255)
+        self.assertTrue(close(pixels[1], (0, 0, 0, 200)), pixels[1])
+
     def test_names_a_texture_the_game_does_not_have(self):
         smeared = webp(Image.new("RGBA", (4, 4), (0, 0, 0, 0)), quality=90)
         doc = {

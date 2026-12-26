@@ -20,10 +20,16 @@ FILES = {
 }
 
 
+def light(byte):
+    """What the stage and the game read a colour's byte as."""
+    value = byte / 255
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
 def painted(pixel, tint):
-    """The colour the stage draws (PAINT_FRAGMENT in packages/tf-stage/src/materials.ts)."""
+    """The light the stage draws (PAINT_FRAGMENT in packages/tf-stage/src/materials.ts)."""
     mask = pixel[3] / 255
-    return [colour * (1 - mask) + colour * paint * mask for colour, paint in zip(pixel, tint)]
+    return [light(colour) * (1 - mask + paint * mask) for colour, paint in zip(pixel, tint)]
 
 
 class ItemModelsTest(unittest.TestCase):
@@ -61,8 +67,9 @@ class ItemModelsTest(unittest.TestCase):
                 image = Image.new("RGBA", (1, 1), (grey, grey, grey, mask))
                 drawn = painted(mdl_material.as_multiplied(image, much).getpixel((0, 0)), tint)
                 for colour, paint in zip(drawn, tint):
-                    over = grey * paint * (1 - much) + 255 * paint * much
-                    self.assertAlmostEqual(colour, grey + (over - grey) * mask / 255, delta=1.5)
+                    under = light(grey)
+                    over = under * paint * (1 - much) + paint * much
+                    self.assertAlmostEqual(colour, under + (over - under) * mask / 255, delta=0.006)
 
     def test_what_blu_changes(self):
         self.assertEqual(
