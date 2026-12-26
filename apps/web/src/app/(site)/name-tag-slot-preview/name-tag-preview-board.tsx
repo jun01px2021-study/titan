@@ -8,7 +8,6 @@ import { useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { SlotTile } from "@/components/flair/look-tiles";
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
-import { LoadoutManager } from "@/components/inventory/loadout-manager";
 import { LOADOUT_KEY } from "@/components/inventory/use-loadout";
 import { NameCard } from "@/components/name-tags/name-card";
 import {
@@ -43,6 +42,11 @@ const NameTagPicker = dynamic(
 			(m) => m.NameTagPicker
 		),
 	{ ssr: false }
+);
+
+/* Only the "live" sample shows the whole page, so only that one loads it. */
+const LoadoutManager = dynamic(() =>
+	import("@/components/inventory/loadout-manager").then((m) => m.LoadoutManager)
 );
 
 /**
