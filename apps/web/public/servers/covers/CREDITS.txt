@@ -1,0 +1,17 @@
+Mode covers (server cards, mode pages, campaign banners)
+
+Team Fortress 2 artwork by Valve Corporation. Team Fortress 2 and its art are
+trademarks or copyrights of Valve Corporation. titan.tf is a free fan site and
+is not affiliated with or endorsed by Valve.
+
+Source of the files below: the Team Fortress 2 game files,
+tf/tf2_textures_dir.vpk, materials/console/, converted from VTF, drawn as wide
+as the game draws them and saved as 1280x720 WebP. Characters are the game's
+own main menu characters, set in front of the background.
+
+freak   title_team_jungle_inferno_2017.vtf (Saxton Hale)
+idle    title_fullmoon_widescreen.vtf
+mvm     background_mvm_widescreen.vtf, with the menu characters mvm_tank,
+        mvm_soldier_bot and mvm_heavy_bot
+zombie  title_team_halloween_widescreen.vtf, with the menu characters
+        zombie_scout and zombie_heavy
