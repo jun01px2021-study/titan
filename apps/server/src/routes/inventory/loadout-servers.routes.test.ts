@@ -120,7 +120,9 @@ describe("PUT /api/inventory/loadout/servers/:serverId", () => {
 			preset: unknown
 		) => (await call("PUT", who, where, { preset })).status;
 		expect(await statusOf(cookie, gone, 1)).toBe(404);
-		expect(await statusOf(cookie, path, 8)).toBe(400);
+		// A preset the player does not have (#2024), and a number that is none.
+		expect(await statusOf(cookie, path, 8)).toBe(404);
+		expect(await statusOf(cookie, path, 100_000)).toBe(400);
 		expect(await statusOf(cookie, path, "1")).toBe(400);
 		expect(await statusOf(null, path, 1)).toBe(401);
 		await GameServerModel.updateOne(

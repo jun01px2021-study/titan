@@ -5,22 +5,73 @@
 static bool s_SearchWaits[MAXPLAYERS + 1];
 #define SEARCH_ASK_SECONDS 30
 
-/** Presets A to H; a pick loads it and opens the loadout, Back changes nothing. */
+/** The player's presets, as many as they made and by the names they gave (#2024). */
 void Presets_Menu(int client)
+{
+	char path[96];
+	if (!Items_PlayerPath(client, "/loadout/presets", path, sizeof(path)))
+	{
+		Items_Unavailable(client);
+		return;
+	}
+	Items_Loading(client);
+	Titan_LoadingRetry(client, Presets_Retry);
+	TitanAPI_Get(path, null, Presets_OnList, Items_RequestData(client));
+}
+
+static void Presets_Retry(int client, any data)
+{
+	Presets_Menu(client);
+}
+
+public void Presets_OnList(int status, JSON body, const char[] error, any data)
+{
+	int client = Items_RequestClient(data);
+	if (client == 0 || !Titan_HideLoading(client))
+	{
+		return;
+	}
+	JSONObject list = view_as<JSONObject>(body);
+	JSONArray presets;
+	if (status == 200 && list != null && list.HasKey("presets"))
+	{
+		presets = view_as<JSONArray>(list.Get("presets"));
+	}
+	if (presets == null)
+	{
+		Titan_LoadingFailed(client, "Your presets could not be read.");
+		return;
+	}
+	Presets_Show(client, presets, list.GetInt("active"));
+	delete presets;
+}
+
+/** A pick loads that preset and opens the loadout, Back changes nothing. */
+static void Presets_Show(int client, JSONArray presets, int active)
 {
 	Menu menu = new Menu(Presets_MenuHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "Loadout preset");
-	char info[4], row[24];
-	for (int i = 0; i < LOADOUT_PRESETS; i++)
+	char info[12], name[TITAN_PRESET_NAME_LEN], row[TITAN_PRESET_NAME_LEN + 16];
+	int at = 0;
+	for (int i = 0; i < presets.Length; i++)
 	{
-		bool now = i == g_iPreset[client];
-		IntToString(i, info, sizeof(info));
-		FormatEx(row, sizeof(row), "Preset %c%s", 'A' + i, now ? " (now)" : "");
+		JSONObject preset = view_as<JSONObject>(presets.Get(i));
+		int id = preset.GetInt("id");
+		preset.GetString("name", name, sizeof(name));
+		delete preset;
+		bool now = id == active;
+		if (now)
+		{
+			at = i;
+		}
+		IntToString(id, info, sizeof(info));
+		// A letter alone says little in a list: "Preset B".
+		FormatEx(row, sizeof(row), "%s%s%s", strlen(name) == 1 ? "Preset " : "", name, now ? " (now)" : "");
 		menu.AddItem(info, row, now ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	menu.ExitBackButton = true;
 	Titan_FitMenu(menu, "loadout presets");
-	menu.DisplayAt(client, g_iPreset[client] / BACKPACK_ROWS_ON_SCREEN * BACKPACK_ROWS_ON_SCREEN, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, at / BACKPACK_ROWS_ON_SCREEN * BACKPACK_ROWS_ON_SCREEN, MENU_TIME_FOREVER);
 }
 
 public int Presets_MenuHandler(Menu menu, MenuAction action, int client, int item)
@@ -35,7 +86,7 @@ public int Presets_MenuHandler(Menu menu, MenuAction action, int client, int ite
 	}
 	else if (action == MenuAction_Select && Items_IsHuman(client))
 	{
-		char info[4];
+		char info[12];
 		menu.GetItem(item, info, sizeof(info));
 		Items_Loading(client);
 		if (Actions_SetPreset(client, StringToInt(info)))

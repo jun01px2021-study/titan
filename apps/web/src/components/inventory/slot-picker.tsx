@@ -2,68 +2,100 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { classOfLayer, presetOfLayer } from "@hype/contracts/loadout-presets";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import { MENTION_SOUND_SLOT_ID } from "@hype/contracts/mention-sounds";
-import {
-	isMiniHatType,
-	MINI_HAT_SLOT_IDS,
-} from "@hype/contracts/mini-hat-type";
+import { isMiniHatType } from "@hype/contracts/mini-hat-type";
 import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { petLines } from "@hype/contracts/pets/words";
 import { unusualLine } from "@hype/contracts/unusual-effects";
-import { WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
+import { weaponClassOf } from "@hype/contracts/weapon-loadout";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
-import { CircleSlashIcon, ShuffleIcon } from "lucide-react";
+import {
+	CircleSlashIcon,
+	DicesIcon,
+	LockIcon,
+	LockOpenIcon,
+	ShuffleIcon,
+} from "lucide-react";
 import Link from "next/link";
 
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { PRESETS } from "./constants";
+import { presetTitle } from "./equip-words";
 import { INVENTORY_KEY } from "./hooks";
-import type { SlotChange } from "./loadout-changes";
+import type { ShownSlot, SlotChange } from "./loadout-changes";
 import { EMPTY_POOL_WARNING } from "./loadout-slot-tile";
 import { MentionSoundChoices } from "./mention-sound-choices";
-import type { InventoryRow, LoadoutSlotView } from "./types";
-import { useSaveSlots } from "./use-loadout";
-
-/** Slots that take the one copy you pick, never a random favourite. */
-const PICKED_SLOTS: readonly number[] = [
-	PET_SLOT_ID,
-	WORN_MEDAL_SLOT_ID,
-	...MINI_HAT_SLOT_IDS,
-];
+import { canShuffle, PICKED_SLOTS } from "./shuffle-slots";
+import type { InventoryRow } from "./types";
+import { useLoadout, usePresetName, useSaveSlots } from "./use-loadout";
+import { useEditPreset } from "./use-presets";
 
 /**
- * Empty slot and Random item (not in PICKED_SLOTS), above the search like the
- * items' own tiles.
+ * Empty slot, Random item (not in PICKED_SLOTS), and the shuffle of this slot
+ * and its lock (#2024), above the items like their own tiles.
  */
 function SlotChoices({
+	forClass,
+	locked,
 	noFavourites,
 	onChange,
+	onLock,
+	onShuffle,
 	random,
+	shared,
 	tip,
 }: {
+	/** The picks of one class are on screen, not those of every class. */
+	forClass: boolean;
+	locked: boolean;
 	noFavourites: boolean;
 	onChange: (body: SlotChange["body"]) => void;
+	onLock: () => void;
+	/** Undefined for a slot a shuffle never changes. */
+	onShuffle?: () => void;
 	random: boolean;
+	/** The class has no pick of its own here. */
+	shared: boolean;
 	tip?: string;
 }) {
 	return (
 		<div className="flex flex-col gap-1.5">
 			{tip ? <p className="text-sm">{tip}</p> : null}
 			<div className="grid grid-cols-2 gap-2">
-				<Button onClick={() => onChange(null)} variant="outline">
+				<Button
+					disabled={shared}
+					onClick={() => onChange(null)}
+					variant="outline"
+				>
 					<CircleSlashIcon aria-hidden="true" />
-					Empty slot
+					{forClass ? "As all classes" : "Empty slot"}
 				</Button>
 				{random ? (
 					<Button onClick={() => onChange({ random: true })} variant="outline">
 						<ShuffleIcon aria-hidden="true" />
 						Random item
 					</Button>
+				) : null}
+				{onShuffle ? (
+					<>
+						<Button disabled={locked} onClick={onShuffle} variant="outline">
+							<DicesIcon aria-hidden="true" />
+							Shuffle this slot
+						</Button>
+						<Button aria-pressed={locked} onClick={onLock} variant="outline">
+							{locked ? (
+								<LockIcon aria-hidden="true" />
+							) : (
+								<LockOpenIcon aria-hidden="true" />
+							)}
+							{locked ? "Locked" : "Lock"}
+						</Button>
+					</>
 				) : null}
 			</div>
 			{random ? (
@@ -101,10 +133,14 @@ const lineOf = (row: InventoryRow): string | null =>
 export function SlotPicker({
 	target,
 	onClose,
+	onShuffle,
 }: {
+	/** Shuffles this one slot of the preset on screen. */
+	onShuffle: (slots: number[]) => void;
 	target: {
+		/** The preset, or the layer of one class of it. */
 		preset: number;
-		slot: LoadoutSlotView;
+		slot: ShownSlot;
 		/** How the slot is used in game, above the choices. */
 		tip?: string;
 	} | null;
@@ -150,6 +186,14 @@ export function SlotPicker({
 	/** A free sound plays while the slot is empty. */
 	const pickFreeSound = () =>
 		holds ? apply({ body: null, poolSize: favourites }) : onClose();
+	const nameOf = usePresetName();
+	const edit = useEditPreset();
+	const presets = useLoadout().data?.presets;
+	const preset = presetOfLayer(target?.preset ?? 0);
+	const locks = presets?.find(({ id }) => id === preset)?.locks ?? [];
+	const forClass = weaponClassOf(classOfLayer(target?.preset ?? 0));
+	const slotId = target?.slot.slot ?? -1;
+	const locked = locks.includes(slotId);
 
 	return (
 		<ItemPickerDialog
@@ -157,7 +201,11 @@ export function SlotPicker({
 			defaultSort="given"
 			description={
 				target
-					? `${target.slot.label} · Preset ${PRESETS[target.preset]}`
+					? [
+							target.slot.label,
+							presetTitle(nameOf(target.preset)),
+							...(forClass ? [forClass.name] : []),
+						].join(" · ")
 					: null
 			}
 			doneLabel="Close"
@@ -181,6 +229,43 @@ export function SlotPicker({
 			}
 			error={options.error}
 			items={options.data?.items}
+			lead={
+				<>
+					{/* The free sound is one choice for the whole account. */}
+					{slotId === MENTION_SOUND_SLOT_ID && !forClass ? (
+						<div className="pb-3">
+							<MentionSoundChoices inUse={!holds} onPick={pickFreeSound} />
+						</div>
+					) : null}
+					<SlotChoices
+						forClass={forClass !== undefined}
+						locked={locked}
+						noFavourites={favourites === 0}
+						onChange={(body) => apply({ body, poolSize: favourites })}
+						onLock={() =>
+							edit.mutate({
+								change: {
+									locks: locked
+										? locks.filter((one) => one !== slotId)
+										: [...locks, slotId],
+								},
+								id: preset,
+							})
+						}
+						onShuffle={
+							canShuffle(slotId)
+								? () => {
+										onShuffle([slotId]);
+										onClose();
+									}
+								: undefined
+						}
+						random={!PICKED_SLOTS.includes(slotId)}
+						shared={target?.slot.shared === true}
+						tip={target?.tip}
+					/>
+				</>
+			}
 			loading={options.isPending}
 			meta={lineOf}
 			onOpenChange={(open) => (open ? null : onClose())}
@@ -197,19 +282,6 @@ export function SlotPicker({
 			picked={[]}
 			remember="loadout-item"
 			title="Select item to equip"
-			toolbar={
-				<>
-					{target?.slot.slot === MENTION_SOUND_SLOT_ID ? (
-						<MentionSoundChoices inUse={!holds} onPick={pickFreeSound} />
-					) : null}
-					<SlotChoices
-						noFavourites={favourites === 0}
-						onChange={(body) => apply({ body, poolSize: favourites })}
-						random={target ? !PICKED_SLOTS.includes(target.slot.slot) : true}
-						tip={target?.tip}
-					/>
-				</>
-			}
 		/>
 	);
 }

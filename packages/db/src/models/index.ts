@@ -139,6 +139,8 @@ export * from "./legends-ledger";
 export * from "./legends-loot";
 // Tables where two players trade live (#535).
 export * from "./live-trades";
+// The names, order and own behaviour of a player's loadout presets (#2024).
+export * from "./loadout-presets";
 // The nameplates, frames and name styles players designed (#1630).
 export * from "./look-pieces";
 // The numbers behind the Maniac titles, set by admins (#779).

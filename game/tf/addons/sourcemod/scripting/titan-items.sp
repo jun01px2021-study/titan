@@ -1,7 +1,7 @@
 // titan-items — inventory and loadout of the items domain (docs/game/ARCHITECTURE.md §10.1).
 //
 // Backpack (all / type / rarity / search / chests), the item inspect panel
-// (use, equip, favourite, delete, sell, what a chest can give), the loadout panel with presets A–H,
+// (use, equip, favourite, delete, sell, what a chest can give), the loadout panel with any number of presets (#2024),
 // random-from-favourites slots, `/refresh`, `/preview`, the store hub,
 // in-game trade requests, the Outpost's trade listings (#1379) with the chat ads
 // of Titan+ players (#1372), Paint Cans on name tags and titles (#1357), and
@@ -41,6 +41,7 @@
 #include <titan/perf>
 #include <titan/menu>
 #include <titan/items>
+#include <titan/loadout-preset>
 #include <titan/arcade>
 #include <titan/chests>
 
@@ -58,6 +59,7 @@
 #include "titan-items/globals.sp"
 #include "titan-items/paint-pure.sp"
 #include "titan-items/slots.sp"
+#include "titan-items/presets.sp"
 #include "titan-items/categories.sp"
 #include "titan-items/messages.sp"
 #include "titan-items/actions.sp"
@@ -75,6 +77,7 @@
 #include "titan-items/loadout.sp"
 #include "titan-items/loadout_find.sp"
 #include "titan-items/loadout_views.sp"
+#include "titan-items/loadout_moments.sp"
 #include "titan-items/asks.sp"
 #include "titan-items/ragdolls.sp"
 #include "titan-items/preview.sp"
@@ -119,6 +122,7 @@ public void OnPluginStart()
 	Categories_Init();
 	Backpack_Init();
 	Loadout_Init();
+	Moments_Init();
 	Preview_Init();
 	Store_Init();
 	Trade_Init();
@@ -143,6 +147,7 @@ public void OnAllPluginsLoaded()
 		{
 			Slots_Load(client);
 			Loadout_AdoptSession(client);
+			Moments_Adopt(client);
 			InvCache_OnPlayerLoaded(client, false); // plugin reload: prefetch again
 		}
 	}
@@ -176,6 +181,7 @@ public void OnMapStart()
 {
 	Trade_OnMapStart();
 	OutpostAds_OnMapStart();
+	Moments_OnMapStart();
 }
 
 public void OnConfigsExecuted()
@@ -196,6 +202,7 @@ public void TitanAPI_OnBootstrap()
 public void OnClientPutInServer(int client)
 {
 	Slots_Reset(client);
+	Moments_Reset(client);
 	MenuState fresh;
 	strcopy(fresh.rolledSession, sizeof(fresh.rolledSession), g_Menu[client].rolledSession);
 	g_Menu[client] = fresh;
@@ -227,6 +234,7 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Slots_Load(client);
 	Loadout_OnPlayerLoaded(client);
+	Moments_OnPlayerLoaded(client, fromCache);
 	InvCache_OnPlayerLoaded(client, fromCache); // prefetch page 1: the first !inv is instant
 }
 

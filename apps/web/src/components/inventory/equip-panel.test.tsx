@@ -14,6 +14,7 @@ import {
 	suggestSlots,
 	wornText,
 } from "./equip-words";
+import { samplePreset } from "./sample-loadout";
 import type { ItemDef, LoadoutSlotDef, LoadoutSlotView } from "./types";
 
 const def = (
@@ -75,11 +76,18 @@ const render = (
 	);
 
 describe("the loadout and slot pickers", () => {
-	test("eight loadouts, the picked one pressed, the one in use named", () => {
+	const PRESETS = Array.from({ length: 9 }, (_, id) => samplePreset(id));
+
+	test("every loadout, the picked one pressed, the one in use named", () => {
 		const html = renderToStaticMarkup(
-			<LoadoutChoice active={1} onPick={() => undefined} preset={2} />
+			<LoadoutChoice
+				active={1}
+				onPick={() => undefined}
+				preset={2}
+				presets={PRESETS}
+			/>
 		);
-		expect(html.match(/<button/g)).toHaveLength(8);
+		expect(html.match(/<button/g)).toHaveLength(9);
 		expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
 		expect(html).toContain('aria-label="Loadout B, in use"');
 		expect(html).toContain("You use Loadout B now.");
@@ -166,11 +174,14 @@ describe("two copies of one mini hat (#1998)", () => {
 describe("words", () => {
 	test("the button says where the item goes", () => {
 		const at = (picked: LoadoutSlotDef[], already = false) =>
-			equipLabel({ already, picked, preset: 2 });
+			equipLabel({ already, name: "C", picked });
 		expect(at([TRAIL])).toBe("Equip in Loadout C, Trail");
 		expect(at([TRAIL], true)).toBe("Equipped in Loadout C, Trail");
 		expect(at(RAGDOLLS)).toBe("Equip in Loadout C, both slots");
 		expect(at([])).toBe("Pick a slot");
+		expect(
+			equipLabel({ already: false, name: "Sunday best", picked: [TRAIL] })
+		).toBe("Equip in Sunday best, Trail");
 	});
 
 	test("where an item is worn: the loadout in use first", () => {
@@ -182,6 +193,9 @@ describe("words", () => {
 		expect(wornText(worn, 2)).toBe("C, Emote 1 +1");
 		expect(wornText(worn.slice(0, 1), 5)).toBe("A, Emote 3");
 		expect(wornText([], 0)).toBe("");
+		expect(wornText(worn, 2, [{ id: 2, name: "Sunday best" }])).toBe(
+			"Sunday best, Emote 1 +1"
+		);
 	});
 
 	test("chat bubbles and emotes show their command", () => {

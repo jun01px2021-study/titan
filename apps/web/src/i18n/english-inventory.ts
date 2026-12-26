@@ -210,6 +210,7 @@ export const INVENTORY_MESSAGES: readonly string[] = [
 	"You unboxed {count} item",
 	"You unboxed {count} items",
 	"You use Loadout {letter} now.",
+	"You use {name} now.",
 	"You wrapped this. Send it to someone, or unwrap it yourself. The Gift Wrap stays used.",
 	"Your other copies",
 	"Your text",
@@ -245,5 +246,6 @@ export const INVENTORY_MESSAGES: readonly string[] = [
 	"{min} to {max} good stats",
 	"{name} is here!",
 	"{name}'s Inventory",
+	"{name}, in use",
 	"{stats}, one of them special",
 ];

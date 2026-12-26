@@ -7,6 +7,7 @@
 // SteamIDs are SteamID64 strings; owners are referenced by `userId`.
 import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
+import { LAYER_MAX } from "@hype/contracts/loadout-presets";
 import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
@@ -460,7 +461,8 @@ const loadoutSlotSchema = new Schema(
 		inventoryId: { ref: "InventoryItem", type: ObjectId },
 		/** null = "random from favourites" (legacy item_id 0). */
 		itemId: { default: null, ref: "StoreItem", type: ObjectId }, // item_id
-		preset: { default: 0, max: 7, min: 0, type: Number }, // preset (A-H)
+		/** The preset, or the layer of one class of it (#2024). */
+		preset: { default: 0, max: LAYER_MAX, min: 0, type: Number }, // preset
 		slot: { required: true, type: Number }, // loadoutid (1-77; 60 = name tag after the name, 77 = title; 100-126 = weapons, @hype/contracts/weapon-loadout)
 		steamId: { type: String }, // steamid
 		userId: { ref: "User", required: true, type: ObjectId },

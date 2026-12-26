@@ -1,12 +1,13 @@
 ---
 title: Loadout
-description: Equipping items into loadout presets, random item slots and in-game loadout commands. Presets A to H, slot groups and name tags before and after your name.
+description: Equipping items into loadout presets, random item slots and in-game loadout commands. Presets with names, picks per class, shuffles, slot groups and name tags before and after your name.
 ---
 
 The <SiteLink href="/loadout">loadout</SiteLink> page controls what you have equipped on our
-servers. You have **8 presets (A to H)**. Pick the current preset on the loadout page, with
-**Loadout Preset** in [in-game settings](/docs/getting-started/in-game-settings), or in-game
-with `!preset`: it lists the 8 presets, and so does key `7` of `!loadout`. `!preset B` picks one at once.
+servers. You start with **8 presets (A to H)** and can [add as many as you like](#presets). Pick the
+current preset on the loadout page, with **Loadout Preset** in
+[in-game settings](/docs/getting-started/in-game-settings), or in-game with `!preset`: it lists all your
+presets, and so does key `7` of `!loadout`. `!preset B` or `!preset medic main` picks one at once.
 
 | Slot group | Slots per preset |
 | --- | --- |
@@ -43,13 +44,43 @@ When an equipped item leaves your inventory (sold, listed, traded, put into a
 [game](/docs/economy/inventory#items-in-games) or deleted) and it was your last copy, it is
 unequipped.
 
+## Presets
+
+The menu of a preset has everything you can do with it. **Clear** and **Delete** can be undone right after.
+
+- **Name and classes** gives it a name and picks the classes that use it by themselves: you switch to it when
+  you play one of them.
+- **Duplicate** makes a new preset with the same items, and **Copy to** puts them in another one.
+- **Move left**, **Move right** and **All presets** change their order.
+- **Use a random preset**, under **All presets**, picks another preset for you at every spawn, round or map.
+
+In game, `!preset` takes a name, the start of a name or a letter.
+
+## Items per class
+
+An item you pick is for all classes. Choose a class above the slots to give that class another item in a slot.
+The other classes keep theirs, and a faded slot still has the item for all classes.
+
+In game, an item you equip goes to the class you play when that class has its own item in that slot, and to all
+classes otherwise.
+
+## Shuffle
+
+**Shuffle** puts other items of yours in the slots of a preset, from all your items or only your favourites.
+
+- **Shuffle now** does it once.
+- **Shuffle by itself** does it at every spawn, round or map. Your own picks stay saved and are back once you
+  choose **Never**.
+- **Locked slots** keep their item.
+- Your TF2 weapons, hats and taunts stay as they are.
+
 ## A preset per server
 
 Press **Servers** on the loadout page to tie a preset to a server. You switch to it when you join
 that server, and a server you leave on **Current preset** uses your current one.
 
 - If you are on the server when you change it, your loadout there changes at once.
-- `!preset <A-H>` on a server with its own preset changes the preset of that server only.
+- `!preset` on a server with its own preset changes the preset of that server only.
 - **Loadout Preset** in the in-game settings and **Current preset** on the loadout page change your
   current preset. A server with its own preset keeps it.
 - The site always shows the title and name tags of your current preset.

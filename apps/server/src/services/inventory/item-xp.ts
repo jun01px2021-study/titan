@@ -17,7 +17,8 @@ import { type CopyProgress, setCopyLevels } from "./item-gateway-level";
 import type { ClientSession } from "./items";
 import { keptLevel } from "./levels";
 import { rollSlotId } from "./loadout-random";
-import { slotsForItem } from "./loadout-slots";
+import { LOADOUT_SLOTS, slotsForItem } from "./loadout-slots";
+import { readPresets, shownLayers } from "./presets/list";
 import { wornCopyIds } from "./worn-now";
 import { NOT_WRAPPED } from "./wrapped";
 
@@ -48,18 +49,27 @@ export const shownLevelXp = (
 		? Math.max(0, Math.trunc(Number(copy.levelXp ?? 0)) || 0)
 		: null;
 
-/** The copies the "Random Item" slots of a preset hold now. */
+/**
+ * The copies the "Random Item" slots of these presets and class layers hold
+ * now, and the ones a preset in `shuffled` rolled by itself (#2024).
+ */
 async function rolledCopyIds(
 	userId: ObjectId,
-	preset: number,
+	layers: readonly number[],
+	shuffled: { id: number; locks: readonly number[] } | null,
 	session: ClientSession
 ): Promise<ObjectId[]> {
 	const random = await LoadoutSlotModel.find(
-		{ itemId: null, preset, userId },
-		{ slot: 1 },
+		{ itemId: null, preset: { $in: [...layers] }, userId },
+		{ preset: 1, slot: 1 },
 		{ session }
 	).lean();
-	const slots = random.flatMap(({ slot }) => {
+	const auto = shuffled
+		? LOADOUT_SLOTS.filter(({ slot }) => !shuffled.locks.includes(slot)).map(
+				({ slot }) => ({ preset: shuffled.id, slot })
+			)
+		: [];
+	const slots = [...random, ...auto].flatMap(({ preset, slot }) => {
 		const key = loadoutSlotKeyOf(slot);
 		return key ? [rollSlotId(preset, key)] : [];
 	});
@@ -91,8 +101,16 @@ export async function giveWornItemXp(
 	xp: number,
 	session: ClientSession
 ): Promise<ItemLevelUp[]> {
-	const worn = await wornCopyIds(userId, undefined, session, preset);
-	const rolled = await rolledCopyIds(userId, preset, session);
+	const { presets } = await readPresets(userId, session);
+	const entry = presets.find(({ id }) => id === preset);
+	const layers = entry ? shownLayers(entry) : [preset];
+	const worn = await wornCopyIds(userId, undefined, session, layers);
+	const rolled = await rolledCopyIds(
+		userId,
+		layers,
+		entry?.shuffle ? entry : null,
+		session
+	);
 	if (worn.size === 0 && rolled.length === 0) {
 		return [];
 	}
@@ -102,8 +120,12 @@ export async function giveWornItemXp(
 				{
 					_id: { $in: [...worn].map((id) => new mongoose.Types.ObjectId(id)) },
 				},
-				// A roll counts while its copy is still a favourite.
-				{ _id: { $in: rolled }, favourite: true },
+				// A roll counts while its copy is still a favourite; a shuffle may
+				// also take from every item.
+				{
+					_id: { $in: rolled },
+					...(entry?.shuffle?.from === "owned" ? {} : { favourite: true }),
+				},
 			],
 			level: { $gte: 1, $lt: ITEM_MAX_LEVEL },
 			userId,

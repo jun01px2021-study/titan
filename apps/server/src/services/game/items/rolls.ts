@@ -27,10 +27,12 @@ import {
 	randomizeSlot,
 } from "../../inventory";
 import { serverPresetsOf } from "../../inventory/loadout-servers";
+import { readPresets, shownLayers } from "../../inventory/presets/list";
 import { NOT_WRAPPED } from "../../inventory/wrapped";
 import type { EventCtx } from "../core/registry";
 import { bumpRevs, revFromDate } from "../core/revs";
 import type { ClientSession, ObjectId } from "../core/types";
+import { type AutoShuffle, entryOf, readAutoShuffle } from "./auto-shuffle";
 import {
 	activePreset,
 	type ItemDefLike,
@@ -59,27 +61,36 @@ const rollOwnerOf = (o: Owner): RollOwner => ({
 });
 
 interface Candidate {
+	favourite: boolean;
 	inventoryId: ObjectId;
 	item: ItemDefLike;
 }
 
 /**
- * The favourites of `userId` a random slot may show: never a collectable tier
- * (#821; `poolFor` matches it for the website) and never a wrapped present
- * (#1351). Read once per roll: a reroll fills up to 30 slots, and a read per
- * kind of item kept the player waiting 3 s (#1467).
+ * The favourites of `userId` a random slot may show, or with `owned` one copy
+ * of everything they own too: never a collectable tier (#821; `poolFor` matches
+ * it for the website) and never a wrapped present (#1351). Read once per roll: a
+ * reroll fills up to 30 slots, and a read per kind of item kept the player
+ * waiting 3 s (#1467).
  */
-async function rollableFavourites(
+async function rollableItems(
 	userId: ObjectId,
+	owned: boolean,
 	session: ClientSession
 ): Promise<Candidate[]> {
-	const rows = await InventoryItemModel.find(
-		{ favourite: true, userId, ...NOT_WRAPPED },
-		{ itemId: 1 },
+	const copies = await InventoryItemModel.find(
+		{ ...(owned ? {} : { favourite: true }), userId, ...NOT_WRAPPED },
+		{ favourite: 1, itemId: 1 },
 		{ session }
 	)
 		.sort({ _id: 1 })
 		.lean();
+	const seen = new Set<string>();
+	const rows = copies.filter(({ favourite, itemId }) => {
+		const again = seen.has(String(itemId));
+		seen.add(String(itemId));
+		return favourite || !again;
+	});
 	const items = await StoreItemModel.find(
 		{
 			$nor: collectableClauses(),
@@ -91,7 +102,9 @@ async function rollableFavourites(
 	const itemById = new Map(items.map((item) => [String(item._id), item]));
 	return rows.flatMap((row) => {
 		const item = itemById.get(String(row.itemId));
-		return item ? [{ inventoryId: row._id, item }] : [];
+		return item
+			? [{ favourite: Boolean(row.favourite), inventoryId: row._id, item }]
+			: [];
 	});
 }
 
@@ -120,10 +133,11 @@ async function randomSlotKeys(
 		.sort(bySlotOrder);
 }
 
-/** Whether a stored roll still points at an owned favourite row. */
+/** Whether a stored roll still points at an owned row, and at a favourite where it must. */
 async function validRolls(
 	userId: ObjectId,
 	preset: number,
+	ownedKeys: ReadonlySet<string>,
 	session: ClientSession
 ): Promise<Set<string>> {
 	const rolls = await GameLoadoutRollModel.find(
@@ -132,21 +146,36 @@ async function validRolls(
 		{ session }
 	).lean();
 	const ids = rolls.map((r) => r.inventoryId).filter(Boolean);
-	const alive = new Set(
+	const alive = new Map(
 		(
 			await InventoryItemModel.find(
-				{ _id: { $in: ids }, favourite: true, userId, ...NOT_WRAPPED },
-				{ _id: 1 },
+				{ _id: { $in: ids }, userId, ...NOT_WRAPPED },
+				{ favourite: 1 },
 				{ session }
 			).lean()
-		).map((r) => String(r._id))
+		).map((r) => [String(r._id), Boolean(r.favourite)])
 	);
+	const owned = new Set([...ownedKeys].map((key) => rollSlotId(preset, key)));
 	return new Set(
 		rolls
-			.filter((r) => r.inventoryId && alive.has(String(r.inventoryId)))
+			.filter((r) => {
+				const favourite = alive.get(String(r.inventoryId));
+				return favourite || (favourite === false && owned.has(r.slot));
+			})
 			.map((r) => r.slot)
 	);
 }
+
+/** The slots that roll from everything the player owns: never a "Random Item" slot. */
+const ownedKeysOf = (
+	auto: AutoShuffle | null,
+	pickedRandom: readonly string[]
+): Set<string> =>
+	new Set(
+		auto?.from === "owned"
+			? [...auto.keys].filter((key) => !pickedRandom.includes(key))
+			: []
+	);
 
 /**
  * Roll the random slots of a preset with the fair RNG and persist each choice
@@ -161,7 +190,12 @@ export async function rollRandomSlots(
 	opts: { missingOnly?: boolean; only?: readonly string[] } = {}
 ): Promise<Record<string, string>> {
 	const { session } = ctx;
-	const randomKeys = await randomSlotKeys(owner.userId, preset, session);
+	const pickedRandom = await randomSlotKeys(owner.userId, preset, session);
+	const auto = await readAutoShuffle(owner.userId, preset, session);
+	const randomKeys = [
+		...new Set([...pickedRandom, ...(auto?.keys ?? [])]),
+	].sort(bySlotOrder);
+	const ownedKeys = ownedKeysOf(auto, pickedRandom);
 	await GameLoadoutRollModel.deleteMany(
 		{
 			slot: {
@@ -177,25 +211,32 @@ export async function rollRandomSlots(
 		? randomKeys.filter((k) => opts.only?.includes(k))
 		: randomKeys;
 	if (opts.missingOnly) {
-		const valid = await validRolls(owner.userId, preset, session);
+		const valid = await validRolls(owner.userId, preset, ownedKeys, session);
 		keys = keys.filter((k) => !valid.has(rollSlotId(preset, k)));
 	}
 	const rolled: Record<string, string> = {};
 	if (keys.length === 0) {
 		return rolled;
 	}
-	const favourites = await rollableFavourites(owner.userId, session);
+	const items = await rollableItems(owner.userId, ownedKeys.size > 0, session);
+	const favourites = items.filter((c) => c.favourite);
 	const rolledItems = new Map<string, string | null>();
 	const picks: { inventoryId: ObjectId | null; key: string }[] = [];
 	for (const key of keys) {
-		const pool = poolOf(favourites, slotSpec(key)?.category ?? "");
+		const pool = poolOf(
+			ownedKeys.has(key) ? items : favourites,
+			slotSpec(key)?.category ?? ""
+		);
 		// The two name tag slots never show the same tag.
 		// biome-ignore lint/performance/noAwaitInLoops: reads for the two name tag slots only, inside one transaction
 		const partner = await partnerTagItem(
 			owner.userId,
 			preset,
 			key,
-			rolledItems,
+			{
+				rolledNow: rolledItems,
+				shuffled: auto?.keys.has(partnerKeyOf(key) ?? "") ?? false,
+			},
 			session
 		);
 		const choices = partner
@@ -232,6 +273,24 @@ export async function rollRandomSlots(
 	return rolled;
 }
 
+/** `rollRandomSlots` for all the game shows of a preset: its classes too (#2024). */
+export async function rollPreset(
+	ctx: RollCtx,
+	owner: RollOwner,
+	preset: number,
+	opts: { missingOnly?: boolean } = {}
+): Promise<Record<string, string>> {
+	const entry = entryOf(await readPresets(owner.userId, ctx.session), preset);
+	const rolled = await rollRandomSlots(ctx, owner, preset, opts);
+	for (const layer of entry ? shownLayers(entry) : []) {
+		if (layer !== preset) {
+			// biome-ignore lint/performance/noAwaitInLoops: one transaction, one class after the other
+			await rollRandomSlots(ctx, owner, layer, opts);
+		}
+	}
+	return rolled;
+}
+
 /** The snapshot key of the other name tag slot, or null for any other slot. */
 function partnerKeyOf(key: string): string | null {
 	if (key === NAME_TAG_SLOT_KEY.front) {
@@ -242,14 +301,17 @@ function partnerKeyOf(key: string): string | null {
 
 /**
  * StoreItem id the other name tag slot of `key` shows in `preset`: rolled in
- * this pass, equipped, or its persisted roll. Null for other slots or when
- * the partner shows nothing.
+ * this pass, equipped, or its persisted roll, which goes first in a slot that
+ * shuffles by itself. Null for other slots or when the partner shows nothing.
  */
 async function partnerTagItem(
 	userId: ObjectId,
 	preset: number,
 	key: string,
-	rolledNow: ReadonlyMap<string, string | null>,
+	{
+		rolledNow,
+		shuffled,
+	}: { rolledNow: ReadonlyMap<string, string | null>; shuffled: boolean },
 	session: ClientSession
 ): Promise<string | null> {
 	const partner = partnerKeyOf(key);
@@ -266,10 +328,10 @@ async function partnerTagItem(
 		{ itemId: 1 },
 		{ session }
 	).lean();
-	if (!row) {
+	if (!(row || shuffled)) {
 		return null;
 	}
-	if (row.itemId) {
+	if (row?.itemId && !shuffled) {
 		return String(row.itemId);
 	}
 	const roll = await GameLoadoutRollModel.findOne(
@@ -310,14 +372,16 @@ export async function rerollPartnerOnClash(
 		slot: spec.id,
 		userId: owner.userId,
 	}).session(ctx.session);
-	if (!random) {
+	const auto = await readAutoShuffle(owner.userId, preset, ctx.session);
+	const shuffled = auto?.keys.has(partner) ?? false;
+	if (!(random || shuffled)) {
 		return;
 	}
 	const shown = await partnerTagItem(
 		owner.userId,
 		preset,
 		key,
-		new Map(),
+		{ rolledNow: new Map(), shuffled },
 		ctx.session
 	);
 	if (shown === itemId) {
@@ -344,7 +408,7 @@ export function fillRandomSlots(
 	profile: PresetProfile,
 	server: { _id: unknown }
 ): Promise<Record<string, string>> {
-	return rollRandomSlots(ctx, owner, activePreset(profile, server), {
+	return rollPreset(ctx, owner, activePreset(profile, server), {
 		missingOnly: true,
 	});
 }
@@ -411,7 +475,7 @@ export async function fillRandomSlotsFromWebsite(web: Owner): Promise<void> {
 			let slots = 0;
 			for (const preset of presets) {
 				// biome-ignore lint/performance/noAwaitInLoops: one transaction, one preset after the other
-				const filled = await rollRandomSlots(
+				const filled = await rollPreset(
 					{ eventId: WEBSITE_ROLL, occurredAt: at, session },
 					owner,
 					preset,

@@ -2,6 +2,7 @@
 // Equip buttons of the shop (#1498). Small on purpose (ids and slots only),
 // the shop already has the pictures and names.
 import type { OwnedWearable } from "@hype/contracts/inventory";
+import { presetOfLayer } from "@hype/contracts/loadout-presets";
 import { isPetType } from "@hype/contracts/pets";
 import { siteItemOfFunction } from "@hype/contracts/site-items";
 import {
@@ -70,7 +71,14 @@ export async function ownedWearables(
 		{ function: 1, parentId: 1, quality: 1, type: 1 }
 	).lean();
 	const copyOf = new Map(copies.map((c) => [String(c._id), String(c.copy)]));
-	const worn = Map.groupBy(rows, (r) => String(r.itemId));
+	// A pick for one class counts as worn in its preset, once per slot.
+	const places = new Map(
+		rows.map(({ itemId, preset: layer, slot }) => {
+			const preset = presetOfLayer(layer);
+			return [`${itemId}:${preset}:${slot}`, { itemId, preset, slot }];
+		})
+	);
+	const worn = Map.groupBy(places.values(), (r) => String(r.itemId));
 	return defs.flatMap((def): OwnedWearable[] => {
 		const itemId = String(def._id);
 		const best = wornCopyOf(changed.get(itemId) ?? []);

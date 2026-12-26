@@ -10,7 +10,7 @@ import {
 	type CraftResponse,
 	type OwnedItem,
 } from "@hype/contracts/blueprints";
-import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
+import type { LoadoutPresetsResponse } from "@hype/contracts/loadout-presets";
 import type { WeaponLoadout } from "@hype/contracts/weapon-loadout";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -95,15 +95,18 @@ async function unequipWeapon(inventoryId: string): Promise<void> {
 	}
 }
 
-/** Take any other item off, in every preset. */
+/** Take any other item off, in every preset and class (#2024). */
 async function unequipItem(itemId: string): Promise<void> {
-	const { items } = await api.get<OwnedWearablesResponse>(
-		"/api/inventory/loadout/owned"
+	const { layers } = await api.get<LoadoutPresetsResponse>(
+		"/api/inventory/loadout/presets"
 	);
-	const worn = items.find((item) => item.itemId === itemId)?.worn ?? [];
-	for (const { preset, slot } of worn) {
-		// biome-ignore lint/performance/noAwaitInLoops: one slot after the other, they change the same loadout
-		await api.delete(`/api/inventory/loadout/${preset}/${slot}`);
+	for (const [layer, slots] of Object.entries(layers)) {
+		for (const { item, slot } of slots) {
+			if (item?.itemId === itemId) {
+				// biome-ignore lint/performance/noAwaitInLoops: one slot after the other, they change the same loadout
+				await api.delete(`/api/inventory/loadout/${layer}/${slot}`);
+			}
+		}
 	}
 }
 

@@ -1189,7 +1189,7 @@ is on that server. The server therefore bounds what each token can do.
   |---|---|---|---|---|
   | `session` | `session.start/end` | ✓ | ✓ | ✓ |
   | `progress` | `counters.delta`, `dodgeball.*`, `mvm.*`, `quests.pin/replace/report`, `challenges.pin` | ✓ | ✓ | ✓ |
-  | `settings` | `player.settings.set`, `cosmetics.set`, `plus.set`, `items.equip/unequip/preset.set/loadout.reroll/favourite` | ✓ | ✓ | ✓ |
+  | `settings` | `player.settings.set`, `cosmetics.set`, `plus.set`, `items.equip/unequip/preset.set/loadout.reroll/loadout.moment/favourite` | ✓ | ✓ | ✓ |
   | `social` | `chat.message`, `players.*`, `support.report`, `social.wedding/divorce/coupleScore` (only official servers write `Marriage`) | ✓ | ✓ | ✓ |
   | `value` | `store.*`, `items.sell/delete`, `contracts.*`, `challenges.quick.win`, `missions.complete`, `economy.loot` | ✓ | – | ✓ |
   | `casino` | `casino.*`, `minigames.target.win` | ✓ | – | ✓ |
@@ -1660,7 +1660,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `wallet` | economy | private | `credits` (cents), `gems, luckycoins` |
 | `stats` | economy | public | `kills, assists, deaths, robotKills, robotAssists, robotDeaths, roundsWon, questsCompleted` |
 | `inventory` | items | private | `used, maxSlots, byType{…}, consumables{itemRef: count}, passives{itemRef: count}, perks{spoiler…}, hasSteamTradeUrl` (`passives`: items that work while owned, read with `TitanPassive_Owned`, #308; the URL itself only via `items.tradeLink`) |
-| `loadout` | items | public | `preset, slots{<slotKey>: {itemRef, name, quality, function, random}}` (slot keys = `LOADOUT_SLOTS` in contract; random slots read from `GameLoadoutRoll`) |
+| `loadout` | items | public | `preset, name, slots{<slotKey>: {itemRef, name, quality, function, random}}, classes{<1-9>: {<slotKey>: …}}, moments{class, when}` (`name` only when the player gave one; `classes`: the slots a class fills itself, titan-api answers `loadout.slots.*` reads with them, #2024; `moments`: what the presets wait for, told with `items.loadout.moment`; slot keys = `LOADOUT_SLOTS` in contract; random slots read from `GameLoadoutRoll`) |
 | `quests` | quests-law | private | `items[{id, questId, description, goal, progress, reward, pinned, filter, hard, rarity, expiresAt}], max, nextDropAt, replaceAvailableAt, lastCompletedAt, milestone` (`rarity`: Uncommon to Legendary in place of `hard`, absent when none; `max`: 5 slots, 8 with Titan+; an `expiresAt` in the past is over, hide it) |
 | `battlepass` | quests-law | public | `campaign{slug, name, endsAt}, level, xp, xpPerLevel, maxLevel` |
 | `groupQuests` | quests-law | private | `day, items[{id, mine, mineRed, mineBlue, party, paid, reward}], partyEndsAt` (the player's own part of the group contracts, #196) |
@@ -1737,14 +1737,14 @@ is in brackets where it is not obvious.
     `GET /supply/oddities?map=`
 - **items**
   - events: `items.delete` [value], `items.favourite`, `items.sell` (imm) [value],
-    `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set`, `items.weapon.keep` [value], `items.weapon.wear` [value], `items.loadout.count` [progress] (totals of what Strange loadout items counted, per item and kind, #1911),
+    `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set` (by number or name), `items.loadout.moment` (a new class, life, round or map: the server may change the preset or shuffle it, #2024), `items.weapon.keep` [value], `items.weapon.wear` [value], `items.loadout.count` [progress] (totals of what Strange loadout items counted, per item and kind, #1911),
     `items.loadout.reroll` (re-rolls and persists `GameLoadoutRoll`; titan-items emits it
     once per session on the first load, cached or live, retrying until the session id
     exists), `items.tradeLink` (imm) [sso]. The website rolls a slot it sets to random at
     once and fills random slots without a usable roll after a favourite change (both raise
     the `loadout` rev); `items.favourite` does the same in game.
   - endpoints: `GET /players/:id/inventory?q&type&rarity&kind&itemId&preset&page`,
-    `GET /players/:id/inventory/:inventoryId`, `GET /players/:id/weapons` (private visibility), `GET /players/:id/pets` (private visibility: the pets, worn one first, at most 100, and the pet foods, for the `!pet` menu, #1608), `GET /items/:itemRef` (public item definition, `/preview <id>`), `GET /item-categories` (item types with names, backpack commands and loadout slots; titan-items builds its menus from it, #234),
+    `GET /players/:id/inventory/:inventoryId`, `GET /players/:id/weapons` (private visibility), `GET /players/:id/pets` (private visibility: the pets, worn one first, at most 100, and the pet foods, for the `!pet` menu, #1608), `GET /players/:id/loadout/presets` (private visibility: the loadout presets in the player's own order with the names the site shows, and the one in use on the calling server, for the `!preset` menu, #2024), `GET /items/:itemRef` (public item definition, `/preview <id>`), `GET /item-categories` (item types with names, backpack commands and loadout slots; titan-items builds its menus from it, #234),
     `GET /outpost?kind&trader&name&here&width&limit&cursor` (open trade listings, newest or bumped first), `POST /outpost/ad` `{last, room, skip}` (the next trade ad for the server's chat, picked from every open listing, #1372), `GET /outpost/:kind/:id` (one in full),
     `POST /paint` `{steamId, itemId, canId, spec?}` [value] (one Paint Can on a name tag or title), `POST /style` `{steamId, itemId, style, on}` (one style of an owned item on or off: `level`, `still` or `quiet`; free, #1678), `GET /players/:id/tf2-loadouts` (the TF2 loadout worn on each class, looks only and never Titan items, #1726; `enabled` is the `wearLoadouts` flag, `keptWeapon` marks a slot where a kept MvM weapon wins; `quality` is TF2's number of the chosen quality, `kills` a Strange weapon's count from the `strangeWeapon` rows of `maps.kills`, #1886, `parts` the Strange Parts its owner picked (39 Robots Destroyed when none are saved) with TF2's number of what each counts and the count from `items.loadout.count`, `counters` what a Strange item counts by itself (Medi Gun, Sapper, watch, banner, hat), #1911; read again on a `loadout` change), `GET /players/:id/tf2-loadouts/saved?classType` (the `!loadout` list, at most 50), `POST /tf2-loadout` `{steamId, classType, slug|null}` (pick one, or the player's own Steam items)
 - **store**

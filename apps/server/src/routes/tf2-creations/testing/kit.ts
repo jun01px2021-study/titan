@@ -76,7 +76,7 @@ export const SOLDIER_PAYLOAD: Loadout["Payload"] = {
 
 export const app = createApp();
 export const LIMITS = creationRateLimits("loadout");
-const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
+export const ORIGIN = new URL(ENV.BETTER_AUTH_URL).origin;
 const BASE = `${TF2_CREATIONS_API_PATH}/${loadoutContract.path}`;
 
 const newUser = sessionUserFactory(
@@ -166,6 +166,26 @@ export async function ok<T>(res: Response, status = 200): Promise<T> {
 		);
 	}
 	return (await res.json()) as T;
+}
+
+/** A request to the loadout presets themselves, as the loadout page sends it. */
+export async function callPresets<T>(
+	user: SessionUser,
+	method: string,
+	path: string,
+	body?: unknown
+): Promise<T> {
+	return ok<T>(
+		await app.request(`/api/inventory/loadout${path}`, {
+			body: body === undefined ? undefined : JSON.stringify(body),
+			headers: {
+				...(body === undefined ? {} : { "content-type": "application/json" }),
+				cookie: user.cookie,
+				origin: ORIGIN,
+			},
+			method,
+		})
+	);
 }
 
 /**

@@ -2,8 +2,12 @@
 // snapshot key, and what `items.ts` checks a slot or a preset with.
 import { z } from "zod";
 
-/** Presets A–H (`Profile.gameSettings.loadoutPreset` 0–7). */
-export const LOADOUT_PRESET_COUNT = 8;
+/**
+ * The highest number a loadout preset can have (#2024): A to H are 0 to 7, the
+ * ones a player adds follow. Equal to PRESET_ID_MAX of
+ * @hype/contracts/loadout-presets (pinned by the server's presets test).
+ */
+export const LOADOUT_PRESET_MAX = 99_999;
 
 export interface LoadoutSlotSpec {
 	/** Substring matched against the item's `type` (legacy `LIKE %category%`). */
@@ -178,11 +182,13 @@ export const LoadoutSlotKey = z
 	.string()
 	.refine((k) => Object.hasOwn(LOADOUT_SLOTS, k), "Unknown loadout slot");
 
-export const LoadoutPreset = z
-	.number()
-	.int()
-	.min(0)
-	.max(LOADOUT_PRESET_COUNT - 1);
+export const LoadoutPreset = z.number().int().min(0).max(LOADOUT_PRESET_MAX);
+
+/** `classType` 1 (Scout) to 9 (Engineer). */
+export const LoadoutClass = z.number().int().min(1).max(9);
+
+/** When a preset shuffles by itself, or another one is taken (#2024). */
+export const LOADOUT_MOMENTS = ["spawn", "round", "map"] as const;
 
 /** Snapshot key of a legacy slot id (`null` when unknown). */
 export function loadoutSlotKeyOf(id: number): string | null {

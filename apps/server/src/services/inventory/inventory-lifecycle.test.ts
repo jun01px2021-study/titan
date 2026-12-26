@@ -30,7 +30,8 @@ import {
 	stake,
 } from "./inventory.fixtures";
 import { deleteItem, type Owner, sellItem, setFavourite } from "./items";
-import { equipItem, getLoadout, pruneLoadout } from "./loadout";
+import { equipItem, pruneLoadout } from "./loadout";
+import { getLoadout } from "./loadout-read";
 import { grantItems } from "./testing";
 import { grantTitanium } from "./titanium";
 import { applyItem } from "./use";

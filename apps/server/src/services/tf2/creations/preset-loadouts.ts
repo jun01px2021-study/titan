@@ -3,7 +3,7 @@
 // draft (./drafts.ts); a loadout the player saved stays as it was saved until
 // they press Save changes (#2031).
 
-import { presetLetter } from "@hype/contracts/loadout-presets";
+import { presetNameOf } from "@hype/contracts/loadout-presets";
 import type { PresetLoadout } from "@hype/contracts/tf2-creations/active";
 import type { TfClass } from "@hype/contracts/tf2-creations/common";
 import {
@@ -22,6 +22,11 @@ import type { ClientSession } from "mongoose";
 
 import type { Owner } from "../../inventory/items";
 import { setWeapon } from "../../inventory/loadout-weapons";
+import {
+	type PresetEntry,
+	presetIn,
+	readPresets,
+} from "../../inventory/presets/list";
 import { retryOnDuplicate } from "../../workshop/social-tx";
 import {
 	type WornLoadout,
@@ -97,9 +102,9 @@ export async function presetLoadouts(
 }
 
 /** "Scout A": the loadout a first pick in preset A makes. */
-function presetName(tfClass: TfClass, preset: number): string {
+function loadoutName(tfClass: TfClass, preset: PresetEntry): string {
 	const name = WEAPON_CLASSES.find(({ id }) => id === tfClass)?.name;
-	return `${name ?? tfClass} ${presetLetter(preset)}`;
+	return `${name ?? tfClass} ${presetNameOf(preset)}`;
 }
 
 /** The loadouts, by id, that only one class of one preset wears. */
@@ -141,7 +146,11 @@ async function storeItems(
 	changes: readonly PresetChange[],
 	session: ClientSession
 ): Promise<Stored[]> {
+	const list = await readPresets(userId, session);
 	const presets = [...new Set(changes.map(({ preset }) => preset))];
+	for (const preset of presets) {
+		presetIn(list, preset);
+	}
 	const worn = await wornInPresets(userId, presets, session);
 	const once = await wornOnce(
 		worn.map(({ record }) => record),
@@ -182,7 +191,7 @@ async function storeItems(
 	const added = await service.addDrafts(
 		userId,
 		news.map(({ payload, preset }) => ({
-			name: presetName(payload.class, preset),
+			name: loadoutName(payload.class, presetIn(list, preset)),
 			payload,
 		})),
 		session

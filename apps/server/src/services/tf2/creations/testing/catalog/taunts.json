@@ -4,6 +4,26 @@
       "classes": ["scout", "soldier"],
       "name": "Taunt: The High Five!",
       "picture": null
+    },
+    "438": {
+      "classes": ["scout"],
+      "name": "Taunt: The Director's Vision",
+      "picture": null
+    },
+    "463": {
+      "classes": ["scout"],
+      "name": "Taunt: The Schadenfreude",
+      "picture": null
+    },
+    "1015": {
+      "classes": ["scout"],
+      "name": "Taunt: The Shred Alert",
+      "picture": null
+    },
+    "1118": {
+      "classes": ["scout"],
+      "name": "Taunt: Conga",
+      "picture": null
     }
   },
   "v": 1

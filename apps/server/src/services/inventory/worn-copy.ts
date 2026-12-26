@@ -4,7 +4,7 @@
 // (#1449) comes first, then one with a style (#1678), then the one its owner
 // changed last with a tool item (a Paint Can #1357, a Title Resizer #1676),
 // else the first. The site's title (../titles/equipped.ts), its loadout and the
-// game's loadout section (../game/items/sections.ts) all ask here, so they
+// game's loadout section (../game/items/loadout-section.ts) all ask here, so they
 // never pick two copies.
 import { hasAnyStyle } from "./style-view";
 

@@ -4,7 +4,7 @@ import { PlusIcon, ShuffleIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { SlotTile } from "@/components/flair/look-tiles";
-import { PRESETS } from "@/components/inventory/constants";
+import { presetTitle } from "@/components/inventory/equip-words";
 import { ItemPicture } from "@/components/items/item-picture";
 import {
 	isTagItem,
@@ -61,7 +61,8 @@ export function NameCard({
 	self,
 	slots,
 }: {
-	activePreset: number;
+	/** The names of the preset in use and of the one shown. */
+	activePreset: string;
 	/** The other slots of the group (Name Dye, Chat Dye). */
 	children?: ReactNode;
 	dyes?: NameDyes;
@@ -69,7 +70,7 @@ export function NameCard({
 	hasBackSlot?: boolean;
 	onPick: (slot: NameSlot) => void;
 	prefix?: ChatPrefix | null;
-	preset: number;
+	preset: string;
 	self: NameSelf;
 	slots: NameSlots;
 }) {
@@ -102,7 +103,7 @@ export function NameCard({
 					Name
 				</h3>
 				<span className="rounded-full bg-tint px-2 py-0.5 font-medium text-[10px] text-muted-foreground">
-					In game and on the site, preset {PRESETS[preset]}
+					In game and on the site, {presetTitle(preset)}
 				</span>
 			</div>
 			<div className="flex flex-wrap items-start gap-x-6 gap-y-3">
@@ -133,8 +134,8 @@ export function NameCard({
 			/>
 			{preset === activePreset ? null : (
 				<p className="text-muted-foreground text-xs">
-					You are editing preset {PRESETS[preset]}. Other players see your
-					current preset, {PRESETS[activePreset]}.
+					You are editing {presetTitle(preset)}. Other players see the one you
+					use, {presetTitle(activePreset)}.
 				</p>
 			)}
 		</section>

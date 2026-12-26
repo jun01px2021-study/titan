@@ -133,7 +133,7 @@ char g_sTips[][] =
 	"{{MVM}}{{AOT}}{{cmd:sm_legends}}Every MvM and Attack on Teufort server hits the same Legend health pool. Deal 1,000 damage to one for Bronze (250 XP), up to Australium at 150,000.",
 	"{{MVM}}{{cmd:sm_times}}How fast is your team? Type `/times` for this run's wave times and the best ones. Pick what the timer on your screen shows with `/settings`.",
 	"{{not:IDLE}}{{REG}}{{MINI}}Target elimination, the quiz and the quick tasks are Team Contracts. Help your team win one for XP and a chance of an item.",
-	"Open your backpack with `/inv`, your loadout with `/loadout`, and switch presets with `/preset (A-H)`.",
+	"Open your backpack with `/inv`, your loadout with `/loadout`, and switch presets with `/preset` and its name or letter.",
 	"Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"{{cmd:sm_commands}}Looking for a command? Search them all with `/commands (words)`.",
 	"Type `/chests` to see your unopened chests.",

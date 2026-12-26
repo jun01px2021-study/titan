@@ -10,6 +10,7 @@ import {
 	SteamId64,
 	UnixSeconds,
 } from "./common";
+import { LOADOUT_PRESET_MAX } from "./domains/items-slots";
 import { LIMITS } from "./envelope/limits";
 import {
 	defineCounterPrefix,
@@ -74,7 +75,7 @@ export const GAME_SETTINGS_SHAPE = {
 	levelTiers: small,
 	levelUpNotifications: small,
 	levelUpSounds: flag,
-	loadoutPreset: small,
+	loadoutPreset: z.number().int().min(0).max(LOADOUT_PRESET_MAX),
 	logo: flag,
 	lootSounds: flag,
 	lowPerformance: flag,

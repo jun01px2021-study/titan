@@ -26,6 +26,7 @@ export const KNOWN: Record<string, string> = {
 			"weapons",
 			"pets",
 			"tf2-loadouts",
+			"loadout/presets",
 			"gifts",
 			"offers",
 			"guild",

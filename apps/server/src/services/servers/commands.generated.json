@@ -746,8 +746,8 @@
 	{
 		"alias": "",
 		"category": "Backpack and loadout",
-		"command": "!preset <A-H/1-8>",
-		"description": "Switch loadout preset: sm_preset <A-H/1-8>"
+		"command": "!preset [name]",
+		"description": "Pick a loadout preset, or switch to one by its name or letter: sm_preset [name]"
 	},
 	{
 		"alias": "!title",

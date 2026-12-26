@@ -6,16 +6,17 @@ import { CopyIcon } from "lucide-react";
 import { useState } from "react";
 import { useT } from "@/i18n/provider";
 import { toast } from "@/lib/toast";
-import { PRESETS } from "./constants";
-import { LoadoutChoice, SlotChoice } from "./equip-target";
+import { LoadoutChoice, nowInUse, SlotChoice } from "./equip-target";
 import {
 	equipLabel,
 	holdsItem,
 	type InGameUse,
 	inGameUse,
+	presetName,
 	suggestSlots,
 } from "./equip-words";
 import { copyToClipboard } from "./hooks";
+import { slotsIn } from "./loadout-changes";
 import type { InventoryRow, LoadoutSlotDef } from "./types";
 import { useLoadout, useSaveSlots } from "./use-loadout";
 
@@ -69,7 +70,8 @@ export function EquipPanel({
 	const [pickedPreset, setPreset] = useState<number | null>(null);
 	const [pickedSlots, setSlots] = useState<number[] | null>(null);
 	const preset = pickedPreset ?? active;
-	const views = loadout.data?.presets.find((p) => p.preset === preset)?.slots;
+	const presets = loadout.data?.presets ?? [];
+	const views = loadout.data && slotsIn(loadout.data, preset);
 	const target = pickedSlots ?? suggestSlots(slots, views, itemId, serial);
 	const picked = slots.filter((s) => target.includes(s.slot));
 	const already =
@@ -87,15 +89,13 @@ export function EquipPanel({
 		toast.success(
 			equipLabel({
 				already: true,
+				name: presetName(presets, vars.preset),
 				picked: vars.changes.map((change) => change.slot),
-				preset: vars.preset,
 			}),
 			{
 				description: inUse
 					? undefined
-					: t("You use Loadout {letter} now.", {
-							letter: PRESETS[active] ?? "A",
-						}),
+					: nowInUse(t, presetName(presets, active)),
 			}
 		);
 	});
@@ -109,7 +109,12 @@ export function EquipPanel({
 	};
 	const body = (
 		<>
-			<LoadoutChoice active={active} onPick={setPreset} preset={preset} />
+			<LoadoutChoice
+				active={active}
+				onPick={setPreset}
+				preset={preset}
+				presets={presets}
+			/>
 			<SlotChoice
 				onPick={setSlots}
 				picked={target}
@@ -131,7 +136,11 @@ export function EquipPanel({
 					disabled={picked.length === 0 || already}
 					onClick={equip}
 				>
-					{equipLabel({ already, picked, preset })}
+					{equipLabel({
+						already,
+						name: presetName(presets, preset),
+						picked,
+					})}
 				</Button>
 			</div>
 		</>

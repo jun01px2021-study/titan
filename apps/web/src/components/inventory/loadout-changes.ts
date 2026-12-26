@@ -3,12 +3,16 @@
 // is my item worn" (the Equip buttons). Pure; use-loadout.ts saves.
 import type {
 	ItemDef,
-	LoadoutResponse,
 	LoadoutSlotDef,
 	LoadoutSlotView,
 	OwnedWearablesResponse,
 } from "@hype/contracts/inventory";
-import type { SetServerPresetResponse } from "@hype/contracts/loadout-presets";
+import {
+	classOfLayer,
+	type LoadoutPresetsResponse,
+	presetOfLayer,
+	type SetServerPresetResponse,
+} from "@hype/contracts/loadout-presets";
 import { isMiniHatSlot } from "@hype/contracts/mini-hat-type";
 
 /** One slot to change: what is sent, and what is shown meanwhile. */
@@ -28,6 +32,7 @@ export interface SlotChange {
 
 export interface SlotChanges {
 	changes: SlotChange[];
+	/** The preset, or the layer of one class of it (#2024). */
 	preset: number;
 }
 
@@ -56,16 +61,63 @@ function changed(view: LoadoutSlotView, change: SlotChange): LoadoutSlotView {
 	return change.item ? { ...emptied(view), item: change.item } : view;
 }
 
-/** Run `edit` on every slot of one preset. */
-export const editPreset = (
-	data: LoadoutResponse,
-	preset: number,
+const isFilled = (view: LoadoutSlotView): boolean =>
+	Boolean(view.item) || view.random;
+
+const EMPTY = {
+	favourite: false,
+	item: null,
+	poolSize: null,
+	random: false,
+	rolled: null,
+} as const;
+
+/** Every slot of a layer: the server sends only the ones with a pick. */
+export function slotsIn(
+	{ layers, slots }: Pick<LoadoutPresetsResponse, "layers" | "slots">,
+	layer: number
+): LoadoutSlotView[] {
+	const filled = new Map((layers[layer] ?? []).map((v) => [v.slot, v]));
+	return slots.map((def) => filled.get(def.slot) ?? { ...def, ...EMPTY });
+}
+
+/** A slot as a class has it. */
+export type ShownSlot = LoadoutSlotView & {
+	/** The class has no pick of its own here: this is the one for all. */
+	shared?: true;
+};
+
+/** What a class wears: its own picks, and those for all classes elsewhere. */
+export function shownSlots(
+	data: Pick<LoadoutPresetsResponse, "layers" | "slots">,
+	layer: number
+): ShownSlot[] {
+	const own = slotsIn(data, layer);
+	if (classOfLayer(layer) === 0) {
+		return own;
+	}
+	const all = slotsIn(data, presetOfLayer(layer));
+	return own.map((view, i) => {
+		const other = all[i];
+		return isFilled(view) || !(other && isFilled(other))
+			? view
+			: { ...other, shared: true };
+	});
+}
+
+/** Run `edit` on every slot of one layer. */
+export const editLayer = <
+	T extends Pick<LoadoutPresetsResponse, "layers" | "slots">,
+>(
+	data: T,
+	layer: number,
 	edit: (view: LoadoutSlotView) => LoadoutSlotView
-): LoadoutResponse => ({
+): T => ({
 	...data,
-	presets: data.presets.map((p) =>
-		p.preset === preset ? { ...p, slots: p.slots.map(edit) } : p
-	),
+	layers: {
+		...data.layers,
+		[layer]: slotsIn(data, layer).map(edit).filter(isFilled),
+	},
 });
 
 /**
@@ -83,10 +135,10 @@ const movesAway = (view: LoadoutSlotView, changes: SlotChange[]): boolean => {
 
 /** The loadout with the changes in their slots. */
 export const showSlots = (
-	data: LoadoutResponse,
+	data: LoadoutPresetsResponse,
 	{ changes, preset }: SlotChanges
-): LoadoutResponse =>
-	editPreset(data, preset, (view) => {
+): LoadoutPresetsResponse =>
+	editLayer(data, preset, (view) => {
 		const change = changes.find((c) => c.slot.slot === view.slot);
 		if (change) {
 			return changed(view, change);
@@ -99,11 +151,11 @@ export const showSlots = (
  * them is out of its old slot.
  */
 export const showAnswers = (
-	data: LoadoutResponse,
+	data: LoadoutPresetsResponse,
 	{ preset }: SlotChanges,
 	answers: SlotAnswer[]
-): LoadoutResponse =>
-	editPreset(data, preset, (view) => {
+): LoadoutPresetsResponse =>
+	editLayer(data, preset, (view) => {
 		const answer = answers.find((a) => a.slot === view.slot);
 		if (answer) {
 			return answer;
@@ -115,10 +167,10 @@ export const showAnswers = (
 
 /** The loadout with a server's preset (#169) set, or taken off with null. */
 export function showServerPreset(
-	data: LoadoutResponse,
+	data: LoadoutPresetsResponse,
 	{ preset, serverId }: SetServerPresetResponse
-): LoadoutResponse {
-	const { [serverId]: _before, ...others } = data.serverPresets ?? {};
+): LoadoutPresetsResponse {
+	const { [serverId]: _before, ...others } = data.serverPresets;
 	return {
 		...data,
 		serverPresets: preset === null ? others : { ...others, [serverId]: preset },
@@ -128,9 +180,14 @@ export function showServerPreset(
 /** Where each item is worn, with the changes in it. */
 export function showWorn(
 	data: OwnedWearablesResponse,
-	{ changes, preset }: SlotChanges
+	{ changes, preset: layer }: SlotChanges
 ): OwnedWearablesResponse {
-	const slots = new Set(changes.map((c) => c.slot.slot));
+	const preset = presetOfLayer(layer);
+	// A class pick (#2024) takes nothing off the other classes: what the slot
+	// held for them is only known after the reload.
+	const slots = new Set(
+		classOfLayer(layer) ? [] : changes.map((c) => c.slot.slot)
+	);
 	return {
 		...data,
 		items: data.items.map((item) => {
@@ -138,7 +195,11 @@ export function showWorn(
 				(w) => w.preset !== preset || !slots.has(w.slot)
 			);
 			const added = changes
-				.filter((c) => c.itemId === item.itemId)
+				.filter(
+					({ itemId, slot }) =>
+						itemId === item.itemId &&
+						!kept.some((w) => w.preset === preset && w.slot === slot.slot)
+				)
 				.map(({ slot }) => ({ label: slot.label, preset, slot: slot.slot }));
 			return kept.length === item.worn.length && added.length === 0
 				? item

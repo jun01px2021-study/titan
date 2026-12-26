@@ -41,7 +41,7 @@ export default async function LoadoutPage({
 				actions={<LoadoutSwitch at="titan" />}
 				description={
 					me
-						? "What you use on the Titan servers. Every in-game slot follows the preset (A–H) you pick; your look on the site is in Website."
+						? "What you use on the Titan servers. Every in-game slot follows the preset you use; your look on the site is in Website."
 						: "Try any TF2 item on any class and share the result. Sign in to wear it on the Titan servers."
 				}
 				title="Loadout"

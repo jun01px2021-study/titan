@@ -34,7 +34,7 @@ test("without one, or with a preset that does not exist, nothing changes", () =>
 		undefined,
 		null,
 		{},
-		{ [HERE._id]: { at, preset: 8 } },
+		{ [HERE._id]: { at, preset: 100_000 } },
 		{ [HERE._id]: null },
 	]) {
 		const profile = { gameSettings, serverPresets };

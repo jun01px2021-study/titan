@@ -2,9 +2,14 @@
 
 import { BACKBLING_SLOT_ID } from "@hype/contracts/backblings";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
-import { WEAPON_CLASSES } from "@hype/contracts/weapon-loadout";
+import {
+	WEAPON_CLASSES,
+	type WeaponClassId,
+} from "@hype/contracts/weapon-loadout";
+import { Button } from "@hype/ui/components/button";
 import { ListReset } from "@hype/ui/components/list-reset";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { ShuffleIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { Fragment, useDeferredValue, useState } from "react";
@@ -16,6 +21,7 @@ import { SKULLET_BLOCK } from "@/components/site/skullet";
 import { TitleStyleButton } from "@/components/styles/copy-styles";
 
 import { inGameUse } from "./equip-words";
+import type { ShownSlot } from "./loadout-changes";
 import {
 	isFiltering,
 	LOADOUT_LIST,
@@ -25,7 +31,7 @@ import {
 	slotState,
 } from "./loadout-filter";
 import { EmptyPoolNote, SlotTile } from "./loadout-slot-tile";
-import type { LoadoutSlotView } from "./types";
+import { openSlots } from "./shuffle-slots";
 
 /* The TF2 items (the first card) bring the 3D player and the item data: a
  * chunk of their own. */
@@ -49,8 +55,8 @@ const CLASS_VALUES = WEAPON_CLASSES.map((c) => ({ value: c.id }));
 const className = (id: string): string =>
 	WEAPON_CLASSES.find((c) => c.id === id)?.name ?? id;
 
-function byGroup(slots: readonly LoadoutSlotView[]) {
-	const groups = new Map<string, LoadoutSlotView[]>();
+function byGroup(slots: readonly ShownSlot[]) {
+	const groups = new Map<string, ShownSlot[]>();
 	for (const slot of slots) {
 		groups.set(slot.group, [...(groups.get(slot.group) ?? []), slot]);
 	}
@@ -61,23 +67,45 @@ function byGroup(slots: readonly LoadoutSlotView[]) {
  * The slots of one preset in their groups, under the shared search and
  * filter bar (#1771). The TF2 items come first; the group of the name tags is
  * drawn as the name card (its slots, the name and a live preview) until a
- * filter is on, which leaves only the tiles that pass.
+ * filter is on, which leaves only the tiles that pass. With `picks` the slots
+ * are those of one class (#2024), and the TF2 items show that class.
  */
 export function LoadoutSlots({
 	activePreset,
+	layer,
+	locks,
 	onPick,
+	onPicks,
+	onShuffle,
+	picks,
 	preset,
 	slots,
 }: {
 	activePreset: number;
+	/** The preset, or the layer of the class in `picks`. */
+	layer: number;
+	/** Slots a shuffle leaves alone. */
+	locks: readonly number[];
 	/** `tip`: how the slot is used in game, for its picker. */
-	onPick: (slot: LoadoutSlotView, tip?: string) => void;
+	onPick: (slot: ShownSlot, tip?: string) => void;
+	onPicks: (cls: WeaponClassId) => void;
+	/** Shuffles these slots; undefined while a shuffle runs. */
+	onShuffle: ((slots: number[]) => void) | undefined;
+	/** The class whose picks show, "" for those of every class. */
+	picks: WeaponClassId | "";
 	preset: number;
-	slots: LoadoutSlotView[];
+	slots: ShownSlot[];
 }) {
 	const memory = useListMemory(LOADOUT_LIST, useSearchParams());
 	const [search, setSearch] = useState("");
-	const { class: cls, show } = memory.values;
+	const { show } = memory.values;
+	const cls = picks || memory.values.class;
+	const showClass = (id: WeaponClassId | "") => {
+		memory.set({ class: id });
+		if (picks && id) {
+			onPicks(id);
+		}
+	};
 	const filter = { search: useDeferredValue(search), show };
 	const filtering = isFiltering(filter);
 	const shown = matchingSlots(slots, filter);
@@ -94,9 +122,10 @@ export function LoadoutSlots({
 		groups.delete(nameGroup);
 	}
 
-	const tile = (slot: LoadoutSlotView) => (
+	const tile = (slot: ShownSlot) => (
 		<Fragment key={slot.slot}>
 			<SlotTile
+				locked={locks.includes(slot.slot)}
 				onClick={() =>
 					onPick(
 						slot,
@@ -136,9 +165,7 @@ export function LoadoutSlots({
 							facets: CLASS_VALUES,
 							label: "Class",
 							onChange: (id) =>
-								memory.set({
-									class: WEAPON_CLASSES.find((c) => c.id === id)?.id ?? "",
-								}),
+								showClass(WEAPON_CLASSES.find((c) => c.id === id)?.id ?? ""),
 							value: cls,
 						},
 					]}
@@ -172,6 +199,7 @@ export function LoadoutSlots({
 				<WeaponLoadout
 					activePreset={activePreset}
 					backbling={(back?.random ? back.rolled : back?.item) ?? null}
+					classRow={picks === ""}
 					cls={cls}
 					filter={filter}
 					none={
@@ -179,26 +207,43 @@ export function LoadoutSlots({
 							<NoMatch onClear={clear} title="No slot matches" />
 						) : null
 					}
-					onCls={(id) => memory.set({ class: id })}
+					onCls={showClass}
 					preset={preset}
 				/>
 				{nameSlots ? (
 					<NameLoadout
 						activePreset={activePreset}
-						preset={preset}
+						preset={layer}
 						renderSlot={tile}
 						slots={nameSlots}
 					/>
 				) : null}
-				{[...groups].map(([group, inGroup]) => (
-					<section className="rounded-lg bg-tint p-3" key={group}>
-						<h3 className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
-							{group}
-						</h3>
-						<div className="flex flex-wrap gap-2">{inGroup.map(tile)}</div>
-						<EmptyPoolNote slots={inGroup} />
-					</section>
-				))}
+				{[...groups].map(([group, inGroup]) => {
+					const open = openSlots(inGroup, locks);
+					return (
+						<section className="rounded-lg bg-tint p-3" key={group}>
+							<div className="mb-2 flex min-h-7 items-center justify-between gap-2">
+								<h3 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+									{group}
+								</h3>
+								{open.length > 0 ? (
+									<Button
+										aria-label={`Shuffle ${group}`}
+										disabled={!onShuffle}
+										onClick={() => onShuffle?.(open)}
+										size="icon-sm"
+										title={`Shuffle ${group}`}
+										variant="ghost"
+									>
+										<ShuffleIcon />
+									</Button>
+								) : null}
+							</div>
+							<div className="flex flex-wrap gap-2">{inGroup.map(tile)}</div>
+							<EmptyPoolNote slots={inGroup} />
+						</section>
+					);
+				})}
 			</div>
 		</div>
 	);

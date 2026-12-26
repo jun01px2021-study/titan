@@ -40,6 +40,10 @@ static void Actions_FailureText(const char[] type, const char[] code, char[] out
 	{
 		strcopy(out, maxlen, "This item cannot be equipped in that slot.");
 	}
+	else if (StrEqual(code, "PRESET_NOT_FOUND"))
+	{
+		strcopy(out, maxlen, "You have no preset with that name. Pick one here.");
+	}
 	else if (StrEqual(code, "RATE_LIMITED"))
 	{
 		strcopy(out, maxlen, "You are doing that too fast.");
@@ -79,6 +83,10 @@ static void Actions_OnSuccess(int client, const char[] type, JSONObject result)
 	else if (StrEqual(type, TITAN_EV_ITEMS_PRESET_SET))
 	{
 		g_Menu[client].announceRefresh = true;
+		g_Menu[client].announcePreset = true;
+		Actions_ResultString(result, "name", text, sizeof(text));
+		LogMessage("Loadout preset: %L picked \"%s\" (%d)", client, text,
+			result != null && result.HasKey("preset") ? result.GetInt("preset") : -1);
 	}
 	else if (StrEqual(type, TITAN_EV_ITEMS_LOADOUT_REROLL) && g_Menu[client].announceRefresh)
 	{
@@ -279,6 +287,11 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		Actions_OnUseResult(client, applied, result);
 		return;
 	}
+	if (StrEqual(type, TITAN_EV_ITEMS_LOADOUT_MOMENT))
+	{
+		Moments_OnResult(client, applied, result);
+		return;
+	}
 	if (pending)
 	{
 		if (act.userId == GetClientUserId(client))
@@ -314,6 +327,11 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 		g_Menu[client].announceRefresh = false;
 	}
 	Actions_ShowFailure(client, type, status, code);
+	if (StrEqual(code, "PRESET_NOT_FOUND"))
+	{
+		Presets_Menu(client);
+		return;
+	}
 	if (g_Selected[client].inventoryId[0] != '\0'
 		&& (StrEqual(type, TITAN_EV_ITEMS_DELETE) || StrEqual(type, TITAN_EV_ITEMS_SELL)))
 	{

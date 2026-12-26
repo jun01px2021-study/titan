@@ -2,7 +2,10 @@
 // loadout preset (#1726). A row only points at the player's own creation: the
 // items stay there and never become Titan items. No row means their own Steam
 // items.
-import { LOADOUT_PRESETS } from "@hype/contracts/loadout-presets";
+import {
+	LOADOUT_PRESETS,
+	PRESET_ID_MAX,
+} from "@hype/contracts/loadout-presets";
 import { TF_CLASSES } from "@hype/contracts/tf2-creations/common";
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -14,9 +17,9 @@ const tf2ActiveLoadoutSchema = new Schema(
 	{
 		class: { enum: TF_CLASSES, required: true, type: String },
 		creationId: { ref: "Tf2Creation", required: true, type: ObjectId },
-		/** The loadout preset, 0 to 7 (A to H). */
+		/** The number of the loadout preset. */
 		preset: {
-			max: LOADOUT_PRESETS - 1,
+			max: PRESET_ID_MAX,
 			min: 0,
 			required: true,
 			type: Number,

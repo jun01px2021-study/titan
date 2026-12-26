@@ -47,10 +47,17 @@ static bool ValidClient(int client)
 	return client > 0 && client <= MaxClients && g_Flat[client] != null;
 }
 
-/** Flat lookup: "<path>" of the client's snapshot. */
+/** Flat lookup: "<path>" of the client's snapshot; a loadout slot as the player's class wears it (class_picks.sp). */
 static bool FlatGet(int client, const char[] path, char[] value, int maxlen)
 {
-	return ValidClient(client) && g_Flat[client].GetString(path, value, maxlen);
+	if (!ValidClient(client))
+	{
+		return false;
+	}
+	char at[PATH_LEN];
+	strcopy(at, sizeof(at), path);
+	ClassPicks_Redirect(client, at, sizeof(at));
+	return g_Flat[client].GetString(at, value, maxlen);
 }
 
 public any Native_GetState(Handle plugin, int numParams)
@@ -270,6 +277,7 @@ public any Native_PatchLocal(Handle plugin, int numParams)
 	{
 		return 0;
 	}
+	ClassPicks_Redirect(client, path, sizeof(path));
 	JSONObjectKeys keys = value.Keys();
 	char key[64], full[PATH_LEN], str[VALUE_LEN];
 	while (keys.ReadKey(key, sizeof(key)))

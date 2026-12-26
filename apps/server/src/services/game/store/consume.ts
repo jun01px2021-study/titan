@@ -18,6 +18,7 @@
 // effect that staff gave a chance to fail (#310, ./fizzle) is rolled here: a
 // failed use is spent, has `fizzled` in its result and is never refunded.
 import { plainText } from "@hype/contracts/colour-codes";
+import { layersOf } from "@hype/contracts/loadout-presets";
 import { PINATA_FUNCTION } from "@hype/contracts/pinata";
 import { pluralName } from "@hype/contracts/plural";
 import {
@@ -163,10 +164,11 @@ export async function applyConsume(
 	}>();
 	let unequipped = false;
 	if (!profile?.gameSettings?.reloadConsumable || remaining <= 0) {
-		const res = await LoadoutSlotModel.deleteOne(
+		const res = await LoadoutSlotModel.deleteMany(
 			{
 				itemId: item._id,
-				preset: activePreset(profile, ctx.server),
+				// Of the preset itself and of each class that has its own pick.
+				preset: { $in: layersOf(activePreset(profile, ctx.server)) },
 				slot: CONSUMABLE_SLOT_IDS[payload.slot - 1],
 				userId: owner.userId,
 			},

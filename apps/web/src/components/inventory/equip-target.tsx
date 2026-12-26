@@ -4,8 +4,13 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ItemTile } from "@/components/items/item-tile";
 import { useT } from "@/i18n/provider";
-import { PRESETS } from "./constants";
-import { BOTH_RAGDOLL_SLOTS, isRagdoll } from "./equip-words";
+import type { Translate } from "@/i18n/translate";
+import {
+	BOTH_RAGDOLL_SLOTS,
+	isRagdoll,
+	type NamedPreset,
+	presetName,
+} from "./equip-words";
 import { EmptySlotMark, slotItem, slotText } from "./loadout-slot-tile";
 import type { LoadoutSlotDef, LoadoutSlotView } from "./types";
 
@@ -13,36 +18,64 @@ const LEGEND = "mb-1.5 font-medium text-sm";
 /** "Emote 3" is drawn as its number: the key pressed in game. */
 const NUMBERED = /\s(\d+)$/;
 
-/** Loadout A to H, one tap each; the dot marks the one in use. */
+/** A preset without a name of the player's own shows its letter (#2024). */
+const isLetter = ({ name }: Pick<NamedPreset, "name">): boolean =>
+	name.length === 1;
+
+/** "Loadout B, in use", or the player's own name for it. */
+function choiceLabel(t: Translate, name: string, inUse: boolean): string {
+	if (isLetter({ name })) {
+		return inUse
+			? t("Loadout {letter}, in use", { letter: name })
+			: t("Loadout {letter}", { letter: name });
+	}
+	return inUse ? t("{name}, in use", { name }) : name;
+}
+
+/** "You use Loadout B now.", or the player's own name for it. */
+export const nowInUse = (t: Translate, name: string): string =>
+	isLetter({ name })
+		? t("You use Loadout {letter} now.", { letter: name })
+		: t("You use {name} now.", { name });
+
+/** The player's loadouts, one tap each; the dot marks the one in use. */
 export function LoadoutChoice({
 	active,
 	onPick,
 	preset,
+	presets,
 }: {
 	active: number;
 	onPick: (preset: number) => void;
 	preset: number;
+	presets: readonly NamedPreset[];
 }) {
 	const t = useT();
+	const letters = presets.length <= 8 && presets.every(isLetter);
 	return (
 		<fieldset className="min-w-0 shrink-0">
 			<legend className={LEGEND}>{t("Loadout")}</legend>
-			<div className="grid grid-cols-8 gap-1.5">
-				{PRESETS.map((letter, i) => (
+			<div
+				className={
+					letters
+						? "grid grid-cols-8 gap-1.5"
+						: "flex max-h-32 flex-wrap gap-1.5 overflow-y-auto"
+				}
+			>
+				{presets.map(({ id, name }) => (
 					<Button
-						aria-label={
-							i === active
-								? t("Loadout {letter}, in use", { letter })
-								: t("Loadout {letter}", { letter })
-						}
-						aria-pressed={i === preset}
-						className="relative h-10 px-0 sm:h-9"
-						key={letter}
-						onClick={() => onPick(i)}
-						variant={i === preset ? "default" : "outline"}
+						aria-label={choiceLabel(t, name, id === active)}
+						aria-pressed={id === preset}
+						className={cn(
+							"relative h-10 sm:h-9",
+							letters ? "px-0" : "min-w-10 max-w-full px-3"
+						)}
+						key={id}
+						onClick={() => onPick(id)}
+						variant={id === preset ? "default" : "outline"}
 					>
-						{letter}
-						{i === active ? (
+						<span className="truncate">{name}</span>
+						{id === active ? (
 							<span
 								aria-hidden="true"
 								className="absolute top-1 right-1 size-1.5 rounded-full bg-success"
@@ -52,7 +85,7 @@ export function LoadoutChoice({
 				))}
 			</div>
 			<p className="mt-1.5 text-muted-foreground text-xs">
-				{t("You use Loadout {letter} now.", { letter: PRESETS[active] ?? "A" })}
+				{nowInUse(t, presetName(presets, active))}
 			</p>
 		</fieldset>
 	);

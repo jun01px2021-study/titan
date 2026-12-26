@@ -201,7 +201,13 @@ static bool Settings_IsServed(int client, int def)
 
 static void Settings_ItemText(int client, int def, char[] out, int maxlen)
 {
-	char shown[48];
+	char shown[TITAN_PRESET_NAME_LEN];
+	if (StrEqual(g_TitanSettings[def].key, "loadoutPreset") && g_bApi)
+	{
+		TitanPreset_Name(client, Settings_Value(client, def), shown, sizeof(shown));
+		Format(out, maxlen, "[%s] %s", shown, g_TitanSettings[def].label);
+		return;
+	}
 	switch (g_TitanSettings[def].type)
 	{
 		case TitanSetting_Boolean:
@@ -324,7 +330,7 @@ int MenuCell(Menu menu, const char[] key)
 
 /* --------------------------------- changes --------------------------------- */
 
-/** A row with a menu of its own in titan-cosmetics. True when that menu is open now. */
+/** A row with a menu of its own in titan-cosmetics or titan-items. True when that menu is open now. */
 static bool Settings_OpenChoice(int client, const char[] key)
 {
 	char command[16], list[8];
@@ -336,6 +342,10 @@ static bool Settings_OpenChoice(int client, const char[] key)
 	{
 		strcopy(command, sizeof(command), "sm_sheen");
 		strcopy(list, sizeof(list), StrEqual(key, "killstreakSheen") ? "sheen" : "effect");
+	}
+	else if (StrEqual(key, "loadoutPreset"))
+	{
+		strcopy(command, sizeof(command), "sm_preset"); // titan-items: any number of presets, by name (#2024)
 	}
 	else if (StrEqual(key, "bodySize"))
 	{
@@ -480,17 +490,4 @@ public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
 		}
 	}
 	return 0;
-}
-
-public void Frame_ShowSettingsPage(DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	int page = pack.ReadCell();
-	int first = pack.ReadCell();
-	delete pack;
-	if (client != 0)
-	{
-		Settings_ShowPage(client, page, first);
-	}
 }

@@ -205,6 +205,7 @@
   "You unboxed {count} item": "Du hast {count} Gegenstand ausgepackt",
   "You unboxed {count} items": "Du hast {count} Gegenstände ausgepackt",
   "You use Loadout {letter} now.": "Du benutzt jetzt Ausrüstung {letter}.",
+  "You use {name} now.": "Du benutzt jetzt {name}.",
   "You wrapped this. Send it to someone, or unwrap it yourself. The Gift Wrap stays used.": "Das hast du eingepackt. Schick es jemandem oder pack es selbst aus. Das Gift Wrap bleibt verbraucht.",
   "Your other copies": "Deine anderen Exemplare",
   "Your text": "Dein Text",
@@ -240,5 +241,6 @@
   "{min} to {max} good stats": "{min} bis {max} gute Werte",
   "{name} is here!": "{name} ist da!",
   "{name}'s Inventory": "Inventar von {name}",
+  "{name}, in use": "{name}, in Benutzung",
   "{stats}, one of them special": "{stats}, einer davon spezial"
 }

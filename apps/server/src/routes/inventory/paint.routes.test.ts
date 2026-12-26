@@ -40,7 +40,7 @@ const { ENV } = await import("../../env.server");
 const { auth } = await import("../../services");
 const { createSimServer } = await import("../../services/game/testing/sim");
 const { loadLoadoutSection } = await import(
-	"../../services/game/items/sections"
+	"../../services/game/items/loadout-section"
 );
 const { grantItems } = await import("../../services/inventory/items");
 const { equipItem } = await import("../../services/inventory/loadout");

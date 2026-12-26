@@ -38,6 +38,14 @@ describe("the row", () => {
 		expect(html.match(/data-filled/g)).toHaveLength(2);
 		expect(html).toContain('title="Spy, key 9, has items picked"');
 	});
+
+	test("a filter has All before them", () => {
+		const html = renderToStaticMarkup(
+			<ClassPicker at={null} onAll={ignore} onPick={ignore} />
+		);
+		expect(html).toContain(">All classes</p>");
+		expect(html).toContain(">All</button>");
+	});
 });
 
 describe("the ticks", () => {
@@ -78,5 +86,11 @@ describe("the keys", () => {
 		expect(stepClass("scout", "ArrowLeft")).toBe("spy");
 		expect(stepClass("spy", "ArrowDown")).toBe("scout");
 		expect(stepClass("scout", "Enter")).toBeUndefined();
+	});
+
+	test("the arrows also reach All, where there is one", () => {
+		expect(stepClass("scout", "ArrowLeft", true)).toBeNull();
+		expect(stepClass(null, "ArrowRight", true)).toBe("scout");
+		expect(stepClass(null, "ArrowLeft", true)).toBe("spy");
 	});
 });

@@ -64,7 +64,7 @@ export function SpreadRow({
 }) {
 	const { lists, load } = useClassLists(slot, false);
 	const { wears } = useWears([preset]);
-	const save = useSpreadSave();
+	const save = useSpreadSave([preset]);
 	const [loading, setLoading] = useState(false);
 	// One press sends one request, however fast the second one comes.
 	const busy = useRef(false);

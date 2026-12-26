@@ -163,7 +163,7 @@ describe("the TF2 slots", () => {
 
 	test("says when a pick is worn", () => {
 		expect(render(KEPT)).toContain("from your next spawn");
-		expect(render(KEPT, 1)).toContain("once you use preset B");
+		expect(render(KEPT, 1)).toContain("once you use Preset B");
 		const off = { ...NOTHING, enabled: false };
 		expect(render(KEPT, 0, off)).toContain("switched off on our servers");
 	});

@@ -4,7 +4,6 @@
 // nine classes, loaded when they are first needed, what the classes wear, and
 // one save for all of them with one Undo.
 
-import { LOADOUT_PRESETS } from "@hype/contracts/loadout-presets";
 import type { PresetLoadouts } from "@hype/contracts/tf2-creations/index";
 import type {
 	PresetChange,
@@ -39,11 +38,6 @@ import { toast } from "@/lib/toast";
 import { classWears } from "../class-wear";
 import { useWeaponLoadout, WEAPONS_KEY, withPick } from "../use-weapon-loadout";
 import { type Catalogs, countText, type Swap } from "./spread-item";
-
-export const ALL_PRESETS: readonly number[] = Array.from(
-	{ length: LOADOUT_PRESETS },
-	(_, preset) => preset
-);
 
 const LISTS = {
 	queryFn: async () => {
@@ -145,8 +139,6 @@ const keptView = instantView<WeaponLoadout, SpreadSave, SavedPresets>({
 	},
 });
 
-const VIEWS = [...ALL_PRESETS.map(presetView), keptView];
-
 /** What `useSpreadSave` saves for these swaps, and says once it has: "The Team
  * Captain: saved on 8 classes". */
 export const saveOf = (
@@ -160,9 +152,9 @@ export const saveOf = (
 	done: `${what} ${countText(swaps)}`,
 });
 
-/** Saves many classes in one request. The page shows it at once; the message
- * that says so has the Undo for all of them. */
-export function useSpreadSave() {
+/** Saves many classes in one request, in some of these presets. The page shows
+ * it at once; the message that says so has the Undo for all of them. */
+export function useSpreadSave(presets: readonly number[]) {
 	const client = useQueryClient();
 	const shared = {
 		refresh: () => {
@@ -171,7 +163,7 @@ export function useSpreadSave() {
 		},
 		save: ({ changes }: SpreadSave) => savePresetLoadouts(changes),
 		scope: PRESET_LOADOUTS_KEY,
-		views: VIEWS,
+		views: [...presets.map(presetView), keptView],
 	};
 	const undo = useInstantSave<SpreadSave, SavedPresets>({
 		...shared,

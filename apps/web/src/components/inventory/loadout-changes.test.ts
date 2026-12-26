@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 // What the loadout shows on the tap, before the server has answered (#1533).
 import { describe, expect, test } from "bun:test";
+import { loadoutLayer } from "@hype/contracts/loadout-presets";
 import {
 	BUILDING_HAT_SLOT_IDS,
 	PET_HAT_SLOT_IDS,
@@ -8,11 +9,18 @@ import {
 
 import {
 	showAnswers,
+	shownSlots,
 	showServerPreset,
 	showSlots,
 	showWorn,
+	slotsIn,
 } from "./loadout-changes";
-import type { ItemCopyDef, LoadoutResponse, LoadoutSlotView } from "./types";
+import { sampleLoadout } from "./sample-loadout";
+import type {
+	ItemCopyDef,
+	LoadoutPresetsResponse,
+	LoadoutSlotView,
+} from "./types";
 
 const item = (itemId: string, serial?: number) =>
 	({ itemId, name: itemId, quality: "Rare", serial }) as ItemCopyDef;
@@ -27,15 +35,10 @@ const slot = (id: number, worn: string | null): LoadoutSlotView => ({
 	rolled: null,
 	slot: id,
 });
-const LOADOUT: LoadoutResponse = {
-	activePreset: 0,
-	presets: [0, 1].map((preset) => ({
-		preset,
-		slots: [slot(1, "dance"), slot(2, null)],
-	})),
-};
-const itemsOf = (data: LoadoutResponse, preset: number) =>
-	data.presets[preset]?.slots.map((s) => s.item?.itemId ?? null);
+const PICKS = [slot(1, "dance"), slot(2, null)];
+const LOADOUT = sampleLoadout({ 0: PICKS, 1: PICKS });
+const itemsOf = (data: LoadoutPresetsResponse, layer: number) =>
+	slotsIn(data, layer).map((s) => s.item?.itemId ?? null);
 
 describe("the loadout", () => {
 	test("an item is in its slot of that preset only", () => {
@@ -75,10 +78,10 @@ describe("the loadout", () => {
 			],
 			preset: 0,
 		};
-		const shown = showSlots(LOADOUT, vars).presets[0]?.slots[0];
+		const [shown] = slotsIn(showSlots(LOADOUT, vars), 0);
 		expect(shown).toMatchObject({ item: null, poolSize: 3, random: true });
 		const rolled = { ...slot(1, null), random: true, rolled: item("wave") };
-		const saved = showAnswers(LOADOUT, vars, [rolled]).presets[0]?.slots[0];
+		const [saved] = slotsIn(showAnswers(LOADOUT, vars, [rolled]), 0);
 		expect(saved?.rolled?.itemId).toBe("wave");
 	});
 
@@ -93,6 +96,52 @@ describe("the loadout", () => {
 	});
 });
 
+describe("picks per class (#2024)", () => {
+	const SCOUT = loadoutLayer(0, 1);
+	const vars = {
+		changes: [
+			{ body: { inventoryId: "1" }, item: item("wave"), slot: slot(1, null) },
+		],
+		preset: SCOUT,
+	};
+
+	test("a pick for one class changes no other class", () => {
+		const data = showSlots(LOADOUT, vars);
+		expect(itemsOf(data, SCOUT)).toEqual(["wave", null]);
+		expect(itemsOf(data, 0)).toEqual(["dance", null]);
+		expect(itemsOf(data, loadoutLayer(0, 2))).toEqual([null, null]);
+	});
+
+	test("a class without its own pick shows the one for all", () => {
+		const shown = (layer: number) =>
+			shownSlots(showSlots(LOADOUT, vars), layer).map((view) => [
+				view.item?.itemId ?? null,
+				view.shared ?? false,
+			]);
+		expect(shown(SCOUT)).toEqual([
+			["wave", false],
+			[null, false],
+		]);
+		expect(shown(loadoutLayer(0, 2))).toEqual([
+			["dance", true],
+			[null, false],
+		]);
+		expect(shown(0)[0]).toEqual(["dance", false]);
+	});
+
+	test("the pick taken out again shows the one for all", () => {
+		const own = showSlots(LOADOUT, vars);
+		const data = showSlots(own, {
+			changes: [{ body: null, slot: slot(1, "wave") }],
+			preset: SCOUT,
+		});
+		expect(shownSlots(data, SCOUT)[0]).toMatchObject({
+			item: { itemId: "dance" },
+			shared: true,
+		});
+	});
+});
+
 describe("mini hats (#1998)", () => {
 	const hat = (id: number, serial: number | null): LoadoutSlotView => ({
 		...slot(id, null),
@@ -101,15 +150,10 @@ describe("mini hats (#1998)", () => {
 	});
 	const [petHat, , topPetHat] = PET_HAT_SLOT_IDS;
 	const [buildingHat] = BUILDING_HAT_SLOT_IDS;
-	const HATS: LoadoutResponse = {
-		activePreset: 0,
-		presets: [0, 1].map((preset) => ({
-			preset,
-			slots: [hat(petHat, 7), hat(topPetHat, 8), hat(buildingHat, null)],
-		})),
-	};
-	const serialsOf = (data: LoadoutResponse, preset: number) =>
-		data.presets[preset]?.slots.map((s) => s.item?.serial ?? null);
+	const WORN = [hat(petHat, 7), hat(topPetHat, 8), hat(buildingHat, null)];
+	const HATS = sampleLoadout({ 0: WORN, 1: WORN });
+	const serialsOf = (data: LoadoutPresetsResponse, layer: number) =>
+		slotsIn(data, layer).map((s) => s.item?.serial ?? null);
 	const vars = {
 		changes: [
 			{
@@ -154,10 +198,7 @@ describe("mini hats (#1998)", () => {
 			item: serial ? item("dance", serial) : null,
 		});
 		const data = showSlots(
-			{
-				activePreset: 0,
-				presets: [{ preset: 0, slots: [emote(1, 7), emote(2, null)] }],
-			},
+			sampleLoadout({ 0: [emote(1, 7), emote(2, null)] }),
 			{
 				changes: [
 					{
@@ -193,6 +234,7 @@ test("the Equip buttons follow: the new item is worn, the old one is not", () =>
 				{ id: "1", itemId: "dance", slots: [1, 2], worn },
 				{ id: "2", itemId: "wave", slots: [1, 2], worn: [] },
 			],
+			presets: [],
 		},
 		{
 			changes: [

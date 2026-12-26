@@ -18,9 +18,8 @@ import {
 	GAME_ITEM_STYLES,
 	InventoryItemDetailSchema,
 } from "@hype/game-contract";
-
+import { loadLoadoutSection } from "../game/items/loadout-section";
 import { inventoryDetail } from "../game/items/reads";
-import { loadLoadoutSection } from "../game/items/sections";
 import { acceptOffer } from "../market/trades";
 import {
 	actor,
@@ -33,7 +32,8 @@ import {
 	setupHistoryDb,
 } from "./history-test-helpers";
 import { setItemStyle } from "./item-styles";
-import { equipItem, getLoadout } from "./loadout";
+import { equipItem } from "./loadout";
+import { getLoadout } from "./loadout-read";
 import { loadNameTags } from "./name-tags";
 import { inspectItem, listInventory } from "./queries";
 

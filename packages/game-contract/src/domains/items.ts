@@ -3,12 +3,14 @@
 // Inventory, loadout and item effects (§12, §13):
 // - events `items.delete` [value], `items.favourite`, `items.sell` (imm)
 //   [value], `items.equip`, `items.unequip`, `items.unequipAll`,
-//   `items.preset.set`, `items.loadout.reroll`, `items.tradeLink` (imm) [sso];
+//   `items.preset.set`, `items.loadout.moment`, `items.loadout.reroll`,
+//   `items.tradeLink` (imm) [sso];
 // - snapshot sections `inventory` (private, incl. `hasSteamTradeUrl`) and
 //   `loadout` (public; random-from-favourites slots are persisted in
 //   `GameLoadoutRoll`, so the loader is deterministic);
 // - read endpoints `GET /players/:id/inventory`, `GET /players/:id/inventory/:inventoryId`
-//   (private visibility) and `GET /items/:itemRef` (public item definition, `/preview`).
+//   (private visibility), `GET /players/:id/loadout/presets` (private: the preset
+//   menu) and `GET /items/:itemRef` (public item definition, `/preview`).
 //
 // Every credit of `items.sell` is granted through the foundation reward kernel.
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
@@ -17,7 +19,13 @@ import { z } from "zod";
 import { Cents, ObjectIdString, SteamId64 } from "../common";
 import { defineEvent, defineSection } from "../registry";
 import { PetSlotSchema } from "./items-pets";
-import { LoadoutPreset, LoadoutSlotKey } from "./items-slots";
+import {
+	LOADOUT_MOMENTS,
+	LOADOUT_PRESET_MAX,
+	LoadoutClass,
+	LoadoutPreset,
+	LoadoutSlotKey,
+} from "./items-slots";
 import { ItemStyleRow } from "./items-style";
 
 /** Domain key. */
@@ -137,12 +145,13 @@ const SlotResult = z.object({
 export const itemsEquip = defineEvent({
 	class: "settings",
 	description:
-		"Equip an owned item into a loadout slot of a preset (default: the active preset and the item's own slot), or set a slot to `random` (a favourite of the slot's category, rolled now and persisted in `GameLoadoutRoll`). Legacy `equip.sp`.",
+		"Equip an owned item into a loadout slot of a preset (default: the active preset and the item's own slot), or set a slot to `random` (a favourite of the slot's category, rolled now and persisted in `GameLoadoutRoll`). With `class`, a slot in which that class has a pick of its own changes for that class only (#2024). Legacy `equip.sp`.",
 	domain: "items",
 	emitters: ["pets_tf2", "titan-items", "titan-store"],
 	limits: { perPlayerPerMinute: 60 },
 	payload: z
 		.object({
+			class: LoadoutClass.optional(),
 			inventoryId: ObjectIdString.optional(),
 			preset: LoadoutPreset.optional(),
 			random: z.boolean().default(false),
@@ -158,12 +167,17 @@ export const itemsEquip = defineEvent({
 
 export const itemsUnequip = defineEvent({
 	class: "settings",
-	description: "Clear one loadout slot of a preset (legacy `unequip.sp`).",
+	description:
+		"Clear one loadout slot of a preset (legacy `unequip.sp`). With `class`, a pick of that class only is cleared first (#2024).",
 	domain: "items",
 	emitters: ["titan-items"],
 	limits: { perPlayerPerMinute: 60 },
 	payload: z
-		.object({ preset: LoadoutPreset.optional(), slot: LoadoutSlotKey })
+		.object({
+			class: LoadoutClass.optional(),
+			preset: LoadoutPreset.optional(),
+			slot: LoadoutSlotKey,
+		})
 		.strict(),
 	result: z.object({ preset: LoadoutPreset, slot: z.string() }),
 	type: "items.unequip",
@@ -187,13 +201,48 @@ export const itemsUnequipAll = defineEvent({
 export const itemsPresetSet = defineEvent({
 	class: "settings",
 	description:
-		"Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). On a server the player tied to a preset (`Profile.serverPresets`) only the preset of that server changes. Random slots of the new preset without a valid roll are rolled.",
+		"Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). On a server the player tied to a preset (`Profile.serverPresets`) only the preset of that server changes. `name` is what the player typed: a name, a letter or a place in their list; `PRESET_NOT_FOUND` when none fits. Random slots of the new preset without a valid roll are rolled.",
 	domain: "items",
 	emitters: ["titan-items"],
 	limits: { perPlayerPerMinute: 30 },
-	payload: z.object({ preset: LoadoutPreset }).strict(),
-	result: z.object({ applied: z.boolean(), preset: LoadoutPreset }),
+	payload: z
+		.object({
+			name: z.string().trim().min(1).max(64).optional(),
+			preset: LoadoutPreset.optional(),
+		})
+		.strict()
+		.refine((p) => (p.preset === undefined) !== (p.name === undefined), {
+			message: "Send either preset or name",
+		}),
+	result: z.object({
+		applied: z.boolean(),
+		/** The name of the preset, as the site shows it. */
+		name: z.string(),
+		preset: LoadoutPreset,
+	}),
 	type: "items.preset.set",
+});
+
+export const itemsLoadoutMoment = defineEvent({
+	class: "settings",
+	description:
+		"A moment at which a loadout can change by itself (#2024): `class` when the player plays another class, `spawn`, `round` or `map` before the next life of that kind. The server takes the preset of the class or a random one, and rolls a preset that shuffles then. `titan-items` sends only what `loadout.moments` asks for.",
+	domain: "items",
+	emitters: ["titan-items"],
+	limits: { perPlayerPerMinute: 12 },
+	payload: z
+		.object({
+			class: LoadoutClass.optional(),
+			when: z.enum(["class", ...LOADOUT_MOMENTS]),
+		})
+		.strict(),
+	result: z.object({
+		/** Whether another preset is in use now. */
+		changed: z.boolean(),
+		name: z.string(),
+		preset: LoadoutPreset,
+	}),
+	type: "items.loadout.moment",
 });
 
 export const itemsLoadoutReroll = defineEvent({
@@ -284,7 +333,26 @@ export const LoadoutSlotSchema = z.object({
 });
 export type LoadoutSlotView = z.infer<typeof LoadoutSlotSchema>;
 
+/** Which moments the plugin tells the server about (`items.loadout.moment`). */
+export const LoadoutMomentsSchema = z.object({
+	/** A class has a preset of its own, or the player is in one a class took. */
+	class: z.boolean(),
+	/** The most frequent of the other moments that something waits for. */
+	when: z.enum(LOADOUT_MOMENTS).optional(),
+});
+
 export const LoadoutSectionSchema = z.object({
+	/**
+	 * What single classes have in place of `slots` (#2024), by `classType`
+	 * "1" to "9". A key that is there is the answer, also when it is empty.
+	 */
+	classes: z
+		.record(z.string(), z.record(z.string(), LoadoutSlotSchema))
+		.optional(),
+	/** Absent when the loadout never changes by itself. */
+	moments: LoadoutMomentsSchema.optional(),
+	/** Name of the active preset; absent when it is a letter. */
+	name: z.string().optional(),
 	preset: LoadoutPreset,
 	/** Only filled (or random) slots of the active preset, keyed by `LOADOUT_SLOTS`. */
 	slots: z.record(z.string(), LoadoutSlotSchema),
@@ -324,7 +392,7 @@ export const InventoryQuery = z.object({
 	order: z.enum(["name", "unusual"]).default("name"),
 	page: z.coerce.number().int().min(1).max(10_000).default(1),
 	/** Preset used for the `equipped` flag (default: active preset). */
-	preset: z.coerce.number().int().min(0).max(7).optional(),
+	preset: z.coerce.number().int().min(0).max(LOADOUT_PRESET_MAX).optional(),
 	/** Search over "QUALITY NAME" and type (legacy `/si`). */
 	q: z.string().trim().max(64).optional(),
 	rarity: z.enum(ITEM_RARITY_ORDER).optional(),
@@ -379,6 +447,13 @@ export const InventoryItemDetailSchema = z.object({
 	/** Name of this copy's Unusual effect (#1724); absent on a plain one. */
 	unusual: z.string().optional(),
 	...ItemDefFields,
+});
+
+/** `GET /players/:id/loadout/presets`: the presets by name, in the player's order (#2024). */
+export const LoadoutPresetListSchema = z.object({
+	/** The preset in use on this server. */
+	active: LoadoutPreset,
+	presets: z.array(z.object({ id: LoadoutPreset, name: z.string() })),
 });
 
 export const ItemDefSchema = z.object({

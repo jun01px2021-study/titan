@@ -1,10 +1,7 @@
 "use client";
 
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
-import type {
-	LoadoutResponse,
-	LoadoutSlotView,
-} from "@hype/contracts/inventory";
+import type { LoadoutSlotView } from "@hype/contracts/inventory";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -12,6 +9,7 @@ import { useState } from "react";
 import { BackpackCosmeticsView } from "@/components/flair/backpack-cosmetics";
 import { ProfileLookView } from "@/components/flair/profile-look";
 import { LoadoutManager } from "@/components/inventory/loadout-manager";
+import { sampleLoadout } from "@/components/inventory/sample-loadout";
 import { LOADOUT_KEY } from "@/components/inventory/use-loadout";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 
@@ -62,27 +60,23 @@ const slot = (
 	rolled: null,
 	slot: n,
 });
-const SAMPLE_LOADOUT: LoadoutResponse = {
-	activePreset: 0,
-	presets: [0, 1, 2, 3, 4, 5, 6, 7].map((preset) => ({
-		preset,
-		slots: [
-			...Array.from({ length: 4 }, (_, i) =>
-				slot("Consumables", `Consumable ${i + 1}`, 30 + i)
-			),
-			slot("Cosmetics", "Badge", 10),
-			slot("Cosmetics", "Trail", 16),
-			slot("Cosmetics", "Dispenser Theme", 22),
-			slot("Reactions", "Taunt Reaction", 8),
-			slot("Reactions", "Ubercharge Reaction", 9),
-			slot("Cries", "Death Cry", 15),
-			slot("Cries", "Medic Cry", 7),
-			slot("Name", "Name Tag", 3),
-			slot("Name", "Name Dye", 4),
-			slot("Name", "Chat Dye", 5),
-		],
-	})),
-};
+const SAMPLE_LOADOUT = sampleLoadout({
+	0: [
+		...Array.from({ length: 4 }, (_, i) =>
+			slot("Consumables", `Consumable ${i + 1}`, 30 + i)
+		),
+		slot("Cosmetics", "Badge", 10),
+		slot("Cosmetics", "Trail", 16),
+		slot("Cosmetics", "Dispenser Theme", 22),
+		slot("Reactions", "Taunt Reaction", 8),
+		slot("Reactions", "Ubercharge Reaction", 9),
+		slot("Cries", "Death Cry", 15),
+		slot("Cries", "Medic Cry", 7),
+		slot("Name", "Name Tag", 3),
+		slot("Name", "Name Dye", 4),
+		slot("Name", "Chat Dye", 5),
+	],
+});
 
 export function LookPreviewBoard() {
 	const queryClient = useQueryClient();

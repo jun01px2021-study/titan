@@ -18,6 +18,7 @@ import { foundRoutes } from "./inventory/found";
 import { itemTextRoutes } from "./inventory/item-text";
 import { itemRoutes } from "./inventory/items";
 import { loadoutRoutes } from "./inventory/loadout";
+import { loadoutPresetRoutes } from "./inventory/loadout-presets";
 import { placesRoutes } from "./inventory/places";
 import { redPacketRoutes } from "./inventory/red-packet";
 import { staffItemRoutes } from "./inventory/staff-items";
@@ -31,6 +32,8 @@ export const inventoryRoutes = new Hono<AppEnv>()
 	.route("/", artRoutes)
 	.route("/", collectionRoutes)
 	.route("/", foundRoutes)
+	// Before the loadout routes, whose `/loadout/:preset/:slot` would take its paths.
+	.route("/", loadoutPresetRoutes)
 	.route("/", loadoutRoutes)
 	.route("/", placesRoutes)
 	.route("/", inventoryAdminRoutes)

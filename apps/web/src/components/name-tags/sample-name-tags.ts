@@ -2,12 +2,10 @@
 // here is a real player or a real item.
 
 import type { Me } from "@hype/contracts/core";
-import type {
-	InventoryRow,
-	LoadoutResponse,
-	LoadoutSlotView,
-} from "@hype/contracts/inventory";
+import type { InventoryRow, LoadoutSlotView } from "@hype/contracts/inventory";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+
+import { sampleLoadout } from "@/components/inventory/sample-loadout";
 
 import {
 	type ChatPrefix,
@@ -137,33 +135,29 @@ const view = (
 });
 
 /** The loadout as the server would list it once the new slot exists. */
-export const SAMPLE_LOADOUT: LoadoutResponse = {
-	activePreset: 0,
-	presets: [0, 1, 2, 3, 4, 5, 6, 7].map((preset) => ({
-		preset,
-		slots: [
-			view("Cosmetics", "Badge", 10),
-			view("Cosmetics", "Trail", 16),
-			view("Cosmetics", "Dispenser Theme", 22),
-			view("Cries", "Death Cry", 15),
-			view("Cries", "Medic Cry", 7),
-			{
-				...view("Name", "Name Tag", NAME_TAG_SLOT.front, OWNED[0]),
-				category: "Name Tag",
-			},
-			{
-				...view("Name", "Name Tag (after name)", NAME_TAG_SLOT.back, OWNED[1]),
-				category: "Name Tag",
-			},
-			view("Name", "Name Dye", 4),
-			view("Name", "Chat Dye", 5),
-			...[44, 45, 46, 47].map((slot, i) => ({
-				...view("Passive Name Tags", `Passive Name Tag ${i + 1}`, slot),
-				category: "Name Tag",
-			})),
-		],
-	})),
-};
+export const SAMPLE_LOADOUT = sampleLoadout({
+	0: [
+		view("Cosmetics", "Badge", 10),
+		view("Cosmetics", "Trail", 16),
+		view("Cosmetics", "Dispenser Theme", 22),
+		view("Cries", "Death Cry", 15),
+		view("Cries", "Medic Cry", 7),
+		{
+			...view("Name", "Name Tag", NAME_TAG_SLOT.front, OWNED[0]),
+			category: "Name Tag",
+		},
+		{
+			...view("Name", "Name Tag (after name)", NAME_TAG_SLOT.back, OWNED[1]),
+			category: "Name Tag",
+		},
+		view("Name", "Name Dye", 4),
+		view("Name", "Chat Dye", 5),
+		...[44, 45, 46, 47].map((slot, i) => ({
+			...view("Passive Name Tags", `Passive Name Tag ${i + 1}`, slot),
+			category: "Name Tag",
+		})),
+	],
+});
 
 export const SAMPLE_OPTIONS = { items: OWNED };
 

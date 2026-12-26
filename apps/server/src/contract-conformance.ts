@@ -82,7 +82,12 @@ import type {
 } from "@hype/contracts/inventory";
 import type { ItemDetailsResponse } from "@hype/contracts/item-details";
 import type { ItemPlaces } from "@hype/contracts/item-places";
-import type { SetServerPresetResponse } from "@hype/contracts/loadout-presets";
+import type {
+	LoadoutPresetsResponse,
+	LoadoutPresetView,
+	PresetUndo,
+	SetServerPresetResponse,
+} from "@hype/contracts/loadout-presets";
 import type { MapDetail, MapList } from "@hype/contracts/maps";
 import type {
 	CreateListingResult,
@@ -292,6 +297,17 @@ export type ContractConformance = [
 	Expect<
 		Check<Json<"/inventory/loadout/owned", "$get">, OwnedWearablesResponse>
 	>,
+	Expect<
+		Check<Json<"/inventory/loadout/presets", "$get">, LoadoutPresetsResponse>
+	>,
+	Expect<Check<Json<"/inventory/loadout/presets", "$post">, LoadoutPresetView>>,
+	Expect<
+		Check<
+			Json<"/inventory/loadout/presets/:preset", "$patch">,
+			LoadoutPresetView
+		>
+	>,
+	Expect<Check<Json<"/inventory/loadout/presets/copy", "$post">, PresetUndo>>,
 	Expect<
 		Check<Json<"/inventory/loadout/:preset/:slot", "$put">, LoadoutSlotResponse>
 	>,

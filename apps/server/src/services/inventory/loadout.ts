@@ -1,15 +1,21 @@
-// Loadout — loadout.php / load_inventory_items_for_loadout.php (reads) and
-// equip_item.php, random_item.php, unequip_item.php,
-// unequip_all.php and the active preset (loadout.php POST loadout_preset).
+// Loadout writes: equip_item.php, random_item.php, unequip_item.php,
+// unequip_all.php and the active preset (loadout.php POST loadout_preset). The
+// reads are in ./loadout-read.ts. A `layer` is a preset, or one class of it
+// (@hype/contracts/loadout-presets, #2024).
 
-import type { ItemCopyView } from "@hype/contracts/item-copy";
+import {
+	LAYER_MAX,
+	layersOf,
+	PRESET_ID_MAX,
+} from "@hype/contracts/loadout-presets";
 import { isMiniHatSlot, MINI_HAT_SLOT_IDS } from "@hype/contracts/mini-hats";
 import { otherNameTagSlot } from "@hype/contracts/name-tags";
-import { PET_SLOT_ID, PETS_PUBLIC } from "@hype/contracts/pets";
+import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import { isWornMedal, WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
 import {
 	InventoryItemModel,
+	LoadoutPresetsModel,
 	LoadoutSlotModel,
 	type mongoose,
 	ProfileModel,
@@ -23,31 +29,23 @@ import { forgetEquippedTitle } from "../titles/equipped";
 import { takeOffLostWardrobe } from "../wardrobe/equip";
 import {
 	canRandomizeSlot,
-	type ItemDefView,
 	itemFitsSlot,
-	LOADOUT_PRESETS,
 	LOADOUT_SLOT_BY_ID,
-	LOADOUT_SLOTS,
 	type LoadoutSlotDef,
-	SHOWN_LOADOUT_SLOTS,
-	type StoreItemLike,
 	toItemDefView,
 } from "./catalog";
 import { assertNotCollectable } from "./collectables";
-import type { CopyMarks } from "./copy-marks";
 import { InventoryError, itemNotFound } from "./errors";
 import { inventoryCopies, withCopy } from "./item-copies";
 import { assertEquippableEffect } from "./item-text";
 import type { Owner } from "./items";
-import { randomSlotDetails } from "./loadout-random";
 import {
 	assertRealPet,
 	isExactCopySlot,
 	takeOffLostCopies,
-	wornInSlot,
 } from "./pets/pet-slot";
 import { takeOffLostPetTitles } from "./pets/title-slot";
-import type { WornCandidate } from "./worn-copy";
+import { assertOwnPreset, invalidPreset } from "./presets/list";
 import { NOT_WRAPPED, refuseIfWrapped } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -113,9 +111,13 @@ export async function pruneLoadout(
 	return exact + res.deletedCount;
 }
 
-function assertSlot(preset: number, slot: number): LoadoutSlotDef {
-	if (!Number.isInteger(preset) || preset < 0 || preset >= LOADOUT_PRESETS) {
-		throw new InventoryError(400, "INVALID_PRESET", "Invalid loadout preset.");
+const isUpTo = (max: number, n: number) =>
+	Number.isInteger(n) && n >= 0 && n <= max;
+
+/** The slot, of a layer that can exist; whether it does: `assertOwnPreset`. */
+export function assertSlot(layer: number, slot: number): LoadoutSlotDef {
+	if (!isUpTo(LAYER_MAX, layer)) {
+		throw invalidPreset();
 	}
 	const def = LOADOUT_SLOT_BY_ID.get(slot);
 	if (!def) {
@@ -183,6 +185,7 @@ export function equipItem(
 ) {
 	return withTransaction(async (session) => {
 		const def = assertSlot(preset, slot);
+		await assertOwnPreset(owner.userId, preset, session);
 		// A wrapped present (#1351) is never worn: ITEM_WRAPPED.
 		const row = await InventoryItemModel.findOneAndUpdate(
 			{ _id: inventoryId, userId: owner.userId, ...NOT_WRAPPED },
@@ -309,6 +312,7 @@ export async function randomizeSlot(
 			`The ${def.label} slot cannot be random.`
 		);
 	}
+	await assertOwnPreset(owner.userId, preset, session);
 	await upsertSlot(owner, preset, slot, null, session);
 	return { ...def, favourite: false, item: null, random: true };
 }
@@ -329,171 +333,54 @@ export async function unequipSlot(owner: Owner, preset: number, slot: number) {
 	};
 }
 
-/** Empties a preset: its slots, its weapon picks and the TF2 loadouts it
- * wears (#1726). The saved loadouts themselves stay. */
+/** Empties a preset for the game: the slots of everyone and of each class, its
+ * weapon picks and the TF2 loadouts it wears (#1726). The saved loadouts
+ * themselves stay. The website's Clear can be taken back (./presets/edit.ts). */
 export async function clearPreset(owner: Owner, preset: number) {
-	if (!Number.isInteger(preset) || preset < 0 || preset >= LOADOUT_PRESETS) {
-		throw new InventoryError(400, "INVALID_PRESET", "Invalid loadout preset.");
+	if (!isUpTo(PRESET_ID_MAX, preset)) {
+		throw invalidPreset();
 	}
-	const inPreset = { preset, userId: owner.userId };
+	const { userId } = owner;
 	// One after the other: a game event runs this in its transaction.
-	const slots = await LoadoutSlotModel.deleteMany(inPreset);
-	const taken = await takeOffPreset(owner.userId, preset);
-	forgetEquippedTitle(owner.userId);
+	const slots = await LoadoutSlotModel.deleteMany({
+		preset: { $in: layersOf(preset) },
+		userId,
+	});
+	const taken = await takeOffPreset(userId, preset);
+	forgetEquippedTitle(userId);
 	return { cleared: slots.deletedCount + taken };
 }
 
-export async function setActivePreset(owner: Owner, preset: number) {
-	if (!Number.isInteger(preset) || preset < 0 || preset >= LOADOUT_PRESETS) {
-		throw new InventoryError(400, "INVALID_PRESET", "Invalid loadout preset.");
-	}
+/**
+ * Writes the preset in use as it is; the caller knows that it exists. In a
+ * transaction pass its session: the write waits for it otherwise.
+ */
+export async function saveActivePreset(
+	owner: Owner,
+	preset: number,
+	session?: ClientSession
+): Promise<void> {
 	await ProfileModel.updateOne(
 		{ userId: owner.userId },
-		{ $set: { "gameSettings.loadoutPreset": preset } }
+		{ $set: { "gameSettings.loadoutPreset": preset } },
+		session ? { session } : {}
 	);
 	// Another preset may hold another title (or none).
 	forgetEquippedTitle(owner.userId);
-	return { preset };
 }
 
-/* ---------------------------------- reads --------------------------------- */
-
-export interface LoadoutSlotView extends LoadoutSlotDef {
-	/** Title slot: the copy that is worn, whose styles can be picked (#1678). */
-	copyId?: string;
-	favourite: boolean;
-	/** With what the worn copy has. */
-	item: (ItemDefView & ItemCopyView) | null;
-	/** Random slots: favourite item definitions that fit (null otherwise). */
-	poolSize: number | null;
-	random: boolean;
-	/** Random slots: the favourite the game uses now. */
-	rolled: (ItemDefView & ItemCopyView) | null;
-	/** Title slot: the size of the worn copy when it was resized (#1676). */
-	titleSize?: CopyMarks["titleSize"];
-}
-
-interface HeldCopy extends WornCandidate {
-	_id: ObjectId;
-	favourite?: boolean;
-	itemId: ObjectId;
-}
-
-/** The player's unwrapped copies of `itemIds`, by item id, oldest first. */
-async function ownCopies(
-	userId: Id,
-	itemIds: string[]
-): Promise<Map<string, HeldCopy[]>> {
-	const copies = await InventoryItemModel.find(
-		{ itemId: { $in: itemIds }, userId, ...NOT_WRAPPED },
-		{
-			favourite: 1,
-			itemId: 1,
-			paint: 1,
-			styles: 1,
-			titleSize: 1,
-			unusual: 1,
-		}
-	)
-		.sort({ _id: 1 })
-		.lean<HeldCopy[]>();
-	return Map.groupBy(copies, (copy) => String(copy.itemId));
-}
-
-/** Title slot: the copy that is worn and its size. */
-const titleFields = (
-	copyId: string,
-	copy: ItemCopyView | undefined
-): Pick<LoadoutSlotView, "copyId" | "titleSize"> => ({
-	copyId,
-	...(copy?.titleSize ? { titleSize: copy.titleSize } : {}),
-});
-
-const slotKey = (row: { preset: number; slot: number }) =>
-	`${row.preset}:${row.slot}`;
-
-/**
- * loadout.php: every preset with every slot. Slots whose item the user no
- * longer owns are shown empty (defence in depth; removal paths prune them).
- * Random slots carry their current roll and the size of their favourite pool.
- * The Pet slot is left out until players have pets; `pets` adds it for staff.
- */
-export async function getLoadout(
-	userId: Id,
-	{ pets = PETS_PUBLIC }: { pets?: boolean } = {}
-) {
-	const rows = await LoadoutSlotModel.find({ userId }).lean();
-	const itemIds = [
-		...new Set(rows.filter((r) => r.itemId).map((r) => String(r.itemId))),
-	];
-	const [defs, held, random] = await Promise.all([
-		StoreItemModel.find({ _id: { $in: itemIds } }).lean(),
-		ownCopies(userId, itemIds),
-		randomSlotDetails(
-			userId,
-			rows.filter((r) => !r.itemId)
-		),
-	]);
-	const defMap = new Map(
-		defs.map((d) => [String(d._id), toItemDefView(d as StoreItemLike)])
-	);
-	// "<preset>:<slot>" → the copy that is worn there.
-	const worn = new Map<string, string>();
-	for (const row of rows) {
-		const copies = row.itemId ? held.get(String(row.itemId)) : undefined;
-		const copy = wornInSlot(row.slot, copies ?? [], row.inventoryId);
-		if (copy) {
-			worn.set(slotKey(row), String(copy._id));
-		}
+/** The player's own choice of a preset. */
+export async function setActivePreset(owner: Owner, preset: number) {
+	if (!isUpTo(PRESET_ID_MAX, preset)) {
+		throw invalidPreset();
 	}
-	const copies = await inventoryCopies([...new Set(worn.values())], userId);
-	const bySlot = new Map(rows.map((r) => [slotKey(r), r]));
-	const viewOf = (def: LoadoutSlotDef, preset: number): LoadoutSlotView => {
-		const key = slotKey({ preset, slot: def.slot });
-		const row = bySlot.get(key);
-		const id = row?.itemId ? String(row.itemId) : "";
-		const isRandom = Boolean(row && !row.itemId);
-		const details = random.get(key);
-		const item = defMap.get(id);
-		const copyId = worn.get(key);
-		const copy = copies.get(copyId ?? "");
-		return {
-			...def,
-			...(copyId && item && def.slot === TITLE_SLOT_ID
-				? titleFields(copyId, copy)
-				: {}),
-			favourite: (held.get(id) ?? []).some((one) => one.favourite),
-			item: copyId && item ? withCopy(item, copy) : null,
-			poolSize: isRandom ? (details?.poolSize ?? 0) : null,
-			random: isRandom,
-			rolled: details?.rolled ?? null,
-		};
-	};
-	const presets = Array.from({ length: LOADOUT_PRESETS }, (_, preset) => ({
-		preset,
-		slots: (pets ? LOADOUT_SLOTS : SHOWN_LOADOUT_SLOTS).map((def) =>
-			viewOf(def, preset)
-		),
-	}));
-	return { presets };
-}
-
-/** One slot of `getLoadout` (the answer of a slot change). */
-export async function getLoadoutSlot(
-	userId: Id,
-	preset: number,
-	slot: number
-): Promise<LoadoutSlotView> {
-	const def = assertSlot(preset, slot);
-	const { presets } = await getLoadout(userId, { pets: true });
-	return (
-		presets[preset]?.slots.find((s) => s.slot === slot) ?? {
-			...def,
-			favourite: false,
-			item: null,
-			poolSize: null,
-			random: false,
-			rolled: null,
-		}
+	const { userId } = owner;
+	await assertOwnPreset(userId, preset);
+	await saveActivePreset(owner, preset);
+	// What a class would go back to (./presets/moments.ts) is this one now.
+	await LoadoutPresetsModel.updateOne(
+		{ before: { $ne: null }, userId },
+		{ $set: { before: null } }
 	);
+	return { preset };
 }

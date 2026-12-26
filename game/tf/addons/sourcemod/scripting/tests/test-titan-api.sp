@@ -14,12 +14,13 @@
 #include "harness.sp"
 #include "../titan-api/pure.sp"
 #include "../titan-api/autoplay_pure.sp"
+#include "../titan-api/class_picks_pure.sp"
 
 public Plugin myinfo =
 {
 	name = "Titan tests: titan-api",
 	author = "Titan",
-	description = "SourceMod tests of titan-api/pure.sp and autoplay_pure.sp",
+	description = "SourceMod tests of titan-api/pure.sp, autoplay_pure.sp and class_picks_pure.sp",
 	version = "1.0.0",
 	url = "https://titan.tf"
 };
@@ -46,7 +47,27 @@ public void OnPluginStart()
 	Tests_Run("Autoplay earned types and counters", Test_AutoplayEarned);
 	Tests_Run("Autoplay_StripPayload lists", Test_AutoplayLists);
 	Tests_Run("Autoplay_StripPayload killers", Test_AutoplayKillers);
+	Tests_Run("ClassPicks_Path", Test_ClassPicksPath);
 	Tests_End();
+}
+
+/** A class's own loadout pick (#2024): which reads it can answer, and the key that says it is there. */
+void Test_ClassPicksPath()
+{
+	char own[96], mark[96];
+	AssertTrue("a field of a slot", ClassPicks_Path("loadout.slots.badge.itemRef", 2, own, sizeof(own), mark, sizeof(mark)));
+	AssertTrue("the class's field", StrEqual(own, "loadout.classes.2.badge.itemRef"));
+	AssertTrue("the class's mark", StrEqual(mark, "loadout.classes.2.badge.name"));
+	AssertTrue("a whole slot (local write)", ClassPicks_Path("loadout.slots.trail", 9, own, sizeof(own), mark, sizeof(mark)));
+	AssertTrue("the class's slot", StrEqual(own, "loadout.classes.9.trail"));
+	AssertTrue("its mark", StrEqual(mark, "loadout.classes.9.trail.name"));
+	AssertFalse("no class yet", ClassPicks_Path("loadout.slots.badge.name", 0, own, sizeof(own), mark, sizeof(mark)));
+	AssertFalse("no such class", ClassPicks_Path("loadout.slots.badge.name", 10, own, sizeof(own), mark, sizeof(mark)));
+	AssertFalse("the preset", ClassPicks_Path("loadout.preset", 2, own, sizeof(own), mark, sizeof(mark)));
+	AssertFalse("no slot", ClassPicks_Path("loadout.slots.", 2, own, sizeof(own), mark, sizeof(mark)));
+	AssertFalse("another section", ClassPicks_Path("wallet.credits", 2, own, sizeof(own), mark, sizeof(mark)));
+	AssertTrue("a class's value", ClassPicks_IsPick("loadout.classes.4.badge.name"));
+	AssertFalse("a shared value", ClassPicks_IsPick("loadout.slots.badge.name"));
 }
 
 static void Repeat(char[] out, int maxlen, int c, int count)

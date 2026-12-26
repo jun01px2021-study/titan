@@ -41,6 +41,7 @@ void Players_InitState(int client)
 	g_iRefreshAt[client] = 0;
 	g_iLoadedPending[client] = 0;
 	LoadState_Reset(client);
+	ClassPicks_Reset(client);
 }
 
 void Players_Free(int client)

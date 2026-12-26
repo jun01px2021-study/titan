@@ -53,10 +53,10 @@ const passes = ({ search, show }: SlotFilter) => {
 };
 
 /** The slots that pass, found by their name, group, kind and item. */
-export function matchingSlots(
-	slots: readonly LoadoutSlotView[],
+export function matchingSlots<T extends LoadoutSlotView>(
+	slots: readonly T[],
 	filter: SlotFilter
-): LoadoutSlotView[] {
+): T[] {
 	const passing = passes(filter);
 	return slots.filter((slot) => {
 		const item = slot.random ? slot.rolled : slot.item;

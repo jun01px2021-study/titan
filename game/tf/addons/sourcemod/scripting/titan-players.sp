@@ -38,6 +38,7 @@
 #include <titan/level>
 #include <titan/supercharge>
 #include <titan/settings>
+#include <titan/loadout-preset>
 #include <titan/version>
 #include <titan/nopay>
 #include <titan/common/format>

@@ -3,7 +3,7 @@
 // preset has loaded already, so knowing it costs no read. A server without one
 // uses the current preset (`gameSettings.loadoutPreset`).
 import {
-	LOADOUT_PRESETS,
+	PRESET_ID_MAX,
 	type SetServerPresetResponse,
 } from "@hype/contracts/loadout-presets";
 import { GameServerModel, ProfileModel } from "@hype/db";
@@ -11,6 +11,7 @@ import { GameServerModel, ProfileModel } from "@hype/db";
 import { LISTED_SERVERS } from "../servers/servers-live";
 import { InventoryError } from "./errors";
 import type { Owner } from "./items";
+import { assertOwnPreset } from "./presets/list";
 
 export interface ServerPreset {
 	/** The last write: an older switch never overrides a newer one. */
@@ -34,7 +35,7 @@ function entriesOf(profile: LinkedProfile): [string, ServerPreset][] {
 		([, link]) =>
 			Number.isInteger(link?.preset) &&
 			link.preset >= 0 &&
-			link.preset < LOADOUT_PRESETS
+			link.preset <= PRESET_ID_MAX
 	);
 }
 
@@ -95,6 +96,7 @@ export async function setServerPreset(
 	if (!(await GameServerModel.exists({ _id: id, ...LISTED_SERVERS }))) {
 		throw new InventoryError(404, "NOT_FOUND", "That server does not exist.");
 	}
+	await assertOwnPreset(owner.userId, preset);
 	await saveServerPreset(owner, id, { at: new Date(), preset });
 	return { preset, serverId: id };
 }

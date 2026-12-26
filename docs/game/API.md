@@ -68,6 +68,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `items.found.claim` | [items](./api/items.md) | `value` | yes |
 | `items.head.keep` | [items](./api/items.md) | `value` | no |
 | `items.loadout.count` | [items](./api/items.md) | `progress` | no |
+| `items.loadout.moment` | [items](./api/items.md) | `settings` | no |
 | `items.loadout.reroll` | [items](./api/items.md) | `settings` | no |
 | `items.pet.feed` | [items](./api/items.md) | `value` | no |
 | `items.pet.rename` | [items](./api/items.md) | `settings` | no |
@@ -847,7 +848,7 @@ Payload:
         "loadoutPreset": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 1000
+          "maximum": 99999
         },
         "logo": {
           "anyOf": [
@@ -2296,7 +2297,7 @@ Hot paths: none
     "loadoutPreset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 1000
+      "maximum": 99999
     },
     "logo": {
       "type": "boolean"

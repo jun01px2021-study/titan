@@ -8,10 +8,16 @@ import {
 	TooltipTrigger,
 } from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
-import { PlusIcon, ShuffleIcon, TriangleAlertIcon } from "lucide-react";
+import {
+	LockIcon,
+	PlusIcon,
+	ShuffleIcon,
+	TriangleAlertIcon,
+} from "lucide-react";
 
 import { ItemTile } from "@/components/items/item-tile";
 
+import type { ShownSlot } from "./loadout-changes";
 import type { ItemCopyDef, LoadoutSlotView } from "./types";
 
 /** Shown wherever random slots have no favourite to pick from. */
@@ -84,13 +90,14 @@ export function EmptySlotMark({ slot }: { slot: LoadoutSlotView }) {
 
 /** A slot without an item: the tooltip says what it is. */
 function EmptySlotTile({
+	label,
 	slot,
 	onClick,
 }: {
+	label: string;
 	slot: LoadoutSlotView;
 	onClick: () => void;
 }) {
-	const label = slotText(slot);
 	return (
 		<Tooltip>
 			<TooltipTrigger
@@ -120,15 +127,30 @@ function EmptySlotTile({
 
 /** One in-game loadout slot: its item, its current random roll, or empty. */
 export function SlotTile({
+	locked = false,
 	slot,
 	onClick,
 }: {
-	slot: LoadoutSlotView;
+	/** A shuffle leaves it alone (#2024). */
+	locked?: boolean;
+	slot: ShownSlot;
 	onClick: () => void;
 }) {
 	const shown = slotItem(slot);
+	const label = [
+		slotText(slot),
+		slot.shared ? "for all classes" : "",
+		locked ? "locked" : "",
+	]
+		.filter(Boolean)
+		.join(", ");
 	return (
-		<div className="flex w-20 flex-col items-center gap-1">
+		<div
+			className={cn(
+				"flex w-20 flex-col items-center gap-1",
+				slot.shared && "opacity-60 focus-within:opacity-100 hover:opacity-100"
+			)}
+		>
 			{shown ? (
 				<ItemTile
 					badge={
@@ -140,11 +162,11 @@ export function SlotTile({
 					}
 					extra={slot.random ? <RandomHint slot={slot} /> : null}
 					item={shown}
-					label={slotText(slot)}
+					label={label}
 					onClick={onClick}
 				/>
 			) : (
-				<EmptySlotTile onClick={onClick} slot={slot} />
+				<EmptySlotTile label={label} onClick={onClick} slot={slot} />
 			)}
 			<span
 				className={cn(
@@ -152,6 +174,9 @@ export function SlotTile({
 					isEmptyRandom(slot) ? "text-warning" : "text-muted-foreground"
 				)}
 			>
+				{locked ? (
+					<LockIcon aria-hidden className="mr-0.5 inline size-3 align-[-1px]" />
+				) : null}
 				{slot.label}
 			</span>
 		</div>

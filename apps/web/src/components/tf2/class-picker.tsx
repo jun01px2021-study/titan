@@ -50,7 +50,11 @@ const COLUMNS = {
 	nine: "grid-cols-[repeat(9,minmax(0,4.5rem))]",
 } as const;
 
-const ALL = cn(TILE, "font-display font-extrabold text-[15px] uppercase");
+/** Smaller on a phone: a tile is about 30 px wide there. */
+const ALL = cn(
+	TILE,
+	"whitespace-nowrap px-0 font-display font-extrabold text-[11px] uppercase sm:text-[15px]"
+);
 
 /** Runs `onPick` for the keys 1 to 9, while the row is on screen. Text boxes,
  * open dialogs and menus keep their keys. */
@@ -80,24 +84,34 @@ export function ClassPicker({
 	at,
 	className,
 	filled = [],
+	onAll,
 	onPick,
 }: {
-	at: TfClass;
+	/** The picked class, or null for all of them. */
+	at: TfClass | null;
 	className?: string;
 	/** Classes that have something picked: a small dot marks them. */
 	filled?: readonly TfClass[];
+	/** Puts "All" before the nine. */
+	onAll?: () => void;
 	onPick: (cls: TfClass) => void;
 }) {
 	const row = useClassKeys(onPick);
 
 	const onArrow = (event: KeyPress<HTMLButtonElement>) => {
-		const step = stepClass(at, event.key);
-		if (!step) {
+		const step = stepClass(at, event.key, onAll !== undefined);
+		if (step === undefined) {
 			return;
 		}
 		event.preventDefault();
-		onPick(step);
-		row.current?.querySelector<HTMLElement>(`[data-class="${step}"]`)?.focus();
+		if (step === null) {
+			onAll?.();
+		} else {
+			onPick(step);
+		}
+		row.current
+			?.querySelector<HTMLElement>(`[data-class="${step ?? "all"}"]`)
+			?.focus();
 	};
 
 	return (
@@ -107,9 +121,25 @@ export function ClassPicker({
 			ref={row}
 		>
 			<p className="font-display font-extrabold text-xl uppercase leading-none">
-				{classTitle(at)}
+				{at ? classTitle(at) : "All classes"}
 			</p>
-			<div className={cn("grid gap-0.5 sm:gap-1", COLUMNS.nine)}>
+			<div
+				className={cn(
+					"grid gap-0.5 sm:gap-1",
+					onAll ? COLUMNS.all : COLUMNS.nine
+				)}
+			>
+				{onAll ? (
+					<Choice
+						className={ALL}
+						data-class="all"
+						on={at === null}
+						onClick={onAll}
+						onKeyDown={onArrow}
+					>
+						All
+					</Choice>
+				) : null}
 				{CLASSES.map(({ id, name }, index) => {
 					const dot = filled.includes(id);
 					return (

@@ -96,6 +96,7 @@ const WEAR_BODY = limitBody(
 const BAD_ITEMS = [
 	{ code: "LOADOUT_ITEMS_INVALID", status: 400 },
 	{ code: "CREATION_QUOTA_EXCEEDED", status: 409 },
+	{ code: "PRESET_NOT_FOUND", status: 404 },
 	{ code: "TF2_CATALOG_UNAVAILABLE", status: 503 },
 ] as const;
 
@@ -281,7 +282,7 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 			"/active/presets",
 			describe({
 				description:
-					"The items of up to nine classes in up to eight presets, saved like one: all of them or, when one is refused, none. `kept` sets the weapons kept in MvM of the class, or null to take one out of its slot. Answers every preset that changed.",
+					"The items of many classes and presets, saved like one: all of them or, when one is refused, none. `kept` sets the weapons kept in MvM of the class, or null to take one out of its slot. Answers every preset that changed.",
 				errors: [
 					...BAD_ITEMS,
 					{ code: "WRONG_SLOT", status: 400 },

@@ -96,9 +96,6 @@ export {
 export {
 	clearPreset,
 	equipItem,
-	getLoadout,
-	getLoadoutSlot,
-	type LoadoutSlotView,
 	pruneLoadout,
 	randomizeSlot,
 	setActivePreset,
@@ -114,6 +111,11 @@ export {
 	randomSlotDetails,
 	rollSlotId,
 } from "./loadout-random";
+export {
+	getLoadout,
+	getLoadoutSlot,
+	type LoadoutSlotView,
+} from "./loadout-read";
 export {
 	activeLoadoutPreset,
 	loadNameTags,

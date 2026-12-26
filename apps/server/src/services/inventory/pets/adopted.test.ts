@@ -23,6 +23,7 @@ import {
 	setupHistoryDb,
 } from "../history-test-helpers";
 import { equipItem } from "../loadout";
+import { addPreset, deletePreset } from "../presets/edit";
 import {
 	clearMovedChoices,
 	countAdoptedPets,
@@ -103,6 +104,24 @@ describe("the move", () => {
 		for (const slot of slots) {
 			expect(String(slot.inventoryId)).toBe(String(copy?._id));
 		}
+	});
+
+	test("goes by the player's own list of presets (#2024)", async () => {
+		const player = await adopter("Ann", FREE);
+		await deletePreset(player, 3);
+		const added = await addPreset(player);
+		await moveAdoptedPets();
+		const presets = (await slotsOf(player)).map(({ preset }) => preset);
+		expect(presets.sort((one, two) => one - two)).toEqual([
+			0,
+			1,
+			2,
+			4,
+			5,
+			6,
+			7,
+			added.id,
+		]);
 	});
 
 	test("leaves a pet that is in the slot alone", async () => {

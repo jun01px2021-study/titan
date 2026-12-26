@@ -72,7 +72,7 @@ Result:
 
 ### `items.equip`
 
-Equip an owned item into a loadout slot of a preset (default: the active preset and the item's own slot), or set a slot to `random` (a favourite of the slot's category, rolled now and persisted in `GameLoadoutRoll`). Legacy `equip.sp`.
+Equip an owned item into a loadout slot of a preset (default: the active preset and the item's own slot), or set a slot to `random` (a favourite of the slot's category, rolled now and persisted in `GameLoadoutRoll`). With `class`, a slot in which that class has a pick of its own changes for that class only (#2024). Legacy `equip.sp`.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -84,6 +84,11 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "class": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
     "inventoryId": {
       "type": "string",
       "pattern": "^[a-f0-9]{24}$"
@@ -91,7 +96,7 @@ Payload:
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     },
     "random": {
       "default": false,
@@ -114,7 +119,7 @@ Result:
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     },
     "random": {
       "type": "boolean"
@@ -416,6 +421,68 @@ Result:
 }
 ```
 
+### `items.loadout.moment`
+
+A moment at which a loadout can change by itself (#2024): `class` when the player plays another class, `spawn`, `round` or `map` before the next life of that kind. The server takes the preset of the class or a random one, and rolls a preset that shuffles then. `titan-items` sends only what `loadout.moments` asks for.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `settings` | no | – | player | 1 | 12/min per player | 30 d, payload 24 h | titan-items |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "class": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
+    "when": {
+      "type": "string",
+      "enum": [
+        "class",
+        "spawn",
+        "round",
+        "map"
+      ]
+    }
+  },
+  "required": [
+    "when"
+  ],
+  "additionalProperties": false
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "changed": {
+      "type": "boolean"
+    },
+    "name": {
+      "type": "string"
+    },
+    "preset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999
+    }
+  },
+  "required": [
+    "changed",
+    "name",
+    "preset"
+  ]
+}
+```
+
 ### `items.loadout.reroll`
 
 Re-roll every random-from-favourites slot of a preset (default: active) with the fair RNG and persist the choices in `GameLoadoutRoll`. Emitted by `titan-items` once per connection (legacy roll on connect) and by `!refresh`.
@@ -433,7 +500,7 @@ Payload:
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     }
   },
   "additionalProperties": false
@@ -449,7 +516,7 @@ Result:
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     },
     "rolled": {
       "type": "object",
@@ -665,7 +732,7 @@ Result:
 
 ### `items.preset.set`
 
-Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). On a server the player tied to a preset (`Profile.serverPresets`) only the preset of that server changes. Random slots of the new preset without a valid roll are rolled.
+Switch the active loadout preset (`Profile.gameSettings.loadoutPreset`, last-write-wins against `gameSettingsUpdatedAt.loadoutPreset`). On a server the player tied to a preset (`Profile.serverPresets`) only the preset of that server changes. `name` is what the player typed: a name, a letter or a place in their list; `PRESET_NOT_FOUND` when none fits. Random slots of the new preset without a valid roll are rolled.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -677,15 +744,17 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     }
   },
-  "required": [
-    "preset"
-  ],
   "additionalProperties": false
 }
 ```
@@ -699,14 +768,18 @@ Result:
     "applied": {
       "type": "boolean"
     },
+    "name": {
+      "type": "string"
+    },
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     }
   },
   "required": [
     "applied",
+    "name",
     "preset"
   ]
 }
@@ -843,7 +916,7 @@ Result:
 
 ### `items.unequip`
 
-Clear one loadout slot of a preset (legacy `unequip.sp`).
+Clear one loadout slot of a preset (legacy `unequip.sp`). With `class`, a pick of that class only is cleared first (#2024).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -855,10 +928,15 @@ Payload:
 {
   "type": "object",
   "properties": {
+    "class": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9
+    },
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     },
     "slot": {
       "type": "string"
@@ -880,7 +958,7 @@ Result:
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     },
     "slot": {
       "type": "string"
@@ -910,7 +988,7 @@ Payload:
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     }
   },
   "additionalProperties": false
@@ -931,7 +1009,7 @@ Result:
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     }
   },
   "required": [
@@ -1474,10 +1552,238 @@ Hot paths: none
 {
   "type": "object",
   "properties": {
+    "classes": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string"
+        },
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "function": {
+              "type": "string"
+            },
+            "itemRef": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "quality": {
+              "type": "string"
+            },
+            "type": {
+              "type": "string"
+            },
+            "gradient": {
+              "type": "string"
+            },
+            "paint": {
+              "type": "string"
+            },
+            "pet": {
+              "type": "object",
+              "properties": {
+                "birthday": {
+                  "type": "boolean"
+                },
+                "born": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "colour": {
+                  "type": "string"
+                },
+                "copy": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{24}$"
+                },
+                "effect": {
+                  "type": "string"
+                },
+                "gender": {
+                  "type": "string",
+                  "enum": [
+                    "female",
+                    "male"
+                  ]
+                },
+                "grownAt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "hunger": {
+                  "type": "string",
+                  "enum": [
+                    "fed",
+                    "hungry",
+                    "starving"
+                  ]
+                },
+                "level": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                },
+                "look": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "mood": {
+                  "type": "string",
+                  "enum": [
+                    "calm",
+                    "playful",
+                    "shy",
+                    "brave",
+                    "lazy",
+                    "curious"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "perks": {
+                  "type": "object",
+                  "properties": {
+                    "cash": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "contracts": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "credits": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "luck": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "present": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "wear": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "xp": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    }
+                  }
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "skin": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "species": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "title": {
+                  "type": "string"
+                },
+                "titleColour": {
+                  "type": "string"
+                },
+                "titleEffect": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "birthday",
+                "born",
+                "colour",
+                "copy",
+                "effect",
+                "gender",
+                "grownAt",
+                "hunger",
+                "level",
+                "mood",
+                "name",
+                "perks",
+                "size",
+                "skin",
+                "species",
+                "title",
+                "titleColour",
+                "titleEffect"
+              ]
+            },
+            "random": {
+              "type": "boolean"
+            },
+            "unusual": {
+              "type": "string"
+            },
+            "unusualName": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "function",
+            "itemRef",
+            "name",
+            "quality",
+            "type",
+            "random"
+          ]
+        }
+      }
+    },
+    "moments": {
+      "type": "object",
+      "properties": {
+        "class": {
+          "type": "boolean"
+        },
+        "when": {
+          "type": "string",
+          "enum": [
+            "spawn",
+            "round",
+            "map"
+          ]
+        }
+      },
+      "required": [
+        "class"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
     "preset": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 7
+      "maximum": 99999
     },
     "slots": {
       "type": "object",

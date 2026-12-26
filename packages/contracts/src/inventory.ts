@@ -243,8 +243,7 @@ export interface LoadoutResponse {
 export interface WornSlot {
 	/** The slot's name ("Emote 3"). */
 	label: string;
-	/** 0 is Loadout A. */
-	preset: number;
+	preset: number; // 0 is Loadout A
 	slot: number;
 }
 
@@ -262,6 +261,7 @@ export interface OwnedWearable {
 export interface OwnedWearablesResponse {
 	activePreset: number;
 	items: OwnedWearable[];
+	presets: { id: number; name: string }[]; // in the player's order (#2024)
 }
 
 export interface CollectionItem {

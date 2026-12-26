@@ -52,7 +52,7 @@ import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
 import { backblingWorn } from "@/lib/backbling-worn";
 
 import { classWears, filledClasses, keptIn, wornBy } from "./class-wear";
-import { PRESETS } from "./constants";
+import { wornWhen } from "./equip-words";
 import {
 	type ClassSlot,
 	isFiltering,
@@ -66,6 +66,7 @@ import { LoadoutBar } from "./saved-loadouts/loadout-bar";
 import { othersIn } from "./spread/spread-item";
 import type { LoadoutSlotView } from "./types";
 import { useClassKit } from "./use-class-kit";
+import { usePresetName } from "./use-loadout";
 import { useWeaponLoadout } from "./use-weapon-loadout";
 import { WeaponMerc } from "./weapon-merc";
 import { ownCosmetics } from "./weapon-merc-spec";
@@ -148,26 +149,27 @@ function handsOf({
 		: (own?.name ?? "the stock weapon");
 }
 
-/** When a pick is worn, in words. */
-function wornWhen(
-	enabled: boolean,
-	preset: number,
-	activePreset: number
-): string {
-	const free = "Every TF2 item is free here, and a pick is saved at once.";
-	if (!enabled) {
-		return `${free} Loadouts are switched off on our servers right now; your picks are kept.`;
-	}
-	return preset === activePreset
-		? `${free} You wear it from your next spawn on Titan's servers.`
-		: `${free} You wear it once you use preset ${PRESETS[preset] ?? "A"}.`;
-}
+/** The models of the kept weapons in use, by weapon slot. */
+const keptModelsOf = (
+	cls: WeaponClassId,
+	inUse: (of: EquippedPosition) => WeaponCopy | null
+) =>
+	Object.fromEntries(
+		LOADOUT_WEAPON_SLOTS.flatMap(({ slot: place }) => {
+			const copy = inUse(positionOf(cls, place));
+			return copy ? [[place, copy.defindex]] : [];
+		})
+	);
 
 /** A slot pressed on this page, for the class it was pressed on. */
 interface Pressed {
 	cls: WeaponClassId;
 	slot: SlotId;
 }
+
+/** The slot pressed on this class, if one was. */
+const pressedOn = (cls: WeaponClassId, pressed: Pressed | null) =>
+	pressed?.cls === cls ? pressed.slot : null;
 
 /** The slots once the preset's items are in; what went wrong when they can't
  * be. */
@@ -199,6 +201,7 @@ function ClassItems({
 	activePreset,
 	at,
 	backbling,
+	classRow,
 	data,
 	onCls,
 	preset,
@@ -207,6 +210,7 @@ function ClassItems({
 	/** The class to show, and the slot the filter found. */
 	at: { cls: WeaponClass; slot: SlotId | null };
 	backbling: LoadoutSlotView["item"];
+	classRow: boolean;
 	data: WeaponLoadoutData;
 	onCls: (cls: WeaponClassId) => void;
 	preset: number;
@@ -222,7 +226,7 @@ function ClassItems({
 	const counts = useWeaponCounts(kit);
 	const [team, setTeam] = useLoadoutTeam();
 
-	const slot = opened?.cls === cls.id ? opened.slot : "primary";
+	const slot = pressedOn(cls.id, opened) ?? "primary";
 	const pickerMounted = useOpenedOnce(open);
 	const { catalog, state, taunts } = useKitCatalog(
 		cls.id,
@@ -236,18 +240,16 @@ function ClassItems({
 	const found = at.slot && isWeaponSlot(at.slot) ? at.slot : null;
 	const held = slotAt(
 		slots,
-		inHand?.cls === cls.id ? inHand.slot : (found ?? classKit.held)
+		pressedOn(cls.id, inHand) ?? found ?? classKit.held
 	);
 	const items = own.data?.[cls.id] ?? [];
-	const keptModels = Object.fromEntries(
-		LOADOUT_WEAPON_SLOTS.flatMap(({ slot: place }) => {
-			const copy = inUse(positionOf(cls.id, place));
-			return copy ? [[place, copy.defindex]] : [];
-		})
-	);
 	const here = keptIn(data, cls, preset, slot);
 	const row = worn.data?.loadouts.find((one) => one.class === cls.id);
-	const note = wornWhen(worn.data?.enabled ?? true, preset, activePreset);
+	const note = wornWhen(
+		worn.data?.enabled ?? true,
+		preset === activePreset,
+		usePresetName()(preset)
+	);
 
 	const show = (of: SlotId) => {
 		if (isWeaponSlot(of)) {
@@ -279,7 +281,7 @@ function ClassItems({
 						slot: held,
 					})}
 					items={own.isPending || worn.isPending ? undefined : items}
-					kept={keptModels}
+					kept={keptModelsOf(cls.id, inUse)}
 					kit={kit}
 					slot={keptIn(data, cls, preset, held).place ?? 0}
 					team={team}
@@ -287,11 +289,13 @@ function ClassItems({
 				<TeamToggle className="justify-center" onChange={setTeam} team={team} />
 			</div>
 			<div className="min-w-0 space-y-3">
-				<ClassPicker
-					at={cls.id}
-					filled={filledClasses(data, worn.data, preset)}
-					onPick={onCls}
-				/>
+				{classRow ? (
+					<ClassPicker
+						at={cls.id}
+						filled={filledClasses(data, worn.data, preset)}
+						onPick={onCls}
+					/>
+				) : null}
 				<PlayingClass at={cls.id} onPick={onCls} />
 				<WhenLoaded worn={worn}>
 					<LoadoutBar cls={cls} kept={data} preset={preset} worn={row} />
@@ -404,6 +408,7 @@ const firstClass = (
 export function WeaponLoadout({
 	activePreset,
 	backbling,
+	classRow = true,
 	cls,
 	filter,
 	none = null,
@@ -414,6 +419,8 @@ export function WeaponLoadout({
 	activePreset: number;
 	/** The Backbling this preset wears, on every class. */
 	backbling: LoadoutSlotView["item"];
+	/** False when the page has a row of classes for it already. */
+	classRow?: boolean;
 	/** The class to show, "" for one that has something. */
 	cls: WeaponClassId | "";
 	filter: SlotFilter;
@@ -479,6 +486,7 @@ export function WeaponLoadout({
 					activePreset={activePreset}
 					at={at}
 					backbling={backbling}
+					classRow={classRow}
 					data={data}
 					onCls={onCls}
 					preset={preset}

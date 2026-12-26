@@ -9,7 +9,8 @@
 // - player state and forwards (titan-api/players.sp), sessions
 //   (titan-api/sessions.sp), snapshot fetches and their cache
 //   (titan-api/snapshot.sp, titan-api/snapshot_cache.sp), settings
-//   (titan-api/settings.sp);
+//   (titan-api/settings.sp), the loadout picks of the class a player plays
+//   (titan-api/class_picks.sp);
 // - the sync worker: one lane, batching, per-player backoff with full jitter,
 //   circuit breaker, flush triggers (titan-api/sync.sp);
 // - what a player sees while an action waits for its result (titan-api/wait.sp);
@@ -34,7 +35,9 @@
 
 #include "titan-api/pure.sp"
 #include "titan-api/autoplay_pure.sp"
+#include "titan-api/class_picks_pure.sp"
 #include "titan-api/globals.sp"
+#include "titan-api/class_picks.sp"
 #include "titan-api/content_off.sp"
 #include "titan-api/util.sp"
 #include "titan-api/sha256.sp"
@@ -96,6 +99,7 @@ public void OnPluginStart()
 	LoadState_Init();
 	Wait_Init();
 	Commands_Register();
+	ClassPicks_Init();
 	HookEvent("player_disconnect", Event_PlayerDisconnect, EventHookMode_Pre);
 	HookEvent("teamplay_round_win", Event_RoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("mvm_wave_complete", Event_RoundEnd, EventHookMode_PostNoCopy);

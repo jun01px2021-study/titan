@@ -1,4 +1,5 @@
 // Helpers shared by the /api/inventory sub-routers.
+import { loadoutLayerSchema } from "@hype/contracts/loadout-presets";
 import { ProfileModel } from "@hype/db";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 import { z } from "zod";
@@ -12,11 +13,7 @@ import {
 	type ProfileDoc,
 	rateLimit,
 } from "../../lib/http";
-import {
-	LOADOUT_PRESETS,
-	LOADOUT_SLOTS,
-	type Owner,
-} from "../../services/inventory";
+import { LOADOUT_SLOTS, type Owner } from "../../services/inventory";
 
 export const ownerOf = (profile: ProfileDoc): Owner => ({
 	steamId: profile.steamId,
@@ -101,12 +98,6 @@ export const csvIds = z
 
 export const idParam = z.object({ id: objectId });
 
-export const presetSchema = z.coerce
-	.number()
-	.int()
-	.min(0)
-	.max(LOADOUT_PRESETS - 1);
-
 /**
  * The highest slot id of the catalogue. Read from it, so a new slot (the name
  * tag after the name is 60) can never be refused here by an old number.
@@ -114,7 +105,8 @@ export const presetSchema = z.coerce
 const LOADOUT_SLOT_MAX = Math.max(...LOADOUT_SLOTS.map((s) => s.slot));
 
 export const slotParams = z.object({
-	preset: presetSchema,
+	/** A preset, or one class of it (#2024). */
+	preset: loadoutLayerSchema,
 	slot: z.coerce.number().int().min(1).max(LOADOUT_SLOT_MAX),
 });
 

@@ -19,6 +19,7 @@ import {
 import { withTransaction } from "@hype/db/lib/tx";
 
 import type { Owner } from "../../inventory/items";
+import { assertOwnPreset } from "../../inventory/presets/list";
 import { retryOnDuplicate, SOCIAL_TX_RETRIES } from "../../workshop/social-tx";
 import { classOf, wearsNow } from "./active";
 import { className, leaveDrafts } from "./drafts";
@@ -174,6 +175,7 @@ export async function wearOnPreset(
 	await retryOnDuplicate(() =>
 		withTransaction(
 			async (session) => {
+				await assertOwnPreset(userId, preset, session);
 				const former = await Tf2ActiveLoadoutModel.find(rows)
 					.session(session)
 					.lean();

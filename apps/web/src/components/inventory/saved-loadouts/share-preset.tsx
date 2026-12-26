@@ -30,7 +30,8 @@ import { presetLoadouts } from "@/lib/tf2/loadouts";
 import { createSharedPreset, mySharedPresets } from "@/lib/tf2/presets";
 import { toast } from "@/lib/toast";
 
-import { PRESETS } from "../constants";
+import { presetTitle } from "../equip-words";
+import { usePresetName } from "../use-loadout";
 import { pickedIn } from "../use-weapon-loadout";
 import { samePreset } from "./same-preset";
 
@@ -63,20 +64,19 @@ async function sharedBefore(
 interface ShareRequest {
 	/** The player said yes to a link that anyone can open. */
 	agreed: boolean;
+	/** What the link is called: "Preset A", or the player's own name for it. */
+	name: string;
 	preset: number;
 }
-
-const presetName = (preset: number) =>
-	`Preset ${PRESETS[preset] ?? preset + 1}`;
 
 /** The shared copy, or null when the player has to be asked first. */
 async function sharePreset({
 	agreed,
+	name,
 	preset,
 }: ShareRequest): Promise<{ name: string; slug: string } | null> {
 	const rows = dressed((await presetLoadouts(preset)).loadouts);
 	const loadouts = rows.map(({ payload }) => payload);
-	const name = presetName(preset);
 	const before = await sharedBefore(name, loadouts);
 	if (before) {
 		return before;
@@ -121,7 +121,7 @@ export function SharePreset({
 		// After the picks that are on their way.
 		scope: saveTurn(PRESET_LOADOUTS_KEY),
 	});
-	const name = presetName(preset);
+	const name = presetTitle(usePresetName()(preset));
 	const titan = hasTitanWeapon(kept, preset)
 		? " Weapons from your Titan inventory are not part of it."
 		: "";
@@ -130,7 +130,7 @@ export function SharePreset({
 			<Button
 				busy={share.isPending}
 				disabled={!data || dressed(data.loadouts).length === 0}
-				onClick={() => share.mutate({ agreed: false, preset })}
+				onClick={() => share.mutate({ agreed: false, name, preset })}
 				size="sm"
 				variant="secondary"
 			>
@@ -140,7 +140,7 @@ export function SharePreset({
 			<ConfirmDialog
 				confirmLabel="Share"
 				description={`Anyone with the link can see the TF2 items of every class in it.${titan} What you change later does not change the link.`}
-				onConfirm={() => share.mutate({ agreed: true, preset })}
+				onConfirm={() => share.mutate({ agreed: true, name, preset })}
 				onOpenChange={setAsking}
 				open={asking}
 				title={`Share ${name}?`}

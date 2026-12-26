@@ -12,6 +12,7 @@ static DBStatement Players_PrepareValueInsert()
 static void Players_CacheValue(int client, DBStatement ins, const char[] path, const char[] value)
 {
 	g_Flat[client].SetString(path, value);
+	ClassPicks_OnValue(client, path);
 	if (ins != null)
 	{
 		SQL_BindParamString(ins, 0, g_sSteamId[client], false);
@@ -36,6 +37,7 @@ static void Players_RemoveSection(int client, const char[] section)
 		}
 	}
 	delete snap;
+	ClassPicks_OnSectionRemoved(client, section);
 }
 
 void Players_LoadCache(int client)
@@ -55,6 +57,7 @@ void Players_LoadCache(int client)
 			SQL_FetchString(stmt, 0, path, sizeof(path));
 			SQL_FetchString(stmt, 1, value, sizeof(value));
 			g_Flat[client].SetString(path, value);
+			ClassPicks_OnValue(client, path);
 			rows++;
 		}
 	}

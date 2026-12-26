@@ -10,7 +10,7 @@ void Loadout_Init()
 	RegConsoleCmd("sm_lo", Command_Loadout, "Your loadout, or the slots of a name: sm_loadout [name]");
 	RegConsoleCmd("sm_ref", Command_RefreshLoadout, "Re-roll random slots and reload your loadout");
 	RegConsoleCmd("sm_refresh", Command_RefreshLoadout, "Re-roll random slots and reload your loadout");
-	RegConsoleCmd("sm_preset", Command_Preset, "Switch loadout preset: sm_preset <A-H|1-8>");
+	RegConsoleCmd("sm_preset", Command_Preset, "Pick a loadout preset, or switch to one by its name or letter: sm_preset [name]");
 	RegConsoleCmd("sm_titles", Command_Titles, "Pick the title you show, or None: sm_titles [name]");
 	RegConsoleCmd("sm_title", Command_Titles, "Pick the title you show, or None: sm_titles [name]");
 	RegConsoleCmd("sm_ragdoll", Command_Ragdoll, "Pick how your body looks when you die, and those of your kills");
@@ -133,39 +133,25 @@ public Action Command_RefreshLoadout(int client, int args)
 	return Plugin_Handled;
 }
 
+/** `!preset` lists the presets; `!preset medic` or `!preset B` switches at once (#2024). */
 public Action Command_Preset(int client, int args)
 {
 	if (!Items_IsHuman(client))
 	{
 		return Plugin_Handled;
 	}
-	char arg[4];
-	GetCmdArg(1, arg, sizeof(arg));
-	int preset = -1;
-	if (args == 1 && strlen(arg) == 1)
+	char name[TITAN_PRESET_NAME_LEN];
+	GetCmdArgString(name, sizeof(name));
+	StripQuotes(name);
+	TrimString(name);
+	g_Menu[client].storeLoadout = false;
+	Loadout_SetView(client, LoadoutView_Home); // where Back and a pick go
+	if (name[0] == '\0')
 	{
-		int c = CharToUpper(arg[0]);
-		if (c >= 'A' && c <= 'H')
-		{
-			preset = c - 'A';
-		}
-		else if (c >= '1' && c <= '8')
-		{
-			preset = c - '1';
-		}
-	}
-	if (preset < 0)
-	{
-		if (args > 0)
-		{
-			PrintToChat(client, "%s Type a preset from A to H after the command, like %s!preset B%s, or pick it here.", CHAT_TAG, C_BLUE, C_WHITE);
-		}
-		g_Menu[client].storeLoadout = false;
-		Loadout_SetView(client, LoadoutView_Home); // where Back and a pick go
 		Presets_Menu(client);
 		return Plugin_Handled;
 	}
-	if (Actions_SetPreset(client, preset))
+	if (Actions_SetPresetByName(client, name))
 	{
 		ReplyToCommand(client, "%s Refreshing Loadout..", CHAT_TAG);
 	}
@@ -251,8 +237,19 @@ void Loadout_OnSectionUpdated(int client)
 	if (g_Menu[client].announceRefresh)
 	{
 		g_Menu[client].announceRefresh = false;
-		PrintHintText(client, "Loadout Refreshed.");
-		PrintToChat(client, "%s Loadout Refreshed.", CHAT_TAG);
+		if (g_Menu[client].announcePreset)
+		{
+			char name[TITAN_PRESET_NAME_LEN];
+			Slots_PresetName(client, name, sizeof(name));
+			PrintToChat(client, "%s Loadout preset: %s%s%s.", CHAT_TAG, C_BLUE, name, C_WHITE);
+			PrintHintText(client, "Loadout preset: %s", name);
+		}
+		else
+		{
+			PrintToChat(client, "%s Loadout Refreshed.", CHAT_TAG);
+			PrintHintText(client, "Loadout Refreshed.");
+		}
+		g_Menu[client].announcePreset = false;
 	}
 	if (g_Menu[client].awaitLoadout)
 	{

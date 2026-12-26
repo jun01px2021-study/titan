@@ -23,7 +23,7 @@ import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
 import { useMe } from "@/hooks/use-me";
 import { useT } from "@/i18n/provider";
 import { toast } from "@/lib/toast";
-import { wornText } from "./equip-words";
+import { type NamedPreset, wornText } from "./equip-words";
 import { useQuickEquip } from "./quick-equip";
 import { useOwnedWearables } from "./use-loadout";
 
@@ -124,6 +124,7 @@ function LoadoutEquip({
 	copyId,
 	onEquip,
 	owned,
+	presets,
 	...look
 }: Look & {
 	activePreset: number;
@@ -131,9 +132,10 @@ function LoadoutEquip({
 	copyId: string | undefined;
 	onEquip: () => void;
 	owned: OwnedWearable;
+	presets: readonly NamedPreset[];
 }) {
 	const t = useT();
-	const where = wornText(owned.worn, activePreset);
+	const where = wornText(owned.worn, activePreset, presets);
 	const { busy, equip, ready } = useQuickEquip();
 	const { id, itemId, slots } = owned;
 	const press = () => {
@@ -215,6 +217,7 @@ export function EquipButton({
 			copyId={item.copyId}
 			onEquip={() => onEquip(item)}
 			owned={owned}
+			presets={wearables?.presets ?? []}
 			size={size}
 			variant={variant}
 			{...look}

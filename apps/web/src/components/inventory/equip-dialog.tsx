@@ -33,7 +33,7 @@ function EquipStep({ item, onDone }: { item: EquipItem; onDone: () => void }) {
 			/>
 		);
 	}
-	const all = loadout.data?.presets[0]?.slots;
+	const all = loadout.data?.slots;
 	if (!(all && owned)) {
 		return <ItemGridSkeleton count={8} label={t("Loading your loadout")} />;
 	}

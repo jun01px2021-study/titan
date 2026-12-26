@@ -28,7 +28,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { LOADOUT_SLOTS as GAME_SLOTS } from "@hype/game-contract";
 
 import { clearTestDatabase, SERVER_TEST_DB_URL } from "../../testing/db";
-import { loadLoadoutSection } from "../game/items/sections";
+import { loadLoadoutSection } from "../game/items/loadout-section";
 import { LOADOUT_SLOTS } from "./catalog";
 import { InventoryError } from "./errors";
 import {

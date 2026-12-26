@@ -24,6 +24,7 @@ import {
 	prefixNeeds,
 } from "../../core/player-settings";
 import { isPlus } from "../../core/settings";
+import { defaultPresets, readPresets } from "../../inventory/presets/list";
 import {
 	registerEvent,
 	registerRevWatch,
@@ -128,18 +129,36 @@ async function prefixViewer(
 	};
 }
 
-/** May the player have this value: a chat prefix they hold, a mention sound that is on? */
-function mayStore(
-	key: string,
-	value: unknown,
-	viewer: SettingsViewer | null,
-	flags: Readonly<Partial<Record<string, boolean>>>
-): boolean {
-	if (key === "mentionSound") {
-		return !isMentionSoundOff(value, flags);
-	}
-	const prefix = prefixIn(key, value);
-	return !viewer || prefix === null || mayPickChatPrefix(prefix, viewer);
+/** Says whether the player may have a value: no deleted preset, no mention
+ * sound that is switched off, no chat prefix they do not hold. */
+async function valueRules(
+	userId: ObjectId | null,
+	profile: (PrefixPlayer & { plusUntil?: Date | null }) | null,
+	entries: readonly [string, unknown][],
+	session: ClientSession
+): Promise<(key: string, value: unknown) => boolean> {
+	const prefixes = entries
+		.map(([key, value]) => prefixIn(key, value))
+		.filter((value) => value !== null);
+	const viewer =
+		prefixes.length > 0
+			? await prefixViewer(userId, profile, prefixes, session)
+			: null;
+	const { presets } =
+		userId && entries.some(([key]) => key === "loadoutPreset")
+			? await readPresets(userId, session)
+			: defaultPresets();
+	const flags = await getFlags();
+	return (key, value) => {
+		if (key === "loadoutPreset") {
+			return presets.some(({ id }) => id === value);
+		}
+		if (key === "mentionSound") {
+			return !isMentionSoundOff(value, flags);
+		}
+		const prefix = prefixIn(key, value);
+		return !viewer || prefix === null || mayPickChatPrefix(prefix, viewer);
+	};
 }
 
 export function registerSettings(): void {
@@ -169,16 +188,9 @@ export function registerSettings(): void {
 			payload.at === undefined
 				? ctx.occurredAt
 				: new Date(Math.min(payload.at * 1000, ctx.occurredAt.getTime()));
-		// A game server may only store a chat prefix the player may pick, by the
-		// rule of the website and the !settings menu (#729); others are ignored.
-		const prefixes = entries
-			.map(([key, value]) => prefixIn(key, value))
-			.filter((value) => value !== null);
-		const viewer =
-			prefixes.length > 0
-				? await prefixViewer(ctx.userId, profile, prefixes, session)
-				: null;
-		const flags = await getFlags();
+		// A game server may only store what the player may pick, by the rules of the
+		// website and the !settings menu (#729, #2024); the rest is ignored.
+		const mayStore = await valueRules(ctx.userId, profile, entries, session);
 		const applied: string[] = [];
 		const ignored: string[] = [];
 		const $set: Record<string, unknown> = {};
@@ -189,7 +201,7 @@ export function registerSettings(): void {
 				ignored.push(key);
 				continue;
 			}
-			if (!mayStore(key, value, viewer, flags)) {
+			if (!mayStore(key, value)) {
 				ignored.push(key);
 				continue;
 			}

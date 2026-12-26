@@ -233,6 +233,7 @@ export function ItemPickerDialog<T extends PickerItem>({
 	title,
 	description,
 	footer,
+	lead,
 	doneLabel = "Done",
 	...props
 }: ItemPickerProps<T> & {
@@ -242,6 +243,9 @@ export function ItemPickerDialog<T extends PickerItem>({
 	description?: ReactNode;
 	/** Left of Done: "3 of 5 picked", a total. */
 	footer?: ReactNode;
+	/** Controls above the items that scroll away with them: more than a line or
+	 * two in `toolbar` leaves a phone no room for the items. */
+	lead?: ReactNode;
 	doneLabel?: string;
 }) {
 	return (
@@ -252,6 +256,7 @@ export function ItemPickerDialog<T extends PickerItem>({
 						description={description}
 						doneLabel={doneLabel}
 						footer={footer}
+						lead={lead}
 						onDone={() => onOpenChange(false)}
 						props={props}
 						title={title}
@@ -267,6 +272,7 @@ function DialogBody<T extends PickerItem>({
 	title,
 	description,
 	footer,
+	lead,
 	doneLabel,
 	onDone,
 }: {
@@ -274,6 +280,7 @@ function DialogBody<T extends PickerItem>({
 	title: ReactNode;
 	description?: ReactNode;
 	footer?: ReactNode;
+	lead?: ReactNode;
 	doneLabel: string;
 	onDone: () => void;
 }) {
@@ -299,6 +306,7 @@ function DialogBody<T extends PickerItem>({
 				/>
 			</DialogHeader>
 			<div className="-mx-1 px-1 md:min-h-0 md:flex-1 md:overflow-y-auto md:overscroll-contain">
+				{lead ? <div className="pb-3">{lead}</div> : null}
 				<Results picker={picker} props={props} />
 			</div>
 			<DialogFooter className="flex-row items-center justify-between gap-3 sm:justify-between">

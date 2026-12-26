@@ -11,6 +11,9 @@
 import { hasRole } from "@hype/auth";
 import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
 import {
+	loadoutLayerSchema,
+	loadoutPresetSchema,
+	presetNameOf,
 	setServerPresetBodySchema,
 	setServerPresetResponseSchema,
 } from "@hype/contracts/loadout-presets";
@@ -37,11 +40,9 @@ import {
 import { describe } from "../../lib/route-meta";
 import { randomizeAndRoll } from "../../services/game/items/rolls";
 import {
-	clearPreset,
 	equipItem,
 	getLoadout,
 	getLoadoutSlot,
-	LOADOUT_PRESETS,
 	loadoutOptions,
 	type Owner,
 	setActivePreset,
@@ -56,37 +57,39 @@ import {
 	getWeaponLoadout,
 	setWeapon,
 } from "../../services/inventory/loadout-weapons";
+import { clearLayer } from "../../services/inventory/presets/edit";
+import { readPresets } from "../../services/inventory/presets/list";
 import { refreshGameTitles } from "../../services/titles/game-tag";
-import { loadoutLimit, me, presetSchema, slotParams } from "./shared";
+import { loadoutLimit, me, slotParams } from "./shared";
 
 /** Re-send the player's game tag after a possible change of the worn title. */
 const titleChanged = (owner: Owner) => refreshGameTitles([owner.steamId]);
 
-const presetId = z
-	.number()
-	.int()
-	.min(0)
-	.max(LOADOUT_PRESETS - 1);
 const slotId = z.number().int().min(0);
 
 const ownedWearablesSchema: z.ZodType<OwnedWearablesResponse> = z.object({
-	activePreset: presetId,
+	activePreset: loadoutPresetSchema,
 	items: z.array(
 		z.object({
 			id: z.string(),
 			itemId: z.string(),
 			slots: z.array(slotId),
 			worn: z.array(
-				z.object({ label: z.string(), preset: presetId, slot: slotId })
+				z.object({
+					label: z.string(),
+					preset: loadoutPresetSchema,
+					slot: slotId,
+				})
 			),
 		})
 	),
+	presets: z.array(z.object({ id: loadoutPresetSchema, name: z.string() })),
 });
 
 /** A path parameter as the number it must be. */
 const weaponParams = z.object({
 	classType: z.coerce.number().pipe(weaponClassTypeSchema),
-	preset: presetSchema,
+	preset: loadoutPresetSchema,
 	slot: z.coerce.number().pipe(weaponSlotSchema),
 });
 
@@ -94,12 +97,14 @@ export const loadoutRoutes = new Hono<AppEnv>()
 	/** loadout.php */
 	.get("/loadout", requireUser, async (c) => {
 		const profile = currentProfile(c);
+		const activePreset = profile.gameSettings?.loadoutPreset ?? 0;
 		const loadout = await getLoadout(profile.userId, {
+			active: activePreset,
 			pets: petsShownTo(hasRole(currentUser(c).role, "mod")),
 		});
 		const serverPresets = serverPresetsOf(profile);
 		return c.json({
-			activePreset: profile.gameSettings?.loadoutPreset ?? 0,
+			activePreset,
 			...loadout,
 			...(serverPresets ? { serverPresets } : {}),
 		});
@@ -130,9 +135,17 @@ export const loadoutRoutes = new Hono<AppEnv>()
 		requireUser,
 		async (c) => {
 			const profile = currentProfile(c);
+			const [items, { presets }] = await Promise.all([
+				ownedWearables(profile.userId),
+				readPresets(profile.userId),
+			]);
 			const body: OwnedWearablesResponse = {
 				activePreset: profile.gameSettings?.loadoutPreset ?? 0,
-				items: await ownedWearables(profile.userId),
+				items,
+				presets: presets.map((one) => ({
+					id: one.id,
+					name: presetNameOf(one),
+				})),
 			};
 			return c.json(body);
 		}
@@ -157,6 +170,7 @@ export const loadoutRoutes = new Hono<AppEnv>()
 			errors: [
 				{ code: "WRONG_SLOT", status: 400 },
 				{ code: "ITEM_NOT_FOUND", status: 404 },
+				{ code: "PRESET_NOT_FOUND", status: 404 },
 				{ code: "ITEM_WRAPPED", status: 409 },
 			],
 			response: setWeaponResponseSchema,
@@ -181,7 +195,7 @@ export const loadoutRoutes = new Hono<AppEnv>()
 		"/loadout/active",
 		requireUser,
 		loadoutLimit,
-		validate("json", z.object({ preset: presetSchema })),
+		validate("json", z.object({ preset: loadoutPresetSchema })),
 		async (c) => {
 			const owner = me(c);
 			const res = await setActivePreset(owner, c.req.valid("json").preset);
@@ -196,7 +210,10 @@ export const loadoutRoutes = new Hono<AppEnv>()
 		describe({
 			description:
 				"Tie one of your loadout presets to a game server, or send null to use your current preset there again. The preset counts when you join, and at once when you are on that server.",
-			errors: [{ code: "NOT_FOUND", status: 404 }],
+			errors: [
+				{ code: "NOT_FOUND", status: 404 },
+				{ code: "PRESET_NOT_FOUND", status: 404 },
+			],
 			response: setServerPresetResponseSchema,
 			summary: "Set your loadout preset for a server",
 			tags: ["inventory"],
@@ -270,15 +287,15 @@ export const loadoutRoutes = new Hono<AppEnv>()
 		}
 	)
 
-	/** unequip_all.php */
+	/** unequip_all.php: a preset with its classes, or one class of it. `undoId` takes it back. */
 	.delete(
 		"/loadout/:preset",
 		requireUser,
 		loadoutLimit,
-		validate("param", z.object({ preset: presetSchema })),
+		validate("param", z.object({ preset: loadoutLayerSchema })),
 		async (c) => {
 			const owner = me(c);
-			const res = await clearPreset(owner, c.req.valid("param").preset);
+			const res = await clearLayer(owner, c.req.valid("param").preset);
 			await titleChanged(owner);
 			return c.json(res);
 		}

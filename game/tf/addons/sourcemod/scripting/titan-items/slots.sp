@@ -405,7 +405,7 @@ void Slots_Load(int client)
 	}
 	Slots_Reset(client);
 	int preset;
-	if (TitanAPI_GetInt(client, "loadout.preset", preset) && preset >= 0 && preset < LOADOUT_PRESETS)
+	if (TitanAPI_GetInt(client, "loadout.preset", preset) && preset >= 0 && preset <= LOADOUT_PRESET_MAX)
 	{
 		g_iPreset[client] = preset;
 	}

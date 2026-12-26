@@ -21,7 +21,7 @@ import {
 	ProfileModel,
 } from "@hype/db";
 import { LOADOUT_SLOTS } from "@hype/game-contract";
-import { loadLoadoutSection } from "../game/items/sections";
+import { loadLoadoutSection } from "../game/items/loadout-section";
 import { openChest } from "./chests";
 import {
 	currentOwner,

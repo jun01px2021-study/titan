@@ -13,7 +13,7 @@ export const LOADOUT_PAGES = {
 	},
 	titan: {
 		description:
-			"Your loadout on the Titan servers: every in-game slot, in eight presets.",
+			"Your loadout on the Titan servers: every in-game slot, in as many presets as you like.",
 		path: "/loadout",
 		title: "Loadout: Game",
 	},

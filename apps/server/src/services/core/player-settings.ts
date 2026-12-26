@@ -20,6 +20,7 @@ import {
 import { SITE_CHOICE_KEYS } from "@hype/contracts/site-choice-settings";
 import { type mongoose, ProfileModel } from "@hype/db";
 
+import { assertOwnPreset } from "../inventory/presets/list";
 import { switchedOff, withdrawMoments } from "../social/moment-posts";
 import { assertJoinMessage } from "./join-message";
 import {
@@ -431,6 +432,13 @@ export async function savePlayerSettings(
 	patch: PlayerSettingsPatch,
 	now = new Date()
 ) {
+	if (patch.loadoutPreset !== undefined) {
+		// A preset can be deleted (#2024): then it cannot be the one in use.
+		const owner = await ProfileModel.findById(profileId, { userId: 1 }).lean();
+		if (owner) {
+			await assertOwnPreset(owner.userId, Number(patch.loadoutPreset));
+		}
+	}
 	const profile = await ProfileModel.findOneAndUpdate(
 		{ _id: profileId },
 		{ $set: updateOf(patch, now) },

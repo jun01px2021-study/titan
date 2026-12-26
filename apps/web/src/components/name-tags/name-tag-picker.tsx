@@ -17,7 +17,7 @@ import { type ReactNode, useState } from "react";
 
 import { useItemView } from "@/components/commerce/use-item-view";
 import { ChoiceTile } from "@/components/flair/look-tiles";
-import { PRESETS } from "@/components/inventory/constants";
+import { presetTitle } from "@/components/inventory/equip-words";
 import { itemSearch } from "@/components/items/picker/model";
 import { PickerSearch } from "@/components/items/picker/picker-search";
 import {
@@ -73,7 +73,8 @@ export interface PickerProps {
 	/** The player's name tags; undefined while they load. */
 	owned: InventoryRow[] | undefined;
 	prefix?: ChatPrefix | null;
-	preset: number;
+	/** The name of the preset the tags are for. */
+	preset: string;
 	self: NameSelf;
 	/** What is saved now. */
 	slots: NameSlots;
@@ -225,7 +226,7 @@ export function NameTagPicker({
 						<DialogTitle>Select item to equip</DialogTitle>
 						<DialogDescription>
 							{slot
-								? `${slotLabel(slot, props.hasBackSlot)} · Preset ${PRESETS[props.preset]}`
+								? `${slotLabel(slot, props.hasBackSlot)} · ${presetTitle(props.preset)}`
 								: null}
 						</DialogDescription>
 					</DialogHeader>

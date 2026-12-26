@@ -3,7 +3,8 @@
 // Registers (called once by ../index.ts):
 // - events `items.delete`, `items.favourite`, `items.sell` (./inventory),
 //   `items.equip`, `items.unequip`, `items.unequipAll`, `items.preset.set`,
-//   `items.loadout.reroll` (./loadout, rolls in ./rolls), `items.tradeLink` (./trade),
+//   `items.loadout.reroll` (./loadout, rolls in ./rolls),
+//   `items.loadout.moment` (./loadout-moment, #2024), `items.tradeLink` (./trade),
 //   `items.found.claim` (./found), `items.weapon.keep` (./weapons, #1348),
 //   `items.head.keep` (./heads, #883);
 //   `items.weapon.wear` (./weapon-wear, #1599),
@@ -11,8 +12,8 @@
 //   `items.loadout.count` (./loadout-counts, #1911),
 //   `items.pet.feed`, `items.pet.rename` (./pets, #1608),
 //   `items.pet.title` (./pets, #1949);
-// - snapshot sections `inventory` (private) and `loadout` (public)
-//   (./sections) plus rev watches so website changes reach the game;
+// - snapshot sections `inventory` (private) (./sections) and `loadout`
+//   (public, ./loadout-section) plus rev watches so website changes reach the game;
 // - the active TF2 loadouts (./tf2-loadouts, #1726), told through `loadout`;
 // - plausibility hooks (bounded payload values beyond the zod schemas).
 //
@@ -35,8 +36,10 @@ import { registerHeadEvents } from "./heads";
 import { registerInventoryEvents } from "./inventory";
 import { registerLoadoutEvents } from "./loadout";
 import { registerLoadoutCountEvent } from "./loadout-counts";
+import { registerLoadoutMomentEvent } from "./loadout-moment";
+import { loadLoadoutSection } from "./loadout-section";
 import { registerPetEvents } from "./pets";
-import { loadInventorySection, loadLoadoutSection } from "./sections";
+import { loadInventorySection } from "./sections";
 import { registerTradeEvents } from "./trade";
 import { registerWeaponFindEvent } from "./weapon-finds";
 import { registerWeaponWearEvent } from "./weapon-wear";
@@ -61,6 +64,7 @@ export function register(): void {
 	registerInventoryEvents();
 	registerLoadoutEvents();
 	registerLoadoutCountEvent();
+	registerLoadoutMomentEvent();
 	registerTradeEvents();
 	registerFoundEvents();
 	registerWeaponEvents();
@@ -69,9 +73,9 @@ export function register(): void {
 	registerWeaponWearEvent();
 	registerPetEvents();
 
-	// A preset only exists for the 8 slots A–H and a sale can never pay more
-	// than the shop's buy-back ceiling; the zod schemas already bound both, the
-	// hook keeps a defensive cap on client-supplied price expectations.
+	// A sale can never pay more than the shop's buy-back ceiling; the zod schema
+	// already bounds it, the hook keeps a defensive cap on client-supplied price
+	// expectations.
 	registerPlausibilityHook("items.sell", (_ctx, payload) => {
 		const expected = (payload as { expectedPayoutCents?: number })
 			.expectedPayoutCents;
@@ -126,6 +130,12 @@ export function register(): void {
 		beforeImage: true,
 		collection: "tf2_active_loadouts",
 		keyOf: userIdKey,
+		sections: ["loadout"],
+	});
+	// A preset named, tied to a class, locked or set to shuffle (#2024).
+	registerRevWatch({
+		collection: "loadout_presets",
+		keyOf: steamIdKey,
 		sections: ["loadout"],
 	});
 	registerRevWatch({

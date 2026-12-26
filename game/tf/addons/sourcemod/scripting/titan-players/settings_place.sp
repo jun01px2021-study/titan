@@ -118,3 +118,17 @@ public int Menu_SettingsPlace(Menu menu, MenuAction action, int client, int item
 	}
 	return 0;
 }
+
+/** A page of !settings again, once the change that was made is in. */
+public void Frame_ShowSettingsPage(DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	int page = pack.ReadCell();
+	int first = pack.ReadCell();
+	delete pack;
+	if (client != 0)
+	{
+		Settings_ShowPage(client, page, first);
+	}
+}

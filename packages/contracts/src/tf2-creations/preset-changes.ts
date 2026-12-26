@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-import { LOADOUT_PRESETS, loadoutPresetSchema } from "../loadout-presets";
+import { loadoutPresetSchema } from "../loadout-presets";
 import {
 	LOADOUT_WEAPON_SLOTS,
 	setWeaponBodySchema,
@@ -12,6 +12,9 @@ import {
 } from "../weapon-loadout";
 import { presetLoadoutsSchema } from "./active";
 import { loadoutContract } from "./loadout";
+
+/** Changes in one request: every class of a hundred presets. */
+const PRESET_CHANGES_MAX = 100 * WEAPON_CLASSES.length;
 
 /** What one class wears in one preset. */
 export const presetChangeSchema = z
@@ -36,7 +39,7 @@ export const savePresetsSchema = z
 		changes: z
 			.array(presetChangeSchema)
 			.min(1)
-			.max(LOADOUT_PRESETS * WEAPON_CLASSES.length)
+			.max(PRESET_CHANGES_MAX)
 			.refine(
 				(changes) =>
 					new Set(

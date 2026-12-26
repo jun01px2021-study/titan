@@ -195,8 +195,9 @@ static void Loadout_Path(int client, char[] out, int maxlen)
 
 static void Loadout_DrawPreset(int client, Panel panel)
 {
-	char text[32];
-	FormatEx(text, sizeof(text), "[Current Preset: %c]", 'A' + g_iPreset[client]);
+	char text[TITAN_PRESET_NAME_LEN + 24], name[TITAN_PRESET_NAME_LEN];
+	Slots_PresetName(client, name, sizeof(name));
+	FormatEx(text, sizeof(text), "[Current Preset: %s]", name);
 	panel.DrawText(" ");
 	panel.CurrentKey = LOADOUT_ROWS_PER_PAGE + 1;
 	panel.DrawItem(text, ITEMDRAW_CONTROL);

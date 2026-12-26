@@ -7,13 +7,22 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-import { equipLabel, holdsItem, inGameUse, suggestSlots } from "./equip-words";
+import {
+	equipLabel,
+	holdsItem,
+	inGameUse,
+	presetName,
+	suggestSlots,
+} from "./equip-words";
 import { toastError } from "./hooks";
-import type { SlotChange, SlotChanges } from "./loadout-changes";
-import type { InventoryRow, LoadoutResponse, LoadoutSlotView } from "./types";
-import { LOADOUT_KEY, useSaveSlots } from "./use-loadout";
+import { type SlotChange, type SlotChanges, slotsIn } from "./loadout-changes";
+import type {
+	InventoryRow,
+	LoadoutPresetsResponse,
+	LoadoutSlotView,
+} from "./types";
+import { LOADOUT_QUERY, useSaveSlots } from "./use-loadout";
 
 /** The owned copy that is put on. */
 export type EquipCopy = Pick<InventoryRow, "id" | "itemId"> &
@@ -31,10 +40,12 @@ interface QuickChange {
 export function quickChange(
 	{ id, itemId, serial }: EquipCopy,
 	fitting: number[],
-	{ activePreset: preset, presets }: LoadoutResponse
+	loadout: Pick<LoadoutPresetsResponse, "activePreset" | "layers" | "slots">
 ): QuickChange | null {
-	const views = presets.find((p) => p.preset === preset)?.slots ?? [];
-	const fits = views.filter(({ slot }) => fitting.includes(slot));
+	const preset = loadout.activePreset;
+	const fits = slotsIn(loadout, preset).filter(({ slot }) =>
+		fitting.includes(slot)
+	);
 	const [picked] = suggestSlots(fits, fits, itemId, serial);
 	const before = fits.find(({ slot }) => slot === picked);
 	if (!before || holdsItem(before, itemId, serial)) {
@@ -63,11 +74,7 @@ export function undoOf({ before, save }: QuickChange): SlotChanges | null {
 	return change && { changes: [change], preset: save.preset };
 }
 
-const CURRENT_LOADOUT = {
-	queryFn: () => api.get<LoadoutResponse>("/api/inventory/loadout"),
-	queryKey: LOADOUT_KEY,
-	staleTime: 30_000,
-};
+const CURRENT_LOADOUT = { ...LOADOUT_QUERY, staleTime: 30_000 };
 
 /** Presses take turns: the second emote goes in the slot after the first. */
 let turn: Promise<unknown> = Promise.resolve();
@@ -110,7 +117,8 @@ export function useQuickEquip() {
 			old && `It took the place of ${old}.`,
 			inGameUse(fits, before.slot)?.text,
 		].filter(Boolean);
-		toast.success(equipLabel({ already: true, picked: [before], preset }), {
+		const name = presetName(loadout.presets, preset);
+		toast.success(equipLabel({ already: true, name, picked: [before] }), {
 			action: back
 				? { label: "Undo", onClick: () => undo.mutate(back) }
 				: undefined,

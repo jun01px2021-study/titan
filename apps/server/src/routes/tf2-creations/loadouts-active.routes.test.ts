@@ -305,7 +305,7 @@ describe("what a preset wears", () => {
 			400,
 			"LOADOUT_ITEMS_INVALID"
 		);
-		await expectError(await put(8, BAT_ONLY, ann), 400, "VALIDATION_ERROR");
+		await expectError(await put(8, BAT_ONLY, ann), 404, "PRESET_NOT_FOUND");
 		expect((await put(0, BAT_ONLY, null)).status).toBe(401);
 		await ban(ann);
 		expect((await put(0, BAT_ONLY, ann)).status).toBe(403);

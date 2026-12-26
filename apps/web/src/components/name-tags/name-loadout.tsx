@@ -8,7 +8,10 @@ import { type ReactNode, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { INVENTORY_KEY } from "@/components/inventory/hooks";
 import type { SlotChange } from "@/components/inventory/loadout-changes";
-import { useSaveSlots } from "@/components/inventory/use-loadout";
+import {
+	usePresetName,
+	useSaveSlots,
+} from "@/components/inventory/use-loadout";
 import { dyesOfSlots, sameValue } from "@/components/name-tags/name-fit";
 import {
 	NAME_TAG_SLOT,
@@ -50,6 +53,7 @@ export function NameLoadout({
 	slots: views,
 }: {
 	activePreset: number;
+	/** The preset, or the layer of one class of it (#2024). */
 	preset: number;
 	/** The loadout's own tile, for the group's other slots (the dyes). */
 	renderSlot: (slot: LoadoutSlotView) => ReactNode;
@@ -73,6 +77,7 @@ export function NameLoadout({
 		queryKey: [...INVENTORY_KEY, "loadout-options", TAG_CATEGORY],
 	});
 
+	const nameOf = usePresetName();
 	const save = useSaveSlots();
 	const changeTo = (slot: NameSlot, value: SlotValue): SlotChange[] => {
 		const view = views.find((v) => v.slot === NAME_TAG_SLOT[slot]);
@@ -125,11 +130,11 @@ export function NameLoadout({
 	return (
 		<>
 			<NameCard
-				activePreset={activePreset}
+				activePreset={nameOf(activePreset)}
 				dyes={dyes}
 				hasBackSlot={Boolean(back)}
 				onPick={setPicking}
-				preset={preset}
+				preset={nameOf(preset)}
 				self={self}
 				slots={saved}
 			>
@@ -153,7 +158,7 @@ export function NameLoadout({
 					onClose={() => setPicking(null)}
 					onSave={onSave}
 					owned={options.data?.items}
-					preset={preset}
+					preset={nameOf(preset)}
 					self={self}
 					slot={picking}
 					slots={saved}

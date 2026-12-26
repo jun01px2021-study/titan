@@ -14,7 +14,7 @@ import {
 import { InventoryItemModel, LoadoutSlotModel } from "@hype/db";
 import { LOADOUT_SLOTS, LoadoutSectionSchema } from "@hype/game-contract";
 
-import { loadLoadoutSection } from "../game/items/sections";
+import { loadLoadoutSection } from "../game/items/loadout-section";
 import { acceptOffer } from "../market/trades";
 import {
 	actor,
@@ -26,14 +26,9 @@ import {
 	sendTrade,
 	setupHistoryDb,
 } from "./history-test-helpers";
-import {
-	equipItem,
-	getLoadoutSlot,
-	pruneLoadout,
-	randomizeSlot,
-	unequipSlot,
-} from "./loadout";
+import { equipItem, pruneLoadout, randomizeSlot, unequipSlot } from "./loadout";
 import { loadoutOptions } from "./loadout-options";
+import { getLoadoutSlot } from "./loadout-read";
 
 setupHistoryDb();
 

@@ -348,18 +348,18 @@ const SAYS = {
 } as const satisfies Record<Step["state"], (step: Step) => string>;
 
 /** What happens to one class, in words: one line, or one for each thing that
- * happens in some of the presets, with their letters. */
-export function stepLines(steps: readonly Step[]): string[] {
+ * happens in some of the presets, with their names. */
+export function stepLines(
+	steps: readonly Step[],
+	nameOf: (preset: number) => string = presetLetter
+): string[] {
 	const presets = new Map<string, string[]>();
 	for (const step of steps) {
 		const says = SAYS[step.state](step);
-		presets.set(says, [
-			...(presets.get(says) ?? []),
-			presetLetter(step.preset),
-		]);
+		presets.set(says, [...(presets.get(says) ?? []), nameOf(step.preset)]);
 	}
-	return [...presets].map(([says, letters]) =>
-		presets.size === 1 ? says : `${letters.join(", ")}: ${says}`
+	return [...presets].map(([says, names]) =>
+		presets.size === 1 ? says : `${names.join(", ")}: ${says}`
 	);
 }
 

@@ -24,7 +24,8 @@
 /** Connect roll without a session id yet (or after a failed emit): retries, 2 s apart. */
 #define CONNECT_ROLL_RETRIES 30
 #define CONNECT_ROLL_RETRY_SECONDS 2.0
-#define LOADOUT_PRESETS 8
+/** The highest preset id the server gives (contracts PRESET_ID_MAX). */
+#define LOADOUT_PRESET_MAX 99999
 /** A store.use result later than this after the press is not matched to the press (titan-store refused it locally). */
 #define USE_RESULT_SECONDS 30.0
 
@@ -130,6 +131,8 @@ enum struct MenuState
 	float lastRefresh;
 	bool awaitLoadout;
 	bool announceRefresh;
+	/** The refresh that is announced is another preset: say which. */
+	bool announcePreset;
 	char rolledSession[64];
 	/** Connect-roll retries left while its timer runs (0 = no timer). */
 	int rollRetries;

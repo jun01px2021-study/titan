@@ -1,5 +1,6 @@
 // Small Profile sub-documents kept out of core.ts (that file is on the
 // file-length list and may only shrink).
+import { PRESET_ID_MAX } from "@hype/contracts/loadout-presets";
 import { Schema } from "mongoose";
 
 /** Weekly playtime reward flags, reset by the `reset-weekly-rewards` job. */
@@ -53,7 +54,7 @@ export const rebirthSchema = new Schema(
 export const serverPresetSchema = new Schema(
 	{
 		at: { required: true, type: Date },
-		preset: { max: 7, min: 0, required: true, type: Number },
+		preset: { max: PRESET_ID_MAX, min: 0, required: true, type: Number },
 	},
 	{ _id: false }
 );

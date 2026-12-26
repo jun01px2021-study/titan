@@ -23,7 +23,7 @@ import {
 } from "@hype/db";
 import { LOADOUT_SLOTS, LoadoutSectionSchema } from "@hype/game-contract";
 
-import { loadLoadoutSection } from "../../game/items/sections";
+import { loadLoadoutSection } from "../../game/items/loadout-section";
 import {
 	giveCopy,
 	makePlayer,
@@ -32,12 +32,11 @@ import {
 } from "../history-test-helpers";
 import {
 	equipItem,
-	getLoadout,
-	getLoadoutSlot,
 	pruneLoadout,
 	randomizeSlot,
 	unequipSlot,
 } from "../loadout";
+import { getLoadout, getLoadoutSlot } from "../loadout-read";
 import { setPetLook } from "./look";
 import { givePet, testPet } from "./testing";
 

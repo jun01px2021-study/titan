@@ -1,7 +1,10 @@
 "use client";
 
 import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
-import type { SetServerPresetResponse } from "@hype/contracts/loadout-presets";
+import {
+	presetOfLayer,
+	type SetServerPresetResponse,
+} from "@hype/contracts/loadout-presets";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LOADOUTS_KEY } from "@/components/tf2/loadouts/loadout-keys";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -9,11 +12,9 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
-import { PRESETS } from "./constants";
+import { presetName, presetTitle } from "./equip-words";
 import { INVENTORY_KEY, useInvalidateInventory } from "./hooks";
 import {
-	editPreset,
-	emptied,
 	type SlotChanges,
 	showAnswers,
 	showServerPreset,
@@ -21,7 +22,7 @@ import {
 	showWorn,
 } from "./loadout-changes";
 import type {
-	LoadoutResponse,
+	LoadoutPresetsResponse,
 	LoadoutSlotResponse,
 	LoadoutSlotView,
 } from "./types";
@@ -29,16 +30,25 @@ import type {
 export const LOADOUT_KEY = [...INVENTORY_KEY, "loadout"] as const;
 const OWNED_KEY = [...INVENTORY_KEY, "loadout-owned"] as const;
 
-/** Every slot of the eight loadouts, and the one in use. */
-export const useLoadout = () =>
-	useQuery({
-		queryFn: () => api.get<LoadoutResponse>("/api/inventory/loadout"),
-		queryKey: LOADOUT_KEY,
-	});
+export const LOADOUT_QUERY = {
+	queryFn: () =>
+		api.get<LoadoutPresetsResponse>("/api/inventory/loadout/presets"),
+	queryKey: LOADOUT_KEY,
+};
 
-const byItem = ({ activePreset, items }: OwnedWearablesResponse) => ({
+/** The player's presets (#2024), what is in them, and the one in use. */
+export const useLoadout = () => useQuery(LOADOUT_QUERY);
+
+/** The name of a preset, also of the one a class layer belongs to. */
+export function usePresetName(): (preset: number) => string {
+	const presets = useLoadout().data?.presets;
+	return (preset) => presetName(presets, presetOfLayer(preset));
+}
+
+const byItem = ({ activePreset, items, presets }: OwnedWearablesResponse) => ({
 	activePreset,
 	items: new Map(items.map((item) => [item.itemId, item])),
+	presets,
 });
 
 /**
@@ -77,7 +87,7 @@ async function sendSlots({ changes, preset }: SlotChanges) {
 }
 
 const SLOT_VIEWS = [
-	instantView<LoadoutResponse, SlotChanges, LoadoutSlotView[]>({
+	instantView<LoadoutPresetsResponse, SlotChanges, LoadoutSlotView[]>({
 		queryKey: LOADOUT_KEY,
 		saved: showAnswers,
 		show: showSlots,
@@ -112,14 +122,14 @@ const showActive = <T extends { activePreset: number }>(
 ): T => ({ ...data, activePreset });
 
 const ACTIVE_VIEWS = [LOADOUT_KEY, OWNED_KEY].map((queryKey) =>
-	instantView<LoadoutResponse | OwnedWearablesResponse, number>({
+	instantView<LoadoutPresetsResponse | OwnedWearablesResponse, number>({
 		queryKey,
 		show: showActive,
 	})
 );
 
 /** The preset's TF2 loadouts (#1726) change with it. */
-function useRefreshPresets() {
+export function useRefreshPresets() {
 	const queryClient = useQueryClient();
 	const refresh = useInvalidateInventory();
 	return () => {
@@ -131,10 +141,11 @@ function useRefreshPresets() {
 /** Use another preset. */
 export function useSetActivePreset() {
 	const refresh = useRefreshPresets();
+	const nameOf = usePresetName();
 	return useInstantSave<number, unknown>({
-		failed: (preset) => `You did not switch to preset ${PRESETS[preset]}`,
+		failed: (preset) => `You did not switch to ${presetTitle(nameOf(preset))}`,
 		onSaved: (_result, preset) =>
-			toast.success(`Current preset set to ${PRESETS[preset]}`),
+			toast.success(`You use ${presetTitle(nameOf(preset))} now`),
 		refresh,
 		save: (preset) => api.patch("/api/inventory/loadout/active", { preset }),
 		scope: LOADOUT_KEY,
@@ -143,7 +154,7 @@ export function useSetActivePreset() {
 }
 
 const SERVER_VIEWS = [
-	instantView<LoadoutResponse, SetServerPresetResponse>({
+	instantView<LoadoutPresetsResponse, SetServerPresetResponse>({
 		queryKey: LOADOUT_KEY,
 		show: showServerPreset,
 	}),
@@ -159,28 +170,5 @@ export function useSetServerPreset() {
 			api.put(`/api/inventory/loadout/servers/${serverId}`, { preset }),
 		scope: LOADOUT_KEY,
 		views: SERVER_VIEWS,
-	});
-}
-
-const CLEAR_VIEWS = [
-	instantView<LoadoutResponse, number>({
-		queryKey: LOADOUT_KEY,
-		saved: (data, preset) => editPreset(data, preset, emptied),
-		// Its button shows it is working: the slots empty once they are.
-		show: (data) => data,
-	}),
-];
-
-/** Empty every slot of a preset. */
-export function useClearPreset() {
-	const refresh = useRefreshPresets();
-	return useInstantSave<number, unknown>({
-		failed: (preset) => `Preset ${PRESETS[preset]} was not cleared`,
-		onSaved: (_result, preset) =>
-			toast.success(`Preset ${PRESETS[preset]} cleared`),
-		refresh,
-		save: (preset) => api.delete(`/api/inventory/loadout/${preset}`),
-		scope: LOADOUT_KEY,
-		views: CLEAR_VIEWS,
 	});
 }

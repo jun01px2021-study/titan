@@ -11,7 +11,10 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
-import { OptionSelect } from "@hype/ui/components/option-select";
+import {
+	OptionSelect,
+	type PickOption,
+} from "@hype/ui/components/option-select";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -24,24 +27,19 @@ import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 
-import { PRESETS } from "./constants";
+import { presetTitle } from "./equip-words";
 import { useLoadout, useSetServerPreset } from "./use-loadout";
 
 const CURRENT = "current";
-const OPTIONS = [
-	{ label: "Current preset", value: CURRENT },
-	...PRESETS.map((letter, i) => ({
-		label: `Preset ${letter}`,
-		value: String(i),
-	})),
-];
 
 function ServerRow({
 	onPick,
+	options,
 	preset,
 	server,
 }: {
 	onPick: (preset: number | null) => void;
+	options: readonly PickOption[];
 	preset: number | undefined;
 	server: ServerView;
 }) {
@@ -63,7 +61,7 @@ function ServerRow({
 					onValueChange={(value) =>
 						onPick(value === CURRENT ? null : Number(value))
 					}
-					options={OPTIONS}
+					options={options}
 					value={preset === undefined ? CURRENT : String(preset)}
 				/>
 			</div>
@@ -74,7 +72,15 @@ function ServerRow({
 /** Every server, up or down, and the preset it uses. */
 export function ServerPresets() {
 	const [text, setText] = useState("");
-	const presets = useLoadout().data?.serverPresets ?? {};
+	const loadout = useLoadout().data;
+	const tied = loadout?.serverPresets ?? {};
+	const options = [
+		{ label: "Current preset", value: CURRENT },
+		...(loadout?.presets ?? []).map(({ id, name }) => ({
+			label: presetTitle(name),
+			value: String(id),
+		})),
+	];
 	const save = useSetServerPreset();
 	const query = useQuery({
 		queryFn: () => api.get<BrowserResponse>("/api/servers"),
@@ -114,7 +120,8 @@ export function ServerPresets() {
 								onPick={(preset) =>
 									save.mutate({ preset, serverId: server.serverId })
 								}
-								preset={presets[server.serverId]}
+								options={options}
+								preset={tied[server.serverId]}
 								server={server}
 							/>
 						))}

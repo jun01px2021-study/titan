@@ -4,7 +4,7 @@
 import { mongoose } from "@hype/db";
 import { isObjectIdString } from "@hype/db/lib/text";
 import {
-	LOADOUT_PRESET_COUNT,
+	LOADOUT_PRESET_MAX,
 	LOADOUT_SLOTS,
 	type LoadoutSlotSpec,
 } from "@hype/game-contract";
@@ -93,7 +93,7 @@ export type PresetProfile =
 	| undefined;
 
 /**
- * Active preset of a profile (0–7): on `server` the one the player tied to it
+ * Active preset of a profile: on `server` the one the player tied to it
  * (#169), else their current preset.
  */
 export function activePreset(
@@ -107,7 +107,7 @@ export function activePreset(
 	const raw = (profile?.gameSettings as { loadoutPreset?: unknown } | undefined)
 		?.loadoutPreset;
 	const n = typeof raw === "number" && Number.isInteger(raw) ? raw : 0;
-	return n >= 0 && n < LOADOUT_PRESET_COUNT ? n : 0;
+	return n >= 0 && n <= LOADOUT_PRESET_MAX ? n : 0;
 }
 
 /** `GameLoadoutRoll.slot` value of a preset slot (shared with the website view). */

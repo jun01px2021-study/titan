@@ -26538,7 +26538,7 @@
 					{"in":"query","name":"limit","required":false,"schema":{"default":100,"type":"integer","minimum":1,"maximum":200}},
 					{"in":"query","name":"order","required":false,"schema":{"default":"name","type":"string","enum":["name","unusual"]}},
 					{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},
-					{"in":"query","name":"preset","required":false,"schema":{"type":"integer","minimum":0,"maximum":7}},
+					{"in":"query","name":"preset","required":false,"schema":{"type":"integer","minimum":0,"maximum":99999}},
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":64}},
 					{"in":"query","name":"rarity","required":false,"schema":{"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic","Holy","Divine","Grand","Sacred","Exotic","Corrupted","Lost","Iconic","Titanium"]}},
 					{"in":"query","name":"type","required":false,"schema":{"type":"string","maxLength":64}}
@@ -26555,6 +26555,18 @@
 				"tags": ["game"],
 				"summary": "Whether a player has a live Titan launcher sign-in, and their outdated content packs",
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"map","required":false,"schema":{"default":"","type":"string","maxLength":128}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/loadout/presets": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_loadout_presets",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"active":{"type":"integer","minimum":0,"maximum":99999},"presets":{"type":"array","items":{"type":"object","properties":{"id":{"type":"integer","minimum":0,"maximum":99999},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}}},"required":["active","presets"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Loadout presets of a player",
+				"description": "The loadout presets of the player for the !preset menu, in their own order and with the names the website shows. `active` is the one in use on the calling server. What is in a preset is not here: the game gets the preset in use in the `loadout` section. The player must be on the calling server.",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -32397,14 +32409,14 @@
 		"/api/inventory/items/favourite": {"post":{"operationId":"post_api_inventory_items_favourite","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"favourite":{"type":"boolean"},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"shiny":{"type":"boolean"},"unusual":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]}},"required":["favourite","itemId"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/items/seen": {"post":{"operationId":"post_api_inventory_items_seen","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"updated":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["updated"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"summary":"Mark new items as seen","requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"minItems":1,"maxItems":200,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}}}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout": {"get":{"operationId":"get_api_inventory_loadout","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"security":[{"session":[]}],"x-required-role":"user"}},
-		"/api/inventory/loadout/{preset}": {"delete":{"operationId":"delete_api_inventory_loadout_preset","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}}],"security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/inventory/loadout/{preset}": {"delete":{"operationId":"delete_api_inventory_loadout_preset","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":999999}}],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout/{preset}/{slot}": {
-			"delete": {"operationId":"delete_api_inventory_loadout_preset_slot","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":107}}],"security":[{"session":[]}],"x-required-role":"user"},
+			"delete": {"operationId":"delete_api_inventory_loadout_preset_slot","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":999999}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":107}}],"security":[{"session":[]}],"x-required-role":"user"},
 			"put": {
 				"operationId": "put_api_inventory_loadout_preset_slot",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["inventory"],
-				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":107}}],
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":999999}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":107}}],
 				"requestBody": {"content":{"application/json":{"schema":{"anyOf":[{"type":"object","properties":{"inventoryId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["inventoryId"]},{"type":"object","properties":{"random":{"type":"boolean","const":true}},"required":["random"]}]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -32416,26 +32428,42 @@
 				"responses": {
 					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"pick":{"anyOf":[{"type":"object","properties":{"classType":{"type":"integer","minimum":1,"maximum":9},"inventoryId":{"type":"string"},"slot":{"type":"integer","minimum":0,"maximum":2}},"required":["classType","inventoryId","slot"],"additionalProperties":false},{"type":"null"}]}},"required":["pick"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`WRONG_SLOT`","x-error-codes":["WRONG_SLOT"]},
-					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`; `PRESET_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND","PRESET_NOT_FOUND"]},
 					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_WRAPPED`","x-error-codes":["ITEM_WRAPPED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["inventory"],
 				"summary": "Set the weapon of a class slot",
 				"description": "Pick one of your kept MvM weapons for a class slot of a preset, or send null to use your own TF2 weapon there again.",
-				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"classType","required":true,"schema":{"type":"number"}},{"in":"path","name":"slot","required":true,"schema":{"type":"number"}}],
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":99999}},{"in":"path","name":"classType","required":true,"schema":{"type":"number"}},{"in":"path","name":"slot","required":true,"schema":{"type":"number"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"inventoryId":{"anyOf":[{"type":"string","pattern":"^[a-f\\d]{24}$"},{"type":"null"}]}},"required":["inventoryId"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
 		},
-		"/api/inventory/loadout/active": {"patch":{"operationId":"patch_api_inventory_loadout_active","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"preset":{"type":"integer","minimum":0,"maximum":7}},"required":["preset"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/inventory/loadout/active": {"patch":{"operationId":"patch_api_inventory_loadout_active","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"preset":{"type":"integer","minimum":0,"maximum":99999}},"required":["preset"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout/options": {"get":{"operationId":"get_api_inventory_loadout_options","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"query","name":"category","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}}],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout/owned": {
 			"get": {
 				"operationId": "get_api_inventory_loadout_owned",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"activePreset":{"type":"integer","minimum":0,"maximum":7},"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"itemId":{"type":"string"},"slots":{"type":"array","items":{"type":"integer","minimum":0,"maximum":9007199254740991}},"worn":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"preset":{"type":"integer","minimum":0,"maximum":7},"slot":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["label","preset","slot"],"additionalProperties":false}}},"required":["id","itemId","slots","worn"],"additionalProperties":false}}},"required":["activePreset","items"],"additionalProperties":false}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"activePreset": {"type":"integer","minimum":0,"maximum":99999},
+										"items": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"itemId":{"type":"string"},"slots":{"type":"array","items":{"type":"integer","minimum":0,"maximum":9007199254740991}},"worn":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"preset":{"type":"integer","minimum":0,"maximum":99999},"slot":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["label","preset","slot"],"additionalProperties":false}}},"required":["id","itemId","slots","worn"],"additionalProperties":false}},
+										"presets": {"type":"array","items":{"type":"object","properties":{"id":{"type":"integer","minimum":0,"maximum":99999},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}}
+									},
+									"required": ["activePreset","items","presets"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["inventory"],
@@ -32444,15 +32472,168 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/inventory/loadout/presets": {
+			"get": {
+				"operationId": "get_api_inventory_loadout_presets",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"activePreset": {"type":"integer","minimum":0,"maximum":99999},
+										"layers": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"array","items":{"type":"object","properties":{"category":{"type":"string"},"group":{"type":"string"},"label":{"type":"string"},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["category","group","label","slot"],"additionalProperties":{}}}},
+										"presets": {"type":"array","items":{"type":"object","properties":{"classes":{"type":"array","items":{"type":"integer","minimum":1,"maximum":9}},"id":{"type":"integer","minimum":0,"maximum":99999},"locks":{"type":"array","items":{"type":"integer","minimum":0,"maximum":1000}},"name":{"type":"string"},"named":{"type":"boolean"},"perClass":{"type":"boolean"},"shuffle":{"anyOf":[{"type":"object","properties":{"from":{"type":"string","enum":["favourites","owned"]},"when":{"type":"string","enum":["spawn","round","map"]}},"required":["from","when"],"additionalProperties":false},{"type":"null"}]}},"required":["classes","id","locks","name","named","perClass","shuffle"],"additionalProperties":false}},
+										"randomPreset": {"anyOf":[{"type":"string","enum":["spawn","round","map"]},{"type":"null"}]},
+										"serverPresets": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"integer","minimum":0,"maximum":99999}},
+										"slots": {"type":"array","items":{"type":"object","properties":{"category":{"type":"string"},"group":{"type":"string"},"label":{"type":"string"},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["category","group","label","slot"],"additionalProperties":false}}
+									},
+									"required": ["activePreset","layers","presets","randomPreset","serverPresets","slots"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Your loadout presets and what is in them",
+				"description": "The presets in your order. `layers` holds the slots that have something in them, by layer: the number of a preset for what every class wears, and that number plus 100000 times the class (1 to 9) for the picks of one class.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_inventory_loadout_presets",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"classes":{"type":"array","items":{"type":"integer","minimum":1,"maximum":9}},"id":{"type":"integer","minimum":0,"maximum":99999},"locks":{"type":"array","items":{"type":"integer","minimum":0,"maximum":1000}},"name":{"type":"string"},"named":{"type":"boolean"},"perClass":{"type":"boolean"},"shuffle":{"anyOf":[{"type":"object","properties":{"from":{"type":"string","enum":["favourites","owned"]},"when":{"type":"string","enum":["spawn","round","map"]}},"required":["from","when"],"additionalProperties":false},{"type":"null"}]}},"required":["classes","id","locks","name","named","perClass","shuffle"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_NAME`; `NAME_NOT_ALLOWED`","x-error-codes":["INVALID_NAME","NAME_NOT_ALLOWED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NAME_TAKEN`; `TOO_MANY_PRESETS`","x-error-codes":["NAME_TAKEN","TOO_MANY_PRESETS"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Add an empty loadout preset",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"anyOf":[{"type":"string","maxLength":200},{"type":"null"}]}}}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/loadout/presets/{layer}/shuffle": {
+			"post": {
+				"operationId": "post_api_inventory_loadout_presets_layer_shuffle",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"undoId":{"type":"string"},"shuffled":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["undoId","shuffled"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRESET_NOT_FOUND`","x-error-codes":["PRESET_NOT_FOUND"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOTHING_TO_SHUFFLE`","x-error-codes":["NOTHING_TO_SHUFFLE"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Shuffle a loadout preset",
+				"description": "Put other items of yours in the slots of a preset, or of one class of it: from everything you own or only your favourites. Locked slots stay. Nothing is used up or changed.",
+				"parameters": [{"in":"path","name":"layer","required":true,"schema":{"type":"integer","minimum":0,"maximum":999999}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"from":{"type":"string","enum":["favourites","owned"]},"slots":{"maxItems":300,"type":"array","items":{"type":"integer","minimum":0,"maximum":1000}}},"required":["from"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/loadout/presets/{preset}": {
+			"delete": {
+				"operationId": "delete_api_inventory_loadout_presets_preset",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"undoId":{"type":"string"},"activePreset":{"type":"integer","minimum":0,"maximum":99999}},"required":["undoId","activePreset"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRESET_NOT_FOUND`","x-error-codes":["PRESET_NOT_FOUND"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LAST_PRESET`","x-error-codes":["LAST_PRESET"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Delete a loadout preset",
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":99999}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"patch": {
+				"operationId": "patch_api_inventory_loadout_presets_preset",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"classes":{"type":"array","items":{"type":"integer","minimum":1,"maximum":9}},"id":{"type":"integer","minimum":0,"maximum":99999},"locks":{"type":"array","items":{"type":"integer","minimum":0,"maximum":1000}},"name":{"type":"string"},"named":{"type":"boolean"},"perClass":{"type":"boolean"},"shuffle":{"anyOf":[{"type":"object","properties":{"from":{"type":"string","enum":["favourites","owned"]},"when":{"type":"string","enum":["spawn","round","map"]}},"required":["from","when"],"additionalProperties":false},{"type":"null"}]}},"required":["classes","id","locks","name","named","perClass","shuffle"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_NAME`; `NAME_NOT_ALLOWED`","x-error-codes":["INVALID_NAME","NAME_NOT_ALLOWED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRESET_NOT_FOUND`","x-error-codes":["PRESET_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NAME_TAKEN`","x-error-codes":["NAME_TAKEN"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Rename or set up a loadout preset",
+				"description": "Only what you send changes. `name: null` is the letter again; `classes` are the classes that take this preset by themselves; `perClass` lets classes have picks of their own; `locks` are the slots a shuffle leaves alone; `shuffle` rolls the preset again by itself.",
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":99999}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"classes":{"maxItems":9,"type":"array","items":{"type":"integer","minimum":1,"maximum":9}},"locks":{"maxItems":300,"type":"array","items":{"type":"integer","minimum":0,"maximum":1000}},"name":{"anyOf":[{"type":"string","maxLength":200},{"type":"null"}]},"perClass":{"type":"boolean"},"shuffle":{"anyOf":[{"type":"object","properties":{"from":{"type":"string","enum":["favourites","owned"]},"when":{"type":"string","enum":["spawn","round","map"]}},"required":["from","when"]},{"type":"null"}]}}}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/loadout/presets/{preset}/duplicate": {
+			"post": {
+				"operationId": "post_api_inventory_loadout_presets_preset_duplicate",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"classes":{"type":"array","items":{"type":"integer","minimum":1,"maximum":9}},"id":{"type":"integer","minimum":0,"maximum":99999},"locks":{"type":"array","items":{"type":"integer","minimum":0,"maximum":1000}},"name":{"type":"string"},"named":{"type":"boolean"},"perClass":{"type":"boolean"},"shuffle":{"anyOf":[{"type":"object","properties":{"from":{"type":"string","enum":["favourites","owned"]},"when":{"type":"string","enum":["spawn","round","map"]}},"required":["from","when"],"additionalProperties":false},{"type":"null"}]}},"required":["classes","id","locks","name","named","perClass","shuffle"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRESET_NOT_FOUND`","x-error-codes":["PRESET_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOO_MANY_PRESETS`","x-error-codes":["TOO_MANY_PRESETS"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Duplicate a loadout preset",
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":99999}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/loadout/presets/copy": {
+			"post": {
+				"operationId": "post_api_inventory_loadout_presets_copy",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"undoId":{"type":"string"}},"required":["undoId"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRESET_NOT_FOUND`","x-error-codes":["PRESET_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Copy a loadout preset or one class of it",
+				"description": "Copy a class to other classes, or a preset to other presets (layers, as in the list). What was there is replaced; `undoId` takes it back.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"from":{"type":"integer","minimum":0,"maximum":999999},"to":{"minItems":1,"maxItems":10,"type":"array","items":{"type":"integer","minimum":0,"maximum":999999}}},"required":["from","to"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/loadout/presets/order": {
+			"put": {
+				"operationId": "put_api_inventory_loadout_presets_order",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"minItems":1,"maxItems":1000,"type":"array","items":{"type":"integer","minimum":0,"maximum":99999}}},"required":["ids"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Put your loadout presets in another order",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"ids":{"minItems":1,"maxItems":1000,"type":"array","items":{"type":"integer","minimum":0,"maximum":99999}}},"required":["ids"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/loadout/presets/random": {
+			"put": {
+				"operationId": "put_api_inventory_loadout_presets_random",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"when":{"anyOf":[{"type":"string","enum":["spawn","round","map"]},{"type":"null"}]}},"required":["when"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Use a random loadout preset",
+				"description": "Take one of your presets at random on every spawn, round or map; null turns it off. A preset tied to your class or to the server goes first.",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"when":{"anyOf":[{"type":"string","enum":["spawn","round","map"]},{"type":"null"}]}},"required":["when"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/inventory/loadout/presets/undo": {
+			"post": {
+				"operationId": "post_api_inventory_loadout_presets_undo",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"layers":{"type":"array","items":{"type":"integer","minimum":0,"maximum":999999}}},"required":["layers"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`UNDO_GONE`","x-error-codes":["UNDO_GONE"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Take back a change of your loadout presets",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"undoId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["undoId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/loadout/servers/{serverId}": {
 			"put": {
 				"operationId": "put_api_inventory_loadout_servers_serverId",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"preset":{"anyOf":[{"type":"integer","minimum":0,"maximum":7},{"type":"null"}]},"serverId":{"type":"string"}},"required":["preset","serverId"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"preset":{"anyOf":[{"type":"integer","minimum":0,"maximum":99999},{"type":"null"}]},"serverId":{"type":"string"}},"required":["preset","serverId"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`; `PRESET_NOT_FOUND`","x-error-codes":["NOT_FOUND","PRESET_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["inventory"],
 				"summary": "Set your loadout preset for a server",
 				"description": "Tie one of your loadout presets to a game server, or send null to use your current preset there again. The preset counts when you join, and at once when you are on that server.",
 				"parameters": [{"in":"path","name":"serverId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"preset":{"anyOf":[{"type":"integer","minimum":0,"maximum":7},{"type":"null"}]}},"required":["preset"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"preset":{"anyOf":[{"type":"integer","minimum":0,"maximum":99999},{"type":"null"}]}},"required":["preset"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -62804,7 +62985,7 @@
 															"additionalProperties": false
 														}
 													},
-													"preset": {"type":"integer","minimum":0,"maximum":7}
+													"preset": {"type":"integer","minimum":0,"maximum":99999}
 												},
 												"required": ["loadouts","preset"],
 												"additionalProperties": false
@@ -62819,7 +63000,7 @@
 						"description": "Success"
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LOADOUT_ITEMS_INVALID`; `WRONG_SLOT`","x-error-codes":["LOADOUT_ITEMS_INVALID","WRONG_SLOT"]},
-					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRESET_NOT_FOUND`; `ITEM_NOT_FOUND`","x-error-codes":["PRESET_NOT_FOUND","ITEM_NOT_FOUND"]},
 					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CREATION_QUOTA_EXCEEDED`","x-error-codes":["CREATION_QUOTA_EXCEEDED"]},
 					"413": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PAYLOAD_TOO_LARGE`","x-error-codes":["PAYLOAD_TOO_LARGE"]},
 					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TF2_CATALOG_UNAVAILABLE`","x-error-codes":["TF2_CATALOG_UNAVAILABLE"]},
@@ -62827,7 +63008,7 @@
 				},
 				"tags": ["tf2-creations"],
 				"summary": "Change what I wear on many classes and presets at once",
-				"description": "The items of up to nine classes in up to eight presets, saved like one: all of them or, when one is refused, none. `kept` sets the weapons kept in MvM of the class, or null to take one out of its slot. Answers every preset that changed.",
+				"description": "The items of many classes and presets, saved like one: all of them or, when one is refused, none. `kept` sets the weapons kept in MvM of the class, or null to take one out of its slot. Answers every preset that changed.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
@@ -62837,7 +63018,7 @@
 								"properties": {
 									"changes": {
 										"minItems": 1,
-										"maxItems": 72,
+										"maxItems": 900,
 										"type": "array",
 										"items": {
 											"type": "object",
@@ -62880,7 +63061,7 @@
 													"required": ["class","held","items","schemaVersion"],
 													"additionalProperties": false
 												},
-												"preset": {"type":"integer","minimum":0,"maximum":7}
+												"preset": {"type":"integer","minimum":0,"maximum":99999}
 											},
 											"required": ["payload","preset"],
 											"additionalProperties": false
@@ -62972,7 +63153,7 @@
 				},
 				"tags": ["tf2-creations"],
 				"summary": "The loadouts I wear in a preset, with their items",
-				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}}],
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":99999}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			},
@@ -63046,6 +63227,7 @@
 						"description": "Success"
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LOADOUT_ITEMS_INVALID`","x-error-codes":["LOADOUT_ITEMS_INVALID"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRESET_NOT_FOUND`","x-error-codes":["PRESET_NOT_FOUND"]},
 					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CREATION_QUOTA_EXCEEDED`","x-error-codes":["CREATION_QUOTA_EXCEEDED"]},
 					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TF2_CATALOG_UNAVAILABLE`","x-error-codes":["TF2_CATALOG_UNAVAILABLE"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -63053,7 +63235,7 @@
 				"tags": ["tf2-creations"],
 				"summary": "Change what I wear on a class in a preset",
 				"description": "The items of one class (`class`) in a preset: kept in a private draft and worn from the next spawn. A loadout I saved, or wear in another preset too, stays as it is: `saved` names it and says whether the class wears other items by now.",
-				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":99999}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
 						"application/json": {
@@ -63173,7 +63355,7 @@
 						"description": "Success"
 					},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LOADOUT_ITEMS_INVALID`; `NAME_NOT_ALLOWED`; `WRONG_SLOT`","x-error-codes":["LOADOUT_ITEMS_INVALID","NAME_NOT_ALLOWED","WRONG_SLOT"]},
-					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`; `ITEM_NOT_FOUND`","x-error-codes":["NOT_FOUND","ITEM_NOT_FOUND"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRESET_NOT_FOUND`; `NOT_FOUND`; `ITEM_NOT_FOUND`","x-error-codes":["PRESET_NOT_FOUND","NOT_FOUND","ITEM_NOT_FOUND"]},
 					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CREATION_QUOTA_EXCEEDED`; `WRONG_CLASS`","x-error-codes":["CREATION_QUOTA_EXCEEDED","WRONG_CLASS"]},
 					"413": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PAYLOAD_TOO_LARGE`","x-error-codes":["PAYLOAD_TOO_LARGE"]},
 					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TF2_CATALOG_UNAVAILABLE`","x-error-codes":["TF2_CATALOG_UNAVAILABLE"]},
@@ -63182,7 +63364,7 @@
 				"tags": ["tf2-creations"],
 				"summary": "Wear saved or shared loadouts in a preset",
 				"description": "Puts loadouts on up to nine classes of a preset at once: one of my own, a copy of one I can open, items from a link, or my Steam items again (`slug` null). All of them or, when one is refused, none. Unsaved picks a class had go into my list of loadouts; an Undo sends their `slug` back with `from`, the `saved` loadout they began with. A weapon kept in MvM leaves a slot the loadout has a weapon for, unless `kept` says otherwise.",
-				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":99999}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
 						"application/json": {

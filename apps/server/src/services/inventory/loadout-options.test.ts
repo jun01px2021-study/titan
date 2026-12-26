@@ -10,8 +10,9 @@ import {
 	makeItem,
 	setupInventoryDatabase,
 } from "./inventory.fixtures";
-import { equipItem, getLoadout } from "./loadout";
+import { equipItem } from "./loadout";
 import { loadoutOptions } from "./loadout-options";
+import { getLoadout } from "./loadout-read";
 import { grantItems } from "./testing";
 
 setDefaultTimeout(60_000);

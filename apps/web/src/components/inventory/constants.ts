@@ -11,8 +11,6 @@ export const INVENTORY_ORDERS: [number, string][] = [
 	[8, "Lowest rarity first"],
 ];
 
-export const PRESETS = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
-
 /** Rarity colours live in the shared item module. */
 export { QUALITY_RGB as QUALITY_COLORS, qualityColor } from "@/lib/items";
 

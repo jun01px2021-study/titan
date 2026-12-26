@@ -136,12 +136,15 @@ export async function leaveDrafts(
 	).session(session);
 }
 
-/** Empties a preset of its loadouts. Answers how many classes wore one. */
+/**
+ * Empties a preset of its loadouts. Answers how many classes wore one. In a
+ * transaction pass its session: only a game event has an ambient one.
+ */
 export async function takeOffPreset(
 	userId: string | Id,
-	preset: number
+	preset: number,
+	session: mongoose.ClientSession | null = ambientSession()
 ): Promise<number> {
-	const session = ambientSession();
 	const rows = { preset, userId };
 	const former = await Tf2ActiveLoadoutModel.find(rows, {
 		creationId: 1,

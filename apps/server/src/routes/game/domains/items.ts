@@ -12,6 +12,8 @@
 //                                              (#1349), each with its wear (private)
 //   GET /players/:id/pets                      the pets and pet foods of the player, the
 //                                              worn pet first (#1608, private)
+//   GET /players/:id/loadout/presets           the loadout presets of the player in their
+//                                              order, with their names (#2024, private)
 //   POST /paint                                {steamId, itemId, canId, spec?}: paint a
 //                                              paintable item with a Paint Can (#1357)
 //   POST /style                                {steamId, itemId, style, on}: turn a style
@@ -22,6 +24,7 @@
 // paint, which also needs the `value` capability (it uses up a can), and the
 // style, which does not (it is free and can be undone).
 import { paintLine } from "@hype/contracts/item-paint";
+import { presetNameOf } from "@hype/contracts/loadout-presets";
 import {
 	type GameWeapons,
 	gameWeaponsSchema,
@@ -34,6 +37,7 @@ import {
 	ItemPaintResponse,
 	ItemStyleBody,
 	ItemStyleResponse,
+	LoadoutPresetListSchema,
 	ObjectIdString,
 	PlayerPetsResponse,
 	SteamId64,
@@ -56,6 +60,7 @@ import {
 } from "../../../services/inventory/loadout-weapons";
 import { applyPaint } from "../../../services/inventory/paint";
 import { gamePets } from "../../../services/inventory/pets/list";
+import { readPresets } from "../../../services/inventory/presets/list";
 import { styleRows } from "../../../services/inventory/style-view";
 import { refreshGameTitles } from "../../../services/titles/game-tag";
 import { type GameEnv, perServerLimit, requireCapability } from "../auth";
@@ -132,6 +137,29 @@ export const itemsGameRoutes = new Hono<GameEnv>()
 		async (c) => {
 			const player = await privatePlayer(c, c.req.valid("param").steamId64);
 			return c.json(await gamePets(player.userId, player.preset));
+		}
+	)
+	.get(
+		"/players/:steamId64/loadout/presets",
+		describe({
+			description:
+				"The loadout presets of the player for the !preset menu, in their own order and with the names the website shows. `active` is the one in use on the calling server. What is in a preset is not here: the game gets the preset in use in the `loadout` section. The player must be on the calling server.",
+			response: LoadoutPresetListSchema,
+			summary: "Loadout presets of a player",
+			tags: ["game"],
+		}),
+		perServerLimit("game.loadout.presets", 600),
+		validate("param", z.object({ steamId64: SteamId64 })),
+		async (c) => {
+			const player = await privatePlayer(c, c.req.valid("param").steamId64);
+			const { presets } = await readPresets(player.userId);
+			return c.json({
+				active: player.preset,
+				presets: presets.map((one) => ({
+					id: one.id,
+					name: presetNameOf(one),
+				})),
+			});
 		}
 	)
 	.get(

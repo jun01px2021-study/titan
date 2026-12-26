@@ -6,6 +6,12 @@
 // (`equipItem`, `randomizeSlot`, `unequipSlot`, `clearPreset`,
 // `setActivePreset`); they join the event transaction through the ambient
 // session. Only the roll bookkeeping is game-specific (./rolls).
+import {
+	findPreset,
+	layersOf,
+	loadoutLayer,
+	presetNameOf,
+} from "@hype/contracts/loadout-presets";
 import { PET_SLOT_KEY } from "@hype/contracts/pets";
 import { TITLE_SLOT_KEY } from "@hype/contracts/player-titles";
 import { WORN_MEDAL_SLOT_KEY } from "@hype/contracts/worn-medals";
@@ -34,9 +40,12 @@ import {
 	withEffectFunctions,
 } from "../../inventory";
 import { saveServerPreset, serverLink } from "../../inventory/loadout-servers";
+import { readPresets } from "../../inventory/presets/list";
+import { rollsOf } from "../../inventory/presets/undo";
 import { forgetEquippedTitle } from "../../titles/equipped";
 import { type EventCtx, registerEvent } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
+import { entryOf } from "./auto-shuffle";
 import {
 	activePreset,
 	EMPTY_ITEM_FIELDS,
@@ -46,7 +55,12 @@ import {
 	slotKeyOfId,
 	slotSpec,
 } from "./common";
-import { dropRoll, rerollPartnerOnClash, rollRandomSlots } from "./rolls";
+import {
+	dropRoll,
+	rerollPartnerOnClash,
+	rollPreset,
+	rollRandomSlots,
+} from "./rolls";
 
 /* --------------------------------- equip ----------------------------------- */
 
@@ -123,11 +137,51 @@ function presetOf(ctx: EventCtx, preset: number | undefined): number {
 }
 
 /**
+ * The layer a change in game is saved in (#2024): that of the class the player
+ * is, when it has a pick of its own in this slot, else the one for everyone. So
+ * what they put on is what they see.
+ */
+async function layerFor(
+	userId: ObjectId,
+	preset: number,
+	key: string,
+	classType: number | undefined,
+	session: ClientSession
+): Promise<number> {
+	const spec = slotSpec(key);
+	if (!(classType && spec)) {
+		return preset;
+	}
+	const layer = loadoutLayer(preset, classType);
+	const own = await LoadoutSlotModel.exists({
+		preset: layer,
+		slot: spec.id,
+		userId,
+	}).session(session);
+	return own && entryOf(await readPresets(userId, session), preset)?.perClass
+		? layer
+		: preset;
+}
+
+/** When the player last chose a preset, for "last write wins". */
+export function presetStamp(
+	profile: { gameSettingsUpdatedAt?: unknown } | null | undefined
+): Date | null {
+	const stamps = profile?.gameSettingsUpdatedAt as
+		| Map<string, Date>
+		| Record<string, Date>
+		| undefined;
+	const at =
+		stamps instanceof Map ? stamps.get("loadoutPreset") : stamps?.loadoutPreset;
+	return at instanceof Date ? at : null;
+}
+
+/**
  * The worn title may have changed (#945): the game tag and the site chip read
  * it, so the profile section is re-sent and the site's memory dropped once
  * the write is in.
  */
-function titleChanged(
+export function titleChanged(
 	ctx: EventCtx,
 	owner: { steamId: string; userId: ObjectId }
 ): void {
@@ -140,7 +194,8 @@ async function equipRandom(
 	ctx: EventCtx,
 	owner: { steamId: string; userId: ObjectId },
 	preset: number,
-	key: string
+	key: string,
+	classType: number | undefined
 ) {
 	const spec = slotSpec(key);
 	if (!spec) {
@@ -155,14 +210,21 @@ async function equipRandom(
 	if (key === WORN_MEDAL_SLOT_KEY) {
 		return ctx.reject("INVALID_SLOT", "A medal is never random.");
 	}
-	await randomizeSlot(owner, preset, spec.id, ctx.session);
-	await rollRandomSlots(ctx, owner, preset, { only: [key] });
+	const layer = await layerFor(
+		owner.userId,
+		preset,
+		key,
+		classType,
+		ctx.session
+	);
+	await randomizeSlot(owner, layer, spec.id, ctx.session);
+	await rollRandomSlots(ctx, owner, layer, { only: [key] });
 	ctx.touch(owner.steamId, "loadout");
 	return {
 		preset,
 		random: true as const,
 		slot: key,
-		...(await rolledFields(ctx, owner.userId, preset, key)),
+		...(await rolledFields(ctx, owner.userId, layer, key)),
 	};
 }
 
@@ -173,7 +235,7 @@ export function registerLoadoutEvents(): void {
 		const owner = ownerOf(ctx);
 		const preset = presetOf(ctx, p.preset);
 		if (p.random) {
-			return await equipRandom(ctx, owner, preset, p.slot as string);
+			return await equipRandom(ctx, owner, preset, p.slot as string, p.class);
 		}
 		const row = await InventoryItemModel.findOne(
 			{ _id: p.inventoryId, userId: owner.userId },
@@ -192,9 +254,10 @@ export function registerLoadoutEvents(): void {
 		if (!(key && spec)) {
 			return ctx.reject("NOT_EQUIPPABLE", "This item cannot be equipped.");
 		}
-		await equipItem(owner, p.inventoryId as string, preset, spec.id);
-		await dropRoll(owner.userId, preset, key, session);
-		await rerollPartnerOnClash(ctx, owner, preset, key, String(item._id));
+		const layer = await layerFor(owner.userId, preset, key, p.class, session);
+		await equipItem(owner, p.inventoryId as string, layer, spec.id);
+		await dropRoll(owner.userId, layer, key, session);
+		await rerollPartnerOnClash(ctx, owner, layer, key, String(item._id));
 		ctx.touch(owner.steamId, "loadout");
 		if (key === TITLE_SLOT_KEY) {
 			titleChanged(ctx, owner);
@@ -210,8 +273,15 @@ export function registerLoadoutEvents(): void {
 		if (!spec) {
 			return ctx.reject("INVALID_SLOT");
 		}
-		await unequipSlot(owner, preset, spec.id);
-		await dropRoll(owner.userId, preset, p.slot, session);
+		const layer = await layerFor(
+			owner.userId,
+			preset,
+			p.slot,
+			p.class,
+			session
+		);
+		await unequipSlot(owner, layer, spec.id);
+		await dropRoll(owner.userId, layer, p.slot, session);
 		ctx.touch(owner.steamId, "loadout");
 		if (p.slot === TITLE_SLOT_KEY) {
 			titleChanged(ctx, owner);
@@ -224,7 +294,7 @@ export function registerLoadoutEvents(): void {
 		const preset = presetOf(ctx, p.preset);
 		const { cleared } = await clearPreset(owner, preset);
 		await GameLoadoutRollModel.deleteMany(
-			{ slot: { $regex: `^${preset}:` }, userId: owner.userId },
+			{ ...rollsOf(layersOf(preset)), userId: owner.userId },
 			{ session }
 		);
 		ctx.touch(owner.steamId, "loadout");
@@ -234,6 +304,16 @@ export function registerLoadoutEvents(): void {
 
 	registerEvent(itemsPresetSet, async (ctx, p, session) => {
 		const owner = ownerOf(ctx);
+		const { presets } = await readPresets(owner.userId, session);
+		const entry =
+			p.name === undefined
+				? presets.find(({ id }) => id === p.preset)
+				: findPreset(presets, p.name);
+		if (!entry) {
+			return ctx.reject("PRESET_NOT_FOUND", "You have no such preset.");
+		}
+		const { id: preset } = entry;
+		const name = presetNameOf(entry);
 		const profile = await ProfileModel.findOne(
 			{ userId: owner.userId },
 			{ gameSettingsUpdatedAt: 1, serverPresets: 1 },
@@ -241,42 +321,34 @@ export function registerLoadoutEvents(): void {
 		).lean();
 		// On a server the player tied to a preset (#169) they switch that one only.
 		const link = serverLink(profile, ctx.server);
-		const stamps = profile?.gameSettingsUpdatedAt as
-			| Map<string, Date>
-			| Record<string, Date>
-			| undefined;
-		const current =
-			stamps instanceof Map
-				? stamps.get("loadoutPreset")
-				: stamps?.loadoutPreset;
-		const stamp = link ? link.at : current;
+		const stamp = link ? link.at : presetStamp(profile);
 		// Last write wins: a replayed older switch never overrides a newer one.
-		if (stamp instanceof Date && stamp.getTime() > ctx.occurredAt.getTime()) {
-			return { applied: false, preset: p.preset };
+		if (stamp && stamp > ctx.occurredAt) {
+			return { applied: false, name, preset };
 		}
 		if (link) {
 			await saveServerPreset(owner, String(ctx.server._id), {
 				at: ctx.occurredAt,
-				preset: p.preset,
+				preset,
 			});
 		} else {
-			await setActivePreset(owner, p.preset);
+			await setActivePreset(owner, preset);
 			await ProfileModel.updateOne(
 				{ userId: owner.userId },
 				{ $set: { "gameSettingsUpdatedAt.loadoutPreset": ctx.occurredAt } },
 				{ session }
 			);
 		}
-		await rollRandomSlots(ctx, owner, p.preset, { missingOnly: true });
+		await rollPreset(ctx, owner, preset, { missingOnly: true });
 		ctx.touch(owner.steamId, "loadout", "settings");
 		titleChanged(ctx, owner);
-		return { applied: true, preset: p.preset };
+		return { applied: true, name, preset };
 	});
 
 	registerEvent(itemsLoadoutReroll, async (ctx, p) => {
 		const owner = ownerOf(ctx);
 		const preset = presetOf(ctx, p.preset);
-		const rolled = await rollRandomSlots(ctx, owner, preset);
+		const rolled = await rollPreset(ctx, owner, preset);
 		ctx.touch(owner.steamId, "loadout");
 		return { preset, rolled };
 	});

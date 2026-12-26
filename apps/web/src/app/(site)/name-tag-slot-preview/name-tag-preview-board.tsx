@@ -58,14 +58,14 @@ export function NameTagSampleBoard({ state }: { state: SampleState }) {
 	const shared = {
 		hasBackSlot: sample.hasBackSlot,
 		prefix: sample.prefix,
-		preset: 0,
+		preset: "A",
 		self: sample.self,
 		slots,
 	};
 	return (
 		<div className="grid gap-4 md:grid-cols-2">
 			<NameCard
-				activePreset={0}
+				activePreset="A"
 				onPick={(slot) => {
 					setPicking(slot);
 					// The player's tags load when the picker opens.

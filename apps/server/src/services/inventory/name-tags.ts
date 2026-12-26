@@ -7,6 +7,7 @@
 // was picked or rolled, else of the one ./worn-copy.ts chooses. The "still"
 // style (#1678) leaves its one plain colour.
 import { type ItemPaint, paintedTag } from "@hype/contracts/item-paint";
+import { PRESET_ID_MAX } from "@hype/contracts/loadout-presets";
 import {
 	NAME_TAG_SLOT,
 	NAME_TAG_SLOT_KEY,
@@ -22,7 +23,6 @@ import {
 	mongoose,
 } from "@hype/db";
 
-import { LOADOUT_PRESETS } from "./catalog";
 import { storeCatalog } from "./catalog-cache";
 import { hasStyle } from "./style-view";
 import { type WornCandidate, wornCopyOf } from "./worn-copy";
@@ -45,7 +45,7 @@ const presetOf = (value: number | null | undefined): number =>
 	typeof value === "number" &&
 	Number.isInteger(value) &&
 	value >= 0 &&
-	value < LOADOUT_PRESETS
+	value <= PRESET_ID_MAX
 		? value
 		: 0;
 

@@ -12,7 +12,7 @@ import {
 import { NotificationModel } from "@hype/db";
 
 import type { GameProfile } from "../game/core/types";
-import { loadLoadoutSection } from "../game/items/sections";
+import { loadLoadoutSection } from "../game/items/loadout-section";
 import { getFlags } from "./flags";
 import { gameOf, loadSettings } from "./settings-read";
 

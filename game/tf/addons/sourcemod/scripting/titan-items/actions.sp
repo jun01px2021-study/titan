@@ -241,6 +241,7 @@ bool Actions_Equip(int client, const char[] chosen = "", bool last = true)
 	{
 		p.SetString("slot", slot);
 	}
+	Actions_AddClass(client, p);
 	if (!Actions_EmitPending(client, TITAN_EV_ITEMS_EQUIP, p, TITAN_EV_ITEMS_EQUIP_FLAGS, act))
 	{
 		return false;
@@ -372,6 +373,7 @@ bool Actions_EquipRandom(int client)
 	JSONObject p = new JSONObject();
 	p.SetBool("random", true);
 	p.SetString("slot", g_Menu[client].region);
+	Actions_AddClass(client, p);
 	if (!Actions_EmitPending(client, TITAN_EV_ITEMS_EQUIP, p, TITAN_EV_ITEMS_EQUIP_FLAGS, act))
 	{
 		return false;
@@ -391,6 +393,7 @@ bool Actions_Unequip(int client, const char[] slot, bool last = true)
 	Actions_Remember(client, act, slot);
 	JSONObject p = new JSONObject();
 	p.SetString("slot", slot);
+	Actions_AddClass(client, p);
 	if (!Actions_EmitPending(client, TITAN_EV_ITEMS_UNEQUIP, p, TITAN_EV_ITEMS_UNEQUIP_FLAGS, act))
 	{
 		return false;
@@ -440,6 +443,15 @@ bool Actions_SetPreset(int client, int preset)
 {
 	JSONObject p = new JSONObject();
 	p.SetInt("preset", preset);
+	g_Menu[client].waitSince = GetEngineTime();
+	return Actions_Emit(client, TITAN_EV_ITEMS_PRESET_SET, p, TITAN_EV_ITEMS_PRESET_SET_FLAGS);
+}
+
+/** `!preset <text>`: the server finds the preset by its name, its letter or its place in the list. */
+bool Actions_SetPresetByName(int client, const char[] name)
+{
+	JSONObject p = new JSONObject();
+	p.SetString("name", name);
 	g_Menu[client].waitSince = GetEngineTime();
 	return Actions_Emit(client, TITAN_EV_ITEMS_PRESET_SET, p, TITAN_EV_ITEMS_PRESET_SET_FLAGS);
 }

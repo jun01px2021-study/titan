@@ -3,6 +3,7 @@
 // once however often it is sent. The plugin leaves out every kill in which a
 // bot killed or died, autoplay, feign deaths and MvM; the handler (./index.ts)
 // takes only official servers on which play counts.
+import { presetOfLayer } from "@hype/contracts/loadout-presets";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -156,7 +157,8 @@ export async function countStrangeKills(
 		{ session }
 	).lean<WornSlot[]>();
 	const worn = slots.filter(
-		(slot) => players.get(String(slot.userId))?.preset === slot.preset
+		(slot) =>
+			players.get(String(slot.userId))?.preset === presetOfLayer(slot.preset)
 	);
 	const ownPicks = await picksStillOwned(worn, session);
 	const counted = new Map<string, StrangeCopy>();

@@ -4,7 +4,8 @@
 import { describe, expect, test } from "bun:test";
 
 import { quickChange, undoOf } from "./quick-equip";
-import type { LoadoutResponse, LoadoutSlotView } from "./types";
+import { sampleLoadout } from "./sample-loadout";
+import type { LoadoutSlotView } from "./types";
 
 const slot = (
 	number: number,
@@ -24,14 +25,8 @@ const slot = (
 });
 const item = (itemId: string, serial: number | null = null) =>
 	({ itemId, name: itemId, serial }) as LoadoutSlotView["item"];
-const loadout = (...slots: LoadoutSlotView[]): LoadoutResponse =>
-	({
-		activePreset: 1,
-		presets: [
-			{ preset: 0, slots: slots.map(({ slot: n, group }) => slot(n, group)) },
-			{ preset: 1, slots },
-		],
-	}) as LoadoutResponse;
+const loadout = (...slots: LoadoutSlotView[]) =>
+	sampleLoadout({ 1: slots }, { activePreset: 1 });
 
 const CONGA = { id: "copy", itemId: "conga", serial: 7 };
 

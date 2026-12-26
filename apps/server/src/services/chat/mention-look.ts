@@ -13,7 +13,7 @@ import { hasPlus } from "../core/badges";
 import { isPlusActive, loadUserCards, type UserCard } from "../core/user-cards";
 import { contributorLevelOf, gameRoleBadges } from "../game/core/chat-icons";
 import type { GameProfile } from "../game/core/types";
-import { loadLoadoutSection } from "../game/items/sections";
+import { loadLoadoutSection } from "../game/items/loadout-section";
 import { stripGameMarkup } from "../game/players-chat/util";
 import { NO_GAME_ADMIN_BADGE } from "../titles/game-tag";
 import { drawMentions, type MentionLook } from "./mention-draw";

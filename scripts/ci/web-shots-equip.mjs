@@ -64,7 +64,7 @@ const TRAIL = item({
 	quality: "Epic",
 	type: "Trail",
 });
-const ITEMS = [EMOTE, BUBBLE, TRAIL];
+export const SHOP_ITEMS = [EMOTE, BUBBLE, TRAIL];
 const FITS = new Map([
 	[EMOTE.id, slotsOf("Emotes", "Sprays")],
 	[BUBBLE.id, slotsOf("Chat Bubbles")],
@@ -88,7 +88,7 @@ const toDef = ({ effect, id, salePrice: _price, ...rest }) => ({
 	typeExplanation: null,
 });
 
-const TOTAL = ITEMS.reduce((sum, { price }) => sum + price, 0);
+const TOTAL = SHOP_ITEMS.reduce((sum, { price }) => sum + price, 0);
 const purchase = (items) => ({
 	currency: "credits",
 	items: items.map(({ id, name, price, quality }) => ({
@@ -112,7 +112,7 @@ const SLOW_MS = 6000;
 
 /** The set for one signed-in test player. */
 export const equip = (viewer) => () => {
-	let inCart = ITEMS;
+	let inCart = SHOP_ITEMS;
 	const worn = new Map([["0/2", WORN]]);
 	const viewOf = (preset, def) => {
 		const shown = worn.get(`${preset}/${def.slot}`);
@@ -147,7 +147,7 @@ export const equip = (viewer) => () => {
 			}),
 			"/api/inventory/loadout/owned": () => ({
 				activePreset: 0,
-				items: ITEMS.map(({ id }) => ({
+				items: SHOP_ITEMS.map(({ id }) => ({
 					id: `test-copy-${id}`,
 					itemId: id,
 					slots: FITS.get(id),
@@ -162,7 +162,8 @@ export const equip = (viewer) => () => {
 		writes: [
 			{
 				answer: ([, preset, slot], { inventoryId }) => {
-					const put = ITEMS.find(({ id }) => inventoryId.endsWith(id)) ?? EMOTE;
+					const put =
+						SHOP_ITEMS.find(({ id }) => inventoryId.endsWith(id)) ?? EMOTE;
 					worn.set(`${preset}/${slot}`, put);
 					const def = SLOTS.find((s) => s.slot === Number(slot));
 					return { slot: viewOf(preset, def) };
@@ -172,14 +173,14 @@ export const equip = (viewer) => () => {
 			},
 			{
 				answer: (_match, { itemId }) =>
-					purchase(ITEMS.filter(({ id }) => id === itemId)),
+					purchase(SHOP_ITEMS.filter(({ id }) => id === itemId)),
 				method: "POST",
 				path: BUY,
 			},
 			{
 				answer: () => {
 					inCart = [];
-					return purchase(ITEMS);
+					return purchase(SHOP_ITEMS);
 				},
 				method: "POST",
 				path: CHECKOUT,

@@ -10,6 +10,10 @@
 // The game server reads the active preset's weapons (routes/game/domains/
 // items.ts) and is told to read again by the store_loadout and
 // store_inventory watches (services/game/items/index.ts, `loadout` section).
+import {
+	LOADOUT_PRESETS,
+	PRESET_ID_MAX,
+} from "@hype/contracts/loadout-presets";
 import type { TfClass } from "@hype/contracts/tf2-creations/common";
 import {
 	GAME_WEAPON_WEAR_MAX,
@@ -38,11 +42,11 @@ import { ambientSession } from "@hype/db/lib/tx";
 import { type ClassItems, createClassItems } from "../tf2/catalog/class-items";
 import { tf2JsonSource } from "../tf2/catalog/source";
 import { assertNotBroken, NOT_BROKEN } from "./broken";
-import { LOADOUT_PRESETS } from "./catalog";
 import { InventoryError, itemNotFound } from "./errors";
 import { inventoryCopies } from "./item-copies";
 import { weaponStats } from "./item-stats";
 import type { Owner } from "./items";
+import { assertOwnPreset, readPresets } from "./presets/list";
 import { RARITY_HIGH_FIRST } from "./queries";
 import { type StoredFrom, weaponsFrom } from "./weapon-from";
 import { heldStats, weaponBody } from "./weapon-held";
@@ -209,8 +213,9 @@ async function weaponIcons(
 
 /** GET /api/inventory/loadout/weapons: the copies and every preset's picks. */
 export async function getWeaponLoadout(userId: Id): Promise<WeaponLoadout> {
-	const [owned, rows] = await Promise.all([
+	const [owned, list, rows] = await Promise.all([
 		ownedWeapons(userId),
+		readPresets(userId),
 		LoadoutSlotModel.find({ slot: WEAPON_ROWS, userId }).lean(),
 	]);
 	const [icons, marks, places] = await Promise.all([
@@ -241,13 +246,19 @@ export async function getWeaponLoadout(userId: Id): Promise<WeaponLoadout> {
 		tier: w.tier,
 		wear: w.wear,
 	}));
-	const presets = Array.from({ length: LOADOUT_PRESETS }, (_, preset) => ({
+	// A to H stay at their place, for pages and apps that read them by it.
+	const ids = new Set([
+		...Array.from({ length: LOADOUT_PRESETS }, (_, id) => id),
+		...list.presets.map(({ id }) => id),
+	]);
+	const presets = [...ids].map((preset) => ({
 		picks: [] as WeaponPick[],
 		preset,
 	}));
+	const byId = new Map(presets.map((one) => [one.preset, one]));
 	for (const row of rows) {
 		const copy = resolvePick(row, owned);
-		const target = presets[row.preset];
+		const target = byId.get(row.preset);
 		if (copy && target) {
 			target.picks.push({
 				classType: copy.classType,
@@ -260,7 +271,7 @@ export async function getWeaponLoadout(userId: Id): Promise<WeaponLoadout> {
 }
 
 function assertWeaponSlot(preset: number, classType: number, slot: number) {
-	if (!Number.isInteger(preset) || preset < 0 || preset >= LOADOUT_PRESETS) {
+	if (!Number.isInteger(preset) || preset < 0 || preset > PRESET_ID_MAX) {
 		throw new InventoryError(400, "INVALID_PRESET", "Invalid loadout preset.");
 	}
 	const slotOk = Number.isInteger(slot) && slot >= 0 && slot <= 2;
@@ -291,6 +302,7 @@ export async function setWeapon(
 		}).session(session);
 		return { pick: null };
 	}
+	await assertOwnPreset(owner.userId, preset, session ?? undefined);
 	const copy = await InventoryItemModel.findOne(
 		{ _id: inventoryId, userId: owner.userId },
 		{ itemId: 1, weapon: 1, wrap: 1 }

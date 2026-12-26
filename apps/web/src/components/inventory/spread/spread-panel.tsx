@@ -4,7 +4,6 @@
 // to it there, and what makes room where three cosmetics are worn. It takes
 // the place of the item list in the slot's window.
 
-import { presetLetter } from "@hype/contracts/loadout-presets";
 import {
 	type ClassCatalog,
 	DEFAULT_ASSET_BASE,
@@ -26,7 +25,8 @@ import {
 	type KitItem,
 	type SlotId,
 } from "@/components/tf2/loadout-kit";
-
+import { presetTitle } from "../equip-words";
+import { useLoadout, usePresetName } from "../use-loadout";
 import {
 	cantText,
 	countText,
@@ -39,13 +39,7 @@ import {
 	stepsFor,
 	swapsOf,
 } from "./spread-item";
-import {
-	ALL_PRESETS,
-	saveOf,
-	useClassLists,
-	useSpreadSave,
-	useWears,
-} from "./use-spread";
+import { saveOf, useClassLists, useSpreadSave, useWears } from "./use-spread";
 
 export function SpreadPanel({
 	item,
@@ -68,8 +62,10 @@ export function SpreadPanel({
 	const [ticked, setTicked] = useState(start);
 	const [replace, setReplace] = useState<Replace>({});
 	const { lists, ...loading } = useClassLists(slot, true);
-	const { wears, ...reading } = useWears(every ? ALL_PRESETS : [preset]);
-	const save = useSpreadSave();
+	const nameOf = usePresetName();
+	const all = useLoadout().data?.presets.map(({ id }) => id) ?? [preset];
+	const { wears, ...reading } = useWears(every ? all : [preset]);
+	const save = useSpreadSave(all);
 
 	const fits = lists && fitsOf(lists, item, slot);
 	const steps =
@@ -99,7 +95,7 @@ export function SpreadPanel({
 						on={!every}
 						onClick={() => setEvery(false)}
 					>
-						Preset {presetLetter(preset)}
+						{presetTitle(nameOf(preset))}
 					</Choice>
 					<Choice
 						className="px-3 py-1.5 text-sm"
@@ -142,6 +138,7 @@ export function SpreadPanel({
 								catalog={lists[id]}
 								every={every}
 								key={id}
+								nameOf={nameOf}
 								onReplace={(of) => setReplace({ ...replace, [id]: of })}
 								steps={steps.filter(({ cls }) => cls === id)}
 								title={title}
@@ -179,6 +176,7 @@ export function SpreadPanel({
 function ClassLine({
 	catalog,
 	every,
+	nameOf,
 	onReplace,
 	steps,
 	title,
@@ -187,6 +185,7 @@ function ClassLine({
 	catalog: ClassCatalog;
 	/** Its steps are those of all presets. */
 	every: boolean;
+	nameOf: (preset: number) => string;
 	onReplace: (slot: SlotId) => void;
 	/** What happens in each preset. */
 	steps: readonly Step[];
@@ -205,7 +204,7 @@ function ClassLine({
 			</span>
 			<div className="min-w-0 flex-1 text-sm">
 				<p className="font-medium">{title}</p>
-				{stepLines(steps).map((line) => (
+				{stepLines(steps, nameOf).map((line) => (
 					<p className="text-pretty text-muted-foreground text-xs" key={line}>
 						{line}
 					</p>

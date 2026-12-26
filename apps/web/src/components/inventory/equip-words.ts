@@ -4,12 +4,47 @@ import {
 	KILL_RAGDOLL_SLOT_ID,
 } from "@hype/contracts/death-ragdolls";
 import type { WornSlot } from "@hype/contracts/inventory";
+import { presetLetter } from "@hype/contracts/loadout-presets";
 import { isMiniHatSlot } from "@hype/contracts/mini-hat-type";
-import { PRESETS } from "./constants";
 import type { LoadoutSlotDef, LoadoutSlotView } from "./types";
 
-export const loadoutName = (preset: number): string =>
-	`Loadout ${PRESETS[preset] ?? "A"}`;
+/** A preset as the lists know it (#2024). */
+export interface NamedPreset {
+	id: number;
+	name: string;
+}
+
+/** The player's name for a preset, or its letter while that is not known. */
+export const presetName = (
+	presets: readonly NamedPreset[] | undefined,
+	preset: number
+): string =>
+	presets?.find(({ id }) => id === preset)?.name ?? presetLetter(preset);
+
+/** A letter needs a word before it, a name of the player's own does not. */
+const withWord = (word: string, name: string): string =>
+	name.length === 1 ? `${word} ${name}` : name;
+
+/** "Loadout A", or the name the player gave it. */
+export const loadoutName = (name: string): string => withWord("Loadout", name);
+
+/** "Preset A", or the name the player gave it. */
+export const presetTitle = (name: string): string => withWord("Preset", name);
+
+/** When a pick is worn, in words. */
+export function wornWhen(
+	enabled: boolean,
+	inUse: boolean,
+	name: string
+): string {
+	const free = "Every TF2 item is free here, and a pick is saved at once.";
+	if (!enabled) {
+		return `${free} Loadouts are switched off on our servers right now; your picks are kept.`;
+	}
+	return inUse
+		? `${free} You wear it from your next spawn on Titan's servers.`
+		: `${free} You wear it once you use ${presetTitle(name)}.`;
+}
 
 /** A Death Ragdoll goes on your own body, your kills, or both (#1485). */
 export const isRagdoll = (slots: LoadoutSlotDef[]): boolean =>
@@ -64,30 +99,35 @@ export function suggestSlots(
 /** The equip button: "Equip in Loadout A, Emote 3". */
 export function equipLabel({
 	already,
+	name,
 	picked,
-	preset,
 }: {
 	/** The item is in the picked slots now. */
 	already: boolean;
+	/** The name of the preset it goes in. */
+	name: string;
 	picked: LoadoutSlotDef[];
-	preset: number;
 }): string {
 	const [first] = picked;
 	if (!first) {
 		return "Pick a slot";
 	}
 	const where = picked.length > 1 ? "both slots" : first.label;
-	return `${already ? "Equipped" : "Equip"} in ${loadoutName(preset)}, ${where}`;
+	return `${already ? "Equipped" : "Equip"} in ${loadoutName(name)}, ${where}`;
 }
 
 /** "A, Emote 3 +1": the loadout in use first, then how many more places. */
-export function wornText(worn: WornSlot[], activePreset: number): string {
+export function wornText(
+	worn: WornSlot[],
+	activePreset: number,
+	presets?: readonly NamedPreset[]
+): string {
 	const first = worn.find((w) => w.preset === activePreset) ?? worn[0];
 	if (!first) {
 		return "";
 	}
 	const more = worn.length > 1 ? ` +${worn.length - 1}` : "";
-	return `${PRESETS[first.preset] ?? "A"}, ${first.label}${more}`;
+	return `${presetName(presets, first.preset)}, ${first.label}${more}`;
 }
 
 export interface InGameUse {

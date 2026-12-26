@@ -16,7 +16,8 @@ type HeldCopy = WornCandidate & { _id: ObjectId; itemId: ObjectId };
 const oid = (id: Id): ObjectId => new mongoose.Types.ObjectId(String(id));
 
 /**
- * The ids of the copies `userId` wears in any preset (or only in `preset`), of
+ * The ids of the copies `userId` wears in any preset (or only in `presets`,
+ * numbers of presets or of their class layers), of
  * `itemIds` or of all their items. A row whose picked copy is gone wears the
  * copy that stands in for it, as the loadout shows (./worn-copy.ts); a weapon
  * slot and the Pet slot hold the picked copy or none. Inside a transaction pass
@@ -27,12 +28,12 @@ export async function wornCopyIds(
 	userId: Id,
 	itemIds?: readonly Id[],
 	session?: ClientSession | null,
-	preset?: number
+	presets?: readonly number[]
 ): Promise<Set<string>> {
 	const rows = await LoadoutSlotModel.find(
 		{
 			itemId: itemIds ? { $in: itemIds } : { $ne: null },
-			...(preset === undefined ? {} : { preset }),
+			...(presets ? { preset: { $in: [...presets] } } : {}),
 			userId,
 		},
 		{ inventoryId: 1, itemId: 1, slot: 1 }

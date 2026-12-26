@@ -9,8 +9,8 @@ import { createQueryClient } from "@/components/providers";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
 import { serverBrowserKey } from "@/lib/live/query-keys";
 
+import { sampleLoadout } from "./sample-loadout";
 import { ServerPresets } from "./server-presets-dialog";
-import type { LoadoutResponse } from "./types";
 import { LOADOUT_KEY } from "./use-loadout";
 
 const server = (serverId: string, alias: string) =>
@@ -32,14 +32,9 @@ const BROWSER = {
 	servers: [server("a1", "Dustbowl"), server("b2", "Badwater")],
 } as unknown as BrowserResponse;
 
-const render = (serverPresets?: Record<string, number>) => {
+const render = (serverPresets: Record<string, number> = {}) => {
 	const client = createQueryClient({ me: null });
-	const loadout: LoadoutResponse = {
-		activePreset: 0,
-		presets: [],
-		serverPresets,
-	};
-	client.setQueryData(LOADOUT_KEY, loadout);
+	client.setQueryData(LOADOUT_KEY, sampleLoadout({}, { serverPresets }));
 	client.setQueryData(serverBrowserKey(""), BROWSER);
 	return renderToStaticMarkup(
 		<QueryClientProvider client={client}>

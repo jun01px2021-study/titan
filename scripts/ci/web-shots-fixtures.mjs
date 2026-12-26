@@ -1,11 +1,9 @@
 // Test data for the Web shots workflow (`SHOT_FIXTURES`, web-shots.mjs). The
 // page is the live site's; only the answers below are replaced, and only
 // inside the CI browser. The player is made up: no real name, account id,
-// session or inventory. Each set is a function, so every size and theme
-// starts fresh. `reads` answers a GET path, given titan.tf's own signed-out
+// session or inventory. Each set is a function, so every shot starts fresh. `reads` answers a GET path, given titan.tf's own signed-out
 // answer and the query (URLSearchParams); `writes` answers a write, given the path match and the body sent.
-// A path that ends in "/*" stands for all under it, and `pages` changes the page's own HTML.
-// Any other write is blocked by the script.
+// A path that ends in "/*" stands for all under it, and `pages` changes the page's own HTML. Any other write is blocked.
 
 import { age } from "./web-shots-age.mjs";
 import { avatarCrowd } from "./web-shots-avatar-crowd.mjs";
@@ -45,6 +43,7 @@ import { youOwn } from "./web-shots-owned.mjs";
 import { paint } from "./web-shots-paint.mjs";
 import { pets } from "./web-shots-pets.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
+import { presets, withPresets } from "./web-shots-presets.mjs";
 import { queueSets } from "./web-shots-queue.mjs";
 import { quick } from "./web-shots-quick.mjs";
 import { roleMarks } from "./web-shots-role-marks.mjs";
@@ -427,6 +426,7 @@ export const FIXTURES = {
 	pets: pets(TEST_VIEWER, inventory),
 	"plus-settings": plusSettings(TEST_VIEWER),
 	"post-edit": postEdit(TEST_VIEWER),
+	presets: presets(TEST_VIEWER),
 	...queueSets(TEST_VIEWER),
 	quick: quick(TEST_VIEWER, inventory),
 	"quick-full": quick(TEST_VIEWER, inventory, { full: true }),
@@ -492,7 +492,7 @@ export function fixturesFor(names) {
 	return {
 		keepsPictures: sets.some((set) => set.keepsPictures),
 		pages: sets.flatMap((set) => set.pages ?? []),
-		reads: Object.assign({}, ...sets.map((set) => set.reads)),
+		reads: withPresets(Object.assign({}, ...sets.map((set) => set.reads))),
 		setUps: sets.flatMap((set) => set.setUp ?? []),
 		writes: sets.flatMap((set) => set.writes),
 	};
