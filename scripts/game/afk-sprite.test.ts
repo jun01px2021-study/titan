@@ -17,6 +17,9 @@ const SCRIPTING = join(
 const read = (rel: string) =>
 	readFileSync(join(SCRIPTING, rel), "utf8").replaceAll("\r\n", "\n");
 
+/** The shared AFK state, or the same with the grace of `!afk`. */
+const ASKS_AFK = /TitanAfk_Is(Away)?\(client\)/;
+
 /** Body of a SourcePawn function: from its signature to the next top-level "}". */
 const body = (src: string, signature: string) => {
 	const start = src.indexOf(signature);
@@ -109,7 +112,7 @@ describe("AFK sprite in titan-effects", () => {
 			"titan-mvm/ready.sp",
 		]) {
 			expect(read(file)).not.toContain("IdleSys_IsClientIdle");
-			expect(read(file)).toContain("TitanAfk_Is(client)");
+			expect(read(file)).toMatch(ASKS_AFK);
 		}
 	});
 
