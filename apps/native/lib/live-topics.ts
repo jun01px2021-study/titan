@@ -60,6 +60,7 @@ export const liveTopics: LiveTopicTable<LiveTarget> = {
 	"guild-log": null,
 	jackpot: null,
 	"key-order": null,
+	"live-trades": null,
 	lottery: { targets: () => [exact(paths.lottery)] },
 	me: { targets: () => [exact(paths.me), exact(paths.notifications)] },
 	messages: null,

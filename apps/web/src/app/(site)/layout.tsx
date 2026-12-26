@@ -9,6 +9,7 @@ import { SiteAlertFloat } from "@/components/admin/site-alert";
 import { CornerMiniChat } from "@/components/chat/corner-mini-chat";
 import { PresenceHeartbeat } from "@/components/core/presence-heartbeat";
 import { AvatarRedraw } from "@/components/flair/avatar-redraw";
+import { LiveTradeFloat } from "@/components/market/live-trade/live-trade-lazy";
 import { NotifyLayer } from "@/components/notify/notify-layer";
 import { SeasonalMusic } from "@/components/seasonal/music/music-lazy";
 import { SeasonalLayer } from "@/components/seasonal/seasonal-layer";
@@ -167,6 +168,8 @@ export default async function SiteLayout({
 						{launcher || ingame ? null : <SeasonalMusic />}
 						{/* An Overcharge Storm is on (#1973); the launcher has its own. */}
 						{launcher || ingame ? null : <StormFloat />}
+						{/* An invite to a live trade, or the way back to the table (#535). */}
+						{ingame ? null : <LiveTradeFloat />}
 						{/* The popped-out mini chat follows the player to every page. */}
 						{launcher || ingame ? null : <CornerMiniChat />}
 						{/* Write a post from any page (#1552). */}

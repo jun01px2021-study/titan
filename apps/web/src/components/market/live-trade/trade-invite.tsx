@@ -1,5 +1,11 @@
 "use client";
 
+import {
+	INVITE_TTL_MS,
+	inviteLeft,
+	type TradeState,
+	type ViewerAction,
+} from "@hype/contracts/live-trade-rules";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
@@ -7,17 +13,10 @@ import {
 	ArrowUpDownIcon,
 	UserPlusIcon,
 } from "lucide-react";
-
 import { avatarSrc } from "@/components/market/user-chip";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { formatClock, joinedText } from "./table-view";
-import {
-	INVITE_TTL_MS,
-	inviteLeft,
-	type TradeState,
-	type ViewerAction,
-} from "./trade-machine";
 import { TEAM_BUTTON, TEAM_NAME } from "./trade-side";
 import {
 	type LiveTradeSession,
@@ -165,28 +164,34 @@ export function InviteWaiting({
 	);
 }
 
-/**
- * The invited player's request. It floats over whatever page they are on
- * (bottom right; above the tab bar on a phone) and does not take focus.
- */
-export function IncomingInvite({
+/** Over whatever page the player is on: bottom right, on a phone above the bar. */
+export const FLOATING =
+	"trade-notice-in fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 shadow-xl md:inset-x-auto md:right-6 md:bottom-6 md:w-96";
+
+/** The invited player's request. It does not take focus. */
+export function InviteCard({
+	busy = false,
+	className,
+	from,
+	left,
 	now,
-	onAction,
-	session,
-	trade,
+	onAnswer,
 }: {
+	/** An answer is on its way: both buttons wait. */
+	busy?: boolean;
+	className?: string;
+	from: TradePlayer;
+	/** Milliseconds until the invite ends by itself. */
+	left: number;
 	now: number;
-	onAction: (action: ViewerAction) => void;
-	session: LiveTradeSession;
-	trade: TradeState;
+	onAnswer: (answer: "accept" | "decline") => void;
 }) {
-	const from = session.players[otherSeat(session.you)];
 	const note = joinedText(from, now);
 	return (
 		<section
 			aria-label={`Live trade invite from ${from.name}`}
-			className="trade-notice-in fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 overflow-hidden rounded-2xl bg-card shadow-xl md:inset-x-auto md:right-6 md:bottom-6 md:w-96"
-			data-team={otherSeat(session.you)}
+			className={cn("overflow-hidden rounded-2xl bg-card", className)}
+			data-team="red"
 		>
 			<div className="trade-team-fill h-1" />
 			<div className="space-y-3 p-4">
@@ -210,19 +215,21 @@ export function IncomingInvite({
 						{note}
 					</p>
 				) : null}
-				<InviteClock left={inviteLeft(trade, now)} />
+				<InviteClock left={left} />
 				<div className="flex gap-2">
 					<Button
 						className="flex-1"
-						onClick={() => onAction({ type: "decline" })}
+						disabled={busy}
+						onClick={() => onAnswer("decline")}
 						variant="outline"
 					>
 						Decline
 					</Button>
 					<Button
 						className={cn(TEAM_BUTTON, "flex-1")}
-						data-team={session.you}
-						onClick={() => onAction({ type: "accept" })}
+						data-team="blu"
+						disabled={busy}
+						onClick={() => onAnswer("accept")}
 					>
 						Accept
 					</Button>

@@ -44,6 +44,8 @@ export const LIVE_TOPIC_GAP_MS: Readonly<Record<LiveTopic, number>> = {
 	"guild-log": 10 * SECOND,
 	jackpot: SECOND / 2,
 	"key-order": SECOND / 2,
+	// Both players see every change of the table at once.
+	"live-trades": SECOND / 2,
 	lottery: SECOND,
 	me: SECOND,
 	messages: SECOND,

@@ -1,8 +1,9 @@
-import { plainText } from "@hype/contracts/colour-codes";
 // Safety maths of a live trade: what each side is worth, when the two sides
 // are far apart, what changed since a player pressed Ready and whether an
-// item was swapped for one that looks like it. Pure, and mirrored on the
-// server (it decides which warnings a player must have seen).
+// item was swapped for one that looks like it. Pure. These are hints for the
+// player: what may be traded is decided by the server alone.
+import { plainText } from "@hype/contracts/colour-codes";
+
 import type { Offer, TradeItem } from "./types";
 
 /** Gems count at the site's own exchange rate: 1 gem = $0.30 credits. */

@@ -1,10 +1,12 @@
 "use client";
 
+import {
+	confirmOpensIn,
+	type TradeState,
+} from "@hype/contracts/live-trade-rules";
 import { LockIcon } from "lucide-react";
 import { Credits } from "@/components/core/num";
 import { SideWords } from "@/components/market/side-words";
-
-import { confirmOpensIn, type TradeState } from "./trade-machine";
 import { estimateOffer } from "./trade-safety";
 import { type LiveTradeSession, otherSeat } from "./types";
 import "@/live-trade.css";

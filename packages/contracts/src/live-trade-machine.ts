@@ -1,10 +1,10 @@
 // The live trade state machine: applies one action to a trade and returns
 // the new state, or the reason it was refused. Pure (no clock, no network):
-// the caller passes `now`. The browser runs it to draw the table; the SERVER
-// must run the same rules and be the only one that is believed.
+// the caller passes `now`. The server runs it and is the only one that is
+// believed; the browser uses the same rules to draw the table.
 //
-// trade-rules.ts: states, time limits, who may do what.
-// trade-steps.ts: the players' steps and what clears Ready.
+// live-trade-rules.ts: states, time limits, who may do what.
+// live-trade-steps.ts: the players' steps and what clears Ready.
 // This file: invites, connections, vanished items, time, and the dispatcher.
 import {
 	allowed,
@@ -12,27 +12,29 @@ import {
 	idleLeft,
 	inviteLeft,
 	isLive,
+	otherSeat,
+	SEATS,
 	type TradeAction,
 	type TradeContext,
 	type TradeResult,
 	type TradeState,
-} from "./trade-rules";
+} from "./live-trade-rules";
 import {
 	changeAmount,
 	changeItem,
 	confirm,
 	endTrade,
 	fail,
+	limitToBalance,
 	offerChanged,
 	ok,
 	push,
 	ready,
 	unready,
 	withSide,
-} from "./trade-steps";
-import { otherSeat, SEATS } from "./types";
+} from "./live-trade-steps";
 
-export * from "./trade-rules";
+export * from "./live-trade-rules";
 
 function answerInvite(
 	state: TradeState,
@@ -116,6 +118,24 @@ function itemUnavailable(
 	return ok(offerChanged(logged, now, null));
 }
 
+/** The item stays, but it is not what the other player saw. */
+function itemChanged(
+	state: TradeState,
+	itemId: string,
+	now: number
+): TradeResult {
+	const owner = SEATS.find((s) => state.sides[s].items.includes(itemId));
+	if (!(owner && isLive(state))) {
+		return ok(state);
+	}
+	const logged = push(state, now, {
+		itemId,
+		kind: "item_changed",
+		seat: owner,
+	});
+	return ok(offerChanged(logged, now, null));
+}
+
 function tick(state: TradeState, now: number): TradeState {
 	if (state.phase === "invited") {
 		return inviteLeft(state, now) === 0
@@ -176,6 +196,12 @@ export function applyTrade(
 			return connection(state, action, now);
 		case "item_unavailable":
 			return itemUnavailable(state, action.itemId, now);
+		case "item_changed":
+			return itemChanged(state, action.itemId, now);
+		case "balance":
+			return limitToBalance(state, action, now);
+		case "terms_changed":
+			return ok(isLive(state) ? offerChanged(state, now, null) : state);
 		default:
 			return fail("not_allowed");
 	}

@@ -34,8 +34,11 @@ export interface TransferCheck {
 	now?: Date;
 	/** Accounts that only receive. */
 	receivers?: BanParty[];
-	/** The transaction of the move. */
-	session: Session;
+	/**
+	 * The transaction of the move. Null only for a look before it, which the
+	 * move itself repeats in its transaction.
+	 */
+	session: Session | null;
 }
 
 /**

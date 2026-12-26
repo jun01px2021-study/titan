@@ -7,7 +7,7 @@ import {
 	type TradeContext,
 	type TradeError,
 	type TradeState,
-} from "./trade-machine";
+} from "./live-trade-machine";
 
 export const T0 = 1_000_000;
 

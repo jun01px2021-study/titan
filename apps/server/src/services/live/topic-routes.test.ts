@@ -13,6 +13,7 @@ import {
 	GameServerModel,
 	GroupSignalModel,
 	GuildEventModel,
+	LiveTradeModel,
 	NotificationModel,
 	PostModel,
 	ProfileModel,
@@ -44,6 +45,9 @@ const FULL_DOC: LiveDoc = {
 	/** Which casino table a round is of (the other games have a doc of their own below). */
 	game: "roulette",
 	giveawayId: oid(0x91),
+	/** Only a live trade has these two. */
+	bluId: oid(0xb0),
+	redId: oid(0xa1),
 	/** Only a guestbook post has one, and those give no hints. */
 	guestbookOfId: null,
 	guildOnly: "false",
@@ -323,6 +327,22 @@ describe("own hints", () => {
 				topic: "trades",
 			},
 		]);
+	});
+
+	test("a live trade tells its two players and nobody else", () => {
+		expect(
+			eventsFor(coll(LiveTradeModel), "insert", {
+				_id: oid(0x77),
+				bluId: oid(0xb0),
+				redId: oid(0xa1),
+			}).map((event) => hintOf(event)?.topic)
+		).toEqual(["live-trades"]);
+		expect(
+			eventsFor(coll(LiveTradeModel), "insert", {
+				bluId: oid(0xb0),
+				redId: oid(0xa1),
+			}).map((event) => hintOf(event)?.audience)
+		).toEqual([{ kind: "users", userIds: [oid(0xa1), oid(0xb0)] }]);
 	});
 
 	test("a guild or group chat tells only the players its row names", () => {

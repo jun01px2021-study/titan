@@ -1,27 +1,27 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import {
+	allowed,
+	inviteLeft,
+	isLive,
+	type TradeState,
+	type ViewerAction,
+} from "@hype/contracts/live-trade-rules";
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useState } from "react";
-
 import { ConfirmButton } from "@/components/core/confirm-button";
+import { TradeTaxNote } from "@/components/market/trade-tax-note";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { announce } from "@/lib/a11y";
-
 import { ReviewPanel } from "./review-panel";
 import { eventLine } from "./table-view";
 import { TradeActions } from "./trade-actions";
 import { TradeChat } from "./trade-chat";
 import { TradeDone, TradeEnded } from "./trade-ending";
 import { TradeInventory } from "./trade-inventory";
-import { InviteWaiting } from "./trade-invite";
-import {
-	allowed,
-	isLive,
-	type TradeState,
-	type ViewerAction,
-} from "./trade-machine";
+import { InviteCard, InviteWaiting } from "./trade-invite";
 import { CalmNotices, swapsToCheck } from "./trade-notices";
 import { TradeTable } from "./trade-table";
 import { type LiveTradeSession, otherSeat, type TradeMessage } from "./types";
@@ -148,7 +148,16 @@ export function LiveTradeView({
 				) : null}
 			</div>
 
-			{trade.phase === "invited" ? (
+			{trade.phase === "invited" && you === "blu" ? (
+				<InviteCard
+					className="max-w-md"
+					from={session.players[them]}
+					left={inviteLeft(trade, now)}
+					now={now}
+					onAnswer={(type) => onAction({ type })}
+				/>
+			) : null}
+			{trade.phase === "invited" && you === "red" ? (
 				<InviteWaiting
 					now={now}
 					onAction={onAction}
@@ -171,6 +180,18 @@ export function LiveTradeView({
 						session={session}
 						trade={trade}
 					/>
+					<div className="space-y-1">
+						<TradeTaxNote
+							amounts={trade.sides[them]}
+							percent={session.taxPercent}
+							receiver="You get"
+						/>
+						<TradeTaxNote
+							amounts={trade.sides[you]}
+							percent={session.taxPercent}
+							receiver={`${partner} gets`}
+						/>
+					</div>
 					<p className="text-muted-foreground text-xs">
 						Values are estimates: an item counts at the median of its recent
 						market sales, else its cheapest listing, else its shop price. Gems

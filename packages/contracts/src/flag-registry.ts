@@ -88,6 +88,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Titan's own auctions on /market/auctions: staff put up an item with a start, an end and a starting bid on /admin/commerce/auctions, players bid credits and Titan keeps the winning bid. Works with or without auctions of players. Off hides them and refuses new ones and bids; auctions that already run still end on time and the winner gets the item.",
 	},
+	liveTrades: {
+		default: FEATURE_FLAG_DEFAULTS.liveTrades,
+		description:
+			"Live trading on /trading/live: two players sit at one table, put items, credits and gems on it, talk, and swap after both pressed Ready and Confirm. Off hides the pages and invites and refuses new presses; nothing on a table is held, so open tables just end.",
+	},
 	bingo: {
 		default: FEATURE_FLAG_DEFAULTS.bingo,
 		description:

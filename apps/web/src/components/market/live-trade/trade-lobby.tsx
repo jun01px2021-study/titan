@@ -9,7 +9,6 @@ import { useState } from "react";
 import { avatarSrc } from "@/components/market/user-chip";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
-import { SignInRequired } from "@/components/site/sign-in-required";
 import { useFormErrors } from "@/hooks/use-form-errors";
 
 import type { InviteCandidate, TradePlayer } from "./types";
@@ -77,28 +76,23 @@ const HOW = [
  * or trade URL, or pick someone who is online now.
  */
 export function LiveTradeLobby({
+	busy = false,
 	candidates,
+	loading = false,
 	onInvite,
 	onInviteByName,
-	signedIn,
 }: {
+	/** An invite is on its way: the form waits. */
+	busy?: boolean;
 	candidates: InviteCandidate[];
+	/** The first answer is not here yet. */
+	loading?: boolean;
 	onInvite: (user: TradePlayer) => void;
 	/** Looks the player up, then invites them. */
 	onInviteByName: (query: string) => void;
-	signedIn: boolean;
 }) {
 	const form = useFormErrors();
 	const [query, setQuery] = useState("");
-	if (!signedIn) {
-		return (
-			<SignInRequired
-				callbackURL="/trading"
-				description="Live trades use your own inventory, so you need to be signed in."
-				title="Sign in to trade live"
-			/>
-		);
-	}
 	return (
 		<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
 			<div className="space-y-4">
@@ -131,7 +125,9 @@ export function LiveTradeLobby({
 							/>
 							{form.error("live-trade-player")}
 						</div>
-						<Button type="submit">Send invite</Button>
+						<Button disabled={busy} type="submit">
+							Send invite
+						</Button>
 					</form>
 				</section>
 				<section
@@ -143,16 +139,18 @@ export function LiveTradeLobby({
 							Online now
 						</h2>
 						<span className="text-muted-foreground text-xs">
-							Friends and players you traded with
+							Friends and earlier trade partners who take offers from you
 						</span>
 					</div>
 					{candidates.length === 0 ? (
 						<p className="px-4 py-8 text-center text-muted-foreground text-sm">
-							Nobody you know is online. Invite a player by name above.
+							{loading
+								? "Looking who is online…"
+								: "Nobody who takes offers from you is online. Invite a player with their trade URL above."}
 						</p>
 					) : (
 						<ul className="divide-y">
-							{candidates.map(({ busy, note, user }) => (
+							{candidates.map(({ busy: seated, note, user }) => (
 								<li
 									className="flex items-center justify-between gap-3 px-4 py-2.5"
 									key={user.userId}
@@ -174,7 +172,7 @@ export function LiveTradeLobby({
 									</div>
 									<InviteButton
 										onInvite={onInvite}
-										status={busy ? "busy" : "online"}
+										status={seated ? "busy" : "online"}
 										user={user}
 									/>
 								</li>

@@ -1,5 +1,10 @@
 "use client";
 
+import {
+	graceLeft,
+	type Presence,
+	type TradeState,
+} from "@hype/contracts/live-trade-rules";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	CheckIcon,
@@ -9,17 +14,14 @@ import {
 	UserPlusIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-
 import { Credits } from "@/components/core/num";
 import { SideWords } from "@/components/market/side-words";
 import { avatarSrc } from "@/components/market/user-chip";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { countLabel } from "@/lib/format";
-
 import { OfferAmounts, OfferRows, OfferTiles } from "./table-items";
 import { formatClock, joinedText, type SideMarks } from "./table-view";
-import { graceLeft, type Presence, type TradeState } from "./trade-machine";
 import { estimateOffer } from "./trade-safety";
 import type { LiveTradeSession, Seat } from "./types";
 import "@/live-trade.css";

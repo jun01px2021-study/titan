@@ -1,8 +1,15 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { act, type Sim } from "./partner-script";
-import { sampleTrade } from "./sample-trade";
+import {
+	applyTrade,
+	createTrade,
+	REVIEW_COUNTDOWN_MS,
+	type TradeAction,
+	type TradeContext,
+	type TradeState,
+} from "@hype/contracts/live-trade-machine";
+
 import {
 	changedSinceReady,
 	clearedNotice,
@@ -14,107 +21,146 @@ import {
 	sideMarks,
 	statusLine,
 } from "./table-view";
-import type { TradeState } from "./trade-machine";
 import type { TradePlayer } from "./types";
 
 const NOW = Date.UTC(2026, 10, 30, 12);
 
-const built = (state: Parameters<typeof sampleTrade>[1]) => {
-	const sample = sampleTrade(NOW, state);
-	return { ...sample, trade: sample.sim.trade as TradeState };
+/** Long enough ago that no mark of it is left. */
+const BEFORE = NOW - 60_000;
+
+const item = (owner: "blu" | "red") => ({ owner, tradable: true });
+const CTX: TradeContext = {
+	balances: {
+		blu: { credits: 900, gems: 15 },
+		red: { credits: 4200, gems: 120 },
+	},
+	items: {
+		"m-bolt": item("blu"),
+		"m-show": item("blu"),
+		"m-show-rare": item("blu"),
+		"v-crown": item("red"),
+	},
 };
 
-describe("sideMarks", () => {
-	test("marks what just arrived and what just left", () => {
-		const { trade } = built("table");
-		expect(sideMarks(trade, "blu", "red", NOW)).toEqual({
-			creditsFresh: false,
-			fresh: ["p-respawn"],
-			gemsFresh: false,
-			ghosts: ["p-bolt"],
-		});
-	});
+function play(trade: TradeState, action: TradeAction, at = NOW): TradeState {
+	const result = applyTrade(trade, action, at, CTX);
+	if (!result.ok) {
+		throw new Error(`${action.type} refused: ${result.error}`);
+	}
+	return result.state;
+}
 
-	test("the marks fade after a few seconds", () => {
-		const { trade } = built("table");
-		const later = sideMarks(trade, "blu", "red", NOW + HIGHLIGHT_MS);
+const ready = (trade: TradeState, seat: "blu" | "red", at = NOW) =>
+	play(trade, { seat, type: "ready", version: trade.version }, at);
+
+/** RED has a crown down, BLU a show item and $2.50. All of it a while ago. */
+function table(): TradeState {
+	let t = createTrade(BEFORE);
+	t = play(t, { seat: "blu", type: "accept" }, BEFORE);
+	t = play(t, { itemId: "v-crown", seat: "red", type: "add_item" }, BEFORE);
+	t = play(t, { itemId: "m-show", seat: "blu", type: "add_item" }, BEFORE);
+	return play(t, { amount: 250, seat: "blu", type: "set_credits" }, BEFORE);
+}
+
+/** RED was ready; BLU then swapped the show item for a look-alike. */
+function cleared(): TradeState {
+	let t = ready(table(), "red", BEFORE);
+	t = play(t, { itemId: "m-show", seat: "blu", type: "remove_item" });
+	return play(t, { itemId: "m-show-rare", seat: "blu", type: "add_item" });
+}
+
+describe("sideMarks", () => {
+	test("marks what just arrived and what just left, and they fade", () => {
+		let t = play(table(), {
+			itemId: "m-show",
+			seat: "blu",
+			type: "remove_item",
+		});
+		t = play(t, { itemId: "m-bolt", seat: "blu", type: "add_item" });
+		expect(sideMarks(t, "blu", "red", NOW)).toEqual({
+			creditsFresh: false,
+			fresh: ["m-bolt"],
+			gemsFresh: false,
+			ghosts: ["m-show"],
+		});
+		const later = sideMarks(t, "blu", "red", NOW + HIGHLIGHT_MS);
 		expect(later.fresh).toEqual([]);
 		expect(later.ghosts).toEqual([]);
 	});
 
 	test("changes since the viewer's Ready stay marked until they press it again", () => {
-		const { trade } = built("cleared");
 		const late = NOW + 10 * HIGHLIGHT_MS;
-		expect(sideMarks(trade, "blu", "red", late)).toMatchObject({
-			fresh: ["p-show-rare"],
-			ghosts: ["p-show"],
+		expect(sideMarks(cleared(), "blu", "red", late)).toMatchObject({
+			fresh: ["m-show-rare"],
+			ghosts: ["m-show"],
 		});
 		// The other player sees their own side without those marks.
-		expect(sideMarks(trade, "blu", "blu", late).fresh).toEqual([]);
+		expect(sideMarks(cleared(), "blu", "blu", late).fresh).toEqual([]);
 	});
 });
 
 describe("Ready cleared", () => {
 	test("is shown to the player whose Ready was taken, with what changed", () => {
-		const { trade } = built("cleared");
-		expect(clearedNotice(trade, "red")).toMatchObject({ seat: "blu" });
-		expect(clearedNotice(trade, "blu")).toBeNull();
-		expect(changedSinceReady(trade, "red")).toMatchObject({
-			added: ["p-show-rare"],
-			removed: ["p-show"],
+		const t = cleared();
+		expect(clearedNotice(t, "red")).toMatchObject({ seat: "blu" });
+		expect(clearedNotice(t, "blu")).toBeNull();
+		expect(changedSinceReady(t, "red")).toMatchObject({
+			added: ["m-show-rare"],
+			removed: ["m-show"],
 		});
 	});
 
 	test("goes away when the player presses Ready again", () => {
-		const { script, sim } = built("cleared");
-		const version = sim.trade?.version ?? 0;
-		const again: Sim = act(
-			sim,
-			{ seat: "red", type: "ready", version },
-			script.ctx
-		);
-		const trade = again.trade as TradeState;
-		expect(clearedNotice(trade, "red")).toBeNull();
-		expect(changedSinceReady(trade, "red")).toBeNull();
+		const t = ready(cleared(), "red");
+		expect(clearedNotice(t, "red")).toBeNull();
+		expect(changedSinceReady(t, "red")).toBeNull();
 	});
 
 	test("nothing to show on a table where nobody was ready", () => {
-		const { trade } = built("table");
-		expect(clearedNotice(trade, "red")).toBeNull();
-		expect(changedSinceReady(trade, "red")).toBeNull();
+		expect(clearedNotice(table(), "red")).toBeNull();
+		expect(changedSinceReady(table(), "red")).toBeNull();
 	});
 });
 
 describe("statusLine", () => {
-	const line = (state: Parameters<typeof sampleTrade>[1]) =>
-		statusLine(built(state).trade, "red", "Mika", NOW);
+	const line = (trade: TradeState, now = NOW) =>
+		statusLine(trade, "red", "Mika", now);
 
 	test("says where the trade stands for the viewer", () => {
-		expect(line("table")).toBe(
+		expect(line(table())).toBe(
 			"Any change by either of you clears Ready for both."
 		);
-		expect(line("ready")).toBe("You are ready. Waiting for Mika.");
-		expect(line("review")).toContain("Confirm unlocks in a moment");
-		expect(line("confirm")).toBe(
+		const one = ready(table(), "red");
+		expect(line(one)).toBe("You are ready. Waiting for Mika.");
+		const review = ready(one, "blu");
+		expect(line(review)).toContain("Confirm unlocks in a moment");
+		const open = NOW + REVIEW_COUNTDOWN_MS;
+		const confirmed = play(
+			review,
+			{ seat: "blu", type: "confirm", version: review.version },
+			open
+		);
+		expect(line(confirmed, open)).toBe(
 			"Mika confirmed. The trade happens when you confirm."
 		);
-		expect(line("left")).toContain("Mika left the table");
+		const left = play(table(), { seat: "blu", type: "disconnect" });
+		expect(line(left)).toContain("Mika left the table");
 	});
 });
 
 describe("eventLine", () => {
 	test("words every event from the viewer's side", () => {
-		const { trade } = built("cleared");
-		const lines = trade.events.map((event) =>
+		const { events } = cleared();
+		const lines = events.map((event) =>
 			eventLine(event, "red", "Mika", (id) => id)
 		);
 		expect(lines).toContain("You put down v-crown.");
-		expect(lines).toContain("Mika took off p-show.");
+		expect(lines).toContain("Mika took off m-show.");
 		expect(lines).toContain(
 			"Mika changed credits from $0.00 credits to $2.50 credits."
 		);
 		expect(lines).toContain("You are ready.");
-		expect(lines.at(-2)).toBe("Ready was cleared for both.");
+		expect(lines).toContain("Ready was cleared for both.");
 		expect(lines.every((text) => text !== null)).toBe(true);
 	});
 });

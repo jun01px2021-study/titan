@@ -1,16 +1,14 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import type { TradeEvent, TradeState } from "@hype/contracts/live-trade-rules";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { SendIcon } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
-
 import { CurrencyText } from "@/components/core/currency-amount";
-
 import { eventLine } from "./table-view";
-import type { TradeEvent, TradeState } from "./trade-machine";
 import { type LiveTradeSession, otherSeat, type TradeMessage } from "./types";
 import "@/live-trade.css";
 
@@ -23,7 +21,7 @@ type Entry =
 /**
  * The table's own chat, for the two players only. What happens on the table
  * is written into it between the messages, so the talk and the changes read
- * as one record ("she said X, then took the item off").
+ * as one record ("they said X, then took the item off").
  */
 export function TradeChat({
 	canChat,
@@ -161,7 +159,11 @@ export function TradeChat({
 					<p className="text-muted-foreground text-xs">{partner} is typing…</p>
 				) : null}
 			</div>
-			<form className="flex gap-2 border-t p-2 sm:p-3" onSubmit={submit}>
+			<form
+				className="flex gap-2 border-t p-2 sm:p-3"
+				data-trade-presence="typing"
+				onSubmit={submit}
+			>
 				<Input
 					aria-label={`Message to ${partner}`}
 					disabled={!canChat}

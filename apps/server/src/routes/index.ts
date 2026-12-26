@@ -60,6 +60,7 @@ import { marketRoutes } from "./market";
 import { marketAuctionRoutes } from "./market/auctions";
 import { marketBrowseRoutes } from "./market/browse";
 import { marketExchangeRoutes } from "./market/exchange";
+import { liveTradeRoutes } from "./market/live-trades";
 import { tradePostRoutes } from "./market/posts";
 import { meRoutes } from "./me";
 import { medalsRoutes } from "./medals";
@@ -115,6 +116,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/commerce", commerceRoutes)
 	.route("/market/posts", tradePostRoutes)
 	.route("/market/auctions", marketAuctionRoutes)
+	.route("/market/live-trades", liveTradeRoutes)
 	.route("/market", marketRoutes)
 	.route("/market", marketExchangeRoutes)
 	.route("/market", marketBrowseRoutes)

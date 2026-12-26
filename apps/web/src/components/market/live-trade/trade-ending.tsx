@@ -1,6 +1,14 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import {
+	type EndReason,
+	GONE_GRACE_MS,
+	IDLE_TIMEOUT_MS,
+	INVITE_TTL_MS,
+	type TradeState,
+} from "@hype/contracts/live-trade-rules";
+import { afterTradeTax } from "@hype/contracts/trade-tax-limits";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import {
 	BanIcon,
@@ -12,18 +20,9 @@ import {
 	XIcon,
 } from "lucide-react";
 import Link from "next/link";
-
 import { GotItems } from "@/components/inventory/got-items";
 import { SideWords } from "@/components/market/side-words";
-
 import { OfferRows } from "./table-items";
-import {
-	type EndReason,
-	GONE_GRACE_MS,
-	IDLE_TIMEOUT_MS,
-	INVITE_TTL_MS,
-	type TradeState,
-} from "./trade-machine";
 import { TEAM_NAME } from "./trade-side";
 import { type LiveTradeSession, otherSeat, type Seat } from "./types";
 import "@/live-trade.css";
@@ -31,6 +30,12 @@ import "@/live-trade.css";
 const minutes = (ms: number) => {
 	const n = Math.round(ms / 60_000);
 	return n === 1 ? "1 minute" : `${n} minutes`;
+};
+
+/** What the other player got of `seat`'s side: the tax is off already. */
+const afterTax = (trade: TradeState, seat: Seat, session: LiveTradeSession) => {
+	const { credits, gems, items } = trade.sides[seat];
+	return { ...afterTradeTax({ credits, gems }, session.taxPercent), items };
 };
 
 function Got({
@@ -45,7 +50,7 @@ function Got({
 	title: string;
 	trade: TradeState;
 }) {
-	const offer = trade.sides[seat];
+	const offer = afterTax(trade, seat, session);
 	const getter = otherSeat(seat);
 	const empty =
 		offer.items.length === 0 && offer.credits <= 0 && offer.gems <= 0;
@@ -104,8 +109,9 @@ export function TradeDone({
 					Trade complete
 				</p>
 				<p className="max-w-prose text-muted-foreground" role="status">
-					You got <SideWords side={trade.sides[them]} /> from {partner}. It is
-					in your inventory now. The trade is in your history as #{session.ref}.
+					You got <SideWords side={afterTax(trade, them, session)} /> from{" "}
+					{partner}. It is in your inventory now. The trade is in your history
+					as #{session.ref}.
 				</p>
 			</div>
 			<div className="grid gap-3 md:grid-cols-2 md:gap-4">

@@ -1,18 +1,16 @@
 "use client";
 
+import type { ViewerAction } from "@hype/contracts/live-trade-rules";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { useState } from "react";
-
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { formatCredits, formatNumber } from "@/lib/format";
-
 import { parseCents } from "./table-view";
-import type { ViewerAction } from "./trade-machine";
 import type { TradeBalance } from "./types";
 
 const DIGITS_ONLY = /^\d*$/;

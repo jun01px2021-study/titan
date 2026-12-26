@@ -1,6 +1,25 @@
 // The rules of a live trade: its states, its time limits, the actions and
-// who may take them. Part of the state machine (see trade-machine.ts).
-import type { Offer, Seat } from "./types";
+// who may take them. Part of the state machine (see live-trade-machine.ts).
+// No zod here: the browser loads these rules to draw the table.
+import { CREDITS_FOR_GEMS_MESSAGE } from "./market-limits";
+
+/**
+ * A seat at the table, named after its team colour: RED sent the invite,
+ * BLU was invited. Both players see the same colour for the same person.
+ */
+export type Seat = "red" | "blu";
+
+export const SEATS: readonly Seat[] = ["red", "blu"];
+
+export const otherSeat = (seat: Seat): Seat => (seat === "red" ? "blu" : "red");
+
+/** What one side has on the table. Credits are integer cents. */
+export interface Offer {
+	credits: number;
+	gems: number;
+	/** Inventory item ids, in the order they were put down. */
+	items: string[];
+}
 
 /** An invite nobody answers ends after this long. */
 export const INVITE_TTL_MS = 60_000;
@@ -12,6 +31,10 @@ export const GONE_GRACE_MS = 60_000;
 export const IDLE_TIMEOUT_MS = 10 * 60_000;
 /** Items per side. Small on purpose: the whole table stays on screen. */
 export const LIVE_TRADE_MAX_ITEMS = 24;
+/** The table remembers this many of its newest events. */
+export const LIVE_TRADE_MAX_EVENTS = 400;
+/** Characters of one chat line at the table. */
+export const LIVE_TRADE_CHAT_MAX = 300;
 
 export type Phase = "invited" | "open" | "review" | "completed" | "ended";
 export type EndReason =
@@ -34,7 +57,10 @@ export interface SideState extends Offer {
 }
 
 export type TradeEvent = { at: number; id: number; seat: Seat | null } & (
-	| { kind: "item_added" | "item_removed" | "item_unavailable"; itemId: string }
+	| {
+			kind: "item_added" | "item_changed" | "item_removed" | "item_unavailable";
+			itemId: string;
+	  }
 	| { kind: "credits" | "gems"; from: number; to: number }
 	| { kind: "joined" | "ready" | "unready" | "confirmed" | "gone" | "back" }
 	| { kind: "ready_cleared"; wasReady: Seat[] }
@@ -49,7 +75,7 @@ export interface TradeState {
 	createdAt: number;
 	end: { by: Seat | null; itemId?: string; reason: EndReason } | null;
 	endedAt: number | null;
-	/** Append-only record of what happened at the table, oldest first. */
+	/** What happened at the table, oldest first (the newest LIVE_TRADE_MAX_EVENTS). */
 	events: TradeEvent[];
 	/** Last change, Ready, Confirm or message: the idle clock starts here. */
 	lastActivityAt: number;
@@ -76,6 +102,12 @@ export type TradeAction =
 	| { seat: Seat; type: "disconnect" | "reconnect" }
 	/** System: an item on the table left its owner's inventory. */
 	| { itemId: string; type: "item_unavailable" }
+	/** System: its owner changed an item on the table (paint, kills, a wrap). */
+	| { itemId: string; type: "item_changed" }
+	/** System: what `seat` can spend now. An amount on the table above that is taken off. */
+	| { credits: number; gems: number; seat: Seat; type: "balance" }
+	/** System: the trade tax is another one now, so both must look again. */
+	| { type: "terms_changed" }
 	/** System: time passed (invite expiry, grace period, idle timeout). */
 	| { type: "tick" };
 
@@ -113,7 +145,27 @@ export type TradeError =
 	| "empty_trade"
 	| "stale_version"
 	| "countdown_running"
+	| "credits_for_gems"
 	| "already_done";
+
+/** What the player reads when the table refuses a press. */
+export const TRADE_ERROR_TEXT: Record<TradeError, string> = {
+	already_done: "That is already done.",
+	already_on_table: "That item is already on the table.",
+	bad_amount: "Enter a whole amount, zero or more.",
+	countdown_running: "Confirm is still locked. Read both sides first.",
+	credits_for_gems: CREDITS_FOR_GEMS_MESSAGE,
+	empty_trade: "Put an item, credits or gems on the table first.",
+	not_allowed: "You can't do that right now.",
+	not_enough_credits: "You don't have that many credits.",
+	not_enough_gems: "You don't have that many gems.",
+	not_on_table: "That item is not on your side.",
+	not_owner: "That item is not in your inventory.",
+	not_tradable: "That item can't be traded.",
+	side_full: `A side holds ${LIVE_TRADE_MAX_ITEMS} items at most.`,
+	stale_version: "The table just changed. Look again, then press it once more.",
+	wrong_phase: "The trade has moved on. That is not possible anymore.",
+};
 
 /** What the rules need to know about the two inventories and balances. */
 export interface TradeContext {

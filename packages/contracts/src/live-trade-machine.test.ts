@@ -1,15 +1,16 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { dealt, must, open, refused, T0 } from "./trade-fixtures";
+import { dealt, must, open, refused, T0 } from "./live-trade-fixtures";
 import {
 	allowed,
 	createTrade,
 	INVITE_TTL_MS,
+	LIVE_TRADE_MAX_EVENTS,
 	LIVE_TRADE_MAX_ITEMS,
 	type TradeAction,
 	type TradeState,
-} from "./trade-machine";
+} from "./live-trade-machine";
 
 describe("invite", () => {
 	test("only the invited player (BLU) can accept or decline", () => {
@@ -198,5 +199,78 @@ describe("Ready", () => {
 		expect(refused(s, { seat: "red", type: "unready" }, T0)).toBe(
 			"already_done"
 		);
+	});
+});
+
+describe("what the server tells the table", () => {
+	test("a balance that dropped takes the amount off and clears Ready", () => {
+		let s = must(
+			dealt(),
+			{ amount: 4000, seat: "red", type: "set_credits" },
+			T0
+		);
+		s = must(s, { seat: "blu", type: "ready", version: s.version }, T0);
+		const same = must(
+			s,
+			{ credits: 4000, gems: 0, seat: "red", type: "balance" },
+			T0
+		);
+		expect(same).toBe(s);
+		const lower = must(
+			s,
+			{ credits: 1500, gems: 0, seat: "red", type: "balance" },
+			T0
+		);
+		// Not 1500: that would tell the other player the balance.
+		expect(lower.sides.red.credits).toBe(0);
+		expect(lower.sides.blu.ready).toBe(false);
+		expect(lower.version).toBe(s.version + 1);
+		expect(lower.events.at(-1)?.kind).toBe("ready_cleared");
+	});
+
+	test("an item its owner changed stays, and clears Ready", () => {
+		let s = dealt();
+		const [itemId = ""] = s.sides.blu.items;
+		s = must(s, { seat: "red", type: "ready", version: s.version }, T0);
+		const next = must(s, { itemId, type: "item_changed" }, T0);
+		expect(next.sides.blu.items).toEqual(s.sides.blu.items);
+		expect(next.sides.red.ready).toBe(false);
+		expect(next.version).toBe(s.version + 1);
+		expect(next.events.at(-2)).toMatchObject({
+			itemId,
+			kind: "item_changed",
+			seat: "blu",
+		});
+	});
+
+	test("another trade tax clears Ready and changes no offer", () => {
+		let s = dealt();
+		s = must(s, { seat: "blu", type: "ready", version: s.version }, T0);
+		const next = must(s, { type: "terms_changed" }, T0);
+		expect(next.sides.blu.ready).toBe(false);
+		expect(next.sides.red.items).toEqual(s.sides.red.items);
+		expect(next.version).toBe(s.version + 1);
+	});
+
+	test("credits on one side for gems on the other cannot be made ready", () => {
+		let s = must(
+			dealt(),
+			{ amount: 100, seat: "red", type: "set_credits" },
+			T0
+		);
+		s = must(s, { amount: 5, seat: "blu", type: "set_gems" }, T0);
+		expect(
+			refused(s, { seat: "red", type: "ready", version: s.version }, T0)
+		).toBe("credits_for_gems");
+	});
+
+	test("only the newest events are kept, and their ids keep counting", () => {
+		let s = open();
+		for (let i = 0; i < LIVE_TRADE_MAX_EVENTS + 5; i += 1) {
+			s = must(s, { amount: i + 1, seat: "red", type: "set_credits" }, T0);
+		}
+		expect(s.events).toHaveLength(LIVE_TRADE_MAX_EVENTS);
+		// "joined" came first, so the newest id is one more than the changes.
+		expect(s.events.at(-1)?.id).toBe(LIVE_TRADE_MAX_EVENTS + 6);
 	});
 });

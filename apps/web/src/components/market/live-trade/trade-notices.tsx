@@ -1,5 +1,10 @@
 "use client";
 
+import {
+	graceLeft,
+	idleLeft,
+	type TradeState,
+} from "@hype/contracts/live-trade-rules";
 import { Button } from "@hype/ui/components/button";
 import {
 	ClockIcon,
@@ -8,14 +13,11 @@ import {
 	ScaleIcon,
 	TriangleAlertIcon,
 } from "lucide-react";
-
 import { CurrencyText } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { countLabel, formatCredits } from "@/lib/format";
-
 import { fullName, Notice, SwapRow } from "./notice-parts";
 import { changedSinceReady, clearedNotice, formatClock } from "./table-view";
-import { graceLeft, idleLeft, type TradeState } from "./trade-machine";
 import { findSwaps, type Swap, valueGap } from "./trade-safety";
 import { type LiveTradeSession, otherSeat } from "./types";
 

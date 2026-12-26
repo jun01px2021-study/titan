@@ -47,6 +47,7 @@ import {
 	INVENTORY_QUERIES_KEY,
 	JACKPOT_KEY,
 	KEY_ORDER_KEY,
+	LIVE_TRADES_KEY,
 	LOTTERY_KEY,
 	ME_QUERY_KEY,
 	MESSAGES_KEY,
@@ -146,6 +147,7 @@ export const LIVE_TOPIC_KEYS: Readonly<
 	"guild-log": [{ key: MY_GUILD_KEY }],
 	jackpot: [{ key: JACKPOT_KEY }],
 	"key-order": [{ key: KEY_ORDER_KEY }],
+	"live-trades": [{ key: LIVE_TRADES_KEY }],
 	lottery: [{ key: LOTTERY_KEY }],
 	// A notification row changed: the badge and any open notification list.
 	me: [{ key: ME_QUERY_KEY }, { key: NOTIFICATIONS_KEY }],

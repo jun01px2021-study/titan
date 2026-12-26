@@ -146,6 +146,8 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	// Both sides of a paid job keep their record of it (#1758).
 	"hire_jobs",
 	"jackpot_items",
+	// The other player keeps the table they traded at (90 days, #535).
+	"live_trades",
 	// The other side of a sale keeps who bid what, without the name.
 	"market_auction_bids",
 	"market_auctions",

@@ -44,6 +44,7 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"support/topics/[number]":
 		"its owner can take it back, and a sent card would stay",
 	"tickets/[number]": OWN,
+	"trading/live/[id]": "only its two players can open it",
 	"u/[steamId]/staff": "for staff and the player themselves",
 	"workshop/[id]/edit": EDITOR,
 	"workshop/balance/[id]/edit": EDITOR,

@@ -15,6 +15,7 @@ export const FEATURE_FLAG_DEFAULTS = {
 	fishing: false,
 	auctions: false,
 	houseAuctions: false,
+	liveTrades: false,
 	bingo: false,
 	roulette: false,
 	blackjack: false,

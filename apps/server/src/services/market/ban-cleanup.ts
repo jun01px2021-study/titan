@@ -2,7 +2,7 @@
 //
 // Every ban (website or in game, timed or permanent) cancels the player's
 // pending trade offers in both directions: an offer sent before the ban can
-// not be accepted after it. A permanent ban also takes down what the player
+// not be accepted after it, and a live trade ends. A permanent ban also takes down what the player
 // has open (listings, auctions, buy orders, trade posts, bundles) and gives
 // back what those hold: listed, auctioned and boxed items return to the
 // inventory, escrowed credits to the balance. An auction the player leads is
@@ -30,6 +30,7 @@ import {
 	toObjectId,
 } from "./common";
 import type { ListingLean } from "./listing-views";
+import { closeLiveTradesOnBan } from "./live-trade-close";
 import type { BoxLean } from "./mysterybox-list";
 import { boxRef } from "./mysteryboxes";
 import { clearItemCaches } from "./settlement";
@@ -41,6 +42,8 @@ export interface BanCleanup {
 	auctions: number;
 	buyOrders: number;
 	listings: number;
+	/** Live trades the player sat at. */
+	liveTrades: number;
 	mysteryBoxes: number;
 	offers: number;
 	posts: number;
@@ -198,6 +201,7 @@ export async function closeTradingOnBan(
 		auctions: 0,
 		buyOrders: 0,
 		listings: 0,
+		liveTrades: await closeLiveTradesOnBan(userId, now, session),
 		mysteryBoxes: 0,
 		offers: await cancelOffers(userId, now, session),
 		posts: 0,
@@ -235,6 +239,7 @@ const count = (n: number, one: string, many = `${one}s`) =>
 export function banCleanupNote(c: BanCleanup): string {
 	const parts = [
 		c.offers > 0 ? count(c.offers, "trade offer") : "",
+		c.liveTrades > 0 ? count(c.liveTrades, "live trade") : "",
 		c.listings > 0 ? count(c.listings, "listing") : "",
 		c.buyOrders > 0
 			? `${count(c.buyOrders, "buy order")} (${dollars(c.refunded)} returned)`

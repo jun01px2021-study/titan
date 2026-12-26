@@ -1,6 +1,7 @@
 // Work package: market. Extra scheduled jobs owned by this package (append here).
 import { askPausedSellers } from "../services/market/mysterybox-show";
 import { expireOffers } from "../services/market/trades";
+import { sweepLiveTradesJob } from "./live-trades";
 import { closeAuctionsJob } from "./market-auctions";
 import { expireBuyOrdersJob, marketDailyBucketsJob } from "./market-exchange";
 import { outpostAutoBumpJob } from "./outpost-auto-bump";
@@ -48,4 +49,5 @@ export const marketJobs: Job[] = [
 	expireBuyOrdersJob,
 	marketDailyBucketsJob,
 	closeAuctionsJob,
+	sweepLiveTradesJob,
 ];

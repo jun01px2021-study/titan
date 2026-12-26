@@ -1,15 +1,13 @@
 // What the table shows, worked out from the trade state: which tiles just
 // changed, what is different since the viewer pressed Ready, the one-line
 // status and the wording of the activity lines. Pure.
-import { countLabel, formatCredits } from "@/lib/format";
 
 import {
 	confirmOpensIn,
-	LIVE_TRADE_MAX_ITEMS,
-	type TradeError,
 	type TradeEvent,
 	type TradeState,
-} from "./trade-machine";
+} from "@hype/contracts/live-trade-rules";
+import { countLabel, formatCredits } from "@/lib/format";
 import {
 	diffOffers,
 	isSameOffer,
@@ -65,7 +63,7 @@ export function sideMarks(
 		if (event.seat !== seat || !recent(event, now)) {
 			continue;
 		}
-		if (event.kind === "item_added") {
+		if (event.kind === "item_added" || event.kind === "item_changed") {
 			fresh.add(event.itemId);
 		} else if (
 			event.kind === "item_removed" ||
@@ -174,6 +172,8 @@ export function eventLine(
 			return mine ? "You joined the table." : `${partner} joined the table.`;
 		case "item_added":
 			return `${who} put down ${itemName(event.itemId)}.`;
+		case "item_changed":
+			return `${who} changed ${itemName(event.itemId)}. Look at it again.`;
 		case "item_removed":
 			return `${who} took off ${itemName(event.itemId)}.`;
 		case "item_unavailable":
@@ -232,21 +232,3 @@ export function joinedText(player: TradePlayer, now: number): string | null {
 		? `${joined}, no finished trades yet.`
 		: `${joined}, ${countLabel(player.tradesCompleted, "finished trade")}.`;
 }
-
-/** What the player reads when the table refuses a press. */
-export const TRADE_ERROR_TEXT: Record<TradeError, string> = {
-	already_done: "That is already done.",
-	already_on_table: "That item is already on the table.",
-	bad_amount: "Enter a whole amount, zero or more.",
-	countdown_running: "Confirm is still locked. Read both sides first.",
-	empty_trade: "Put an item, credits or gems on the table first.",
-	not_allowed: "You can't do that right now.",
-	not_enough_credits: "You don't have that many credits.",
-	not_enough_gems: "You don't have that many gems.",
-	not_on_table: "That item is not on your side.",
-	not_owner: "That item is not in your inventory.",
-	not_tradable: "That item can't be traded.",
-	side_full: `A side holds ${LIVE_TRADE_MAX_ITEMS} items at most.`,
-	stale_version: "The table just changed. Look again, then press it once more.",
-	wrong_phase: "The trade has moved on. That is not possible anymore.",
-};

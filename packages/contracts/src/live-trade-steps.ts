@@ -1,14 +1,18 @@
 // The steps a player takes at the table: put down, take off, Ready, step
 // back, Confirm. Each returns the new state or the reason it was refused.
-// Part of the state machine (trade-machine.ts applies them).
+// Part of the state machine (live-trade-machine.ts applies them).
 import {
 	allowed,
 	confirmOpensIn,
 	type EndReason,
 	isEmptyTrade,
 	isLive,
+	LIVE_TRADE_MAX_EVENTS,
 	LIVE_TRADE_MAX_ITEMS,
 	offerOf,
+	otherSeat,
+	SEATS,
+	type Seat,
 	type SideState,
 	type TradeAction,
 	type TradeContext,
@@ -17,8 +21,8 @@ import {
 	type TradeEventBody,
 	type TradeResult,
 	type TradeState,
-} from "./trade-rules";
-import { otherSeat, SEATS, type Seat } from "./types";
+} from "./live-trade-rules";
+import { tradesCreditsForGems } from "./market-limits";
 
 export const ok = (state: TradeState): TradeResult => ({ ok: true, state });
 export const fail = (error: TradeError): TradeResult => ({ error, ok: false });
@@ -31,8 +35,8 @@ export const push = (
 	...state,
 	events: [
 		...state.events,
-		{ ...event, at: now, id: state.events.length + 1 } as TradeEvent,
-	],
+		{ ...event, at: now, id: (state.events.at(-1)?.id ?? 0) + 1 } as TradeEvent,
+	].slice(-LIVE_TRADE_MAX_EVENTS),
 });
 
 export const withSide = (
@@ -52,7 +56,7 @@ export const endTrade = (
 	itemId?: string
 ): TradeState => ({
 	...state,
-	end: { by, itemId, reason },
+	end: itemId === undefined ? { by, reason } : { by, itemId, reason },
 	endedAt: now,
 	phase: "ended",
 	reviewAt: null,
@@ -150,6 +154,44 @@ export function changeAmount(
 	return ok(offerChanged(logged, now, seat));
 }
 
+/** Credits on one side for gems on the other: that is the exchange, not a trade. */
+export const isCreditsForGems = ({ sides }: TradeState): boolean =>
+	tradesCreditsForGems({
+		myCredits: sides.red.credits,
+		myGems: sides.red.gems,
+		theirCredits: sides.blu.credits,
+		theirGems: sides.blu.gems,
+	});
+
+/**
+ * The balance of `seat` dropped under what they put down: the amount is taken
+ * off. What is left is not put down instead, that would tell the other player
+ * the balance.
+ */
+export function limitToBalance(
+	state: TradeState,
+	action: Extract<TradeAction, { type: "balance" }>,
+	now: number
+): TradeResult {
+	const { seat } = action;
+	if (!isLive(state)) {
+		return ok(state);
+	}
+	let next = state;
+	for (const kind of ["credits", "gems"] as const) {
+		const from = state.sides[seat][kind];
+		if (action[kind] < from) {
+			next = push(withSide(next, seat, { [kind]: 0 }), now, {
+				from,
+				kind,
+				seat,
+				to: 0,
+			});
+		}
+	}
+	return ok(next === state ? state : offerChanged(next, now, null));
+}
+
 export function ready(
 	state: TradeState,
 	action: Extract<TradeAction, { type: "ready" }>,
@@ -167,6 +209,9 @@ export function ready(
 	}
 	if (isEmptyTrade(state)) {
 		return fail("empty_trade");
+	}
+	if (isCreditsForGems(state)) {
+		return fail("credits_for_gems");
 	}
 	// Ready is given to the table the player saw, not to a newer one.
 	if (action.version !== state.version) {

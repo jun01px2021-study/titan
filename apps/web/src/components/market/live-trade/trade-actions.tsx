@@ -1,15 +1,5 @@
 "use client";
 
-import { Button } from "@hype/ui/components/button";
-import { FieldError } from "@hype/ui/components/field";
-import { cn } from "@hype/ui/lib/utils";
-import { CheckIcon, LockIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-
-import { ConfirmDialog } from "@/components/core/confirm-button";
-import { SideWords } from "@/components/market/side-words";
-
-import { statusLine } from "./table-view";
 import {
 	allowed,
 	confirmOpensIn,
@@ -17,7 +7,15 @@ import {
 	REVIEW_COUNTDOWN_MS,
 	type TradeState,
 	type ViewerAction,
-} from "./trade-machine";
+} from "@hype/contracts/live-trade-rules";
+import { Button } from "@hype/ui/components/button";
+import { FieldError } from "@hype/ui/components/field";
+import { cn } from "@hype/ui/lib/utils";
+import { CheckIcon, LockIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ConfirmDialog } from "@/components/core/confirm-button";
+import { SideWords } from "@/components/market/side-words";
+import { statusLine } from "./table-view";
 import { UrgentNotices, urgentKey } from "./trade-notices";
 import type { Swap } from "./trade-safety";
 import { TEAM_BUTTON } from "./trade-side";

@@ -118,6 +118,12 @@ export const challengeBoardKey = (
 	id: string | undefined
 ) => [...CHALLENGE_BOARD_KEY, type, id] as const;
 
+/** Live trades (#535): the viewer's own table with their invites, and a table. */
+export const LIVE_TRADES_KEY = ["market", "live-trades"] as const;
+export const LIVE_TRADE_STATUS_KEY = [...LIVE_TRADES_KEY, "status"] as const;
+export const liveTradeKey = (id: string) =>
+	[...LIVE_TRADES_KEY, "table", id] as const;
+
 // The viewer's own lists. Trades sit under `["market"]` and orders under
 // `["commerce"]`, so an economy refresh (`ECONOMY_QUERY_KEYS`) covers them.
 export const TRADE_COUNTS_KEY = ["market", "trade-counts"] as const;

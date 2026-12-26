@@ -73,6 +73,8 @@ export const LIVE_OWN_TOPICS = [
 	"group-chats",
 	/** Somebody types in a chat of the viewer. `id`: the chat. */
 	"group-typing",
+	/** A live trade of the viewer: an invite, or a change of the table (#535). */
+	"live-trades",
 	/** The viewer's trade offers and their counts. */
 	"trades",
 	/** The viewer's exchange orders. */

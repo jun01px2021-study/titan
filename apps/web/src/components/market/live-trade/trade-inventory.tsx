@@ -1,20 +1,18 @@
 "use client";
 
+import {
+	LIVE_TRADE_MAX_ITEMS,
+	type TradeState,
+	type ViewerAction,
+} from "@hype/contracts/live-trade-rules";
 import { useMemo } from "react";
-
 import { Credits } from "@/components/core/num";
 import type { PickerItem } from "@/components/items/picker/item-picker";
 import {
 	marketPickerItem,
 	PagePicker,
 } from "@/components/market/market-picker";
-
 import { AmountForm } from "./amount-form";
-import {
-	LIVE_TRADE_MAX_ITEMS,
-	type TradeState,
-	type ViewerAction,
-} from "./trade-machine";
 import type { LiveTradeSession, TradeItem } from "./types";
 
 interface TradePickerItem extends PickerItem {
@@ -87,6 +85,7 @@ export function TradeInventory({
 			aria-labelledby="trade-inventory-title"
 			className="overflow-hidden rounded-2xl bg-card"
 			data-team={session.you}
+			data-trade-presence="picking"
 		>
 			<div className="flex min-w-0 items-baseline gap-2 border-b px-3 py-2 sm:px-4">
 				<h2 className="font-semibold text-sm" id="trade-inventory-title">

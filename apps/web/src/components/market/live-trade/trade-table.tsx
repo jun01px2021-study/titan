@@ -1,9 +1,8 @@
 "use client";
 
+import { allowed, type TradeState } from "@hype/contracts/live-trade-rules";
 import { ArrowLeftRightIcon, ArrowUpDownIcon, LockIcon } from "lucide-react";
-
 import { sideMarks } from "./table-view";
-import { allowed, type TradeState } from "./trade-machine";
 import { TradeSide } from "./trade-side";
 import { type LiveTradeSession, otherSeat } from "./types";
 import "@/live-trade.css";

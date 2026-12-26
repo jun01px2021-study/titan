@@ -137,6 +137,8 @@ export * from "./legends";
 export * from "./legends-ledger";
 // Legend loot grants (#863).
 export * from "./legends-loot";
+// Tables where two players trade live (#535).
+export * from "./live-trades";
 // The nameplates, frames and name styles players designed (#1630).
 export * from "./look-pieces";
 // The numbers behind the Maniac titles, set by admins (#779).

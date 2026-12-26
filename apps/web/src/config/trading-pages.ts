@@ -19,6 +19,13 @@ export const TRADING_PAGES = {
 		path: "/trading/history",
 		title: "Trade history",
 	},
+	live: {
+		description:
+			"Trade live with another player: one table, and nothing moves until you both confirm.",
+		label: "Live",
+		path: "/trading/live",
+		title: "Live trade",
+	},
 	received: {
 		description: "Trade items, credits and gems with other players.",
 		label: "Received",
@@ -41,10 +48,11 @@ export const TRADING_PAGES = {
 
 export type TradingView = keyof typeof TRADING_PAGES;
 
-/** The order the tabs stand in. */
+/** The order the tabs stand in. "Live" shows while its flag is on (#535). */
 export const TRADING_TABS: readonly TradingView[] = [
 	"received",
 	"sent",
+	"live",
 	"history",
 	"url",
 	"faq",

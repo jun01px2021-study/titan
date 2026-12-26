@@ -112,6 +112,27 @@ describe("zod-free contract entry points", () => {
 		expect(importsOf("market-exchange-limits.ts")).toEqual([]);
 	});
 
+	test("the live trade rules import only each other and ./market-limits (itself import free)", () => {
+		const importsOf = (file: string) => [
+			...new Set(
+				[
+					...readFileSync(new URL(file, import.meta.url), "utf8").matchAll(
+						IMPORT_RE
+					),
+				].map((m) => m[1])
+			),
+		];
+		expect(importsOf("live-trade-rules.ts")).toEqual(["./market-limits"]);
+		expect(importsOf("live-trade-steps.ts")).toEqual([
+			"./live-trade-rules",
+			"./market-limits",
+		]);
+		expect(importsOf("live-trade-machine.ts")).toEqual([
+			"./live-trade-rules",
+			"./live-trade-steps",
+		]);
+	});
+
 	test("name-tags.ts imports only ./colour-codes (itself import free)", () => {
 		const source = readFileSync(
 			new URL("name-tags.ts", import.meta.url),

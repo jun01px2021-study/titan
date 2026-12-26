@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { dealt, inReview, must, refused, T0 } from "./trade-fixtures";
+import { dealt, inReview, must, refused, T0 } from "./live-trade-fixtures";
 import {
 	allowed,
 	confirmOpensIn,
@@ -10,7 +10,7 @@ import {
 	IDLE_TIMEOUT_MS,
 	REVIEW_COUNTDOWN_MS,
 	type TradeAction,
-} from "./trade-machine";
+} from "./live-trade-machine";
 
 describe("final review", () => {
 	test("Confirm is locked during the countdown", () => {

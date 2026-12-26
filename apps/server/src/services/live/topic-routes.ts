@@ -40,6 +40,7 @@ import {
 	JackpotItemModel,
 	JackpotModel,
 	KeyPaymentOrderModel,
+	LiveTradeModel,
 	LotteryItemModel,
 	LotteryModel,
 	LotteryTicketModel,
@@ -326,6 +327,21 @@ const ownRoutes: LiveRoute[] = [
 		name: "trades",
 		needs: ["partnerId", "senderId"],
 		operations: ANY_CHANGE,
+	},
+	{
+		collection: nameOf(LiveTradeModel),
+		// `rev` moves on every change the players can see, and only then.
+		fields: ["rev"],
+		hints: (doc) => [
+			{
+				...withId(idOf(doc, "_id")),
+				topic: "live-trades",
+				users: [idOf(doc, "redId"), idOf(doc, "bluId")],
+			},
+		],
+		name: "live-trades",
+		needs: ["bluId", "redId"],
+		operations: ["insert", "update"],
 	},
 	{
 		collection: nameOf(ExchangeOrderModel),

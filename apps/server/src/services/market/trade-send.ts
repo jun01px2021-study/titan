@@ -53,7 +53,8 @@ export interface SendOfferInput {
 	theirItems: string[];
 }
 
-const ownedItems = Effect.fnUntraced(function* (
+/** The rows of `ids`, or why they cannot change owner now. Live trades ask it too. */
+export const ownedItems = Effect.fnUntraced(function* (
 	ids: string[],
 	ownerId: ObjectId,
 	move: ItemMove,
