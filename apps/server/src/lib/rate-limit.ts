@@ -38,6 +38,8 @@ export const CLIENT_IP_FORWARD_HEADER = "x-hype-client-ip";
 export interface RateLimitOptions {
 	/** Who is limited: signed-in user id (falls back to IP), IP, or custom. Default "user". */
 	by?: "user" | "ip" | ((c: Context<AppEnv>) => string);
+	/** How much of `max` this request takes. Default 1; 0 is not counted at all. */
+	cost?: (c: Context<AppEnv>) => number | Promise<number>;
 	/** IPv6 bucket for IP subjects: /64 (default) or a stricter /56. */
 	ipv6Prefix?: 56 | 64;
 	/** Bucket name, e.g. "coinflip.create". */
@@ -51,8 +53,8 @@ export interface RateLimitOptions {
 /** Buckets of every `store: "memory"` limiter in this process. */
 export const memoryRateLimits = new MemoryRateLimitStore();
 
-/** One hit on the shared (MongoDB) fixed window of `key`; also the Steam call budget's counter. */
-export async function hitMongo(key: string, windowMs: number) {
+/** One hit (or `cost` of them) on the shared (MongoDB) fixed window of `key`; also the Steam call budget's counter. */
+export async function hitMongo(key: string, windowMs: number, cost = 1) {
 	const now = new Date();
 	const resetAt = new Date(now.getTime() + windowMs);
 	const live = { $gt: ["$resetAt", now] };
@@ -61,7 +63,7 @@ export async function hitMongo(key: string, windowMs: number) {
 		[
 			{
 				$set: {
-					count: { $cond: [live, { $add: ["$count", 1] }, 1] },
+					count: { $cond: [live, { $add: ["$count", cost] }, cost] },
 					resetAt: { $cond: [live, "$resetAt", resetAt] },
 				},
 			},
@@ -74,7 +76,7 @@ export async function hitMongo(key: string, windowMs: number) {
 		}
 	).lean<{ count: number; resetAt: Date }>();
 	return {
-		count: doc?.count ?? 1,
+		count: doc?.count ?? cost,
 		resetAt: (doc?.resetAt ?? resetAt).getTime(),
 	};
 }
@@ -84,6 +86,11 @@ export const rateLimit = (
 	options: RateLimitOptions
 ): MiddlewareHandler<AppEnv> =>
 	createMiddleware<AppEnv>(async (c, next) => {
+		const cost = (await options.cost?.(c)) ?? 1;
+		if (cost === 0) {
+			await next();
+			return;
+		}
 		const by = options.by ?? "user";
 		let subject: string;
 		if (typeof by === "function") {
@@ -98,8 +105,8 @@ export const rateLimit = (
 		const key = `${options.key}:${subject}`;
 		const { count, resetAt } =
 			options.store === "memory"
-				? memoryRateLimits.hit(key, options.windowMs)
-				: await hitMongo(key, options.windowMs);
+				? memoryRateLimits.hit(key, options.windowMs, Date.now(), cost)
+				: await hitMongo(key, options.windowMs, cost);
 		c.header("X-RateLimit-Limit", String(options.max));
 		c.header("X-RateLimit-Remaining", String(Math.max(0, options.max - count)));
 		if (count > options.max) {

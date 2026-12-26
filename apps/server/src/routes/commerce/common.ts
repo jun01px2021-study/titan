@@ -11,7 +11,7 @@ export const purchaseLimit = rateLimit({
 	windowMs: 60_000,
 });
 
-/** Changes to the cart, however many lines one of them has: 60 / minute. */
+/** Requests that change the cart: 60 / minute. Their lines: `cart-changes.ts`. */
 export const cartLimit = rateLimit({
 	key: "commerce.cart",
 	max: 60,

@@ -80,6 +80,26 @@ describe("PUT /cart/items", () => {
 		]);
 	});
 
+	test("lines that stay count for the limit, lines taken out do not", async () => {
+		const player = await makeUser();
+		const other = await makeUser();
+		const item = await makeItem();
+		await addToCart(player, item);
+		await addToCart(other, item);
+		const lines = (quantity: number) =>
+			Array.from({ length: 100 }, () => ({ itemId: item, quantity }));
+		expect((await change(player, lines(2))).status).toBe(200);
+		expect((await change(player, lines(3))).status).toBe(200);
+		const refused = await change(player, [{ itemId: item, quantity: 4 }]);
+		expect(refused.status).toBe(429);
+		expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+		// Nothing was saved, and somebody else is not held up.
+		expect(await CartItemModel.countDocuments({ userId: player })).toBe(3);
+		expect((await change(other, lines(2))).status).toBe(200);
+		expect((await change(player, lines(0))).status).toBe(200);
+		expect(await CartItemModel.countDocuments({ userId: player })).toBe(0);
+	});
+
 	test("nobody signed in, no change and a wrong id are refused", async () => {
 		const player = await makeUser();
 		const itemId = await makeItem();

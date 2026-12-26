@@ -31,7 +31,7 @@ export class MemoryRateLimitStore {
 		return this.#size;
 	}
 
-	hit(key: string, windowMs: number, now = Date.now()): MemoryBucket {
+	hit(key: string, windowMs: number, now = Date.now(), cost = 1): MemoryBucket {
 		let buckets = this.#byWindow.get(windowMs);
 		if (!buckets) {
 			buckets = new Map();
@@ -50,7 +50,7 @@ export class MemoryRateLimitStore {
 			this.#size += 1;
 			this.#enforceCap(buckets);
 		}
-		bucket.count += 1;
+		bucket.count += cost;
 		return bucket;
 	}
 

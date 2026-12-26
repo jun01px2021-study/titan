@@ -33,6 +33,7 @@ describe("MemoryRateLimitStore", () => {
 		expect(store.hit("a", WINDOW, 0).count).toBe(1);
 		expect(store.hit("a", WINDOW, 10).count).toBe(2);
 		expect(store.hit("b", WINDOW, 10).count).toBe(1);
+		expect(store.hit("b", WINDOW, 10, 5).count).toBe(6);
 		const next = store.hit("a", WINDOW, WINDOW + 1);
 		expect(next.count).toBe(1);
 		expect(next.resetAt).toBe(2 * WINDOW + 1);
