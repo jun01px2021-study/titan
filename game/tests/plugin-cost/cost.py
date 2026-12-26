@@ -109,11 +109,14 @@ def finish(name, out):
         data["alive"] = st.mean(s["alive"] for s in seen)
         data["on"] = 100 * st.mean(s["on"] for s in seen)
         data["boss"] = 100 * st.mean(s["boss"] > 0 for s in seen)
+    for key, some in (("warnings", part), ("warnings_all", text)):  # the game's own lines about slow map scripts
+        found = [(what, float(ms)) for what, ms in re.findall(r'SCRIPT PERF WARNING --- "([^"\n]*)"[^\d\n]*([\d.]*\d)', some)]
+        data[key], data[key + "_worst"] = len(found), max((ms for _, ms in found), default=0)
     json.dump(data, open(at + ".json", "w"), indent=1)
 
 
 def profile(file):
-    data = {"plugins": {}, "functions": {}, "slow": [], "frames": {}}
+    data = {"plugins": {}, "functions": {}, "slow": [], "frames": {}, "scripts": [], "noscripts": ""}
     for line in open(file, errors="replace"):
         part = line.rstrip("\n").split("\t")
         if part[0] == "span":
@@ -124,6 +127,10 @@ def profile(file):
             data["functions"][part[1], part[2]] = dict(zip(("calls", "self", "total", "worst", "worst_total"), map(float, part[3:])))
         elif part[0] == "slow":
             data["slow"].append((float(part[1]), part[2], part[3], float(part[4]), float(part[5])))
+        elif part[0] == "script":
+            data["scripts"].append((*part[1:6], *map(float, part[6:])))
+        elif part[0] == "noscripts":
+            data["noscripts"] = part[1]
         elif part[0] == "frames":
             data["frames"][part[1]] = float(part[2])
     return data
@@ -168,20 +175,59 @@ def compare(rows, base, other):
         print(f"| {what} | {st.mean(a for a, _ in both):.2f} | {st.mean(b for _, b in both):.2f} | **{st.mean(diff):+.2f}** | {st.mean(diff) - half:+.2f} to {st.mean(diff) + half:+.2f} |")
 
 
+def scripts(runs, rows, what):
+    """The calls into the game's script VM of these sessions, by who made them and what they ran."""
+    print(f"\n### Map script calls, {what}\n")
+    for reason in {run["noscripts"] for run in runs if run["noscripts"]}:
+        print(f"**Not recorded: {reason}.**\n")
+    total = collections.defaultdict(lambda: [0, 0.0, 0.0, 0, 0.0, 0, 0.0, ""])
+    for run in runs:
+        for plugin, function, kind, key, sample, calls, ms, longest, slow, slow_ms, warned, compiled in run["scripts"]:
+            one = total[plugin, function, kind, key]
+            if longest >= one[2]:
+                one[2], one[7] = longest, sample
+            one[0], one[1], one[3], one[4], one[5], one[6] = one[0] + calls, one[1] + ms, one[3] + slow, one[4] + slow_ms, one[5] + warned, max(one[6], compiled)
+    minutes = sum(run["span"] for run in runs) / 60
+    lines = sum(row.get("warnings", 0) for row in rows)
+    print(f"{sum(one[0] for one in total.values()):.0f} calls in {minutes:.1f} minutes, {sum(one[3] for one in total.values()):.0f} of them over 2 ms. The code alone, without compiling it, ran over 2 ms {sum(one[5] for one in total.values()):.0f} times; "
+        f"the game wrote {lines} `SCRIPT PERF WARNING` lines in the same time (longest {max((row.get('warnings_worst', 0) for row in rows), default=0):.1f} ms). "
+        "Calls that differ only in their numbers are one row, with the code of the longest one. A call that makes another one has its time too.\n")
+    print("| plugin | its function | kind | first 120 characters of the code | over 2 ms | their total, ms | longest, ms | all calls | total, ms | longest compile, ms |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    slow = sorted((key for key in total if total[key][3]), key=lambda key: -total[key][4])
+    rest = sorted((key for key in total if not total[key][3]), key=lambda key: -total[key][1])
+    for key in slow[:40] + rest[:10]:
+        calls, ms, longest, over, over_ms, _, compiled, sample = total[key]
+        who = "Attack on Teufort / map" if key[0] == "-" else key[0]
+        code = sample.replace("`", "'").replace("|", "\\|")
+        print(f"| {who} | {key[1]} | {key[2]} | `{code}` | {over:.0f} | {over_ms:.1f} | {longest:.2f} | {calls:.0f} | {ms:.1f} | {compiled:.2f} |")
+    if len(slow) > 40:
+        print(f"\n{len(slow) - 40} more rows over 2 ms are only in the .prof files.")
+
+
 def report(out, case, window, folders):
     rows = []
     for name, mode, number in (line.split() for line in open(f"{out}/order.txt")):
         if os.path.exists(f"{out}/{name}.json"):
             rows.append({**json.load(open(f"{out}/{name}.json")), "name": name, "mode": mode, "round": number})
-    runs = [profile(f"{out}/{r['name']}.prof") for r in rows if os.path.exists(f"{out}/{r['name']}.prof")]
-    runs = [run for run in runs if run.get("span")]
+    timed = {mode: [row for row in rows if row["mode"] == mode and os.path.exists(f"{out}/{row['name']}.prof")] for mode in ("timed", "autoplay")}
+    profiles = {mode: [run for run in (profile(f"{out}/{row['name']}.prof") for row in some) if run.get("span")] for mode, some in timed.items()}
+    runs = profiles["timed"]
     sources = Sources(folders)
     print(f"## What our plugins cost a server: {case}\n")
-    print(f"{len(rows)} sessions of {window} s, each a new server: with our plugins, without them, and with them while every call is timed ({len(runs)}).")
-    compare(rows, "without", "with")
-    print("\nThe difference has everything our plugins cause: their own code, what they make the game do, and the extensions. Without them the game is another one too (no x1000, no Slender Fortress).")
+    if case == "aot":
+        print(f"{len(rows)} sessions, each a new server on cp_badlands with Attack on Teufort and the mission mvm_decoy: {window} s with our plugins, {window} s with them while every call is timed ({len(runs)}), "
+            f"and the same while titan-autoplay plays the 10 bots on RED as it plays for AFK players ({len(profiles['autoplay'])}, at most 105 s). Without our plugins cp_badlands is no Mann vs. Machine map, so there is no such session.")
+    else:
+        print(f"{len(rows)} sessions of {window} s, each a new server: with our plugins, without them, and with them while every call is timed ({len(runs)}).")
+        compare(rows, "without", "with")
+        print("\nThe difference has everything our plugins cause: their own code, what they make the game do, and the extensions. Without them the game is another one too (no x1000, no Slender Fortress).")
     compare(rows, "with", "timed")
-    print("\nThis second table is what the timing itself costs.")
+    print("\nThis table is what the timing itself costs.")
+    if case == "aot":
+        compare(rows, "timed", "autoplay")
+    for mode, what in (("timed", "bots only"), ("autoplay", "the bots on RED played by titan-autoplay")):
+        if profiles[mode]:
+            scripts(profiles[mode], timed[mode], what)
 
     if runs:
         print("\n### Each plugin\n\nOwn time: without calls it makes into other plugins. Mean of the sessions, and the lowest and highest one. A server frame is 15 ms.\n")
@@ -219,12 +265,13 @@ def report(out, case, window, folders):
 
     show = lambda row, key, digits=1: f"{row[key]:.{digits}f}" if key in row else "-"
     print("\n### Sessions\n\nWaits for the disk: a write of the game thread that waits until it is on the disk (fsync), so the whole game stands still.\n")
-    head = ("session", "frame ms", "p99 ms", "worst ms", "game thread %", "whole server %", "fewest players", "alive", "game on %", "boss on the map %", "waits for the disk", "their ms", "worst", "waited %", "stolen %")
+    head = ("session", "frame ms", "p99 ms", "worst ms", "game thread %", "whole server %", "fewest players", "alive", "game on %", "boss on the map %", "waits for the disk", "their ms", "worst", "waited %", "stolen %", "slow script lines", "in the whole session", "worst")
     print("| " + " | ".join(head) + " |\n|" + " --- |" * len(head))
     for r in rows:
         print(f"| {r['name']} | " + " | ".join([show(r, "frame", 2), show(r, "p99", 2), show(r, "worst", 1), show(r, "main"), show(r, "cpu"), show(r, "players", 0), show(r, "alive"), show(r, "on", 0),
-            show(r, "boss", 0), show(r, "syncs", 0), show(r, "sync_ms", 1), show(r, "sync_worst", 1), show(r, "wait"), show(r, "steal", 2)]) + " |")
-    for file, title in (("crashes.txt", "Crashes"), ("skipped.txt", "Not on this server (setup.sh)"), ("errors.txt", "Script errors, all sessions"), ("requests.txt", "Requests to the stand-in API")):
+            show(r, "boss", 0), show(r, "syncs", 0), show(r, "sync_ms", 1), show(r, "sync_worst", 1), show(r, "wait"), show(r, "steal", 2),
+            show(r, "warnings", 0), show(r, "warnings_all", 0), show(r, "warnings_all_worst", 1)]) + " |")
+    for file, title in (("crashes.txt", "Crashes"), ("trials.txt", "What titan-autoplay says of its own time"), ("skipped.txt", "Not on this server (setup.sh)"), ("errors.txt", "Script errors, all sessions"), ("requests.txt", "Requests to the stand-in API")):
         if os.path.exists(f"{out}/{file}") and os.path.getsize(f"{out}/{file}"):
             print(f"\n<details><summary>{title}</summary>\n\n```\n{open(f'{out}/{file}', errors='replace').read()[:6000]}\n```\n</details>")
     model = next((line.split(":", 1)[1].strip() for line in open("/proc/cpuinfo") if line.startswith("model name")), "?")

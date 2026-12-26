@@ -2,11 +2,14 @@
 # What our SourceMod plugins cost a TF2 server, and which functions take it (titantf/titan#2204).
 # .github/workflows/plugin-cost.yml runs it as root on a throwaway GitHub-hosted runner, never on a live server.
 #
-#   plugin-cost.sh <mvm | x1000 | slender> <rounds> <seconds> <out dir>
+#   plugin-cost.sh <mvm | x1000 | slender | aot> <rounds> <seconds> <out dir>
 #
 # mvm      mvm_decoy, 10 bots on RED against 22 robots in a wave without an end
 # x1000    ctf_2fort with the map config of the x1000 server, 24 bots
 # slender  slender_mansion_b3b on the same server, 24 bots, the boss is put on the map
+# aot      cp_badlands on the mvm server: Attack on Teufort makes it Mann vs. Machine. Its question is which code makes the
+#          slow map script calls there, so instead of a session without our plugins it has one in which titan-autoplay
+#          plays the 10 bots, as it does for AFK players
 #
 # game/server/setup.sh itself installs the server, with the settings of the live ones, so the plugins, configs and
 # extensions are theirs. Each session is a new server: WARM seconds of play, then <seconds> are measured. A round has one
@@ -17,7 +20,7 @@
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 CASE=$1 ROUNDS=$2 WINDOW=$3 OUT=$4
-[[ $CASE =~ ^(mvm|x1000|slender)$ && $ROUNDS =~ ^[1-9]$ && $WINDOW =~ ^[1-9][0-9]{1,2}$ ]] || { echo "usage: plugin-cost.sh <mvm | x1000 | slender> <1-9 rounds> <10-999 seconds> <out dir>"; exit 2; }
+[[ $CASE =~ ^(mvm|x1000|slender|aot)$ && $ROUNDS =~ ^[1-9]$ && $WINDOW =~ ^[1-9][0-9]{1,2}$ ]] || { echo "usage: plugin-cost.sh <mvm | x1000 | slender | aot> <1-9 rounds> <10-999 seconds> <out dir>"; exit 2; }
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 HERE=$ROOT/game/tests/plugin-cost
 WARM=45 LAST_START=$((105 * 60)) # no new round after this; the job has 130 minutes
@@ -45,8 +48,8 @@ SM=$TF/addons/sourcemod
 # The settings of the live servers (game/server/README.md). setup.sh names what it cannot install: the closed and archived
 # plugins are only on the servers' own disks.
 STOCK="admin-flatfile adminmenu antiflood basebans basechat basecomm basecommands basetriggers basevotes funcommands funvotes nextmap playercommands reservedslots sounds mapchooser nominations rockthevote clientprefs adminhelp"
-if [[ $CASE == mvm ]]; then
-	MAP=mvm_decoy SLOTS=32
+if [[ $CASE == mvm || $CASE == aot ]]; then
+	MAP=mvm_decoy SLOTS=32; [[ $CASE == mvm ]] || MAP=cp_badlands
 	SETTINGS='TITAN_GAMEMODES=mvm
 TITAN_MVM_DEFENDERS=10'
 	HUB="cash comcycle mvm_killfeed mvm_mobileupgrades fc customvotes gamevoting overflow mvm_norefunds dynamictargeting default-dance smugdance tf_econ_data idlesystem supersprayhandler preventnsfwsprays tf_tauntem"
@@ -109,6 +112,10 @@ printf 'sv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_timelimit 0
 cp $WORK/{nativevotes,plugin-cost}.smx $SM/plugins/
 cp $WORK/titan_cost.ext.so $SM/extensions/
 mkdir -p $OFF $SM/logs $TF/scripts/population
+if [[ $CASE == aot ]]; then # live takes a random mission for each map; most slow calls came with this one
+	[[ -s $SM/plugins/aot.smx ]] || die "Attack on Teufort is not on the server"
+	printf '[missions]\nmission = mvm_decoy\nfixed = yes\n' >$SM/configs/aot/maps/$MAP.ini
+fi
 { # robots without an end: Support ones come back until the last WaveSpawn is done, which never starts
 	printf 'WaveSchedule\n{\n\tStartingCurrency 400\n\tWave\n\t{\n\t\tStartWaveOutput\n\t\t{\n\t\t\tTarget wave_start_relay\n\t\t\tAction Trigger\n\t\t}\n\t\tDoneOutput\n\t\t{\n\t\t\tTarget wave_finished_relay\n\t\t\tAction Trigger\n\t\t}\n'
 	robots() { # class, how many at a time, more lines
@@ -169,8 +176,9 @@ probes() { # the kernel notes when a frame of the engine starts and ends, and wh
 }
 probe() { [[ -z $PROBES ]] || echo "$1" >$TRACE/events/pc/enable || true; }
 
-session() { # number, with | without | timed, round
-	local mode=$2 i file ready='on=1'
+session() { # number, with | without | timed | autoplay, round
+	local mode=$2 window=$WINDOW i file ready='on=1'
+	[[ $mode != autoplay ]] || window=$((WINDOW < 105 ? WINDOW : 105)) # titan-autoplay plays for 120 s
 	NAME=$(printf 's%02d-%s' "$1" "$mode") LOG=$OUT/$NAME.log
 	say "session $NAME"
 	echo "$NAME $mode $3" >>"$OUT/order.txt"
@@ -184,15 +192,15 @@ session() { # number, with | without | timed, round
 	: >"$LOG"; MARK=0 PID=
 	rm -f $FIFO; mkfifo $FIFO; exec 9<>$FIFO
 	cd $SRV
-	setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin PLUGIN_COST_SECONDS=$((WINDOW + 1)) PLUGIN_COST_OUT=$TF/plugin-cost.prof ./srcds_linux -game tf -console -norestart -insecure -port 27015 +clientport 27005 +tv_port 27020 +tv_enable 0 +ip 0.0.0.0 +sv_lan 1 +maxplayers $SLOTS +servercfgfile server.cfg +mapcyclefile mapcycle.txt +map $MAP" /dev/null <$FIFO >>"$LOG" 2>&1 9>&- &
+	setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin PLUGIN_COST_SECONDS=$((window + 1)) PLUGIN_COST_OUT=$TF/plugin-cost.prof ./srcds_linux -game tf -console -norestart -insecure -port 27015 +clientport 27005 +tv_port 27020 +tv_enable 0 +ip 0.0.0.0 +sv_lan 1 +maxplayers $SLOTS +servercfgfile server.cfg +mapcyclefile mapcycle.txt +map $MAP" /dev/null <$FIFO >>"$LOG" 2>&1 9>&- &
 	for i in {1..30}; do PID=$(pgrep -x srcds_linux | head -n 1) && [[ -n $PID ]] && break; sleep 1; done
 	[[ -n $PID ]] || { failed "no start"; return 1; }
 	wait_new 300 "PC map up $MAP" || { failed "the map did not start"; return 1; }
 	sleep 15 # the map's config has run
 	probes
 	send 'sm plugins list'; send 'sm exts list'
-	if [[ $CASE == mvm ]]; then
-		send 'tf_mvm_popfile mvm_decoy_plugincost'; sleep 8
+	if [[ $CASE == mvm || $CASE == aot ]]; then
+		if [[ $CASE == mvm ]]; then send 'tf_mvm_popfile mvm_decoy_plugincost'; sleep 8; fi
 		send 'sm_cvar tf_bot_reevaluate_class_in_spawnroom 0'; send 'sm_cvar tf_bot_keep_class_after_death 1'
 		for i in "${CLASSES[@]}"; do send "tf_bot_add 1 $i red noquota"; done
 		send 'sm_cvar mp_waitingforplayers_cancel 1'; send pc_wave
@@ -205,16 +213,24 @@ session() { # number, with | without | timed, round
 	sleep $WARM
 	alive || { failed "in the first $WARM s"; return 1; }
 
-	[[ $mode != timed ]] || send 'sm exts load titan_cost'
+	if [[ $mode == autoplay ]]; then # its own test with bots (#1417): 27 s, 120 s without it, then 120 s with it
+		mark; send 'sm_autoplay_trial 1 120'
+		wait_new 240 'trial phase 4 begins' || { failed "titan-autoplay does not play"; return 1; }
+	fi
+	[[ $mode != timed && $mode != autoplay ]] || send 'sm exts load titan_cost'
 	send 'pc_say start'
 	: >$TRACE/trace || true
 	probe 1
-	python3 "$HERE/cost.py" measure "$PID" "$WINDOW" "$OUT/$NAME.json" || { probe 0; failed "while measured"; return 1; }
+	python3 "$HERE/cost.py" measure "$PID" "$window" "$OUT/$NAME.json" || { probe 0; failed "while measured"; return 1; }
 	probe 0
 	[[ -z $PROBES ]] || cat $TRACE/trace >"$OUT/$NAME.trace"
 	send 'pc_say end'
 	sleep 4
-	if [[ $mode == timed ]]; then cp $TF/plugin-cost.prof "$OUT/$NAME.prof" || { failed "the plugins were not timed"; return 1; }; fi
+	if [[ $mode == timed || $mode == autoplay ]]; then cp $TF/plugin-cost.prof "$OUT/$NAME.prof" || { failed "the plugins were not timed"; return 1; }; fi
+	if [[ $mode == autoplay ]]; then
+		wait_new 30 'trial driven:' || true
+		grep -aE 'trial (stock|driven):' "$LOG" | tr -d '\r' | sed "s/^/$NAME /" >>"$OUT/trials.txt" || true
+	fi
 	alive || { failed "after it was measured"; return 1; }
 	python3 "$HERE/cost.py" finish "$NAME" "$OUT" || die "the numbers of $NAME cannot be read"
 	python3 -c 'import json, sys; print({k: round(v, 2) for k, v in json.load(open(sys.argv[1])).items()})' "$OUT/$NAME.json"
@@ -224,7 +240,8 @@ session() { # number, with | without | timed, round
 n=0 bad=0
 for ((round = 1; round <= ROUNDS; round++)); do
 	((SECONDS < LAST_START)) || { echo "no time for round $round"; break; }
-	case $((round % 3)) in 1) order=(with without timed) ;; 2) order=(timed with without) ;; 0) order=(without timed with) ;; esac
+	other=without; [[ $CASE != aot ]] || other=autoplay
+	case $((round % 3)) in 1) order=(with $other timed) ;; 2) order=(timed with $other) ;; 0) order=($other timed with) ;; esac
 	for mode in "${order[@]}"; do
 		n=$((n + 1))
 		session $n $mode $round && continue

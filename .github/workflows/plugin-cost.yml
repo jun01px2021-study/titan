@@ -1,7 +1,8 @@
 # What our SourceMod plugins cost a TF2 server (titantf/titan#2204): the time of each plugin and of its functions in a
 # server frame, their longest calls, and the frame time with and without our plugins. For Mann vs. Machine, x1000 and
-# Slender Fortress, each on a server that game/server/setup.sh installs. The runner is the server: only bots, no live API,
-# gone when the job ends. By hand only: each case downloads the whole game (about 14 GB) and takes about 90 minutes.
+# Slender Fortress, each on a server that game/server/setup.sh installs; and Attack on Teufort on cp_badlands, for the
+# code behind its slow map script calls. The runner is the server: only bots, no live API, gone when the job ends. By hand
+# only: each case downloads the whole game (about 14 GB) and takes about 90 minutes.
 # <patch> measures a change that is not pushed yet, in the form of try.yml. Steps: game/tests/plugin-cost.sh.
 name: Cost of plugins on a server
 run-name: "Cost of plugins: ${{ inputs.case }}${{ inputs.patch && format(' with {0}', inputs.patch) || '' }}"
@@ -12,10 +13,10 @@ on:
       case:
         description: Which server
         type: choice
-        options: [all, mvm, x1000, slender]
+        options: [all, mvm, x1000, slender, aot]
         default: all
       rounds:
-        description: Rounds of three sessions (with our plugins, without, with every call timed)
+        description: Rounds of three sessions (with our plugins, without or played by titan-autoplay, with every call timed)
         default: "4"
       seconds:
         description: Seconds measured in each session
@@ -33,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        case: ${{ fromJSON(inputs.case == 'all' && '["mvm","x1000","slender"]' || format('["{0}"]', inputs.case)) }}
+        case: ${{ fromJSON(inputs.case == 'all' && '["mvm","x1000","slender","aot"]' || format('["{0}"]', inputs.case)) }}
     # Two game server tests at a time over all workflows: the site's CI goes
     # first on the 20 shared runners (#966).
     concurrency: { group: game-server-tests-2, queue: max }

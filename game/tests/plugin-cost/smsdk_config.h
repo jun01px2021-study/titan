@@ -11,6 +11,9 @@
 #define SMEXT_CONF_LICENSE "GPL"
 #define SMEXT_CONF_DATESTRING __DATE__
 
+// The game library's symbols, for its script VM.
+#define SMEXT_ENABLE_MEMUTILS
+
 #define SMEXT_LINK(name) SDKExtension *g_pExtensionIface = name;
 
 #endif
