@@ -169,6 +169,8 @@ export * from "./news";
 // Login with Titan (#539).
 export * from "./oauth-apps";
 export * from "./partner-servers";
+// The eggs two pets of a player have, and the family of every bred pet (#2017).
+export * from "./pet-breedings";
 export * from "./platform";
 export * from "./player-contracts";
 // Whether new players get in, stay and come back, per day (#2091).

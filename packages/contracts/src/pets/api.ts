@@ -57,6 +57,8 @@ export interface PetView {
 	item: ItemDef;
 	/** 1 to 10. */
 	level: number;
+	/** Litters it had (./rest). */
+	litters: number;
 	mood: PetMood;
 	/** The name its owner gave it; "" for none. */
 	name: string;
@@ -67,6 +69,8 @@ export interface PetView {
 	/** Its perks when it is fed. */
 	perks: PetPerkView[];
 	rarity: PetRarity;
+	/** ISO time it can breed again; null for one that need not rest. */
+	restsUntil: string | null;
 	/** The copy's serial number; null when it has none. */
 	serial: number | null;
 	/** Percent of the species' normal size. */

@@ -12,6 +12,7 @@ import type { PetCopyView, PetPerkAmount } from "./copy-view";
 import { petGenderText } from "./gender";
 import { PET_COLOURS, PET_EFFECTS, PET_SIZE_NORMAL } from "./gene-looks";
 import type { PetMood, PetPerk } from "./genes";
+import { petLittersText } from "./rest";
 
 /** A name for each of PET_COLOURS, in the same order. */
 export const PET_COLOUR_NAMES = [
@@ -124,11 +125,17 @@ export interface PetFact {
 }
 
 /**
- * Its gender, age and birthday (#2017); "" for each in the kept result of a bulk
- * job from before a pet had them.
+ * Its gender, age, birthday and litters (#2017); "" for each in the kept result
+ * of a bulk job from before a pet had them.
  */
 function lifeOf(pet: PetCopyView, now: Date) {
-	const { born, gender, grownAt }: Partial<PetCopyView> = pet;
+	const {
+		born,
+		gender,
+		grownAt,
+		litters = 0,
+		restsUntil,
+	}: Partial<PetCopyView> = pet;
 	const hatched = born ? new Date(born) : null;
 	return {
 		age: hatched
@@ -139,6 +146,11 @@ function lifeOf(pet: PetCopyView, now: Date) {
 			: "",
 		birthday: hatched ? petBirthdayText(hatched) : "",
 		gender: gender ? petGenderText(gender) : "",
+		litters: petLittersText(
+			litters,
+			restsUntil ? new Date(restsUntil) : null,
+			now
+		),
 	};
 }
 
@@ -169,6 +181,7 @@ export function petFacts(pet: PetCopyView, now = new Date()): PetFact[] {
 			label: "Generation",
 			text: pet.generation > 1 ? String(pet.generation) : "",
 		},
+		{ label: "Litters", text: life.litters },
 		{ label: "Parents", text: pet.parents.map(formatSerial).join(" and ") },
 	];
 	return facts.filter((fact) => fact.text !== "");
@@ -179,7 +192,7 @@ export function petFacts(pet: PetCopyView, now = new Date()): PetFact[] {
  * species and the rarity as the item's name and quality.
  */
 export function petLines(pet: PetCopyView, now = new Date()): string[] {
-	const { age, gender } = lifeOf(pet, now);
+	const { age, gender, litters } = lifeOf(pet, now);
 	const colour = petColourName(pet.colour);
 	const effect = petEffectName(pet.effect);
 	const skin = otherSkin(pet);
@@ -194,6 +207,7 @@ export function petLines(pet: PetCopyView, now = new Date()): string[] {
 		skin ? `Skin: ${skin}` : "",
 		pet.size === PET_SIZE_NORMAL ? "" : `Size: ${pet.size}%`,
 		effect ? `Effect: ${effect}` : "",
+		litters ? `Litters: ${litters}` : "",
 		pet.parents.length > 0
 			? `Parents: ${pet.parents.map(formatSerial).join(" and ")}`
 			: "",

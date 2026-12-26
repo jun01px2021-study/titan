@@ -43,6 +43,8 @@ export interface PetCopyView {
 	grownAt: string | null;
 	hunger: PetHunger;
 	level: number;
+	/** Litters it had (./rest). */
+	litters: number;
 	mood: PetMood;
 	/** The name its owner gave it; "" for none. */
 	name: string;
@@ -51,6 +53,8 @@ export interface PetCopyView {
 	/** Its perks at this level when it is fed. */
 	perks: PetPerkAmount[];
 	rarity: PetRarity;
+	/** ISO time it can breed again; null for one that need not rest. */
+	restsUntil: string | null;
 	/** Percent of the species' normal size. */
 	size: number;
 	/** Skin number of the model. */
@@ -92,11 +96,13 @@ export function petCopyView(
 		grownAt: pet.grownAt ? new Date(pet.grownAt).toISOString() : null,
 		hunger: petHunger(pet.food),
 		level,
+		litters: pet.litters ?? 0,
 		mood: petMood(genes),
 		name: pet.name ?? "",
 		parents: [...(pet.parents ?? [])],
 		perks: perks.map(([key, tenths]) => ({ key, tenths })),
 		rarity: petRarity(genes),
+		restsUntil: pet.restsUntil ? new Date(pet.restsUntil).toISOString() : null,
 		size: petSize(genes, species),
 		skin: petSkin(genes, species),
 		species: species.id,

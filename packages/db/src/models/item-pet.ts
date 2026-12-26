@@ -28,9 +28,12 @@ export const itemPetSchema = new Schema(
 		},
 		/** When it is no longer a baby; absent for one that never was (#2017). */
 		grownAt: { type: Date },
+		/** Litters it had, and when it can breed again; absent for one that never bred (#2017). */
+		litters: { min: 0, type: Number },
 		name: { default: "", type: String },
 		/** Serials of its two parents, empty for a pet nobody bred. */
 		parents: { default: [], type: [Number] },
+		restsUntil: { type: Date },
 		/** Its number in pets.cfg. */
 		species: { min: 1, required: true, type: Number },
 		/** Key of the earned title it wears; absent for none. */

@@ -15,7 +15,8 @@ import {
 	renderWithSwitches,
 } from "@/lib/testing/render-with-switches";
 
-import { type PetUse, petChoices, UseOnPetCard } from "./use-on-pet";
+import { petChoices } from "./pet-choice";
+import { type PetUse, UseOnPetCard } from "./use-on-pet";
 
 const pet = (over: Partial<OwnPet>): OwnPet => ({
 	born: "2026-12-01T00:00:00.000Z",
@@ -45,6 +46,7 @@ const pet = (over: Partial<OwnPet>): OwnPet => ({
 		type: "Pet",
 	},
 	level: 4,
+	litters: 0,
 	mood: "playful",
 	name: "Rex",
 	nextLevelXp: null,
@@ -52,6 +54,7 @@ const pet = (over: Partial<OwnPet>): OwnPet => ({
 	perks: [],
 	perksNow: [],
 	rarity: "Rare",
+	restsUntil: null,
 	serial: 12_045,
 	size: 100,
 	skin: 0,

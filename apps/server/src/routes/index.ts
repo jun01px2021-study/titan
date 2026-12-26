@@ -71,6 +71,7 @@ import { oauthAppsRoutes } from "./oauth-apps";
 import { pageBackgroundRoutes } from "./page-background";
 import { partnerRoutes } from "./partner";
 import { petsRoutes } from "./pets";
+import { petsBreedingRoutes } from "./pets-breeding";
 import { playRoutes } from "./play";
 import { playerContractsRoutes } from "./player-contracts";
 import { progressionRoutes } from "./progression";
@@ -164,8 +165,10 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/discord", discordRoutes)
 	.route("/github", githubRoutes)
 	.route("/partner/v1", partnerRoutes)
-	// Hatching is a random opening, as chests are; the rest is not.
+	// Hatching is a random opening, as chests are, and so is breeding; the rest is not.
 	.use("/pets/hatch/*", arcadeGate)
+	.use("/pets/breeding/*", arcadeGate)
+	.route("/pets", petsBreedingRoutes)
 	.route("/pets", petsRoutes)
 	// Login with Titan and the public API for registered apps (#539).
 	.route("/oauth-apps", oauthAppsRoutes)

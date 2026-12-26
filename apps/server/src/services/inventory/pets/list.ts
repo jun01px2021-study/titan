@@ -26,6 +26,7 @@ import {
 } from "@hype/game-contract";
 
 import type { ClientSession, Id, StoreItemDoc } from "../items";
+import { growingEgg } from "./bred-pets";
 import { petStock } from "./stock";
 import { petTitleStock, wornPetTitles } from "./title-views";
 import { ownPetView, PET_ROW_FIELDS, type PetRow, petView } from "./views";
@@ -53,7 +54,7 @@ const itemsOf = async (rows: readonly PetRow[]) =>
 	);
 
 /** Rows of `userId` with their catalogue items, as their owner sees them. */
-async function ownViews(
+export async function ownViews(
 	userId: Id,
 	rows: readonly PetRow[],
 	worn: string
@@ -104,12 +105,17 @@ export async function myPets(userId: Id, page: number): Promise<PetsResponse> {
 	};
 }
 
+/** Unix seconds, never before the moment itself; 0 for none. */
+const unixOf = (at: Date | null | undefined): number =>
+	at ? Math.ceil(new Date(at).getTime() / 1000) : 0;
+
 /** The !pet menu: the worn pet first, then the highest level, at most PETS_LIST_MAX. */
 export async function gamePets(
 	userId: Id,
 	preset: number
 ): Promise<PlayerPets> {
-	const [wornId, { foods }, titles] = await Promise.all([
+	const [egg, wornId, { foods }, titles] = await Promise.all([
+		growingEgg(userId),
 		pickedPet(userId, preset),
 		petStock(userId),
 		petTitleStock(userId, PET_TITLES_MAX),
@@ -127,6 +133,7 @@ export async function gamePets(
 	const rows = worn ? [worn, ...rest] : rest;
 	const now = new Date();
 	return {
+		eggReadyAt: unixOf(egg?.readyAt),
 		foods: foods.map(({ count, key, name }) => ({ count, key, name })),
 		pets: rows.slice(0, PETS_LIST_MAX).map(({ _id, pet, unusual }) => ({
 			age: petAgeText(new Date(pet.born), now),
@@ -140,8 +147,10 @@ export async function gamePets(
 			gender: petGender(pet),
 			hunger: petHunger(pet.food),
 			level: petLevel(pet.xp),
+			litters: pet.litters ?? 0,
 			name: pet.name,
 			rarity: petRarity(pet.genes),
+			restsUntil: unixOf(pet.restsUntil),
 			species: pet.species,
 			title: wornEarnedTitle(pet)?.key ?? "",
 			unusual: unusualView(unusual) !== null,

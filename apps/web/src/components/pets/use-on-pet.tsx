@@ -17,49 +17,22 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { PawPrintIcon } from "lucide-react";
-import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { ItemTile } from "@/components/items/item-tile";
-import {
-	ItemPickerDialog,
-	type PickerItem,
-} from "@/components/items/picker/item-picker";
+import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import { QueryError } from "@/components/site/query-state";
-
 import { useFeedPet, useOwnPets, useSetPetTitle } from "./pet-api";
+import { NoPetYet, nameOf, petChoices } from "./pet-choice";
 
 /** What is used: a kind of food, or one copy of a pet title. */
 export type PetUse = { food: PetFoodKey } | { titleId: string };
-
-const nameOf = (pet: OwnPet): string => pet.name || pet.speciesName;
 
 /** "Rex, Level 4, 60% full" under a pet, so two of one species differ. */
 const factsOf = (pet: OwnPet): string =>
 	[pet.name, `Level ${pet.level}`, `${pet.food}% full`]
 		.filter(Boolean)
 		.join(", ");
-
-interface PetChoice extends PickerItem {
-	own: OwnPet;
-}
-
-/** The pet as its tile and the picker show it. */
-const choiceOf = (own: OwnPet): PetChoice => ({
-	...own.item,
-	id: own.id,
-	level: own.level,
-	own,
-	pet: { ...own, title: own.title?.earned ? own.title.text : "" },
-	serial: own.serial,
-	unusual: own.unusual,
-});
-
-/** Every pet that is listed, the one that is out first. */
-export const petChoices = ({ pets, worn }: PetsResponse): PetChoice[] =>
-	[...(worn ? [worn] : []), ...pets.filter(({ id }) => id !== worn?.id)].map(
-		choiceOf
-	);
 
 interface UseProps {
 	/** "Pick another pet". */
@@ -168,15 +141,7 @@ export function UseOnPetCard({
 	const [pickedId, setPickedId] = useState<string | null>(null);
 	const choices = petChoices(pets);
 	if (choices.length === 0) {
-		return (
-			<p className="text-muted-foreground text-sm">
-				You have no pet yet. Hatch one from a{" "}
-				<Link className="underline underline-offset-2" href="/shop?q=Pet+Egg">
-					Pet Egg
-				</Link>
-				.
-			</p>
-		);
+		return <NoPetYet />;
 	}
 	const chosen =
 		choices.find(({ id }) => id === (pickedId ?? pets.worn?.id)) ?? null;

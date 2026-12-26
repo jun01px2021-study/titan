@@ -10,6 +10,7 @@
 // `recorded: false` ("earlier history was not recorded"), then the movement
 // itself. A row that is an old stack (quantity above 1) is followed as one
 // row; units inside it are not tracked.
+import { BRED_VIA } from "@hype/contracts/item-history";
 import type { ItemGiftVia } from "@hype/contracts/item-origin";
 import type { ItemActivity, ItemSource } from "@hype/contracts/item-source";
 import {
@@ -225,6 +226,14 @@ export interface CreatedRow {
 	userId: Id;
 }
 
+/** How a copy came to exist, where its origin does not say it all. */
+function viaOfCreation({ activity, giftVia, origin }: ItemCause) {
+	if (origin === "gift") {
+		return giftVia;
+	}
+	return activity === "pet-breeding" ? BRED_VIA : undefined;
+}
+
 /** First entries of freshly created rows (their serials came from `reserveSerials`). */
 export async function recordCreated(
 	rows: readonly CreatedRow[],
@@ -236,6 +245,7 @@ export async function recordCreated(
 		return;
 	}
 	const earned = causeSource(cause);
+	const via = viaOfCreation(cause);
 	await ItemHistoryModel.insertMany(
 		rows.map((row) => ({
 			...(cause.actorId ? { actorId: oid(cause.actorId) } : {}),
@@ -258,9 +268,7 @@ export async function recordCreated(
 			...(cause.sourceItemId ? { sourceItemId: oid(cause.sourceItemId) } : {}),
 			toUserId: oid(row.userId),
 			userIds: playersOf(row.userId, cause.actorId),
-			...(cause.origin === "gift" && cause.giftVia
-				? { via: cause.giftVia }
-				: {}),
+			...(via ? { via } : {}),
 		})),
 		{ session }
 	);

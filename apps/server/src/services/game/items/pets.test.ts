@@ -11,12 +11,14 @@ import {
 	type PetFoodKey,
 	petFoodFunction,
 } from "@hype/contracts/pets/care";
+import { PET_GENDERS } from "@hype/contracts/pets/gender";
 import { PET_TITLE_ITEM_TYPE } from "@hype/contracts/pets/title-item";
-import { InventoryItemModel, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, ProfileModel, StoreItemModel } from "@hype/db";
 import { LoadoutSectionSchema, PlayerPetsResponse } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { grantItems } from "../../inventory/items";
+import { breedPets } from "../../inventory/pets/breeding";
 import { givePet } from "../../inventory/pets/testing";
 import { TEST_CAUSE } from "../../inventory/testing";
 import { playerOf, storedPet, wearPet } from "../economy/pet.fixtures";
@@ -291,7 +293,8 @@ describe("GET players/:id/pets", () => {
 		await giveFood("bread", 2);
 		const title = await giveTitle("Bites Spies");
 		await setTitle(worn.id, { title });
-		const { foods, pets, titles } = await list(A);
+		const { eggReadyAt, foods, pets, titles } = await list(A);
+		expect(eggReadyAt).toBe(0);
 		expect(foods).toEqual([{ count: 2, key: "bread", name: "Bread" }]);
 		expect(pets.map((pet) => pet.copy)).toEqual([worn.id, old.id, young.id]);
 		expect(pets[0]).toEqual({
@@ -303,8 +306,10 @@ describe("GET players/:id/pets", () => {
 			gender: "female",
 			hunger: "hungry",
 			level: 1,
+			litters: 0,
 			name: "Rex",
 			rarity: "Rare",
+			restsUntil: 0,
 			species: 1,
 			title: "",
 			unusual: false,
@@ -330,6 +335,24 @@ describe("GET players/:id/pets", () => {
 		]);
 	});
 
+	test("tells when a pet can breed again and an egg is ready (#2017)", async () => {
+		const player = await playerOf(A);
+		const parents = await Promise.all(
+			PET_GENDERS.map((gender) => givePet(player, { gender }))
+		);
+		await ProfileModel.updateOne({ steamId: A }, { $set: { credits: 35_000 } });
+		const { egg } = await breedPets(player, {
+			petIds: parents.map(({ id }) => id),
+			price: 35_000,
+		});
+		const { eggReadyAt, pets } = await list(A);
+		expect(eggReadyAt).toBe(Math.ceil(Date.parse(egg.readyAt) / 1000));
+		expect(pets.map(({ litters }) => litters)).toEqual([1, 1]);
+		for (const { restsUntil } of pets) {
+			expect(restsUntil).toBeGreaterThan(eggReadyAt);
+		}
+	});
+
 	test("says which pet is Unusual (#2124)", async () => {
 		const unusual = await wearPet(A, {}, 13);
 		await givePet(await playerOf(A));
@@ -340,6 +363,11 @@ describe("GET players/:id/pets", () => {
 
 	test("is empty for a player without pets", async () => {
 		await wearPet(A);
-		expect(await list(B)).toEqual({ foods: [], pets: [], titles: [] });
+		expect(await list(B)).toEqual({
+			eggReadyAt: 0,
+			foods: [],
+			pets: [],
+			titles: [],
+		});
 	});
 });

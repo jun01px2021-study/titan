@@ -1,9 +1,9 @@
-import type { ItemDef } from "@hype/contracts/inventory";
 import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { cn } from "@hype/ui/lib/utils";
 
 import { ItemPicture } from "@/components/items/item-picture";
 import { PaintTint } from "@/components/items/paint-tint";
+import type { SiteItem } from "@/components/items/preview/preview-from";
 
 import { PET_SIZE_BIGGEST } from "./hatch-moment";
 
@@ -17,7 +17,7 @@ export function PetPortrait({
 	pet,
 }: {
 	className?: string;
-	item: ItemDef;
+	item: SiteItem;
 	pet: Pick<PetCopyView, "colour" | "size">;
 }) {
 	const picture = (

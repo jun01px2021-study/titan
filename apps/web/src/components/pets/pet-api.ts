@@ -19,6 +19,7 @@ import type {
 import { petEggFunction, petEggOf } from "@hype/contracts/pets/eggs";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { isAdultGateClosed } from "@/components/age/adult-check";
 import {
 	INVENTORY_KEY,
 	useInvalidateInventory,
@@ -30,7 +31,7 @@ import { toast } from "@/lib/toast";
 import { type PetAction, petRefusal } from "./pet-words";
 
 /** Below the inventory's key: whatever changes the inventory reloads it. */
-const PETS_KEY = [...INVENTORY_KEY, "pets"] as const;
+export const PETS_KEY = [...INVENTORY_KEY, "pets"] as const;
 
 /** The first hundred pets, the worn one, and how much food there is. */
 export const useOwnPets = (enabled = true) =>
@@ -68,8 +69,11 @@ export function usePetOdds(enabled: boolean, fn?: string | null) {
 	});
 }
 
-/** One write: a finished attempt frees its key, a lost answer keeps it. */
-function usePetWrite<Body, Answer>(
+/**
+ * One write: a finished attempt frees its key, a lost answer keeps it. Nothing
+ * is said when the player closed the 18+ question.
+ */
+export function usePetWrite<Body, Answer>(
 	action: PetAction,
 	send: (body: Body, options: { idempotencyKey: string }) => Promise<Answer>,
 	onSuccess: (answer: Answer) => void
@@ -85,7 +89,9 @@ function usePetWrite<Body, Answer>(
 			}
 		},
 		onError: (error) => {
-			toast.error(petRefusal(action, error));
+			if (!isAdultGateClosed(error)) {
+				toast.error(petRefusal(action, error));
+			}
 		},
 		onSuccess: (answer) => {
 			attempt.reset();

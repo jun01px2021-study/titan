@@ -51,8 +51,10 @@ const REX: Partial<PetCopy> = {
 	gender: "male",
 	generation: 2,
 	grownAt: new Date("2026-12-27T12:00:00Z"),
+	litters: 3,
 	name: "Rex",
 	parents: [11, 12],
+	restsUntil: new Date("2027-01-06T12:00:00Z"),
 	xp: 777,
 };
 /** It is Unusual too (#1949): Burning Flames. */

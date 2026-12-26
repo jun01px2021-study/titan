@@ -5,6 +5,7 @@
 // (lib/session-reads.ts) answer everyone the same and are not listed.
 import { CASINO_READS } from "./reads-casino";
 import { FARM_READS } from "./reads-farm";
+import { PETS_READS } from "./reads-pets";
 
 /** Loads in game, with the player's own data. */
 export const READS_ALLOWED: readonly string[] = [
@@ -286,10 +287,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/mine",
 	"GET /api/openapi.json",
 	"GET /api/page-background",
-	"GET /api/pets",
-	"GET /api/pets/:id",
-	"GET /api/pets/look",
-	"GET /api/pets/odds",
+	...PETS_READS,
 	"GET /api/play/live",
 	"GET /api/play/live/me",
 	"GET /api/player-contracts",

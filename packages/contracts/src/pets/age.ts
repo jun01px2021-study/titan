@@ -24,9 +24,11 @@ export const isBabyPet = (
 	now: Date
 ): boolean => Boolean(grownAt && now.getTime() < grownAt.getTime());
 
-/** Whole days since it hatched, never below 0. */
+const utcDay = (date: Date): number => Math.floor(date.getTime() / DAY_MS);
+
+/** Days by the calendar (UTC) since it hatched, never below 0. */
 export const petAgeDays = (born: Date, now: Date): number =>
-	Math.max(0, Math.floor((now.getTime() - born.getTime()) / DAY_MS));
+	Math.max(0, utcDay(now) - utcDay(born));
 
 /** Its birthday in `year`, at 00:00 UTC. One of 29 February has it on the 28th. */
 function birthdayIn(born: Date, year: number): number {

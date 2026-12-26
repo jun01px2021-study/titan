@@ -6,6 +6,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PET_BABY_DAYS } from "@hype/contracts/pets/age";
 import {
+	PET_BRED_UNUSUAL_PCT,
+	PET_BREEDING_AT_ONCE,
+	PET_BREEDING_FEES,
+	PET_BREEDING_HOURS,
+	PET_MUTATION_PCT,
+	PET_SAME_EFFECT_PCT,
+} from "@hype/contracts/pets/breeding";
+import {
 	PET_FAVOURITE_BONUS,
 	PET_FED_ABOVE,
 	PET_FOODS,
@@ -40,6 +48,7 @@ import {
 	PET_PERK_CAP,
 	petPerks,
 } from "@hype/contracts/pets/perks";
+import { PET_LITTER_LIMIT, PET_REST_DAYS } from "@hype/contracts/pets/rest";
 import { EGG_SPECIES, PET_SIZE_LIMITS } from "@hype/contracts/pets/species";
 import {
 	LEFT_OUT_PET_EFFECTS,
@@ -136,6 +145,30 @@ describe("the pets docs quote the rules", () => {
 			`- **A gender**: female in ${PET_FEMALE_PCT}% of the hatches`
 		);
 		expect(page).toContain(`a **baby for ${PET_BABY_DAYS} days**`);
+	});
+
+	test("breeding (#2017)", () => {
+		for (const rarity of PET_RARITIES) {
+			const dollars = (PET_BREEDING_FEES[rarity] / 100).toLocaleString(
+				"en-US",
+				{ minimumFractionDigits: 2 }
+			);
+			expect(page).toContain(row(rarity, `$${dollars} credits`));
+		}
+		for (const [at, name] of ["First", "Second", "Third", "Fourth"].entries()) {
+			expect(page).toContain(row(name, `${PET_REST_DAYS[at]} days`));
+		}
+		expect(page).toContain(`have **${PET_LITTER_LIMIT} litters** in its life`);
+		expect(page).toContain(`hatch after **${PET_BREEDING_HOURS / 24} days**`);
+		expect(PET_BREEDING_AT_ONCE).toBe(1);
+		expect(page).toContain("can have **one** such egg at a time");
+		expect(page).toContain(`a **${PET_MUTATION_PCT}%** chance to be a new one`);
+		const [none, one, two] = PET_BRED_UNUSUAL_PCT;
+		expect(page).toContain(
+			`in **${none}%** of the hatches, **${one}%** with one Unusual parent and **${two}%** with two`
+		);
+		expect(PET_SAME_EFFECT_PCT).toBe(50);
+		expect(page).toContain("half of the Unusual young have the effect");
 	});
 
 	test("levels", () => {

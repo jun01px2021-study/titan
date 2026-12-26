@@ -4,10 +4,11 @@
 // show players and items as chips; `partsToText` is the same sentence as
 // text (screen readers, tests).
 import { plainText } from "@hype/contracts/colour-codes";
-import type {
-	HistoryEvent,
-	HistoryItem,
-	HistoryPlayer,
+import {
+	BRED_VIA,
+	type HistoryEvent,
+	type HistoryItem,
+	type HistoryPlayer,
 } from "@hype/contracts/item-history";
 import {
 	ArrowLeftRightIcon,
@@ -15,6 +16,7 @@ import {
 	BookOpenIcon,
 	CircleHelpIcon,
 	CrosshairIcon,
+	EggIcon,
 	FlameIcon,
 	GavelIcon,
 	GiftIcon,
@@ -156,6 +158,10 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 	// #265: duplicates of the item went into this copy.
 	combined: quiet(LayersIcon, "Combined", (e) =>
 		say("Combined with duplicates", by(e.actor ?? e.from))
+	),
+	// #2017: the young of two pets; its papers show the family.
+	"created:bred": found(EggIcon, "Bred", (e) =>
+		say("Hatched from the egg of two pets", by(e.to))
 	),
 	"created:chest": found(PackageOpenIcon, "Unboxed", (e) =>
 		say("Unboxed", outOf(e), by(e.to))
@@ -345,12 +351,18 @@ const FALLBACK: EventKind = quiet(CircleHelpIcon, "Recorded", (e) => [
 	`Recorded: ${e.event}`,
 ]);
 
+/** `created:<this>` of a new copy. */
+function creation({ origin, recorded, via }: EventFacts): string {
+	if (recorded === false || !origin) {
+		return "unrecorded";
+	}
+	return via === BRED_VIA ? "bred" : origin;
+}
+
 /** The table row of an entry: the most specific key that exists. */
 export function eventKind(event: EventFacts): EventKind {
 	const detail =
-		event.event === "created"
-			? (event.recorded !== false && event.origin) || "unrecorded"
-			: (event.via ?? "");
+		event.event === "created" ? creation(event) : (event.via ?? "");
 	return (
 		EVENT_KINDS[`${event.event}:${detail}`] ??
 		EVENT_KINDS[event.event === "created" ? "created:unknown" : event.event] ??

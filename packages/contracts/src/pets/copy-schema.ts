@@ -21,6 +21,8 @@ export const petCopySchema = z.object({
 	grownAt: z.string().nullable(),
 	hunger: z.enum(PET_HUNGER),
 	level: z.number().int(),
+	/** Litters it had. */
+	litters: z.number().int(),
 	mood: z.enum(PET_MOODS),
 	/** The name its owner gave it; "" for none. */
 	name: z.string(),
@@ -31,6 +33,8 @@ export const petCopySchema = z.object({
 		z.object({ key: z.enum(PET_PERKS), tenths: z.number().int() })
 	),
 	rarity: z.enum(PET_RARITIES),
+	/** ISO time it can breed again; null for one that need not rest. */
+	restsUntil: z.string().nullable(),
 	/** Percent of the species' normal size. */
 	size: z.number(),
 	/** Skin number of the model. */

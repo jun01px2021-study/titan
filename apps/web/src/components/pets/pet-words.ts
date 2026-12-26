@@ -6,6 +6,21 @@ import { PET_NAME_MAX } from "@hype/contracts/pets/names";
 import { ApiError } from "@/lib/api-client";
 
 const REFUSALS = {
+	breed: {
+		BABY: "One of these pets is still a baby.",
+		BREEDING_BUSY: "You have an egg already. Hatch it first.",
+		ITEM_NOT_FOUND:
+			"One of these pets is no longer in your inventory, or it is wrapped.",
+		LITTER_LIMIT: "One of these pets has had all of its litters.",
+		NOT_FED: "One of these pets is hungry. Feed it first.",
+		PET_IN_TRADE:
+			"One of these pets is in an open trade offer. Cancel the offer first.",
+		PRICE_CHANGED: "The price is another one now. Look at it again.",
+		RELATED: "These two are family and cannot have young.",
+		RESTING: "One of these pets still rests.",
+		SAME_GENDER: "Pick one female and one male pet.",
+		SAME_PET: "Pick two pets.",
+	},
 	feed: {
 		ITEM_NOT_FOUND:
 			"This pet is no longer in your inventory, or it is wrapped.",
@@ -17,6 +32,11 @@ const REFUSALS = {
 		ITEM_NOT_FOUND: "This egg is no longer in your inventory.",
 		ITEM_WRAPPED: "Unwrap the egg before you hatch it.",
 		NOT_AN_EGG: "This item is not a pet egg.",
+	},
+	hatchBred: {
+		EGG_HATCHED: "This egg has hatched already.",
+		EGG_NOT_READY: "This egg is not ready yet.",
+		ITEM_NOT_FOUND: "This egg is not yours, or it is gone.",
 	},
 	look: {
 		INVALID_LOOK: "A pet cannot look like that. Pick another look.",

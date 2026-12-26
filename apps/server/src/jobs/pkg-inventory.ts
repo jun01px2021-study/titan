@@ -84,6 +84,7 @@ import {
 	switchItemRulesJob,
 	switchItemsOnJob,
 } from "./inventory-once";
+import { petBreedingJob } from "./pet-breeding";
 import { starterBlueprintsJob } from "./starter-blueprints";
 import { defineJob, type Job } from "./types";
 
@@ -467,6 +468,7 @@ export const inventoryJobs: Job[] = [
 	playtimeLooksJob,
 	starterBlueprintsJob,
 	adoptedPetsJob,
+	petBreedingJob,
 	starredNameTagsJob,
 	themeSetsJob,
 ];

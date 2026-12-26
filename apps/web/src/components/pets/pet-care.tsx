@@ -15,10 +15,12 @@ import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { PenLineIcon, SparklesIcon, TagIcon } from "lucide-react";
+import { HeartIcon, PenLineIcon, SparklesIcon, TagIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
+import { useIsMinor } from "@/components/age/use-minor";
 import { QueryError } from "@/components/site/query-state";
 
 import { useFeedPet, useOwnPets } from "./pet-api";
@@ -121,7 +123,7 @@ const ownOf = (pets: PetsResponse, id: string): OwnPet | null =>
 	pets.pets.find((pet) => pet.id === id) ??
 	(pets.worn?.id === id ? pets.worn : null);
 
-/** What an owner does with a pet (#1608): wear, name, title and feed it, and change its look (#366). */
+/** What an owner does with a pet (#1608): wear, name, title, feed and breed it, and change its look (#366). */
 export function PetCare({
 	item,
 	pet,
@@ -130,6 +132,7 @@ export function PetCare({
 	pet: PetCopyView;
 }) {
 	const pets = useOwnPets();
+	const minor = useIsMinor();
 	const [looking, setLooking] = useState(false);
 	const [naming, setNaming] = useState(false);
 	const [titling, setTitling] = useState(false);
@@ -168,6 +171,19 @@ export function PetCare({
 					<SparklesIcon />
 					Change look
 				</Button>
+				{minor ? null : (
+					<Button
+						nativeButton={false}
+						render={
+							<Link href={`/inventory/breeding?pet=${item.id}` as Route} />
+						}
+						size="sm"
+						variant="outline"
+					>
+						<HeartIcon />
+						Breed
+					</Button>
+				)}
 			</div>
 			{title ? (
 				<p className="flex flex-wrap items-center gap-2 text-sm">

@@ -40,6 +40,7 @@ export const ITEM_SOURCE_KINDS = [
 	"lunar-new-year",
 	"medal",
 	"mission",
+	"pet-breeding",
 	"pet-present",
 	"player-contract",
 	"playtime",
@@ -258,6 +259,7 @@ const SOURCE_TEXT: Readonly<Record<ItemSourceKind, SourceText>> = {
 		group: heading("Mission", "Missions"),
 		line: named("Finished the mission", "Finished a mission"),
 	},
+	"pet-breeding": { line: always("Hatched from an egg of two pets") },
 	"pet-present": { line: always("Got a present from a pet"), where: true },
 	"player-contract": {
 		group: heading("Contract", "Contracts"),

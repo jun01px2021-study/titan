@@ -4,6 +4,7 @@ import type { ItemHistory, ItemState } from "@hype/contracts/item-history";
 import { formatSerial } from "@hype/contracts/item-history-limits";
 import { giftLead, type ItemGiftView } from "@hype/contracts/item-origin";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { PET_ITEM_TYPE } from "@hype/contracts/pets";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
@@ -36,6 +37,12 @@ const HeadStage = dynamic(() =>
 const OwnCopyActions = dynamic(
 	() => import("./own-copy-actions").then((m) => m.OwnCopyActions),
 	// A boundary of its own: the page stays while this loads (#2081).
+	{ loading: () => null }
+);
+
+// Only a pet has a family (#2017).
+const FamilyTree = dynamic(
+	() => import("@/components/pets/family-tree").then((m) => m.FamilyTree),
 	{ loading: () => null }
 );
 
@@ -286,6 +293,11 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 					not recorded.
 				</p>
 			)}
+			{item.type === PET_ITEM_TYPE ? (
+				<div className="relative mt-5 empty:hidden sm:mt-7">
+					<FamilyTree serial={serial} />
+				</div>
+			) : null}
 		</section>
 	);
 }

@@ -94,6 +94,8 @@ export const STAFF_ONLY_EVENTS = [
  * holder (#843): `traded`, or `unlocked` when its last holder won it again.
  */
 export const TITLE_MOVE_VIA = "titlegrant";
+/** `via` of the first entry of a pet that two pets had (#2017). */
+export const BRED_VIA = "bred";
 /** Events that move a copy between two players ("changed hands"). */
 export const MOVE_EVENTS = [
 	"sold",

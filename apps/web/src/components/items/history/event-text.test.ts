@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	BRED_VIA,
 	type HistoryEvent,
 	type HistoryPlayer,
 	ITEM_EVENTS,
@@ -85,6 +86,12 @@ describe("item history wording", () => {
 		).toBe("Bought in the shop by Eli as a gift for Dana");
 		expect(text({ origin: "drop", to: player("Dana") })).toBe(
 			"Dropped in game for Dana"
+		);
+		expect(text({ origin: "craft", to: player("Dana"), via: BRED_VIA })).toBe(
+			"Hatched from the egg of two pets by Dana"
+		);
+		expect(text({ origin: "craft", to: player("Dana") })).toBe(
+			"Crafted by Dana"
 		);
 	});
 

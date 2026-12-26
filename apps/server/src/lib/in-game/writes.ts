@@ -257,6 +257,8 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/pets/:id/name",
 	"PUT /api/pets/:id/title",
 	"POST /api/pets/:id/feed",
+	"POST /api/pets/breeding",
+	"POST /api/pets/breeding/:id/hatch",
 	"POST /api/pets/hatch",
 	"POST /api/pets/hatch/jobs",
 	"PUT /api/pets/look",

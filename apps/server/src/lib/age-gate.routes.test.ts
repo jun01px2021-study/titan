@@ -83,6 +83,7 @@ const ARCADE_PREFIXES = [
 	"/api/coinflip/",
 	"/api/fortune/",
 	"/api/inventory/chests",
+	"/api/pets/breeding",
 	"/api/pets/hatch",
 ];
 /** No stake and no draw: open to every player from 16. */
@@ -267,6 +268,8 @@ describe("18+ gate", () => {
 		expect(keys).toContain("POST /api/casino/safe/try");
 		expect(keys).toContain("POST /api/inventory/chests/jobs");
 		expect(keys).toContain("POST /api/inventory/chests/open");
+		expect(keys).toContain("POST /api/pets/breeding");
+		expect(keys).toContain(`POST /api/pets/breeding/${OID}/hatch`);
 		expect(keys).toContain("POST /api/pets/hatch");
 		expect(keys).toContain("POST /api/pets/hatch/jobs");
 		for (const prefix of ARCADE_PREFIXES) {

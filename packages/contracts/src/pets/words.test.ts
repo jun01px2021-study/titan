@@ -128,8 +128,18 @@ describe("what is shown of a pet", () => {
 		);
 	});
 
+	test("tells of its litters and its rest (#2017)", () => {
+		const bred = viewOf({
+			litters: 2,
+			restsUntil: new Date("2027-01-09T12:00:00Z"),
+		});
+		expect(facts(bred).Litters).toBe("2 of 5, rests until 9 January");
+		expect(petBrief(bred, NOW)).toContain("Litters: 2 of 5, rests until");
+		expect(facts(viewOf())).not.toHaveProperty("Litters");
+	});
+
 	test("reads without them from a result that was kept before (#2017)", () => {
-		const { born, gender, grownAt, ...kept } = viewOf();
+		const { born, gender, grownAt, litters, restsUntil, ...kept } = viewOf();
 		const old = kept as PetCopyView;
 		expect(facts(old)).not.toHaveProperty("Age");
 		expect(facts(old)).not.toHaveProperty("Gender");

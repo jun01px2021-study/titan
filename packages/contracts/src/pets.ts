@@ -61,10 +61,14 @@ export interface PetCopy {
 	genes: PetGenes;
 	/** When it is no longer a baby (./pets/age); absent for one that never was. */
 	grownAt?: Date | null;
+	/** Litters it had (./pets/breeding); absent for none. */
+	litters?: number | null;
 	/** Its own name (./pets/names); "" when it has none. */
 	name: string;
 	/** Item serials of its two parents; empty for a pet nobody bred. */
 	parents: number[];
+	/** When it can breed again (./pets/rest); absent for one that need not rest. */
+	restsUntil?: Date | null;
 	/** Its number in pets.cfg (./pets/species); never changes. */
 	species: number;
 	/** Key of the earned title it wears (./pets/earned-titles); absent for none. */

@@ -220,6 +220,11 @@ export const PET_TITLES_MAX = 50;
 
 /** Answer of the read `pets` of a player: the pets, foods and pet titles they own. */
 export const PlayerPetsResponse = z.object({
+	/**
+	 * Unix time the egg of two of their pets can hatch (#2017), on the website; 0:
+	 * no such egg. In the past while a ready egg waits.
+	 */
+	eggReadyAt: z.number().int().min(0),
 	/** Foods they have at least one of; wrapped presents are left out. */
 	foods: z.array(
 		z.object({
@@ -251,9 +256,13 @@ export const PlayerPetsResponse = z.object({
 				gender: z.enum(PET_GENDER_KEYS),
 				hunger: z.enum(PET_HUNGER_KEYS),
 				level: PetLevel,
+				/** Litters it had (#2017); a pet can have 5. */
+				litters: z.number().int().min(0),
 				/** The name its owner gave it; empty: none. */
 				name: z.string(),
 				rarity: z.enum(PET_RARITY_KEYS),
+				/** Unix time it can breed again (#2017); 0 or in the past: it does not rest. */
+				restsUntil: z.number().int().min(0),
 				/** Its number in `configs/pets.cfg`. */
 				species: PetSpeciesNumber,
 				/** Key of the earned title it wears; empty: none. */

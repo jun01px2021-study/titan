@@ -175,6 +175,7 @@ export const NAV_MESSAGES: readonly string[] = [
 	"Participated",
 	"Parties",
 	"Personalize",
+	"Pet breeding",
 	"Pink",
 	"Play",
 	"Play {counts}",

@@ -1,6 +1,6 @@
 // The gender of a pet (#2017): male or female, half and half, rolled by the
 // server when it hatches. It never changes, and it says nothing about perks,
-// rarity or price. Breeding (#2017) will need one of each.
+// rarity or price. Breeding (./breeding) needs one of each.
 //
 // Pure data and functions, no zod: web, native and the server import this file.
 import type { RandomSource } from "./genes";

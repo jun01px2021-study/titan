@@ -24,6 +24,7 @@ import {
 	PackageSearchIcon,
 	PaintbrushIcon,
 	PaletteIcon,
+	PawPrintIcon,
 	ReceiptTextIcon,
 	ScrollIcon,
 	ScrollTextIcon,
@@ -235,6 +236,15 @@ export const economyNavGroup: NavGroup = {
 					href: "/inventory/cards",
 					icon: WalletCardsIcon,
 					title: "Cards",
+				},
+				{
+					// What comes out is random and paid, as with an egg (#2017).
+					adultOnly: true,
+					auth: true,
+					href: "/inventory/breeding",
+					icon: PawPrintIcon,
+					keywords: ["breed pets", "pet eggs", "family tree"],
+					title: "Pet breeding",
 				},
 				{
 					auth: true,

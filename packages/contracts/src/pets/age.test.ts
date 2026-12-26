@@ -30,9 +30,9 @@ describe("a baby pet (#2017)", () => {
 });
 
 describe("the age of a pet", () => {
-	test("counts whole days, and never below 0", () => {
-		expect(petAgeDays(BORN, at("2026-12-15T15:29:59"))).toBe(0);
-		expect(petAgeDays(BORN, at("2026-12-15T15:30:00"))).toBe(1);
+	test("counts days by the calendar, like its birthday, and never below 0", () => {
+		expect(petAgeDays(BORN, at("2026-12-14T23:59:59"))).toBe(0);
+		expect(petAgeDays(BORN, at("2026-12-15T00:00:00"))).toBe(1);
 		expect(petAgeDays(BORN, at("2026-12-01T00:00:00"))).toBe(0);
 	});
 

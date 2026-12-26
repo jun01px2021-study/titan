@@ -1,8 +1,9 @@
 // The item gateway for the pet on a copy (#1608). It changes only the food, the
-// name, the worn earned title and the XP of a pet, and which pet a pet title is
+// name, the worn earned title, the XP and the litters of a pet, and which pet a pet title is
 // on (`onPet`, #1949), in place (same `_id`, same
 // owner, same serial) and in the caller's transaction. Meals and names are
-// decided by ./pets/care.ts, titles by ./pets/titles.ts, play time by
+// decided by ./pets/care.ts, titles by ./pets/titles.ts, litters by
+// ./pets/breeding.ts, play time by
 // ../game/economy/pet-playtime.ts.
 import type { PetEarnedTitleKey } from "@hype/contracts/pets/earned-titles";
 import { InventoryItemModel, type mongoose } from "@hype/db";
@@ -41,6 +42,34 @@ export async function changePet(
 		},
 		{ session }
 	);
+}
+
+/**
+ * One more litter for a pet of `userId` that had `litters` until now. False when
+ * it had another one meanwhile or is no longer theirs: nothing changed then.
+ */
+export async function addPetLitter(
+	rowId: ObjectId,
+	userId: Id,
+	{ litters, restsUntil }: { litters: number; restsUntil: Date | null },
+	session: ClientSession
+): Promise<boolean> {
+	const { modifiedCount } = await InventoryItemModel.updateOne(
+		{
+			_id: rowId,
+			"pet.litters": litters > 0 ? litters : { $in: [null, 0] },
+			userId,
+		},
+		{
+			$set: {
+				"pet.litters": litters + 1,
+				...(restsUntil ? { "pet.restsUntil": restsUntil } : {}),
+			},
+			...(restsUntil ? {} : { $unset: { "pet.restsUntil": 1 } }),
+		},
+		{ session }
+	);
+	return modifiedCount === 1;
 }
 
 /** Take these pet titles of `userId` off their pets. Returns how many were on one. */

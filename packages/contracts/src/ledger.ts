@@ -243,6 +243,10 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "rewards",
 		text: "Took back XP an EXP pack gave above its label",
 	},
+	"inventory.pet-breeding": {
+		group: "shop",
+		text: "Paid for breeding two pets",
+	},
 	"inventory.sell": { group: "shop", text: "Sold an item back to the shop" },
 	"inventory.trade-up": { group: "shop", text: "Paid for a trade-up" },
 	"inventory.use.exppack": { group: "rewards", text: "Used an EXP pack" },
