@@ -44,6 +44,8 @@ export interface ModelExtras {
 }
 
 const TRIPLE = /([\d.]+)\s+([\d.]+)\s+([\d.]+)/;
+/** A highlight with a smaller $phongexponent than this is a wide one. */
+const WIDE_HIGHLIGHT = 20;
 const NOT_NUMBER = /[^\d.-]+/;
 const HEX6 = /^[0-9a-f]{6}$/i;
 
@@ -129,6 +131,18 @@ async function sideTexture(
 	owned.textures.add(source);
 	owned.textures.add(t);
 	return t;
+}
+
+/**
+ * The lights that draw the highlights of what has no bright edge. The wider a
+ * highlight, the weaker the two lights behind the model: a wide one would
+ * cover a whole flat side with white, as on the pet Bus.
+ */
+function plainHighlights(phongExp: number): Color[] {
+	const behind = Math.min(1, phongExp / WIDE_HIGHLIGHT);
+	return RIG.specPlain.map((color, light) =>
+		light < 2 ? color : color.clone().multiplyScalar(behind)
+	);
 }
 
 /** The faces of a reflection: a smaller copy would mix those side by side. */
@@ -244,7 +258,9 @@ async function tf2Material(
 			uPhongExp: { value: phongExp },
 			uRimBoost: { value: kvNumber(kv.$rimlightboost, 1) },
 			uRimExp: { value: kvNumber(kv.$rimlightexponent, 4) },
-			uSpecColor: { value: defines.RIM ? RIG.spec : RIG.specPlain },
+			uSpecColor: {
+				value: defines.RIM ? RIG.spec : plainHighlights(phongExp),
+			},
 			uTint: { value: tint ?? new Color(1, 1, 1) },
 			uWash: { value: washed ?? new Color(1, 1, 1) },
 			warpMap: { value: warp },
