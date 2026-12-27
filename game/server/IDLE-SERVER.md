@@ -25,13 +25,17 @@ changes by itself: there is no time limit, and an empty server, the daily restar
 | Map | Bots | Source |
 | --- | --- | --- |
 | `achievement_engineer` | yes | |
-| `bowl_alley_rc1` | no | ours, by Sretzo and Brad: [titantf/Bowling](https://github.com/titantf/Bowling) |
+| `bowl_alley_rc1` | no, Bowling's 20 pins | ours, by Sretzo and Brad: [titantf/Bowling](https://github.com/titantf/Bowling) |
 | `gmodtech_hotel_v1` | no | [Steam Workshop 1573106923](https://steamcommunity.com/sharedfiles/filedetails/?id=1573106923), from the GmodTech server that closed |
 | `ach_idle_superbox_v1` | with its mesh on FastDL | [GameBanana 72396](https://gamebanana.com/mods/72396) by Flusak1235, CC BY-NC-ND 4.0; the page says to ask before sharing it on other sites |
 
-- `bowl_alley_rc1` runs without the bowling game (`TITAN_GAMEMODES=0`). Its RED spawn points are in closed rooms, where
-  the Bowling plugin has its pins, so an idle server moves them into the alley (`titan-server/idle-maps.sp`). The log
-  says `Idle server: 9 RED spawn points moved out of the closed rooms`.
+- `bowl_alley_rc1` runs the bowling game: `!bowl`, `!ready`, two lanes of six players. With `TITAN_IDLE=1`
+  `setup-addons.sh` installs the Bowling release in `plugins/`, where it stays loaded (an idle server has no map-cfg
+  loader) and only acts on `bowl_` and `bowling_` maps. Its 20 pins are fake clients of the plugin, not bots: on these
+  maps `titan-server/idle.sp` asks for no bots even with a mesh, and the log says `Idle server: no bots, Bowling's pins
+  fill the slots on this map`. The pins take 20 slots, so set `TITAN_MAXPLAYERS=32` to leave 12 for players. Kills
+  pay nothing here, so pins do not count for contracts either. Without the plugin the RED spawn points, which are in
+  the pins' closed rooms, go to the alley (`titan-server/idle-maps.sp`).
 - `gmodtech_hotel_v1` has spawn rooms that only teleports lead out of. Its round ends after 6 hours and starts again
   on the same map. Buttons that need the old server's plugins do nothing.
 - No code is tied to one map: farm perks, `!farmspot` and strange farming learn each team's spawn on every map start.

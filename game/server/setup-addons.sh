@@ -152,8 +152,9 @@ addons_fetch() {
 	fi
 	# TITAN_GAMEMODES=1 on x1000: Bowling for bowl_ maps (titantf/Bowling v1.4.13, titantf/titan#322): plugin, lane
 	# positions and texts from the release's bowling-update.zip, which has no map and no sounds. The two sounds
-	# have not changed since the commit below; the map comes from FastDL like any other.
-	if [[ $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ]]; then
+	# have not changed since the commit below; the map comes from FastDL like any other. TITAN_IDLE=1 too, for
+	# bowl_alley_rc1 in the idle rotation (game/server/IDLE-SERVER.md).
+	if [[ ( $TITAN_MODE == x1000 && $TITAN_GAMEMODES == 1 ) || ${TITAN_IDLE:-0} == 1 ]]; then
 		B_ZIP=$(pinned https://github.com/titantf/Bowling/releases/download/v1.4.13/bowling-update.zip c6010c45c2a1bf8b2a8dc64e19b08bfbd5967130c3669d6eda04deec1943cfe2) || exit 1
 		u=https://raw.githubusercontent.com/titantf/Bowling/e7a5d0a7f88f0bd3ac3cdf375523916de24de318/sound/bowling
 		B_HIT=$(pinned "$u/hit.wav" 5bebcef567a58213f89e4064404afda40016b517fa3d4f370c357c0fdced8bf8) || exit 1
@@ -359,10 +360,13 @@ addons_install() {
 	fi
 	# Bowling (B_ZIP): map-cfg/bowling/bowl_.cfg loads disabled/bowling. Plugin, configs/bowling/maps.cfg and the
 	# texts from the release, sounds into tf/sound. High scores are in the plugin's own data/sqlite/bowling.sq3.
+	# An idle server has no map-cfg loader (TITAN_GAMEMODES=0): the plugin stays loaded in plugins/ (setup.sh keeps
+	# it there) and only acts on bowl_ and bowling_ maps.
 	if [[ -n ${B_ZIP:-} ]]; then
 		x=$BUILD/bowling; rm -rf "$x"; mkdir -p "$x"; unzip -qo "$B_ZIP" -d "$x"; chmod -R a+rX "$x"
 		as_tf2 mkdir -p "$SM/plugins/disabled" "$SM/configs/bowling" "$TF/sound/bowling"
-		tf2_install "$x/addons/sourcemod/plugins/bowling.smx" "$SM/plugins/disabled/"
+		d=$SM/plugins/disabled/; [[ ${TITAN_IDLE:-0} == 1 && $TITAN_GAMEMODES == 0 ]] && d=$SM/plugins/
+		tf2_install "$x/addons/sourcemod/plugins/bowling.smx" "$d"
 		tf2_install "$x/addons/sourcemod/configs/bowling/maps.cfg" "$SM/configs/bowling/"
 		tf2_install "$x/addons/sourcemod/translations/bowling.phrases.txt" "$SM/translations/"
 		tf2_install "$B_HIT" "$B_ROLL" "$TF/sound/bowling/"

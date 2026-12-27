@@ -81,7 +81,8 @@ void Idle_OnConfigsExecuted()
 static void Idle_Apply()
 {
 	IdleMaps_Apply();
-	bool mesh = IdleBots_HasMesh();
+	bool bowling = IdleMaps_IsBowling();
+	bool mesh = IdleBots_HasMesh() && !bowling;   // Bowling's pins stand still on purpose: no bots there
 	IdleBots_Set(mesh);
 	char old[64];
 	for (int i = 0; i < sizeof(g_sIdleSettings); i++)
@@ -114,6 +115,10 @@ static void Idle_Apply()
 	if (mesh)
 	{
 		LogMessage("Idle server: up to 8 bots, one leaves for each player who joins");
+	}
+	else if (bowling)
+	{
+		LogMessage("Idle server: no bots, Bowling's pins fill the slots on this map");
 	}
 	else
 	{
