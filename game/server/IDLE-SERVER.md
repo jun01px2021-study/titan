@@ -28,12 +28,18 @@ changes by itself: there is no time limit, and an empty server, the daily restar
 | `bowl_alley_rc1` | no | ours, by Sretzo and Brad: [titantf/Bowling](https://github.com/titantf/Bowling) |
 | `gmodtech_hotel_v1` | no | [Steam Workshop 1573106923](https://steamcommunity.com/sharedfiles/filedetails/?id=1573106923), from the GmodTech server that closed |
 | `ach_idle_superbox_v1` | with its mesh on FastDL | [GameBanana 72396](https://gamebanana.com/mods/72396) by Flusak1235, CC BY-NC-ND 4.0; the page says to ask before sharing it on other sites |
+| `trade_what_fix` | no | [GameBanana 73857](https://gamebanana.com/mods/73857) by Conne, CC BY-NC-ND 4.0 |
+| `trade_houseofchaos2` | no | [GameBanana 73720](https://gamebanana.com/mods/73720) by Conne, CC BY-NC-ND 4.0 |
+| `mario_kart` | no | [GameBanana 541338](https://gamebanana.com/mods/541338): xen0n's map of 2007-2008, re-uploaded by Edgar65, CC BY-NC-ND 4.0 |
 
 - `bowl_alley_rc1` runs without the bowling game (`TITAN_GAMEMODES=0`). Its RED spawn points are in closed rooms, where
   the Bowling plugin has its pins, so an idle server moves them into the alley (`titan-server/idle-maps.sp`). The log
   says `Idle server: 9 RED spawn points moved out of the closed rooms`.
 - `gmodtech_hotel_v1` has spawn rooms that only teleports lead out of. Its round ends after 6 hours and starts again
   on the same map. Buttons that need the old server's plugins do nothing.
+- `trade_what_fix`, `trade_houseofchaos2` and `mario_kart` have no bots until a run of the workflow "Navigation mesh"
+  passes for them (see Bots). The downloads of the first two come with a `.nav` of their own: it is not used, the page of
+  `trade_houseofchaos2` says to delete it if the game crashes. `mario_kart` has karts that `+use` drives.
 - No code is tied to one map: farm perks, `!farmspot` and strange farming learn each team's spawn on every map start.
 
 To add a map: put it on FastDL, give it a mesh (see Bots), add it to `rotations/idle.txt`, to the map pool of the site's

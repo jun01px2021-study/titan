@@ -4,3 +4,6 @@ achievement_engineer
 bowl_alley_rc1
 gmodtech_hotel_v1
 ach_idle_superbox_v1
+trade_what_fix
+trade_houseofchaos2
+mario_kart
