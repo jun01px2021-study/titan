@@ -3,8 +3,8 @@
 // plugin: ask TitanNoPay_Is, never read `sm_servertype` for it yourself. The API refuses the same by the
 // server's tag (services/game/core/idle-server.ts).
 // Still paid there: time played, strange weapon levels, `!giveall` and `!giveitems`.
-// Play still moves contracts, quests and challenges there, for a player who is not AFK, while
-// `titan_idle_law` (titan-law) is 1, the default: TitanNoPay_LawCounts. Bowling pins count (#4916).
+// Play still moves contracts, quests and challenges there, AFK or not and against AFK players too,
+// while `titan_idle_law` (titan-law) is 1, the default: TitanNoPay_LawCounts. Bowling pins count (#4916).
 #if defined _titan_nopay_included
  #endinput
 #endif
@@ -53,13 +53,12 @@ stock bool TitanNoPay_CodeCounts(const char[] code)
 
 /**
  * Pure: does law progress of `code` (contracts, quests, challenges) count on an idle server?
- * With `titan_idle_law 1` all of it does for a player who is not AFK, so an AFK player's sentry
- * farms nothing; otherwise only the codes of TitanNoPay_CodeCounts. XP, credits and drops of play
- * stay refused either way.
+ * With `titan_idle_law 1` all of it does, whoever is AFK; otherwise only the codes of
+ * TitanNoPay_CodeCounts. XP, credits and drops of play stay refused either way.
  */
-stock bool TitanNoPay_LawCounts(const char[] code, bool lawOn, bool away)
+stock bool TitanNoPay_LawCounts(const char[] code, bool lawOn)
 {
-	return TitanNoPay_CodeCounts(code) || (lawOn && !away);
+	return lawOn || TitanNoPay_CodeCounts(code);
 }
 
 /** Does `titan_idle_law` (titan-law) let play move contracts, quests and challenges on an idle server? */

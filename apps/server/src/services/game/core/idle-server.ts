@@ -4,8 +4,8 @@
 // same, such as an older plugin build.
 //
 // Play does move contracts, quests and challenges there, so the idle server is
-// worth a visit (the plugins send it only for players who are not AFK, with
-// `titan_idle_law 1`, the default). Their counters pass as on any server.
+// worth a visit, AFK or not (the plugins send it with `titan_idle_law 1`, the
+// default). Their counters pass as on any server.
 //
 // A server is an idle one by its tag (`idle`, or `sandbox` as in the plugins).
 // Refused counters are ignored and listed in the event's audit, refused events

@@ -52,7 +52,7 @@ describe("idle servers pay nothing for play", () => {
 
 	test("law progress, bounties, couples and legends ask it too", () => {
 		expect(read("titan-law/dispatch.sp")).toContain(
-			"if (!internal && QL_IsFarm() && !TitanNoPay_LawCounts(code, g_cvIdleLaw.BoolValue, TitanAfk_IsAway(client)))"
+			"if (!internal && farm && !TitanNoPay_LawCounts(code, g_cvIdleLaw.BoolValue))"
 		);
 		for (const rel of [
 			"titan-bounty/claim.sp",

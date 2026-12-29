@@ -162,8 +162,8 @@ strange weapon levels, `!giveall` and `!giveitems`.
 
 Play does move contracts, quests and challenges, so people who farm have a reason to come here: kills,
 assists, objectives, damage, and pins knocked down in a Bowling match (`bowl_pin`, titantf/titan#4916).
-Only for a player who is not AFK (an AFK player's sentry farms nothing), and never against an AFK player
-(`Law_AgainstUnplayed`). `titan_idle_law 0` (titan-law) turns it off: then only time played, hand-ins
+AFK does not matter there: an AFK player's sentry counts, and so does a kill on an AFK player
+(`Law_AgainstUnplayed` is skipped on idle servers). `titan_idle_law 0` (titan-law) turns it off: then only time played, hand-ins
 and bowling pins count (`TitanNoPay_CodeCounts`). Finishing them pays as on any server.
 
 - **Plugins:** one rule, `TitanNoPay_Is` (`include/titan/nopay.inc`): `titan_idle 1`, or `sm_servertype` with

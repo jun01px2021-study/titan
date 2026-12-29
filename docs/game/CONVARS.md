@@ -153,7 +153,7 @@ Config file: `cfg/sourcemod/titan-law.cfg`.
 | Convar | Default | Bounds | Description |
 | --- | --- | --- | --- |
 | `titan_law_dev_progress` | `0` | 0 … 1 | Fire law progress on development servers (legacy: never). |
-| `titan_idle_law` | `1` | 0 … 1 | Idle servers: kills and other play move contracts, quests and challenges for players who are not AFK (never XP). 0 = only time played and bowling pins. |
+| `titan_idle_law` | `1` | 0 … 1 | Idle servers: kills and other play move contracts, quests and challenges, AFK players included (never XP). 0 = only time played and bowling pins. |
 | `titan_law_trace` | `0` | 0 … 1 | Log why each task counted an event or not (very chatty, for checks only). |
 
 ## titan-quests

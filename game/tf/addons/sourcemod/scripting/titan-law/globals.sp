@@ -23,7 +23,7 @@ int g_iPlayedUserId[MAXPLAYERS + 1];
 void Globals_Init()
 {
 	g_cvDevProgress = CreateConVar("titan_law_dev_progress", "0", "Fire law progress on development servers (legacy: never).", _, true, 0.0, true, 1.0);
-	g_cvIdleLaw = CreateConVar("titan_idle_law", "1", "Idle servers: kills and other play move contracts, quests and challenges for players who are not AFK (never XP). 0 = only time played and bowling pins.", _, true, 0.0, true, 1.0);
+	g_cvIdleLaw = CreateConVar("titan_idle_law", "1", "Idle servers: kills and other play move contracts, quests and challenges, AFK players included (never XP). 0 = only time played and bowling pins.", _, true, 0.0, true, 1.0);
 	CreateConVar("titan_law_trace", "0", "Log why each task counted an event or not (very chatty, for checks only).", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
 	AutoExecConfig(true, "titan-law");
 	Globals_RefreshServerType();

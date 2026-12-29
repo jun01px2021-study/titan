@@ -56,9 +56,9 @@ void Test_CodeCounts()
 
 void Test_LawCounts()
 {
-	AssertTrue("a kill by a player who is not AFK", TitanNoPay_LawCounts("kill", true, false));
-	AssertFalse("a kill by an AFK player, such as by his sentry", TitanNoPay_LawCounts("kill", true, true));
-	AssertFalse("a kill with titan_idle_law 0", TitanNoPay_LawCounts("kill", false, false));
-	AssertTrue("a bowling pin with titan_idle_law 0", TitanNoPay_LawCounts("bowl_pin", false, false));
-	AssertTrue("time played while AFK", TitanNoPay_LawCounts("play_time", true, true));
+	AssertTrue("a kill with titan_idle_law 1", TitanNoPay_LawCounts("kill", true));
+	AssertTrue("damage with titan_idle_law 1", TitanNoPay_LawCounts("damage", true));
+	AssertFalse("a kill with titan_idle_law 0", TitanNoPay_LawCounts("kill", false));
+	AssertTrue("a bowling pin with titan_idle_law 0", TitanNoPay_LawCounts("bowl_pin", false));
+	AssertTrue("time played with titan_idle_law 0", TitanNoPay_LawCounts("play_time", false));
 }
