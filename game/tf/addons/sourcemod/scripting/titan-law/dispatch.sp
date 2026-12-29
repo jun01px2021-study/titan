@@ -91,9 +91,9 @@ bool Law_Fire(int client, int client2, const char[] code, int points = 1, int ex
 	{
 		return false; // AFK or played by the server: free kills otherwise (#1417)
 	}
-	if (!internal && QL_IsFarm() && !TitanNoPay_CodeCounts(code))
+	if (!internal && QL_IsFarm() && !TitanNoPay_LawCounts(code, g_cvIdleLaw.BoolValue, TitanAfk_IsAway(client)))
 	{
-		return false; // an idle server: only time played and what a player hands in counts (#1728)
+		return false; // an idle server: play counts only for a player who is not AFK, with titan_idle_law 1 (#1728)
 	}
 	if (!internal && Titan_IsPlayerBoss(client) && !TitanNoPay_CodeCounts(code))
 	{
